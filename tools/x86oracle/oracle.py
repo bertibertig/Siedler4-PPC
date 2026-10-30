@@ -23,10 +23,12 @@ import struct
 import subprocess
 
 import pefile
-from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UcError
+from unicorn import (Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UC_HOOK_MEM_INVALID,
+                     UcError)
 from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX,
                                UC_X86_REG_ESP, UC_X86_REG_EBP, UC_X86_REG_EIP,
-                               UC_X86_REG_FPCW)
+                               UC_X86_REG_FPCW, UC_X86_REG_FS, UC_X86_REG_GDTR,
+                               UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES)
 
 PAGE = 0x1000
 TRAP_BASE = 0x3C000000     # one 16-byte slot per unresolved import
@@ -34,6 +36,7 @@ TRAP_SIZE = 0x00100000
 RETURN_MAGIC = 0x3E000000  # mapped, never executed: emulation stops here
 STACK_TOP = 0x3F000000
 STACK_SIZE = 0x00100000
+TEB_BASE = 0x3D000000     # thread environment block: fs:[0] SEH chain end
 HEAP_BASE = 0x40000000
 HEAP_SIZE = 0x04000000
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,10 +71,35 @@ class Oracle:
         self.uc.mem_map(STACK_TOP - STACK_SIZE, STACK_SIZE)
         self.uc.mem_map(HEAP_BASE, HEAP_SIZE)
         self._heap_next = HEAP_BASE
+        # MSVC's C++ frames link themselves into fs:[0]; give them a TEB
+        # whose SEH chain ends at 0xFFFFFFFF and whose self pointer is set.
+        self.uc.mem_map(TEB_BASE, PAGE)
+        self.uc.mem_write(TEB_BASE, struct.pack("<I", 0xFFFFFFFF))
+        self.uc.mem_write(TEB_BASE + 0x18, struct.pack("<I", TEB_BASE))
+        # 32-bit mode: FS needs a GDT descriptor. Entry 1: TEB (data, DPL 3);
+        # entry 2: flat 4 GB data (DPL 0) for SS/DS/ES, which must stay
+        # 32-bit once a GDT is loaded.
+        def desc(base, limit, access):
+            return (limit & 0xFFFF) | ((base & 0xFFFFFF) << 16) | (access << 40) \
+                | (((limit >> 16) & 0xF) << 48) | (0xC << 52) | ((base >> 24) << 56)
+        gdt = TEB_BASE + 0x800
+        self.uc.mem_write(gdt, struct.pack("<QQQ", 0, desc(TEB_BASE, 0, 0xF2),
+                                           desc(0, 0xFFFFF, 0x92)))
+        self.uc.reg_write(UC_X86_REG_GDTR, (0, gdt, 24 - 1, 0))
+        self.uc.reg_write(UC_X86_REG_SS, 2 << 3)
+        self.uc.reg_write(UC_X86_REG_DS, 2 << 3)
+        self.uc.reg_write(UC_X86_REG_ES, 2 << 3)
+        self.uc.reg_write(UC_X86_REG_FS, (1 << 3) | 3)
         self._traps = {}
         self._stubs = {}
         self._link()
         self.uc.hook_add(UC_HOOK_CODE, self._trap_hook, begin=TRAP_BASE, end=TRAP_BASE + TRAP_SIZE - 1)
+        self.uc.hook_add(UC_HOOK_MEM_INVALID, self._bad_access)
+        self._bad = None
+
+    def _bad_access(self, uc, access, address, size, value, _):
+        self._bad = (address, uc.reg_read(UC_X86_REG_EIP))
+        return False
 
     def _load(self, name, path):
         pe = pefile.PE(path)
@@ -177,10 +205,12 @@ class Oracle:
         # word 0x27F); Unicorn's default is 64 bits.
         self.uc.reg_write(UC_X86_REG_FPCW, 0x27F)
         self._hit = None
+        self._bad = None
         try:
             self.uc.emu_start(addr, RETURN_MAGIC, count=max_insns)
         except UcError as err:
-            raise RuntimeError(f"emulation of {addr:#x} failed: {err}") from err
+            where = f" (access {self._bad[0]:#x} at eip {self._bad[1]:#x})" if self._bad else ""
+            raise RuntimeError(f"emulation of {addr:#x} failed: {err}{where}") from err
         if self._hit:
             raise ImportTrap(f"{addr:#x} called unresolved import {self._hit}")
         return (self.uc.reg_read(UC_X86_REG_EAX), self.uc.reg_read(UC_X86_REG_EDX))

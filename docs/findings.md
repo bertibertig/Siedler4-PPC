@@ -154,6 +154,33 @@ tiling (`CFogging`, `Pathing/TilesAndLinks`), `GameScriptManager`,
 essentially integer; these functions get oracle tests with the x87 in
 53-bit mode before they are trusted on PPC doubles.
 
+## Archives, texts and map scripts (2026-10-30)
+
+`game.lib`/`gfx.lib` format decoded (`re/formats/lib.md`,
+`tools/s4_lib.py`). game.lib holds the configs, menus, campaign scripts and
+`Txt/s4_texts.datN`, one text database per language index — the German
+(1) and English (0) texts sit side by side, which is why `Language` alone
+switches the game. Map payloads and game.lib entries use one compressor
+(LZ + adaptive Huffman, outline in `re/formats/map.md`); the original runs
+in the oracle (`tools/x86oracle/unpack.py`) and unpacks all 182 game.lib
+files. Map scripts (chunk 0x10) and campaign scripts are Lua **source**
+text, so the Mac's Lua 3.2.1 reads them as they are.
+
+## Oracle coverage at the end of Phase 0
+
+`tools/x86oracle/test_modules.py` runs every Blue Byte DLL: the
+interface/DLL version export of each (the values S4_Main checks: Gfx 0xE5,
+Gui 0x78, Evn 5, Sound 0x97, Video 0x97, EconomyAI 2, MapAccess 0x69,
+MapGenerator 5, SaveGameAccess 0x66, Utility 0x100, RTComp 1, BB_Support
+0x146, BBGC 1), plus GfxEngine RGB→565 rounding (2768 cases), RTComp's zlib
+crc32 against Python's zlib (unmodified), Utility BGRToRGB, and MapAccess's
+decompressor. The oracle now has a TEB/GDT so MSVC C++ frames (fs:[0])
+run, and reports bad accesses with address and EIP. Ghidra's
+RecoverClassesFromRTTIScript did not finish on S4_Main (stopped after
+2.5 h); the module map uses its own RTTI evidence instead: S4_Main 641 KB
+attributed to a file/class, 81 KB library, 489 KB in named gaps; the engine
+DLLs without RTTI are one module each until finer evidence appears.
+
 ## Map / save container and the PowerBook (2026-10-30)
 
 Map and save files: `re/formats/map.md` (checksum, version 0x1F/0x28,

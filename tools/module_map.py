@@ -18,6 +18,7 @@ the class (if known) and the evidence:
   range     lies between two functions of the same class/file (MSVC lays
             out one object file contiguously)
   calls     called only from one class/file and adjacent to it
+  callers   called only from one class/file (not adjacent; weaker)
   lib:X     library code (lua, zlib, libpng, jpeg, crt, stl)
   region    import stubs / exception funclets
   gap       unknown, named after the neighbours "?A..B"
@@ -206,6 +207,40 @@ def map_module(mod, funcs, classes, exe_path):
                 changed = True
         if not changed:
             break
+
+    # Called only from one key (anywhere): weaker, marked "callers"
+    for _ in range(4):
+        changed = False
+        for f in funcs:
+            if f["ev"] is not None or not f["callers"]:
+                continue
+            ks = {key(by_entry[c]) for c in f["callers"] if c in by_entry}
+            if len(ks) == 1 and None not in ks:
+                k = ks.pop()
+                if k.startswith("lib:"):
+                    f["lib"] = k[4:]
+                elif k.startswith("class:"):
+                    f["cls"] = k[6:]
+                else:
+                    f["file"] = k
+                f["ev"] = "callers"
+                changed = True
+        if not changed:
+            break
+
+    # Range fill again with the new keys
+    known = [(i, key(f)) for i, f in enumerate(funcs) if key(f)]
+    for (i, ka), (j, kb) in zip(known, known[1:]):
+        if ka == kb and j - i > 1:
+            for f in funcs[i + 1:j]:
+                if f["ev"] is None:
+                    if ka.startswith("lib:"):
+                        f["lib"] = ka[4:]
+                    elif ka.startswith("class:"):
+                        f["cls"] = ka[6:]
+                    else:
+                        f["file"] = ka
+                    f["ev"] = "range"
 
     # Gaps
     prev = "start"

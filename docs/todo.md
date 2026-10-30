@@ -1,6 +1,6 @@
 # Todo
 
-Current phase: **0 — Foundations** (docs/plan.md).
+Current phase: **1 — Platform layer + host build** (docs/plan.md).
 
 ## Phase 0
 
@@ -28,26 +28,54 @@ Done (2026-10-30):
       `tools/s4_chunks.py`).
 - [x] x87 use scan (`tools/float_scan.py`): 137 functions.
 
-Open:
-- [ ] s4ref: reference screenshots of every menu state (German, then
-      English), kept in `.s4ref-out/`.
-- [ ] s4ref: resolution choice (800x600 / 1280x1024 via
-      `GameSettings.cfg` or the options menu) and `S4REF_DDRAW=wine` vs.
-      GOG wrapper: same pixels?
-- [ ] s4ref: input timing script format shared with the Mac autotest
-      (`tests/autotest/`), `tools/s4ref.sh run SCRIPT`.
-- [ ] Module map second pass with Ghidra's RecoverClassesFromRTTI
-      namespaces (running); target: most of S4_Main's game code attributed.
-- [ ] Identify library code: MSVC CRT/STL, Lua 3.2.1 (compare against a
-      build of the original sources), zlib 1.1.3, libpng 1.0.6, IJG JPEG.
-- [ ] REA: open S4_Main.exe and the DLLs, cross-check Ghidra's function
-      boundaries on a sample.
-- [ ] Oracle: one checked function per remaining DLL (needs MSVCP60
-      std::string stubs for MapAccess' cipher, or pick pure functions).
-- [ ] Formats still open: `game.lib`, `gfx.lib` (nested index), `.gfx`
-      image encoding, index letters, map payload decompressor and chunk
-      contents (Lua scripts: source or bytecode?), `0.snd`/`0.sil`, cfg.
-- [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh`,
-      `upload_bundle.py`, `s4prof_report.py`) once a build exists; set up
-      the bundle upload into the MacSiedler root.
-- [x] GOG tree: 4 names over 31 characters, all PDFs in `Manual/` (not bundled); no HFS collisions.
+- [x] Renderer decision: software and D3D7 hardware renderer both
+      supported (plan "Renderers"); D3D7 call surface traced.
+- [x] Reference audio private (null sink, own application name); the
+      WirePlumber rule that had muted "The Settlers IV" removed.
+- [x] `tools/s4ref.sh run SCRIPT` + `tests/autotest/ref-tutorial1.txt`;
+      reference shots (German menus, tutorial in software and hardware
+      mode, English menu) in `.s4ref-out/`.
+- [x] Module map second pass (callers rule): S4_Main 641 KB attributed,
+      81 KB library, rest in named gaps; 15 functions named by hand.
+- [x] `.lib` archives decoded (`re/formats/lib.md`, `tools/s4_lib.py`);
+      original decompressor in the oracle (`tools/x86oracle/unpack.py`);
+      map scripts are Lua source.
+- [x] Oracle check for every DLL (`test_modules.py`, versions + RGB565,
+      crc32, BGRToRGB, unpack); oracle has TEB/GDT for C++ frames.
+- [x] REA vs. Ghidra function boundaries: 9 MapAccess functions and the
+      S4_Main lib loader agree.
+- [x] GOG tree: 4 names over 31 characters, all PDFs in `Manual/` (not
+      bundled); no HFS collisions.
+
+**Phase 0 done 2026-10-30.** Carried over:
+
+## Phase 1 (next)
+
+- [ ] Platform layer from Mana PPC (`../ManaPower/retro68/Platform/`):
+      files/INI/registry/timers/messages, software DirectDraw, GDI text
+      subset, `MapViewOfFile` emulation, autotest runner, profiler.
+- [ ] Miles `AIL_*` subset on the Sound Manager + minimp3.
+- [ ] 32-bit Linux host build of the same sources.
+- [ ] Reconstruct `BB_Support` (trace files) and `Main/Framework` start.
+- [ ] Lua 3.2.1: fetch the original sources (lua.org) into
+      `retro68/third_party/`, build for host, compare against S4_Main's
+      Lua functions in the oracle (unmodified?).
+- [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh` with forced
+      software renderer, `upload_bundle.py`, `s4prof_report.py`) with the
+      first build; bundle upload into the MacSiedler root.
+
+## Later phases (from Phase 0 findings)
+
+- [ ] Phase 2: `.gfx` image encoding and index letters, palette `p2x` vs
+      `p4x`, `0.snd`/`0.sil`, the lib entry fields 0x0E/0x14, the
+      decompressor reconstructed and oracle-tested, `s4_texts.datN`
+      format, cfg parser.
+- [ ] Phase 2: s4ref at 800x600/1280x1024 and `S4REF_DDRAW=wine` vs. GOG
+      wrapper pixel check.
+- [ ] Phase 4: map chunk contents; random-type chunks in S4_Main; exact
+      software vs. hardware frame compare from a paused, identical state;
+      choose OpenGL or RAVE on the PowerBook (D3D7 subset: DrawPrimitive,
+      textures with colour keys, few render states).
+- [ ] Phase 5: oracle tests for the 137 x87 functions in game logic.
+- [ ] Module map: refine gaps and engine DLL source files as functions
+      get reconstructed.

@@ -3,7 +3,9 @@
 Status 2026-10-30: container, header cipher and chunk walk verified on
 `Map/Tutorial/Tutorial01.map` (version 0x1F) and `Map/User/Athos.map`
 (version 0x28) with `tools/s4_chunks.py`: the chunk chain ends exactly at
-the end of the file. Payload compression and chunk contents: open.
+the end of the file. Payloads unpack with the original decompressor in the
+oracle (`tools/x86oracle/unpack.py`). Chunk contents beyond the ones
+below: Phase 2/4.
 
 Source: MapAccess.dll `MA_OpenMapFile` (0x19C01130) and helpers; S4_Main
 and SaveGameAccess.dll use the same container (save games start with the
@@ -38,8 +40,9 @@ team setups, via helper functions), 4 (preview: edge² × u16, read when a
 preview is wanted; edge must be 128..1024), 7/8/9 (flags only), 0x0B,
 0x0C, 0x0E, 0x0F (text blocks up to 0x2000 bytes: description, hints,
 names), 0x40/0x41 (flags), 0x42 (20 bytes). Types 6 and 0x0D hold
-edge² × 4 bytes (landscape, objects?); 0x10 is large in every map (Lua
-script?). Contents per type: Phase 2/4.
+edge² × 4 bytes (landscape, objects?); 0x10 is the map's **Lua script as
+source text** (unpacked it starts with Lua comment lines), so no Lua
+bytecode and no byte order issue. Contents per type: Phase 2/4.
 
 ## Header cipher
 
@@ -65,6 +68,16 @@ Model: `tools/s4_chunks.py` (`Lfsr3`).
 ## Payload
 
 `0x19C023D0(buffer, packed, unpacked)` copies the packed bytes and runs a
-stream decompressor (0x19C030D0 create, 0x19C030F0 step, 0x19C03110
-destroy) in place. Algorithm: open (Phase 2; check whether the payload is
-encrypted too).
+stream decompressor (0x19C030D0 create, 0x19C030F0 step → 0x19C053A0,
+0x19C03110 destroy) in place; the payload itself is not encrypted. The
+same compressor packs the `.lib` archives (re/formats/lib.md).
+
+Algorithm (outline from 0x19C053A0; full reconstruction in Phase 2): an MSB
+first bit reader; a 4-bit group index selects a code length and base from
+a 16-entry table, giving a symbol through a frequency-sorted symbol table
+(0x112 symbols). Symbols 0–0xFF are literals (also written into a 64 KB
+history ring), 0x100–0x10F match lengths (from 0x108 with extra bits from
+a static table), 0x110 rebuilds the symbol order from the counted
+frequencies and re-reads the 16 group lengths (unary coded), 0x111 ends the
+stream. Each match is followed by a 3-bit distance class plus extra bits
+(static table) into the history ring.

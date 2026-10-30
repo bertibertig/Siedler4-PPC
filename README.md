@@ -11,7 +11,7 @@ German first, English second.
 
 ## Status
 
-Phase 0 (foundations) — see [docs/plan.md](docs/plan.md) and
+Phase 0 (foundations) done 2026-10-30; next: Phase 1 (platform layer) — see [docs/plan.md](docs/plan.md) and
 [docs/todo.md](docs/todo.md).
 
 ## Setup
