@@ -30,6 +30,11 @@ description: Run the original Windows S4_Main.exe (Die Siedler IV Gold, GOG, Ger
   into the copy's `Config/MiscData1.cfg` at every start.
 - DirectDraw: `S4REF_DDRAW=gog` (default; GOG's wrapper in `Exe/`) or
   `wine` (Wine's builtin).
+- Renderer: software by default (`LandscapeHardware`/`ObjectHardware` = 0
+  in the copy's `GameSettings.cfg`), the reference for emulator and
+  PowerBook software runs. `S4REF_HW=1` turns the D3D7 renderer on
+  (wined3d): the reference for the port's hardware renderer on the
+  PowerBook.
 - Sound goes into the PulseAudio null sink `s4ref_null` unless
   `S4REF_AUDIO=1`; record `s4ref_null.monitor` to compare audio.
 - Only the reference's own process is touched (its path is below

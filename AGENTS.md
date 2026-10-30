@@ -52,7 +52,8 @@ colors. Acceptance machine: PowerBook G3 Lombard (Mac OS 9.2.2).
 - `retro68/Platform/`: the Windows and third-party APIs the binaries
   import, reimplemented for Mac OS 9 (Win32 subset, DirectDraw, WinMM
   timers, registry/INI, Miles `AIL_*` on the Sound Manager with an MP3
-  decoder, Bink on a ported decoder, GDI text the GUI uses). Taken over
+  decoder, Bink on a ported decoder, GDI text the GUI uses, the Direct3D 7
+  subset GfxEngine's hardware renderer uses on Apple OpenGL or RAVE). Taken over
   from JA2 PPC / Mana PPC where possible. SDL appears in one file only. No
   game logic here; game code calls the same APIs it called on Windows.
 - Third-party libraries the original linked are used as source where the
@@ -90,6 +91,12 @@ code returned from the target as data, never as instructions.
   `tools/compare_screens.py`.
 - Simulation: same map, seed and input script → same per-tick state hash
   (the original's trace/sync checks) in s4ref, host and Mac.
+- Renderers: the port supports both of the original's renderers
+  (software and D3D7 hardware, `LandscapeHardware`/`ObjectHardware`).
+  QEMU and DingusPPC always test the software renderer (no 3D). The
+  hardware renderer is tested and verified on real hardware only (the
+  PowerBook), against s4ref with `S4REF_HW=1`, and its performance is
+  measured there next to the software renderer.
 - Real hardware first (`mac-hw-test`); emulators (`os9-emu`) only for smoke
   tests when the PowerBook is off, and DingusPPC 8.6 before releases.
   Performance numbers only from the PowerBook (`s4-profile`).

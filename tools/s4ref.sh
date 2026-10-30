@@ -15,6 +15,8 @@ set -euo pipefail
 #   tools/s4ref.sh key KEY...        xdotool key names (Escape, Return, F1, ctrl+s)
 #   tools/s4ref.sh type TEXT         type text
 #   tools/s4ref.sh view              live read-only window for watching
+#   tools/s4ref.sh run SCRIPT        drive the running game from a script
+#                                     (tests/autotest format, see cmd_run)
 #   tools/s4ref.sh wine CMD...       run a program in the reference prefix
 #   tools/s4ref.sh status|log|stop|reset
 #
@@ -95,9 +97,13 @@ setup_prefix() {
 }
 
 set_audio() {
-    # Unless S4REF_AUDIO=1 the game's sound goes to a private null sink:
-    # silent on the desktop, and s4ref_null.monitor can be recorded to compare
-    # music and effects.
+    # The reference must never be audible on the desktop (unless
+    # S4REF_AUDIO=1): its streams go into the private null sink s4ref_null
+    # (record s4ref_null.monitor to hear/compare). The streams carry their own
+    # application name, so the desktop's stream-restore rules for "The
+    # Settlers IV" (the user's own copy) are never touched; never move a
+    # stream with pactl, that would be remembered for the user's game.
+    export PULSE_PROP="application.name='S4 PPC Reference' application.id=s4ref"
     if [[ "${S4REF_AUDIO:-0}" != 1 ]]; then
         pactl list short sinks 2>/dev/null | grep -q '\bs4ref_null\b' ||
             pactl load-module module-null-sink sink_name=s4ref_null \
@@ -147,14 +153,47 @@ cmd_view() {
     echo "s4ref: viewer started (pid $!)"
 }
 
+cmd_run() {
+    # Script lines (the subset of the Mac autotest format the reference
+    # understands; '#' starts a comment):
+    #   wait SECONDS | key KEY... | click X Y [BUTTON] | move X Y
+    #   type TEXT | shot NAME.png (relative to S4REF_OUT_DIR) | log TEXT
+    # Coordinates are game screen coordinates; the game fills the screen.
+    local script=$1 cmd rest
+    running || die "not running"
+    [[ -f "$script" ]] || die "no script $script"
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line=${line%%#*}
+        read -r cmd rest <<<"$line"
+        case "$cmd" in
+            "") ;;
+            wait) sleep "$rest" ;;
+            key) xd key --delay 80 $rest ;;
+            click) set -- $rest; xd mousemove --sync "$1" "$2" click "${3:-1}" ;;
+            move) set -- $rest; xd mousemove --sync "$1" "$2" ;;
+            type) xd type --delay 60 -- "$rest" ;;
+            shot) cmd_shot "$OUT_DIR/$rest" >/dev/null; echo "s4ref: shot $OUT_DIR/$rest" ;;
+            log) echo "s4ref: $rest" ;;
+            *) die "unknown script command: $cmd" ;;
+        esac
+    done <"$script"
+}
+
 cmd_stop() {
     pkill -f "^ffplay .*-i $DISP\$" 2>/dev/null || true
     "${PROTON_DIR}/files/bin/wineserver" -k 2>/dev/null || true
     local p; p=$(xvfb_pid)
     [[ -n "$p" ]] && kill "$p" 2>/dev/null || true
     rm -f "$WORK/xvfb.pid"
-    local m; m=$(pactl list short modules 2>/dev/null | awk '/sink_name=s4ref_null/ { print $1 }')
-    [[ -n "$m" ]] && pactl unload-module "$m" 2>/dev/null || true
+    # Unload the null sink only when no stream plays into it any more:
+    # unloading it under a live stream would move that stream to the
+    # desktop's default output.
+    local sink m
+    sink=$(pactl list short sinks 2>/dev/null | awk '$2 == "s4ref_null" { print $1 }')
+    if [[ -n "$sink" ]] && ! pactl list short sink-inputs 2>/dev/null | awk -v s="$sink" '$2 == s' | grep -q .; then
+        m=$(pactl list short modules 2>/dev/null | awk '/sink_name=s4ref_null/ { print $1 }')
+        [[ -n "$m" ]] && pactl unload-module "$m" 2>/dev/null || true
+    fi
     echo "s4ref: stopped"
 }
 
@@ -167,7 +206,8 @@ case "${1:-}" in
     key) running || die "not running"; shift; xd key --delay 80 "$@" ;;
     type) running || die "not running"; shift; xd type --delay 60 -- "$*" ;;
     view) cmd_view ;;
-    wine) shift; start_x; setup_prefix; pwine "$@" ;;
+    run) shift; cmd_run "$1" ;;
+    wine) shift; start_x; setup_prefix; set_audio; pwine "$@" ;;
     log) tail -n "${2:-60}" "$WORK/proton.log" ;;
     status) if running; then echo "Xvfb $DISP up"; p=$(ref_pids); [[ -n "$p" ]] && echo "S4_Main.exe pid $p" || echo "S4_Main.exe not running"; else echo "stopped"; fi ;;
     stop) cmd_stop ;;

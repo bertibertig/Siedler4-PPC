@@ -50,4 +50,4 @@ Open:
 - [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh`,
       `upload_bundle.py`, `s4prof_report.py`) once a build exists; set up
       the bundle upload into the MacSiedler root.
-- [ ] Measure: GOG tree file names over 31 characters (`tools/hfs_name.py`).
+- [x] GOG tree: 4 names over 31 characters, all PDFs in `Manual/` (not bundled); no HFS collisions.

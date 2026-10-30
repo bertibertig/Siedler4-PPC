@@ -122,10 +122,11 @@ is possible", `CamLockLandscapeSurfaceForSoftwareRendering`,
 runs on DirectDraw surfaces only. Under Proton the defaults were
 Lsc 1 / Obj 0 (wined3d offers D3D7), so `tools/s4ref.sh` now forces both
 to 0 (`S4REF_HW=1` restores D3D) and the reference renders like the port
-will. The port implements the software path only; the hardware checks in
-GfxEngine report "not possible" on the Mac, as on a card without D3D.
-Consequence: no RAVE/OpenGL/3D card needed on the Mac, and QEMU/DingusPPC
-(no 3D) remain usable for smoke tests. Still to confirm: identical in-game
+will. Consequence: no 3D card is required on the Mac, and QEMU/DingusPPC (no
+3D) remain usable for smoke tests with the software renderer. Decision
+(2026-10-30, docs/plan.md "Renderers"): the port nevertheless supports
+both renderers; the hardware one runs on Apple OpenGL or RAVE and is
+verified and measured on the PowerBook only. Still to confirm: identical in-game
 picture with software landscape (tutorial map in s4ref).
 
 ## RTTI classes and module map (2026-10-30)
@@ -166,3 +167,16 @@ not uniform, looks compressed rather than encrypted (open).
 PowerBook: machine id `powerbook-g3-s4` (FTP user MacSiedler, own root with
 its own LaunchAPPLServer copy) answers FTP and LaunchAPPL (test_connection
 2026-10-30).
+
+## D3D7 surface of the hardware renderer (Wine trace, 2026-10-30)
+
+s4ref with `S4REF_HW=1` and `WINEDEBUG=trace+ddraw`, menu + Tutorial 1:
+`IDirect3DDevice7::DrawPrimitive` (~300k calls) with `SetTexture`,
+`SetTextureStageState`, `Load`, `BeginScene/EndScene`, `SetRenderState`
+(11 calls), `SetViewport`, `EnumTextureFormats`; textures filled by
+surface `Lock/Unlock` and colour keys (`Get/SetColorKey`). No vertex or
+index buffers, no lighting, no transforms. Fits Apple OpenGL 1.1+/RAVE.
+Hardware and software frames of Tutorial 1 look alike; a pixel compare of
+two captures differs in the play area, but the captures were taken at
+different moments (animated settlers) — an exact comparison needs a
+paused, identical game state (Phase 4).

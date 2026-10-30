@@ -73,6 +73,12 @@ The pm8500 opens a second window for its AV video card; the default
 
 ## Rules
 
+- Renderer: emulators always run the **software** renderer (QEMU and
+  DingusPPC have no 3D). Deploy must set `LandscapeHardware = 0` and
+  `ObjectHardware = 0` in the bundle's `Config/GameSettings.cfg` (and the
+  port's own option, once it exists). Never report anything about the
+  hardware renderer from an emulator run.
+
 - Real hardware first: always test on the PowerBook (or another real Mac
   meeting the minimum spec) via `mac-hw-test`. Use QEMU (9.2.2) only when
   no real Mac is reachable, and say so in the report. DingusPPC (8.6 on

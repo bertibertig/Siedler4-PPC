@@ -106,6 +106,15 @@ The MCP timeout does not kill the app on the Mac; a hung app needs the user
   `ffmpeg -y -i $OUT/run.mp4 -vf fps=1/3 $OUT/frame-%02d.png`, then read
   the PNGs and compare them with log timestamps and the Windows original.
 
+## Renderers
+
+The port has two renderers (docs/plan.md "Renderers"): software and the
+D3D7-based hardware renderer on Apple OpenGL/RAVE. The PowerBook is the
+only place where the hardware renderer is tested, verified (against s4ref
+with `S4REF_HW=1`) and measured. Run each acceptance scene in both modes
+(`LandscapeHardware`/`ObjectHardware` in `Config/GameSettings.cfg`) and
+name the mode in every report and every screenshot file name.
+
 ## 5. Report
 
 State what was verified on hardware and what was not. A feature counts as

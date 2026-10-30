@@ -46,6 +46,13 @@ profile_label=menu     # tag stored in the CSV
 # not yet implemented: profile_uncapped, skip_intros, show_fps
 ```
 
+## Renderers
+
+Measure the software and the hardware renderer on the same scenes and
+builds (`profile_label=<scene>-sw` / `<scene>-hw`); hardware numbers exist
+only from the PowerBook (emulators have no 3D). Phase 8 picks the default
+renderer from these pairs.
+
 ## Workflow
 
 1. Build: `cmake -S retro68 -B retro68/build-profile -G Ninja

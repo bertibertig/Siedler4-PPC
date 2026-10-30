@@ -74,10 +74,10 @@ retro68/
     Net/               GameHost (lockstep), stubs until Phase 10
   BaseLib/           ConfigManager/ConfigFile, Xml/reader, ...
   Engines/           one folder per Blue Byte DLL, statically linked:
-    GfxEngine/         software renderer: landscape, objects, GUI
-                       surfaces, minimap, 16-bit conversion (the D3D
-                       "hardware" paths are not ported; settings fall
-                       back to software as on a card without them)
+    GfxEngine/         both renderers of the original: software
+                       (landscape, objects, GUI surfaces, minimap,
+                       16-bit conversion) and the D3D7 "hardware" paths
+                       for landscape and objects (see "Renderers")
     GuiEngine2/  EventEngine/  SoundEngine/  VideoEngine/  EconomyAI/
     MapAccess/  MapGenerator/  SaveGameAccess/  Utility/  RTComp/
     BB_Support/        trace/log files, assert reports
@@ -86,6 +86,8 @@ retro68/
                        messages, QueryPerformanceCounter/timeGetTime,
                        MapViewOfFile emulation for the .gfx files
     ddraw.c            software DirectDraw (RGB555/565 as the game asks)
+    d3d7.c             the Direct3D 7 subset GfxEngine uses, on Apple
+                       OpenGL (AGL) or RAVE, decided in Phase 0/4
     gdi_text.c         the GDI text output GuiEngine2 uses (CreateFont,
                        TextOut, GetTextExtentPoint32, DrawText)
     miles.c            AIL_* on Sound Manager channels + minimp3
@@ -140,6 +142,43 @@ disc check). Size ~790 MB; HFS name limit of 31 characters is checked by
 - `Map/`: campaign, single/multiplayer, tutorial, user maps (Blue Byte
   chunk format, encrypted/compressed; contain the Lua map scripts).
 
+## Renderers (decision 2026-10-30)
+
+The original has two renderers, chosen per layer in `GameSettings.cfg`
+(`LandscapeHardware`, `ObjectHardware`) and checked at start by GfxEngine
+("Check setup: Software-rendering / Hardware-rendering / Hardware object
+rendering is possible"):
+
+- **Software** (DirectDraw surfaces only, CPU rasterizer
+  `draw_texture_polygon` etc.). Works on every Mac.
+- **Hardware** (Direct3D 7 through `IDirectDraw7::QueryInterface`,
+  4444/565 textures, alpha blending, colour keys) for the landscape and
+  optionally the objects.
+
+**The port supports both**, as reconstructed GfxEngine code; the platform
+layer provides the D3D7 subset GfxEngine calls (`Platform/d3d7.c`) on the
+Mac's 3D API. Candidates on Mac OS 8.6–9.2.2: Apple OpenGL 1.2.x (AGL;
+packed-pixel 4444/565 textures) and QuickDraw 3D RAVE (ATI drivers back to
+8.6). The choice follows from the D3D7 call surface (Phase 0 inventory) and
+a measurement on the PowerBook's ATI Rage LT Pro (Phase 4). Where neither
+API is available, GfxEngine's own capability check reports hardware
+rendering as impossible and the game uses software, exactly as on a
+Windows PC without a 3D card.
+
+Testing rule:
+
+| Where | Renderer | Purpose |
+|---|---|---|
+| QEMU 9.2.2, DingusPPC 8.6 (no 3D) | software, always | functional smoke tests |
+| s4ref (Proton) | software by default; `S4REF_HW=1` for hardware | pixel reference for each mode |
+| PowerBook G3 (and other real Macs) | software **and** hardware | acceptance of both; the hardware renderer is verified only here, and its performance is measured here (s4-profile, both modes on the same scenes) |
+
+The hardware renderer counts as done when it matches s4ref with
+`S4REF_HW=1` on the PowerBook and its frame times are measured against
+the software renderer on the same scenes. The default for the bundle's
+settings (software or hardware) is decided from those measurements in
+Phase 8.
+
 ## Display modes
 
 The original offers 800x600, 1024x768 and 1280x1024 in 16 bpp (the
@@ -165,11 +204,11 @@ native. Comparison with Windows uses the unscaled back buffer.
 | 1 | **Platform layer + host build.** Mana's Platform/ adapted to the import surface of all modules (docs/findings.md): files/INI/registry/timers/messages, software DirectDraw, GDI text subset, `MapViewOfFile` emulation, autotest runner, profiler. Miles `AIL_*` on the Sound Manager with minimp3. 32-bit Linux host build of the same sources. Reconstruct `BB_Support` (trace files) and the start of `Main/Framework` (WinMain, window, init, state loop). | Empty state loop runs on the PowerBook and host; an MP3 music title plays through the Miles layer |
 | 2 | **Data and rendering core.** BaseLib config/XML, `game.lib`/`gfx.lib` access, gfx/palette/index loaders, GfxEngine software paths (sprites, GUI surfaces, landscape textures), Utility (JPEG/BMP), RTComp (libpng/zlib), GuiEngine2 + EventEngine. | Main menu identical to s4ref (compare_screens), German and English text |
 | 3 | **Front end.** All menu states (single player, campaign selection, map selection, options, load/save dialogs, credits, tips), MapAccess (map previews), SaveGameAccess, sound effects. Reconstruction-rate gate (see above). | Every front-end screen identical to s4ref; navigation scripted in `tests/autotest/` |
-| 4 | **Map and landscape.** Map loading (chunks, Lua 3.2 scripts), landscape renderer, objects/trees/piles, camera, minimap, GUI in game, MapGenerator (random maps). | Tutorial 1 map shows identical to s4ref, scrolling works |
+| 4 | **Map and landscape.** Map loading (chunks, Lua 3.2 scripts), software landscape renderer, objects/trees/piles, camera, minimap, GUI in game, MapGenerator (random maps). Then the hardware renderer: `Platform/d3d7.c` on the chosen Mac 3D API (OpenGL or RAVE, measured on the PowerBook), GfxEngine's D3D7 landscape and object paths. | Tutorial 1 map identical to s4ref in software mode (emulator + PowerBook) and in hardware mode (PowerBook vs. s4ref `S4REF_HW=1`), scrolling works |
 | 5 | **Simulation.** Settlers, roles, buildings, economy (EconomyAI), pathing (TilesAndLinks), military, AI players, scripting events, victory conditions. Determinism: same map + seed + input script → same per-tick hash as the original's sync checks. | Tutorial and first Roman campaign mission play identically to s4ref |
 | 6 | **Video + audio complete.** Bink decoder (VideoEngine), intro/cut scenes/extro, music playlists per tribe (settle/fight/sea), campaign speech, own-music folder `Snd/User`. Measure on the PowerBook. | Intro plays in sync on the PowerBook; music + effects in a running game within budget |
 | 7 | **Save games and full content.** Save/load compatible with Windows saves, all campaigns (Romans, Vikings, Mayans, Dark Tribe, Mission CDs, Trojans add-on), all free/multiplayer maps against the AI, map editor's user maps (`Map/User`). | A Windows save loads on the Mac and continues identically; each campaign completed once |
-| 8 | **Performance** for the target (dirty rects, landscape renderer hot paths, gfx cache, MP3 decode). Decide the minimum Mac. DingusPPC 8.6 check. | Busy time per frame within budget on the PowerBook at 800x600 (s4-profile) |
+| 8 | **Performance** for the target (dirty rects, landscape renderer hot paths, gfx cache, MP3 decode), software and hardware renderer measured on the same scenes. Decide the minimum Mac and the default renderer. DingusPPC 8.6 check (software). | Busy time per frame within budget on the PowerBook at 800x600 in both modes (s4-profile) |
 | 9 | **English release** (`Language = 0`, same data). Language selection in `options.cfg`/bundle; English speech/text checks; any code differences (none expected: one exe serves all languages). | English build passes the same autotests |
 | 10 | **Optional: multiplayer** (the original's own lockstep protocol over Winsock/DirectPlay: Mac↔Mac over Open Transport TCP; Windows interop if the protocol allows). Map editor (`S4Editor.exe`) out of scope unless asked. | — |
 
@@ -185,8 +224,10 @@ Same three levels as Mana PPC, plus simulation determinism:
 3. **Simulation level:** per-tick state hashes from the same map, seed and
    input script (the original's own sync/trace output is the reference).
 4. **Hardware acceptance:** PowerBook G3 via the `classic-mac-hardware`
-   MCP (`mac-hw-test`, `machw.py autotest`, Cam Link capture). QEMU/
-   DingusPPC (`os9-emu`) only when the Mac is off, and 8.6 before releases.
+   MCP (`mac-hw-test`, `machw.py autotest`, Cam Link capture), in software
+   and hardware rendering mode. QEMU/DingusPPC (`os9-emu`) only when the
+   Mac is off, and 8.6 before releases; emulators always run the software
+   renderer.
 
 ## Risks
 
@@ -197,6 +238,10 @@ Same three levels as Mana PPC, plus simulation determinism:
 - **Performance** on a G3: software landscape rendering at 800x600,
   hundreds of animated settlers, MP3 + Bink decoding. The minimum Mac may
   have to rise; measured from Phase 2 on, decided in Phase 8.
+- **Hardware renderer on Mac OS 9:** Apple OpenGL/RAVE drivers for the
+  Rage LT Pro are old and limited (texture formats, alpha blending, 8 MB
+  VRAM); the D3D7 subset might need emulation in software for some
+  states. Measured in Phase 4; software stays the fallback.
 - **Memory:** 317 MB of `.gfx` data that the original maps into its
   address space; the Mac needs a cache with predictable eviction.
 - **Determinism** (x87 vs. PPC doubles) in pathing, AI and combat: find
