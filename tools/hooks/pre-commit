@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Refuses commits that would put copyrighted game data into the repository:
+# anything below game_files/ or game_img/, game media/executable types, and
+# any staged file over 2 MB. Enabled by: git config core.hooksPath tools/hooks
+set -euo pipefail
+
+bad=0
+while IFS= read -r -d '' path; do
+    case "$path" in
+        game_files/*|game_img/*|re/ghidra/*|re/rea/*|re/decomp-out/*)
+            echo "pre-commit: game data/analysis database staged: $path" >&2; bad=1; continue ;;
+    esac
+    case "${path,,}" in
+        *.exe|*.dll|*.img|*.iso|*.ccd|*.cue|*.sub|*.flac|*.avi|*.aiff|*.aifc|*.wav|\
+        *.lib|*.gfx|*.gh5|*.gh6|*.gl5|*.gl6|*.gil|*.dil|*.jil|*.pil|*.sil|*.pi2|*.pi4|*.p2[4-6]|*.p4[4-6]|*.pa[5-6]|*.snd|*.bik|*.mp3|*.map|*.mps|*.asi|*.pdf|*.hashdb|*.sav|*.dat)
+            echo "pre-commit: game file type staged: $path" >&2; bad=1; continue ;;
+    esac
+    size=$(git cat-file -s ":$path" 2>/dev/null || echo 0)
+    if (( size > 2*1024*1024 )); then
+        echo "pre-commit: $path is $size bytes (limit 2 MB)" >&2; bad=1
+    fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if (( bad )); then
+    echo "pre-commit: commit refused; game data stays outside the repository (AGENTS.md)." >&2
+    exit 1
+fi

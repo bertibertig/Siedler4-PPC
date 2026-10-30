@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Windows reference: runs the original Exe/S4_Main.exe (Die Siedler IV Gold,
+# GOG, German data) under Proton on a private Xvfb display, so it never
+# covers the user's desktop, and drives it with xdotool. The install tree
+# (S4_INSTALL_DIR) is never written to: the game runs from a copy made of
+# real directories and symlinked files (cp -rs); the files the game writes
+# (Config/, Save/, logs, user maps) are real files in S4REF_DIR.
+#
+#   tools/s4ref.sh start             set up (once) and launch the game
+#   tools/s4ref.sh shot [file.png]   screenshot of the private screen
+#   tools/s4ref.sh click X Y [btn]   click at screen coordinates (3 = right)
+#   tools/s4ref.sh move X Y          move the mouse
+#   tools/s4ref.sh key KEY...        xdotool key names (Escape, Return, F1, ctrl+s)
+#   tools/s4ref.sh type TEXT         type text
+#   tools/s4ref.sh view              live read-only window for watching
+#   tools/s4ref.sh wine CMD...       run a program in the reference prefix
+#   tools/s4ref.sh status|log|stop|reset
+#
+# Variables: S4REF_DIR (work dir), S4REF_DISPLAY (default :79, so it never
+# collides with JA2's :77 and Mana's :78), S4REF_RES (screen size, default
+# 1024x768; the game offers 800x600, 1024x768, 1280x1024), S4_LANGUAGE
+# (1 = German, 0 = English; written into the copy's Config/MiscData1.cfg),
+# S4REF_AUDIO=1 to hear the game (default: PulseAudio null sink s4ref_null,
+# record its monitor to capture audio), S4REF_DDRAW=gog|wine (default gog:
+# GOG's own ddraw.dll wrapper in Exe/; wine: Wine's builtin ddraw).
+
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$ROOT_DIR/tools/local-env.sh"
+GAME_SRC="${S4_INSTALL_DIR:?set S4_INSTALL_DIR in local.env (see local.env.example)}"
+PROTON="${PROTON_DIR:?set PROTON_DIR in local.env}/proton"
+WORK="${S4REF_DIR:?set S4REF_DIR in local.env}"
+DISP="${S4REF_DISPLAY:-:79}"
+RES="${S4REF_RES:-1024x768}"
+LANG_ID="${S4_LANGUAGE:-1}"
+DDRAW="${S4REF_DDRAW:-gog}"
+OUT_DIR="${S4REF_OUT_DIR:-$ROOT_DIR/.s4ref-out}"
+GAME="$WORK/game"
+
+# Proton's own prefix layout: $STEAM_COMPAT_DATA_PATH/pfx.
+export STEAM_COMPAT_DATA_PATH="$WORK/compatdata"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="$WORK/steam"
+export WINEPREFIX="$STEAM_COMPAT_DATA_PATH/pfx"
+export WINEDEBUG="${WINEDEBUG:--all}"
+# No Steam overlay, no DXVK/VKD3D for a 2D DirectDraw game; Wine's own
+# OpenGL-based wined3d renders ddraw on Xvfb (Mesa llvmpipe).
+export PROTON_USE_WINED3D=1 PROTON_NO_ESYNC=1 PROTON_NO_FSYNC=1 SteamGameId=s4ref
+if [[ "$DDRAW" == wine ]]; then
+    export WINEDLLOVERRIDES="ddraw=b;${WINEDLLOVERRIDES:-}"
+else
+    export WINEDLLOVERRIDES="ddraw=n,b;${WINEDLLOVERRIDES:-}"
+fi
+
+die() { echo "s4ref: $*" >&2; exit 1; }
+xd() { DISPLAY="$DISP" xdotool "$@"; }
+xvfb_pid() { cat "$WORK/xvfb.pid" 2>/dev/null || true; }
+running() { local p; p=$(xvfb_pid); [[ -n "$p" ]] && kill -0 "$p" 2>/dev/null; }
+pwine() { DISPLAY="$DISP" "$PROTON" run "$@"; }
+
+setup_game() {
+    [[ -f "$GAME_SRC/Exe/S4_Main.exe" ]] || die "no Exe/S4_Main.exe in $GAME_SRC"
+    if [[ ! -d "$GAME" ]]; then
+        mkdir -p "$GAME"
+        # Real directories, symlinked files: new files the game creates land
+        # in the copy, never in the install tree.
+        cp -rs "$GAME_SRC/." "$GAME/"
+        # Files the game may rewrite in place become real copies.
+        local f
+        for f in "$GAME"/Config/* "$GAME"/Save/* "$GAME"/Map/User/*; do
+            [[ -L "$f" ]] && cp --remove-destination "$(readlink "$f")" "$f"
+        done
+    fi
+    # Language index (1 = German, 0 = English) in the read-only config.
+    sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1$LANG_ID/" \
+        "$GAME/Config/MiscData1.cfg"
+}
+
+setup_prefix() {
+    mkdir -p "$STEAM_COMPAT_DATA_PATH" "$STEAM_COMPAT_CLIENT_INSTALL_PATH"
+    [[ -f "$WINEPREFIX/system.reg" ]] && return 0
+    echo "s4ref: creating Proton prefix $WINEPREFIX ($(basename "$(dirname "$PROTON")"))"
+    pwine wineboot -u >"$WORK/wineboot.log" 2>&1 || true
+    [[ -f "$WINEPREFIX/system.reg" ]] || die "prefix not created (see $WORK/wineboot.log)"
+}
+
+set_audio() {
+    # Unless S4REF_AUDIO=1 the game's sound goes to a private null sink:
+    # silent on the desktop, and s4ref_null.monitor can be recorded to compare
+    # music and effects.
+    if [[ "${S4REF_AUDIO:-0}" != 1 ]]; then
+        pactl list short sinks 2>/dev/null | grep -q '\bs4ref_null\b' ||
+            pactl load-module module-null-sink sink_name=s4ref_null \
+                sink_properties=device.description=s4ref_null >/dev/null ||
+            die "could not create the PulseAudio null sink (pactl)"
+        export PULSE_SINK=s4ref_null
+    fi
+}
+
+start_x() {
+    running && return 0
+    Xvfb "$DISP" -screen 0 "${RES}x24" -nolisten tcp +extension GLX >"$WORK/xvfb.log" 2>&1 &
+    echo $! >"$WORK/xvfb.pid"
+    for _ in $(seq 50); do xd getmouselocation >/dev/null 2>&1 && return 0; sleep 0.1; done
+    die "Xvfb on $DISP did not come up (see $WORK/xvfb.log)"
+}
+
+# Only the reference's own process (its path is below S4REF_DIR); another
+# S4_Main.exe of the user (Steam, Heroic, GOG) is never touched.
+ref_pids() { pgrep -f -U "$UID" "^[A-Z]:.*$(basename "$WORK").game.Exe.S4_Main\.exe" || true; }
+game_running() { [[ -n "$(ref_pids)" ]]; }
+
+cmd_start() {
+    mkdir -p "$WORK" "$OUT_DIR"
+    start_x
+    setup_game
+    setup_prefix
+    set_audio
+    if game_running; then echo "s4ref: S4_Main.exe already running on $DISP"; return 0; fi
+    (cd "$GAME/Exe" && DISPLAY="$DISP" setsid "$PROTON" run "$GAME/Exe/S4_Main.exe" >"$WORK/proton.log" 2>&1 &)
+    echo "s4ref: started on $DISP ($RES, language $LANG_ID, ddraw $DDRAW, log $WORK/proton.log)."
+    echo "       Use 'shot' to see the screen, 'view' to watch live."
+}
+
+cmd_shot() {
+    running || die "not running"
+    local file="${1:-$OUT_DIR/shot-$(date +%H%M%S).png}"
+    mkdir -p "$(dirname "$file")"
+    import -display "$DISP" -window root "$file"
+    echo "$file"
+}
+
+cmd_view() {
+    running || die "not running"
+    setsid ffplay -loglevel error -window_title "Siedler 4 Windows-Referenz (nur Ansicht)" \
+        -f x11grab -framerate 15 -video_size "$RES" -i "$DISP" >/dev/null 2>&1 &
+    echo "s4ref: viewer started (pid $!)"
+}
+
+cmd_stop() {
+    pkill -f "^ffplay .*-i $DISP\$" 2>/dev/null || true
+    "${PROTON_DIR}/files/bin/wineserver" -k 2>/dev/null || true
+    local p; p=$(xvfb_pid)
+    [[ -n "$p" ]] && kill "$p" 2>/dev/null || true
+    rm -f "$WORK/xvfb.pid"
+    local m; m=$(pactl list short modules 2>/dev/null | awk '/sink_name=s4ref_null/ { print $1 }')
+    [[ -n "$m" ]] && pactl unload-module "$m" 2>/dev/null || true
+    echo "s4ref: stopped"
+}
+
+case "${1:-}" in
+    start) cmd_start ;;
+    shot) shift; cmd_shot "$@" ;;
+    click) running || die "not running"
+           xd mousemove --sync "$2" "$3" click "${4:-1}" ;;
+    move) running || die "not running"; xd mousemove --sync "$2" "$3" ;;
+    key) running || die "not running"; shift; xd key --delay 80 "$@" ;;
+    type) running || die "not running"; shift; xd type --delay 60 -- "$*" ;;
+    view) cmd_view ;;
+    wine) shift; start_x; setup_prefix; pwine "$@" ;;
+    log) tail -n "${2:-60}" "$WORK/proton.log" ;;
+    status) if running; then echo "Xvfb $DISP up"; p=$(ref_pids); [[ -n "$p" ]] && echo "S4_Main.exe pid $p" || echo "S4_Main.exe not running"; else echo "stopped"; fi ;;
+    stop) cmd_stop ;;
+    reset) cmd_stop; rm -rf "$GAME"; echo "s4ref: game copy removed (prefix kept)" ;;
+    *) sed -n '4,27p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac

@@ -1,0 +1,37 @@
+# Copyrighted game data: never in the repository (see AGENTS.md, "Game data").
+/game_files/
+*.exe
+*.dll
+*.EXE
+*.DLL
+*.asi
+*.lib
+*.gfx
+*.bik
+*.mp3
+*.MP3
+*.map
+*.snd
+*.pdf
+*.img
+*.iso
+
+# Analysis databases (contain the disassembled game code)
+/re/ghidra/
+/re/rea/
+/re/decomp-out/
+
+# Machine-specific settings and local references
+/local.env
+/machines.json
+/MAC_OS9_GAME_DEVELOPMENT.md
+/resources/
+
+# Build and test output
+/retro68/build*/
+/retro68/perf-baselines/
+/.emu-out/
+/.hw-out/
+/.s4ref-out/
+/.host-out/
+__pycache__/
