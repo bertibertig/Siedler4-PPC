@@ -79,11 +79,10 @@ a private GitHub release.
 - [x] DirectDraw 7 faces (`IDirectDraw7`, `IDirectDrawSurface7`, flip
       chain with pointer-swap Flip, GetAttachedSurface, EnumDisplayModes);
       the test screen uses them; identical picture on host and PowerBook.
-- [ ] **Performance: present path.** Full 1024x768 picture = 48 ms on the
-      PowerBook (25 ms front->window surface + 23 ms window->screen,
-      findings). Present the front buffer directly to VRAM (dirty rects,
-      64-bit copies), re-measure with s4-profile; target: one transfer per
-      picture.
+- [x] **Performance: present path.** Full 1024x768 picture 47.6 ms ->
+      22.1 ms on the PowerBook: CopyBits straight from the front buffer to
+      the screen (`direct_present`, findings "Present cost"); dirty
+      rectangles only when the game reports them.
 - [ ] Lua 3.2.1: fetch the original sources (lua.org) into
       `retro68/third_party/`, build for host, compare against S4_Main's
       Lua functions in the oracle (unmodified?).

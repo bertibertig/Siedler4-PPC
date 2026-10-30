@@ -52,6 +52,21 @@ static unsigned short *gColumnMap, *gRowMap;
 /* options.cfg display_mode=switch (see the top). */
 static int gSwitchDisplay;
 
+/* Direct presentation (Mac): when the display shows the game's mode
+   unscaled in the game's pixel format, the changed rectangles of the front
+   buffer go straight to the screen, skipping SDL's window buffer (one
+   transfer per picture instead of two; findings "Present cost").
+   options.cfg direct_present=copybits (default: one CopyBits from a
+   PixMap over the front buffer; the ATI driver accelerates it), fpu
+   (64-bit FPU moves into screen memory), 0 (off: through SDL). */
+enum { DIRECT_OFF, DIRECT_COPYBITS, DIRECT_FPU };
+static int gDirectAllowed = DIRECT_COPYBITS;
+static unsigned char *gDirectBase;  /* screen memory, NULL when off */
+static long gDirectRowBytes;
+#ifdef macintosh
+static CGrafPtr gScreenPort;        /* DIRECT_COPYBITS destination */
+#endif
+
 /* options.cfg test settings. */
 static char gAutotestScript[32];
 static unsigned long gProfileFrames;
@@ -344,6 +359,11 @@ static void HandleEvent(const SDL_Event *event)
         MouseButton(&event->button, 0);
         break;
     case SDL_WINDOWEVENT:
+        /* Whatever covered the screen is gone: show the whole picture
+           again (direct presentation keeps no copy in SDL's buffer). */
+        if (event->window.event == SDL_WINDOWEVENT_EXPOSED || event->window.event == SDL_WINDOWEVENT_SHOWN ||
+            event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+            S4DDrawInvalidate();
         if (S4MainWindow() && (event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED ||
                                  event->window.event == SDL_WINDOWEVENT_FOCUS_LOST))
             SendMessageA(S4MainWindow(), WM_ACTIVATEAPP,
@@ -416,6 +436,9 @@ static void LoadOptions(void)
             S4SetCommandLine(value);
         else if (strcmp(line, "display_mode") == 0)
             gSwitchDisplay = strcmp(value, "switch") == 0;
+        else if (strcmp(line, "direct_present") == 0)
+            gDirectAllowed = strcmp(value, "0") == 0 ? DIRECT_OFF
+                             : strcmp(value, "fpu") == 0 ? DIRECT_FPU : DIRECT_COPYBITS;
         else if (strcmp(line, "display_scale") == 0) {
             if (strcmp(value, "center") == 0)
                 gScaleMode = SCALE_CENTER;
@@ -594,6 +617,8 @@ static void RestoreControlStrip(void)
 /* ------------------------------------------------------------------ */
 /* Presentation                                                        */
 
+static void UpdateDirectScreen(void);
+
 /* Fits the game screen into the window and rebuilds the scaling maps. */
 static void Layout(void)
 {
@@ -630,6 +655,7 @@ static void Layout(void)
     S4Log("shell: game %dx%d shown at %d,%d size %dx%d in a %dx%d window (%s)", gGameWidth, gGameHeight,
             gOutX, gOutY, gOutWidth, gOutHeight, window->w, window->h,
             SDL_GetPixelFormatName(window->format->format));
+    UpdateDirectScreen();
 }
 
 static void SetMode(unsigned int width, unsigned int height)
@@ -725,6 +751,131 @@ static void *PrimaryMemory(unsigned int width, unsigned int height, unsigned int
     return window->pixels;
 }
 
+#ifdef macintosh
+/* Uses the main screen's memory when it shows exactly the game picture. */
+static void UpdateDirectScreen(void)
+{
+    SDL_Surface *window = SDL_GetWindowSurface(gSdlWindow);
+    GDHandle device = GetMainDevice();
+    PixMapHandle map;
+    int ok;
+
+    gDirectBase = NULL;
+    if (!gDirectAllowed || !gSwitchDisplay || window == NULL || device == NULL)
+        return;
+    map = (**device).gdPMap;
+    ok = (**map).pixelSize == 16 && S4DDrawIsRGB555() &&
+         window->format->format == SDL_PIXELFORMAT_RGB555 &&
+         (**device).gdRect.right - (**device).gdRect.left == gGameWidth &&
+         (**device).gdRect.bottom - (**device).gdRect.top == gGameHeight &&
+         gOutX == 0 && gOutY == 0 && gOutWidth == gGameWidth && gOutHeight == gGameHeight;
+    if (!ok)
+        return;
+    gDirectBase = (unsigned char *)(**map).baseAddr;
+    gDirectRowBytes = (**map).rowBytes & 0x3FFF;
+    if (gDirectAllowed == DIRECT_COPYBITS && gScreenPort == NULL) {
+        /* A colour port on the main screen as CopyBits destination. */
+        gScreenPort = (CGrafPtr)NewPtrClear(sizeof(CGrafPort));
+        if (gScreenPort) {
+            CGrafPtr saved;
+            GDHandle savedDevice;
+
+            GetGWorld(&saved, &savedDevice);
+            OpenCPort(gScreenPort);
+            SetGWorld(saved, savedDevice);
+        }
+    }
+    if (gDirectAllowed == DIRECT_COPYBITS && gScreenPort == NULL)
+        gDirectBase = NULL;
+    S4Log("shell: direct presentation (%s, row bytes %ld)",
+          gDirectAllowed == DIRECT_FPU ? "FPU moves" : "CopyBits", gDirectRowBytes);
+}
+
+/* The front buffer as a PixMap (RGB555, 16 bits): CopyBits source. */
+static void PresentCopyBits(const unsigned short *pixels, unsigned int pitch, const SDL_Rect *area)
+{
+    static PixMap source;
+    Rect rect;
+
+    source.baseAddr = (Ptr)pixels;
+    source.rowBytes = (short)(pitch | 0x8000);
+    source.bounds.left = 0;
+    source.bounds.top = 0;
+    source.bounds.right = (short)gGameWidth;
+    source.bounds.bottom = (short)gGameHeight;
+    source.pmVersion = 0;
+    source.packType = 0;
+    source.packSize = 0;
+    source.hRes = source.vRes = 72L << 16;
+    source.pixelType = RGBDirect;
+    source.pixelSize = 16;
+    source.cmpCount = 3;
+    source.cmpSize = 5;
+    source.pmTable = (**(**GetMainDevice()).gdPMap).pmTable;
+    rect.left = (short)area->x;
+    rect.top = (short)area->y;
+    rect.right = (short)(area->x + area->w);
+    rect.bottom = (short)(area->y + area->h);
+    CopyBits((BitMap *)&source, (BitMap *)&gScreenPort->portPixMap[0][0], &rect, &rect, srcCopy, NULL);
+}
+
+/* One row of 16-bit pixels into screen memory: 8-byte FPU moves (lfd/stfd
+   are the fastest way across the video bus), 16-bit moves for the ends.
+   Source and destination share their alignment (both rows start 8-byte
+   aligned and the rectangle starts at the same x). */
+static void CopyRowToScreen(unsigned char *to, const unsigned char *from, long bytes)
+{
+    while (bytes > 0 && ((unsigned long)to & 7) != 0) {
+        *(unsigned short *)to = *(const unsigned short *)from;
+        to += 2, from += 2, bytes -= 2;
+    }
+    if (((unsigned long)from & 7) == 0) {
+        while (bytes >= 32) {
+            double a = ((const double *)from)[0], b = ((const double *)from)[1];
+            double c = ((const double *)from)[2], d = ((const double *)from)[3];
+            ((double *)to)[0] = a;
+            ((double *)to)[1] = b;
+            ((double *)to)[2] = c;
+            ((double *)to)[3] = d;
+            to += 32, from += 32, bytes -= 32;
+        }
+        while (bytes >= 8) {
+            *(double *)to = *(const double *)from;
+            to += 8, from += 8, bytes -= 8;
+        }
+    }
+    while (bytes > 0) {
+        *(unsigned short *)to = *(const unsigned short *)from;
+        to += 2, from += 2, bytes -= 2;
+    }
+}
+
+static void PresentDirect(const unsigned short *pixels, unsigned int pitch, const SDL_Rect *area)
+{
+    Rect shield;
+    Point origin = {0, 0};
+    int y;
+
+    shield.left = (short)area->x;
+    shield.top = (short)area->y;
+    shield.right = (short)(area->x + area->w);
+    shield.bottom = (short)(area->y + area->h);
+    ShieldCursor(&shield, origin);
+    for (y = area->y; y < area->y + area->h; ++y)
+        CopyRowToScreen(gDirectBase + y * gDirectRowBytes + area->x * 2,
+                        (const unsigned char *)pixels + y * pitch + area->x * 2, (long)area->w * 2);
+    /* The Toolbox's ShowCursor (win32.h maps the name to the Win32 one). */
+#pragma push_macro("ShowCursor")
+#undef ShowCursor
+    ShowCursor();
+#pragma pop_macro("ShowCursor")
+}
+#else
+static void UpdateDirectScreen(void)
+{
+}
+#endif
+
 static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width, unsigned int height,
                     const RECT *rects, unsigned int count)
 {
@@ -738,6 +889,34 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
     S4_PROF_BEGIN(S4_PROF_PRESENT);
     if ((int)width != gGameWidth || (int)height != gGameHeight)
         SetMode(width, height);
+#ifdef macintosh
+    if (gDirectBase != NULL && pixels != window->pixels) {
+        S4_PROF_BEGIN(S4_PROF_RENDER);
+        if (rects == NULL || count > sizeof(areas) / sizeof(areas[0])) {
+            RECT all = {0, 0, (LONG)width, (LONG)height};
+            OutRect(&all, &areas[0]);
+            if (gDirectAllowed == DIRECT_FPU)
+                PresentDirect(pixels, pitch, &areas[0]);
+            else
+                PresentCopyBits(pixels, pitch, &areas[0]);
+        } else {
+            for (index = 0; index < count; ++index) {
+                OutRect(&rects[index], &areas[0]);
+                if (areas[0].w <= 0 || areas[0].h <= 0)
+                    continue;
+                if (gDirectAllowed == DIRECT_FPU)
+                    PresentDirect(pixels, pitch, &areas[0]);
+                else
+                    PresentCopyBits(pixels, pitch, &areas[0]);
+            }
+        }
+        S4_PROF_END(S4_PROF_RENDER);
+        S4_PROF_END(S4_PROF_PRESENT);
+        S4ProfFrame();
+        S4AutotestPresented();
+        return;
+    }
+#endif
     S4_PROF_BEGIN(S4_PROF_RENDER);
     if (SDL_MUSTLOCK(window))
         SDL_LockSurface(window);

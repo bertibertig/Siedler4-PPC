@@ -997,6 +997,11 @@ extern "C" void S4DDrawMarkStreamSample(void *surface)
     static_cast<Surface *>(static_cast<IDirectDrawSurface *>(surface))->m_bStreamSample = true;
 }
 
+extern "C" void S4DDrawInvalidate(void)
+{
+    s_bAllDirty = true;
+}
+
 extern "C" void S4DDrawPresent(void)
 {
     if (s_pPrimary == NULL || (!s_bAllDirty && s_nDirty == 0))

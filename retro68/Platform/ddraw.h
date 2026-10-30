@@ -444,6 +444,8 @@ extern S4DDPrimaryMemoryProc gpS4DDPrimaryMemory;
 void S4DDrawMarkStreamSample(void *surface); /* an IDirectDrawSurface */
 /* Presents the primary surface's dirty rectangles; called by the pump. */
 void S4DDrawPresent(void);
+/* The next present shows the whole picture (the screen was covered). */
+void S4DDrawInvalidate(void);
 /* The pixel format of all surfaces: set by the shell before the game
    starts (1 = RGB555, 0 = RGB565). */
 void S4DDrawSetRGB555(int rgb555);

@@ -219,9 +219,15 @@ any work: at most ~20 fps for full redraws at 1024x768. Two copies of
 1.5 MB per picture; the first one can go:
 
 - Flip is a pointer swap (no pixel copy, DirectDraw semantics kept).
-- Next (todo, before Phase 2 rendering): present the front buffer straight
-  to the screen (direct VRAM writes of the dirty rectangles with 64-bit FPU
-  copies, as classic Mac games do; CopyBits from a GWorld over the front
-  buffer as fallback), so one RAM->VRAM transfer remains per picture;
-  measure again. 800x600 (40 % fewer pixels) stays the fallback mode for
-  slow Macs.
+- Direct presentation (same scene, same build type), full picture:
+
+  | Path | ms |
+  |---|---|
+  | through SDL's window buffer + CopyBits (Mana's path) | 47.6 |
+  | `direct_present=fpu`: 64-bit FPU moves into screen memory | 37.8 |
+  | `direct_present=copybits` (default): one CopyBits from a PixMap over the front buffer | 22.1 |
+
+  The ATI Rage LT Pro driver's CopyBits beats CPU writes across the bus by
+  far; one RAM->VRAM CopyBits per picture is now the whole present cost.
+  Pictures identical (compare_screens 100 %). 800x600 (40 % fewer pixels)
+  stays the fallback mode for slow Macs.
