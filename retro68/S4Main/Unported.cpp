@@ -1,0 +1,229 @@
+// S4_Main.exe: logged stand-ins for what is not reconstructed yet. Each
+// names the original function(s) it replaces; it disappears when those are
+// reconstructed. Not game behaviour: the state loop shows the Phase 1 test
+// screen (milestones m1.1/m1.2, docs/plan.md "Visible results") until the
+// real game states exist.
+
+#include <stdio.h>
+#include <string.h>
+
+#include "win32.h"
+#include "ddraw.h"
+#include "miles.h"
+#include "s4_platform.h"
+#include "S4Main.h"
+#include "BB_Support/BBSupport.h"
+
+int g_nLanguage = 1;          // German until GameSettings is read (Phase 2)
+int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default)
+int g_nWindowHeight = 768;    // GameSettings.cfg WindowHeight
+int g_bWindowedLobby;
+
+namespace {
+
+bool gQuit;
+IDirectDraw2 *gDirectDraw;
+IDirectDrawSurface *gPrimary;
+HDIGDRIVER gSoundDriver;
+HSTREAM gMusic;
+
+void StandIn(const char *what)
+{
+    S4Log("unported: %s (stand-in)", what);
+}
+
+LRESULT CALLBACK MainWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    switch (message) {
+    case WM_KEYDOWN:
+        if (wParam == VK_ESCAPE)
+            gQuit = true;
+        return 0;
+    case WM_CLOSE:
+    case WM_DESTROY:
+        gQuit = true;
+        return 0;
+    }
+    return DefWindowProcA(window, message, wParam, lParam);
+}
+
+// The test screen of m1.1: the 8192 entries of Gfx/1.p25 (RGB555) or
+// 1.p26 (RGB565), whichever matches the screen, in file order, 256 per
+// row (each 4 x 24 pixels at 1024 x 768). The file's real structure is
+// open (Phase 2); the picture proves file access through the Windows path
+// layer, little-endian reading and the DirectDraw present.
+void DrawPaletteTestScreen()
+{
+    const bool rgb555 = S4DDrawIsRGB555() != 0;
+    const char *path = rgb555 ? "Gfx\\1.p25" : "Gfx\\1.p26";
+    static unsigned char palette[20 + 8192 * 2];
+    DDSURFACEDESC desc;
+    FILE *file = S4FOpen(path, "rb");
+    size_t got = 0;
+    int x, y;
+
+    if (file) {
+        got = fread(palette, 1, sizeof(palette), file);
+        fclose(file);
+    }
+    S4Log("test screen: %s, %lu bytes, header type 0x%04x", path, (unsigned long)got,
+          got >= 4 ? S4ReadLE32(palette) & 0xFFFF : 0);
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    if (gPrimary == NULL || gPrimary->Lock(NULL, &desc, DDLOCK_WAIT, NULL) != DD_OK)
+        return;
+    for (y = 0; y < g_nWindowHeight; ++y) {
+        unsigned short *row = (unsigned short *)((unsigned char *)desc.lpSurface + y * desc.lPitch);
+        int shade = y * 32 / g_nWindowHeight;
+
+        for (x = 0; x < g_nWindowWidth; ++x) {
+            int colour = x * 256 / g_nWindowWidth;
+            size_t at = 20 + (size_t)(shade * 256 + colour) * 2;
+
+            row[x] = got >= at + 2 ? S4ReadLE16(palette + at) : 0;
+        }
+    }
+    gPrimary->Unlock(NULL);
+    BBSupportTracePrintF(1, "Test screen: %s", path);
+}
+
+void StartTestMusic()
+{
+    static const char *const kTitles[] = {"Snd\\romans_settle_01.MP3", "Snd\\Trojans_settle_01.mp3"};
+    unsigned int index;
+
+    AIL_startup();
+    if (AIL_waveOutOpen(&gSoundDriver, NULL, -1, NULL) != 0)
+        return;
+    for (index = 0; index < sizeof(kTitles) / sizeof(kTitles[0]) && gMusic == NULL; ++index)
+        gMusic = AIL_open_stream(gSoundDriver, kTitles[index], 0);
+    if (gMusic) {
+        AIL_set_stream_volume(gMusic, 100);
+        AIL_start_stream(gMusic);
+        BBSupportTracePrint(1, "Test music started");
+    }
+}
+
+}  // namespace
+
+// 0x00582300: trace configuration (Config files, levels).
+void InitTraceSettings()
+{
+    StandIn("InitTraceSettings 0x00582300");
+}
+
+// 0x00583480, 0x00583280, 0x004E2A70: configuration manager, settings.
+bool InitFramework()
+{
+    StandIn("InitFramework 0x00583480/0x00583280/0x004E2A70");
+    return true;
+}
+
+// 0x00583060, 0x00583170: CGameStateHandler (global 0x00A32A10).
+bool CreateGameStateHandler()
+{
+    StandIn("CreateGameStateHandler 0x00583060/0x00583170");
+    return true;
+}
+
+// 0x005825A0, 0x004EC100 (game.lib/gfx.lib), 0x004F5650.
+void InitGameData()
+{
+    StandIn("InitGameData 0x005825A0/0x004EC100/0x004F5650");
+}
+
+// The engine interfaces and the display mode list (0x00581C00).
+bool InitEngines()
+{
+    StandIn("InitEngines 0x00581C00");
+    return true;
+}
+
+// 0x004EBD70, 0x004E8490, 0x004E8FF0: window class "S4".
+void RegisterWindowClass()
+{
+    WNDCLASSEXA windowClass;
+
+    StandIn("RegisterWindowClass 0x004EBD70/0x004E8490/0x004E8FF0");
+    memset(&windowClass, 0, sizeof(windowClass));
+    windowClass.cbSize = sizeof(windowClass);
+    windowClass.lpfnWndProc = MainWindowProc;
+    windowClass.hInstance = g_hInstance;
+    windowClass.lpszClassName = "S4";
+    RegisterClassExA(&windowClass);
+}
+
+// 0x004EADF0: the first game state (logo videos, main menu) - here the
+// Phase 1 test screen and music.
+bool StartGameStates()
+{
+    IDirectDraw *directDraw = NULL;
+    DDSURFACEDESC desc;
+
+    StandIn("StartGameStates 0x004EADF0 (Phase 1 test screen)");
+    if (DirectDrawCreate(NULL, &directDraw, NULL) != DD_OK ||
+        directDraw->QueryInterface(&IID_IDirectDraw2, (void **)&gDirectDraw) != DD_OK)
+        return false;
+    directDraw->Release();
+    gDirectDraw->SetCooperativeLevel(g_hMainWindow, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN);
+    gDirectDraw->SetDisplayMode(g_nWindowWidth, g_nWindowHeight, 16, 0, 0);
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DDSD_CAPS;
+    desc.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
+    if (gDirectDraw->CreateSurface(&desc, &gPrimary, NULL) != DD_OK)
+        return false;
+    DrawPaletteTestScreen();
+    StartTestMusic();
+    return true;
+}
+
+// 0x004EAB90: one pass of the state loop; false ends the game.
+bool RunGameStateStep()
+{
+    MSG message;
+
+    while (PeekMessageA(&message, NULL, 0, 0, PM_REMOVE)) {
+        if (message.message == WM_QUIT)
+            gQuit = true;
+        TranslateMessage(&message);
+        DispatchMessageA(&message);
+    }
+    // The real states redraw every frame; the static test screen is
+    // presented again five times a second (autotest shots wait for a
+    // picture shown).
+    static DWORD lastPresent;
+    if (gPrimary && GetTickCount() - lastPresent >= 200) {
+        DDSURFACEDESC desc;
+
+        memset(&desc, 0, sizeof(desc));
+        desc.dwSize = sizeof(desc);
+        if (gPrimary->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK)
+            gPrimary->Unlock(NULL);
+        lastPresent = GetTickCount();
+    }
+    if (gMusic && AIL_stream_status(gMusic) == SMP_DONE) {
+        AIL_set_stream_position(gMusic, 0);
+        AIL_start_stream(gMusic);
+    }
+    return !gQuit;
+}
+
+void ShutdownGameStates()
+{
+    StandIn("ShutdownGameStates 0x004EB4C0");
+    if (gMusic)
+        AIL_close_stream(gMusic);
+    gMusic = NULL;
+    if (gPrimary)
+        gPrimary->Release();
+    if (gDirectDraw)
+        gDirectDraw->Release();
+}
+
+void ShutdownFramework()
+{
+    StandIn("ShutdownFramework 0x00583440");
+    BBSupportTracePrint(1, "Game finished.");
+    BBSupportCloseTraceFile();
+}

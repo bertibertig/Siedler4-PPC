@@ -1,0 +1,109 @@
+cmake_minimum_required(VERSION 3.10)
+project(S4PPC C CXX)
+
+# Path to the user's own game data (local.env, never committed).
+set(S4_INSTALL_DIR "" CACHE PATH "Die Siedler IV Gold installation (Gfx/, Snd/, game.lib, ...)")
+set(S4_LANGUAGE "german" CACHE STRING "Game language (german, english)")
+option(S4_DEBUG_BUILD "Write S4PPC-Debug.log" ON)
+option(S4_PROFILE "Build the frame profiler and write S4PROF.csv" OFF)
+set_property(CACHE S4_LANGUAGE PROPERTY STRINGS german english)
+
+if(NOT CMAKE_SYSTEM_NAME MATCHES "RetroPPC")
+    message(FATAL_ERROR
+        "Use a Retro68 toolchain: -DCMAKE_TOOLCHAIN_FILE=.../powerpc-apple-macos/cmake/retroppc.toolchain.cmake "
+        "(the Linux host build is tools/host_run.sh)")
+endif()
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SDL2Classic.cmake)
+
+# The platform layer: the Windows and third-party APIs the original modules
+# import (C/C++). host.c is the Linux host build's shell and stays out of
+# this list (tools/host_run.sh reads it from here).
+set(S4_PLATFORM_SOURCES
+    Platform/win32_file.c
+    Platform/win32_msg.c
+    Platform/win32_ini.c
+    Platform/win32_misc.c
+    Platform/ddraw.cpp
+    Platform/dsound.cpp
+    Platform/miles.c
+)
+# The reconstructed game (C++): S4_Main.exe and the Blue Byte engine DLLs,
+# one file per original source file.
+set(S4_GAME_SOURCES
+    S4Main/Main/WinMain.cpp
+    Engines/BB_Support/BBSupport.cpp
+    # Stand-ins for what is not reconstructed yet.
+    S4Main/Unported.cpp
+)
+
+# Quoted includes only for game headers (-iquote), so Mac headers never
+# resolve to game headers of the same name; the Win32 stand-ins come last.
+set(S4_INCLUDE_OPTIONS
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/S4Main"
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Engines"
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Platform"
+    "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include")
+set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
+    COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-Wall;-Wextra;-Wno-unused-parameter")
+# The COM interfaces of DirectDraw and DirectSound are C++.
+set_source_files_properties(Platform/ddraw.cpp Platform/dsound.cpp PROPERTIES
+    COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu++98;-Wall;-Wextra;-Wno-unused-parameter")
+# minimp3 (CC0) is compiled inside miles.c; its code mixes signed types.
+set_source_files_properties(Platform/miles.c PROPERTIES
+    COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-O3;-Wall;-Wno-unused-parameter;-Wno-sign-compare")
+# The game is MSVC 6 C++ (Latin-1 strings, 16-bit wchar_t, exceptions).
+set_source_files_properties(${S4_GAME_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu++98;-fshort-wchar;-finput-charset=ISO-8859-1;-Wall;-Wno-unused-parameter;-Wno-stringop-truncation")
+
+add_application(S4PPC
+    ${S4_PLATFORM_SOURCES}
+    Platform/sdl.c
+    Platform/s4_autotest.c
+    Platform/s4_prof.c
+    Platform/sdl2_gl_stub.c
+    ${S4_GAME_SOURCES}
+    Platform/s4_mac.r
+    CREATOR SIED
+)
+set_target_properties(S4PPC PROPERTIES
+    COMPILE_OPTIONS "-O2;-ffunction-sections"
+    LINK_FLAGS "-Wl,-gc-sections"
+)
+target_link_sdl2_classic(S4PPC)
+# HideMenuBar/ShowMenuBar (MenusLib, Mac OS 8.5 and later); the Display
+# Manager for display_mode=switch (DisplayLib).
+target_link_libraries(S4PPC MenusLib DisplayLib)
+string(TOUPPER "${S4_LANGUAGE}" S4_LANGUAGE_UPPER)
+target_compile_definitions(S4PPC PRIVATE S4_LANGUAGE_${S4_LANGUAGE_UPPER}=1)
+if(S4_PROFILE)
+    target_compile_definitions(S4PPC PRIVATE S4_PROFILE=1)
+endif()
+if(S4_DEBUG_BUILD)
+    target_compile_definitions(S4PPC PRIVATE S4_DEBUG_BUILD=1)
+endif()
+
+# "S4PPC Bundle": the application with the installed game (without the
+# Windows programs). Built from the user's own files; never committed.
+if(S4_INSTALL_DIR)
+    set(S4_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/S4PPC Bundle")
+    set(S4_BUNDLE_STAMP "${S4_BUNDLE_DIR}/.bundle-complete")
+    add_custom_command(
+        OUTPUT "${S4_BUNDLE_STAMP}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${S4_BUNDLE_DIR}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${S4_INSTALL_DIR}" "${S4_BUNDLE_DIR}"
+        COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Exe"
+        COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Editor"
+        COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Manual"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${S4_BUNDLE_STAMP}"
+        VERBATIM
+    )
+    add_custom_target(S4PPC_BUNDLE ALL
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin" "${S4_BUNDLE_DIR}/S4PPC.bin"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/options.cfg" "${S4_BUNDLE_DIR}/options.cfg"
+        DEPENDS "${S4_BUNDLE_STAMP}" S4PPC_APPL
+        VERBATIM
+    )
+endif()

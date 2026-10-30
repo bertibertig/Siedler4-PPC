@@ -2,6 +2,12 @@
 
 Current phase: **1 — Platform layer + host build** (docs/plan.md).
 
+Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
+`Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
+`tests/autotest/m1-test-screen.txt` passes); same on the host build.
+m1.2: the MP3 stream opens and starts on the Mac without Sound Manager
+errors; audible playback not yet confirmed (no capture device recorded).
+
 ## Phase 0
 
 Done (2026-10-30):
@@ -56,12 +62,22 @@ game's palettes on the PowerBook + trace file; **m1.2** MP3 music through
 the Miles layer. Each: screenshots/recording handed over, build attached to
 a private GitHub release.
 
-- [ ] Platform layer from Mana PPC (`../ManaPower/retro68/Platform/`):
-      files/INI/registry/timers/messages, software DirectDraw, GDI text
-      subset, `MapViewOfFile` emulation, autotest runner, profiler.
-- [ ] Miles `AIL_*` subset on the Sound Manager + minimp3.
-- [ ] 32-bit Linux host build of the same sources.
-- [ ] Reconstruct `BB_Support` (trace files) and `Main/Framework` start.
+- [x] Platform layer from Mana PPC: files/INI/timers/messages, software
+      DirectDraw, autotest runner, profiler (renamed, MCI/AMStream/Indeo
+      dropped); added registry (empty), `_getcwd/_chdir`, `wsprintfA`,
+      `_snprintf`, `RegisterClassExA`, `OpenMutexA` (`win32_misc.c`).
+- [x] Miles `AIL_*` subset (`Platform/miles.c`): streams complete (MP3 via
+      minimp3, PCM WAVE) on Sound Manager channels; samples stubbed.
+- [x] 32-bit Linux host build (`tools/host_run.sh`): runs, writes the
+      trace, plays the MP3 in real time into `S4_MILES_DUMP`.
+- [x] `BB_Support` trace files reconstructed (`Log/TraceNNN.txt`, same
+      header/line format/numbering); `WinMain` (0x00582800) reconstructed
+      with stand-ins for the framework (`S4Main/Unported.cpp`).
+- [ ] m1.2: confirm the music is audible on the PowerBook (user or Cam
+      Link with audio).
+- [ ] GDI text subset, `MapViewOfFile` emulation (with GfxEngine, Phase 2).
+- [ ] DirectDraw 7 interfaces (GfxEngine uses IDirectDraw7; the shim has
+      IDirectDraw2 so far).
 - [ ] Lua 3.2.1: fetch the original sources (lua.org) into
       `retro68/third_party/`, build for host, compare against S4_Main's
       Lua functions in the oracle (unmodified?).

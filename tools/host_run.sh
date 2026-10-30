@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Builds the port (the same sources as retro68/CMakeLists.txt) as a 32-bit
+# headless Linux program with Platform/host.c instead of the SDL shell, and
+# runs it against a host bundle: the game root without Exe/ (symlinks), with
+# private copies of the folders the game writes (Config, Save, Map/User).
+# A debugging aid (gdb, fast turnaround); the Mac stays the reference. See
+# Platform/host.c for the S4_* variables.
+#
+#   tools/host_run.sh [--gdb] [--build-only]
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$ROOT/tools/local-env.sh"
+GDB=0
+BUILD_ONLY=0
+for arg in "$@"; do
+    case "$arg" in
+        --gdb) GDB=1 ;;
+        --build-only) BUILD_ONLY=1 ;;
+        *) sed -n '4,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    esac
+done
+OUT="${S4_HOST_BUILD:-$ROOT/.host-out}"
+P="$ROOT/retro68"
+mkdir -p "$OUT/obj"
+
+INC=(-iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform" -idirafter "$P/Platform/win32-include")
+DEFS=(-DS4_LANGUAGE_GERMAN=1 -DS4_DEBUG_BUILD=1)
+CFLAGS=(-m32 -g -O0 -std=gnu99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter)
+CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wall -Wno-unused-parameter)
+
+# Source lists from CMakeLists.txt.
+mapfile -t PLATFORM < <(sed -n '/^set(S4_PLATFORM_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
+mapfile -t GAME < <(sed -n '/^set(S4_GAME_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
+
+OBJS=()
+compile() { # compiler flags-array-name source
+    local cc=$1 src=$2 obj="$OUT/obj/$(echo "$2" | tr '/' '_').o"
+    shift 2
+    if [ ! -f "$obj" ] || [ "$P/$src" -nt "$obj" ] || [ -n "$(find "$P/S4Main" "$P/Engines" "$P/Platform" -name '*.h' -newer "$obj" -print -quit)" ]; then
+        "$cc" "$@" "${DEFS[@]}" "${INC[@]}" -c "$P/$src" -o "$obj"
+    fi
+    OBJS+=("$obj")
+}
+for f in "${PLATFORM[@]}" Platform/host.c; do
+    case "$f" in
+        Platform/miles.c) compile gcc "$f" "${CFLAGS[@]}" -Wno-sign-compare ;;
+        *.cpp) compile g++ "$f" "${CXXFLAGS[@]}" -Wextra ;;
+        *) compile gcc "$f" "${CFLAGS[@]}" ;;
+    esac
+done
+for f in "${GAME[@]}"; do compile g++ "$f" "${CXXFLAGS[@]}"; done
+g++ -m32 -g -o "$OUT/s4host" "${OBJS[@]}" -lm
+[ "$BUILD_ONLY" = 1 ] && exit 0
+
+BUNDLE="$OUT/bundle"
+if [ ! -e "$BUNDLE/.complete" ]; then
+    # The game root as on the Mac: the install tree without Exe/ (the port
+    # is the program), real directories with symlinked files; the folders
+    # the game writes (Config, Save, Log, Map/User) hold real copies.
+    mkdir -p "$BUNDLE"
+    cp -rs "${S4_INSTALL_DIR:?set S4_INSTALL_DIR in local.env}/." "$BUNDLE/"
+    rm -rf "$BUNDLE/Exe" "$BUNDLE/Editor"
+    for f in "$BUNDLE"/Config/* "$BUNDLE"/Save/* "$BUNDLE"/Map/User/*; do
+        [ -L "$f" ] && cp --remove-destination "$(readlink "$f")" "$f"
+    done
+    touch "$BUNDLE/.complete"
+fi
+
+if [ "$GDB" = 1 ]; then
+    exec env S4_ROOT="$BUNDLE" gdb -batch -ex run -ex bt --args "$OUT/s4host"
+fi
+exec env S4_ROOT="$BUNDLE" "$OUT/s4host"
