@@ -91,16 +91,24 @@ void DrawPaletteTestScreen()
 {
     const bool rgb555 = S4DDrawIsRGB555() != 0;
     const char *path = rgb555 ? "Gfx\\1.p25" : "Gfx\\1.p26";
-    static unsigned char palette[20 + 8192 * 2];
+    const unsigned char *palette = NULL;
     DDSURFACEDESC2 desc;
-    FILE *file = S4FOpen(path, "rb");
+    HANDLE file, mapping = NULL;
     size_t got = 0;
     int x, y;
 
-    if (file) {
-        got = fread(palette, 1, sizeof(palette), file);
-        fclose(file);
+    // Read the way CFile::MapFile (0x0058A4D0) reads data files: a
+    // read-only view of the whole file.
+    file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (file != INVALID_HANDLE_VALUE) {
+        got = GetFileSize(file, NULL);
+        mapping = CreateFileMappingA(file, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (mapping)
+            palette = (const unsigned char *)MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
+        CloseHandle(file);
     }
+    if (palette == NULL)
+        got = 0;
     S4Log("test screen: %s, %lu bytes, header type 0x%04x", path, (unsigned long)got,
           got >= 4 ? S4ReadLE32(palette) & 0xFFFF : 0);
     memset(&desc, 0, sizeof(desc));
@@ -119,6 +127,10 @@ void DrawPaletteTestScreen()
         }
     }
     gBack->Unlock(NULL);
+    if (palette)
+        UnmapViewOfFile(palette);
+    if (mapping)
+        CloseHandle(mapping);
     DrawTestCaption();
     gPrimary->Flip(NULL, DDFLIP_WAIT);
     BBSupportTracePrintF(1, "Test screen: %s", path);

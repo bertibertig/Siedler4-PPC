@@ -694,6 +694,8 @@ BOOL CloseHandle(HANDLE handle)
     if (handle == (HANDLE)&gMutex) {
         return TRUE;
     }
+    if (handle != NULL && handle != INVALID_HANDLE_VALUE && S4CloseMapping(handle))
+        return TRUE;
     file = FileFromHandle(handle);
     if (file == NULL) {
         return FALSE;

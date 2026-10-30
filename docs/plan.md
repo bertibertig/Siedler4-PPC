@@ -204,10 +204,12 @@ be looked at and run, not only in tests:
 - **Screenshots**: the milestone's scene on the PowerBook (autotest `shot`
   PNGs and Cam Link frames) and, where it applies, in QEMU (software
   renderer), each next to the s4ref picture of the same scene
-  (`tools/compare_screens.py` side-by-side image). Screenshots show game
-  content, so they are handed over in the session (files / private
-  artifact) and kept in the git-ignored `.hw-out/`, `.emu-out/`,
-  `.s4ref-out/` — never committed.
+  (`tools/compare_screens.py` side-by-side image). The milestone
+  screenshots are documented in the repository, `docs/milestones/<m>/`
+  with a README (machine, build, script, what is shown, measurements);
+  all other test screenshots stay in the git-ignored `.hw-out/`,
+  `.emu-out/`, `.s4ref-out/`. They show game content: the repository must
+  stay private while they are in it.
 - **Working build**: `S4PPC.bin` (MacBinary) and `S4PPC.dsk` of the
   milestone, built from the tagged commit, attached to a release of the
   private GitHub repository (tag `m<phase>.<n>`, e.g. `m1.1`) with a short
@@ -223,6 +225,7 @@ Milestones per phase (the "Demo" of each phase in the table below):
 |---|---|
 | m1.1 | S4PPC starts on the PowerBook, opens its full-screen 1024x768 window with a test screen drawn from the game's own palette files (`Gfx/*.pa5`) through the DirectDraw layer; `Log/Trace001.txt` written like on Windows |
 | m1.2 | Same build plays a game MP3 (`Snd/*.mp3`) through the Miles layer; Cam Link recording with sound |
+| m1.3 | Phase 1 complete: the test screen set up like GfxEngine (DirectDraw 7 flip chain, file mapping) with Arial text like GuiEngine2; present cost measured |
 | m2.1 | First real game graphics: a `.gfx` image (main menu background) decoded and shown, side by side with s4ref |
 | m2.2 | Main menu complete (German), then the English one; compare_screens result |
 | m3.x | Each front-end screen as it is reconstructed (single player, tutorial list, options, load), navigable by mouse |
@@ -236,7 +239,7 @@ Milestones per phase (the "Demo" of each phase in the table below):
 | Phase | Content | Exit criterion (demo: milestones above) |
 |---|---|---|
 | 0 | **Foundations** — **done 2026-10-30** (carried-over items in todo.md). Repo, skills, MCPs. Proton reference (`s4ref`): German and English menus, intro video, music into the null sink, reference screenshots, trace logs. Ghidra project for all 14 Blue Byte modules + REA; identify library code (MSVC CRT/STL, Lua 3.2.1, zlib, libpng, IJG JPEG, DirectX GUIDs) and drop it from the work list; module map from assert/trace strings, RTTI and link order; `re/symbols/functions.csv` seeded for every module. x86 oracle (Unicorn, from Mana) for pure functions. Data formats inventory (`re/formats/`: lib archives, gfx/index/palette files, snd, map chunks, save games, config files). | s4ref reaches the German main menu with sound (done 2026-10-30) and a running tutorial map; module map covers all non-library functions; oracle runs one function per DLL |
-| 1 | **Platform layer + host build.** Mana's Platform/ adapted to the import surface of all modules (docs/findings.md): files/INI/registry/timers/messages, software DirectDraw, GDI text subset, `MapViewOfFile` emulation, autotest runner, profiler. Miles `AIL_*` on the Sound Manager with minimp3. 32-bit Linux host build of the same sources. Reconstruct `BB_Support` (trace files) and the start of `Main/Framework` (WinMain, window, init, state loop). | Empty state loop runs on the PowerBook and host; an MP3 music title plays through the Miles layer |
+| 1 | **Platform layer + host build** — **done 2026-10-30** (m1.1-m1.3; carried-over items in todo.md). Mana's Platform/ adapted to the import surface of all modules (docs/findings.md): files/INI/registry/timers/messages, software DirectDraw, GDI text subset, `MapViewOfFile` emulation, autotest runner, profiler. Miles `AIL_*` on the Sound Manager with minimp3. 32-bit Linux host build of the same sources. Reconstruct `BB_Support` (trace files) and the start of `Main/Framework` (WinMain, window, init, state loop). | Empty state loop runs on the PowerBook and host; an MP3 music title plays through the Miles layer |
 | 2 | **Data and rendering core.** BaseLib config/XML, `game.lib`/`gfx.lib` access, gfx/palette/index loaders, GfxEngine software paths (sprites, GUI surfaces, landscape textures), Utility (JPEG/BMP), RTComp (libpng/zlib), GuiEngine2 + EventEngine. | Main menu identical to s4ref (compare_screens), German and English text |
 | 3 | **Front end.** All menu states (single player, campaign selection, map selection, options, load/save dialogs, credits, tips), MapAccess (map previews), SaveGameAccess, sound effects. Reconstruction-rate gate (see above). | Every front-end screen identical to s4ref; navigation scripted in `tests/autotest/` |
 | 4 | **Map and landscape.** Map loading (chunks, Lua 3.2 scripts), software landscape renderer, objects/trees/piles, camera, minimap, GUI in game, MapGenerator (random maps). Then the hardware renderer: `Platform/d3d7.c` on the chosen Mac 3D API (OpenGL or RAVE, measured on the PowerBook), GfxEngine's D3D7 landscape and object paths. | Tutorial 1 map identical to s4ref in software mode (emulator + PowerBook) and in hardware mode (PowerBook vs. s4ref `S4REF_HW=1`), scrolling works |

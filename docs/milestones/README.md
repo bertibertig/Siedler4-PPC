@@ -1,0 +1,16 @@
+# Milestones
+
+One folder per milestone (docs/plan.md "Visible results"): what was shown,
+on which machine, with which build, and the screenshots. The PowerBook
+screenshots are the autotest `shot` pictures (the game's own surface,
+before any scaling), PowerBook G3 Lombard, Mac OS 9.2.2.
+
+Screenshots show game content and are kept here by the owner's decision
+(private repository, 2026-10-30). They must be removed before the
+repository is ever made public.
+
+| Milestone | Date | Shown | Release |
+|---|---|---|---|
+| [m1.1](m1.1/) | 2026-10-30 | First start on Mac OS 9: test screen from `Gfx/1.p25`, trace file | [m1.1](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m1.1) |
+| [m1.2](m1.2/) | 2026-10-30 | Game MP3 audible through the Miles layer | (same build as m1.1) |
+| [m1.3](m1.3/) | 2026-10-30 | Phase 1 complete: DirectDraw 7 flip chain, direct present (22 ms), Arial text via GDI, file mapping | [m1.3](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m1.3) |

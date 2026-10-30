@@ -9,8 +9,8 @@ cell heights 12-29 pixels, weights 100-800, all ANTIALIASED_QUALITY. The
 port draws them from pre-rasterised glyphs of Liberation Sans (SIL OFL,
 metric-compatible with Arial; retro68/third_party/liberation), so text
 looks the same on the host and every Mac, needs no Mac fonts and costs
-only an alpha blend per pixel. Heights 8..32 are generated, regular
-(weight <= 550) and bold.
+only an alpha blend per pixel. The template heights are generated,
+regular (weight <= 550) and bold.
 
 GDI sizing for a positive height h (cell height): ascent =
 round(h * winAscent / (winAscent + winDescent)), descent = h - ascent,
@@ -35,7 +35,9 @@ from PIL import ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACES = [(0, "LiberationSans-Regular.ttf"), (1, "LiberationSans-Bold.ttf")]
-HEIGHTS = range(8, 33)
+# The cell heights of GuiEngine2's font templates; other requests use the
+# nearest one (gdi_text.c). Fewer sizes = a smaller file to load on start.
+HEIGHTS = (12, 14, 15, 16, 18, 20, 23, 25, 29)
 FIRST, LAST = 0x20, 0xFF
 
 

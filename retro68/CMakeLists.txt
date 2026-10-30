@@ -24,6 +24,7 @@ set(S4_PLATFORM_SOURCES
     Platform/win32_msg.c
     Platform/win32_ini.c
     Platform/win32_misc.c
+    Platform/win32_mapping.c
     Platform/gdi_text.c
     Platform/ddraw.cpp
     Platform/dsound.cpp

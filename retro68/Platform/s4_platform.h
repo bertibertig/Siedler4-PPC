@@ -74,6 +74,9 @@ void S4MilesShutdown(void);
 /* The switches GetCommandLineA returns after "S4_Main.exe" (win32_file.c). */
 void S4SetCommandLine(const char *arguments);
 
+/* CloseHandle on a file mapping (win32_mapping.c); 0 if it is none. */
+int S4CloseMapping(void *handle);
+
 /* Shell (sdl.c / host.c). */
 int S4PlatformInitialize(void);
 void S4PlatformShutdown(void);

@@ -1,6 +1,7 @@
 /* S4 PPC: the GDI text subset GuiEngine2.dll and GfxEngine.dll use
  * (see win32.h). Settlers IV only creates Arial fonts (cell heights
  * 12-29, ANTIALIASED_QUALITY); they come pre-rasterised from S4Fonts.dat
+ * (exactly the template heights; other heights use the nearest one)
  * (tools/make_fonts.py: Liberation Sans, metric-compatible with Arial,
  * 8-bit coverage). Text is blended into 16-bit pixels (RGB555 or RGB565
  * as the DirectDraw layer uses) with 32 coverage levels.

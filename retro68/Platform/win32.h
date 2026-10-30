@@ -177,6 +177,7 @@ typedef struct {
 
 #define INVALID_HANDLE_VALUE ((HANDLE)(long)-1)
 #define INVALID_FILE_SIZE ((DWORD)0xffffffffUL)
+#define INVALID_SET_FILE_POINTER ((DWORD)-1)
 #define HFILE_ERROR (-1)
 
 #define GENERIC_READ 0x80000000UL
@@ -467,6 +468,13 @@ LPSTR GetCommandLineA(void);
    (Set/GetCurrentDirectoryA). */
 char *_getcwd(char *buffer, int size);
 int _chdir(const char *path);
+/* File mappings (win32_mapping.c): read-only views read into memory. */
+#define PAGE_READONLY 0x02
+#define FILE_MAP_WRITE 0x0002
+#define FILE_MAP_READ 0x0004
+HANDLE CreateFileMappingA(HANDLE file, void *security, DWORD protect, DWORD sizeHigh, DWORD sizeLow, LPCSTR name);
+void *MapViewOfFile(HANDLE mapping, DWORD access, DWORD offsetHigh, DWORD offsetLow, DWORD bytes);
+BOOL UnmapViewOfFile(const void *address);
 HANDLE CreateMutexA(LPSECURITY_ATTRIBUTES attributes, BOOL initialOwner, LPCSTR name);
 typedef unsigned short WCHAR;
 typedef WCHAR *LPWSTR;

@@ -17,7 +17,10 @@ follows behind `S4_LANGUAGE`. Never trade German correctness for English.
 
 - `game_files/` (installed game) and anything derived from it (videos,
   music, screenshots of the game, Ghidra/REA databases, decompiler output,
-  extracted graphics or texts) **never enter the repository**. `.gitignore`
+  extracted graphics or texts) **never enter the repository**. One
+  exception by the owner's decision (2026-10-30, private repository):
+  the milestone screenshots in `docs/milestones/` (README per milestone);
+  they must be removed before the repository is ever made public. `.gitignore`
   excludes them and `tools/hooks/pre-commit` refuses them; enable the hook
   in every clone: `git config core.hooksPath tools/hooks`.
 - Reconstructed code is hand-written C++ that reproduces the behavior;

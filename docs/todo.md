@@ -1,6 +1,7 @@
 # Todo
 
-Current phase: **1 — Platform layer + host build** (docs/plan.md).
+Current phase: **2 — Data and rendering core** (docs/plan.md). Phase 1 done
+2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`).
 
 Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
 `Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
@@ -79,7 +80,17 @@ a private GitHub release.
       surface GetDC/ReleaseDC, CreateFontA (Arial only), DrawTextA,
       TextOutA/ExtTextOutA, text extents/metrics; identical on host and
       PowerBook (test screen caption).
-- [ ] `MapViewOfFile` emulation for the .gfx files.
+- [x] File mappings (`Platform/win32_mapping.c`): read-only views read
+      into memory at MapViewOfFile, live/peak bytes logged; the test screen
+      loads its palette this way. Whether GfxManager needs demand loading
+      for the 317 MB of .gfx: decide in Phase 2 from its access pattern.
+- [x] m1.3: Phase 1 complete (docs/milestones/m1.3), release m1.3.
+
+Carried over from Phase 1:
+- [ ] QEMU/DingusPPC smoke test of the current build (`os9-emu`, software
+      renderer forced), `upload_bundle.py` with the full data to the
+      MacSiedler root.
+- [ ] `s4prof_report.py` budgets for S4 scenes (Phase 8 values).
 - [x] DirectDraw 7 faces (`IDirectDraw7`, `IDirectDrawSurface7`, flip
       chain with pointer-swap Flip, GetAttachedSurface, EnumDisplayModes);
       the test screen uses them; identical picture on host and PowerBook.
@@ -87,9 +98,9 @@ a private GitHub release.
       22.1 ms on the PowerBook: CopyBits straight from the front buffer to
       the screen (`direct_present`, findings "Present cost"); dirty
       rectangles only when the game reports them.
-- [ ] Lua 3.2.1: fetch the original sources (lua.org) into
-      `retro68/third_party/`, build for host, compare against S4_Main's
-      Lua functions in the oracle (unmodified?).
+- [ ] Lua 3.2.1 (moved to Phase 4, with the map scripts): fetch the
+      original sources (lua.org) into `retro68/third_party/`, compare
+      against S4_Main's Lua functions in the oracle (unmodified?).
 - [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh` with forced
       software renderer, `upload_bundle.py`, `s4prof_report.py`) with the
       first build; bundle upload into the MacSiedler root.
