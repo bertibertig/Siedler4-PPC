@@ -48,6 +48,40 @@ LRESULT CALLBACK MainWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
     return DefWindowProcA(window, message, wParam, lParam);
 }
 
+// Text the way GuiEngine2 draws it: a DC on the surface, an Arial font
+// from its templates (20 px bold, ANTIALIASED_QUALITY), the string first
+// in black shifted by the shadow offset, then in its colour.
+void DrawTestCaption()
+{
+    static const char kLine1[] = "S4 PPC \x96 Testbild Phase 1";
+    static const char kLine2[] = "Arial \xfc" "ber GDI auf DirectDraw 7 (\xe4\xf6\xfc \xc4\xd6\xdc \xdf)";
+    HDC dc;
+    HFONT big, small, previous;
+    RECT box = {0, 690, 1024, 730};
+
+    if (gBack == NULL || gBack->GetDC(&dc) != DD_OK)
+        return;
+    big = CreateFontA(29, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 4, 0, "Arial");
+    small = CreateFontA(18, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0, 4, 0, "Arial");
+    previous = (HFONT)SelectObject(dc, big);
+    SetBkMode(dc, TRANSPARENT);
+    OffsetRect(&box, 2, 2);
+    SetTextColor(dc, RGB(0, 0, 0));
+    DrawTextA(dc, kLine1, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    OffsetRect(&box, -2, -2);
+    SetTextColor(dc, RGB(255, 240, 160));
+    DrawTextA(dc, kLine1, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(dc, small);
+    box.top = 730;
+    box.bottom = 760;
+    SetTextColor(dc, RGB(255, 255, 255));
+    DrawTextA(dc, kLine2, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(dc, previous);
+    DeleteObject(big);
+    DeleteObject(small);
+    gBack->ReleaseDC(dc);
+}
+
 // The test screen of m1.1: the 8192 entries of Gfx/1.p25 (RGB555) or
 // 1.p26 (RGB565), whichever matches the screen, in file order, 256 per
 // row (each 4 x 24 pixels at 1024 x 768). The file's real structure is
@@ -85,6 +119,7 @@ void DrawPaletteTestScreen()
         }
     }
     gBack->Unlock(NULL);
+    DrawTestCaption();
     gPrimary->Flip(NULL, DDFLIP_WAIT);
     BBSupportTracePrintF(1, "Test screen: %s", path);
 }

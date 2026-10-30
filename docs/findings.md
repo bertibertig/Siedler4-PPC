@@ -231,3 +231,18 @@ any work: at most ~20 fps for full redraws at 1024x768. Two copies of
   far; one RAM->VRAM CopyBits per picture is now the whole present cost.
   Pictures identical (compare_screens 100 %). 800x600 (40 % fewer pixels)
   stays the fallback mode for slow Macs.
+
+## Text rendering (2026-10-30)
+
+GuiEngine2.dll draws all GUI text with GDI into DirectDraw surfaces
+(IDirectDrawSurface7::GetDC, then DrawTextA: once in black shifted by a
+shadow offset, then in the text colour). Its 38 font templates are all
+"Arial": cell heights 12, 14, 15, 16, 18, 20, 23, 25, 29 at weights
+100-800, all with ANTIALIASED_QUALITY (DLL table, read 2026-10-30;
+GetDeviceCaps(LOGPIXELSY) only rescales for CJK charsets). The port
+pre-rasterises Liberation Sans (OFL, metric-compatible with Arial;
+`tools/make_fonts.py` -> `S4Fonts.dat`, 1.8 MB, heights 8-32 regular and
+bold) and blends 32 coverage levels into 16-bit pixels
+(`Platform/gdi_text.c`). Host and PowerBook pictures are identical; the
+Proton reference also renders Arial through FreeType with a metric clone,
+so shapes match it closely but not real Windows' rasteriser exactly.

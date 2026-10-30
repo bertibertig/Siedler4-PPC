@@ -67,6 +67,10 @@ if [ ! -e "$BUNDLE/.complete" ]; then
     done
     touch "$BUNDLE/.complete"
 fi
+# Arial for GDI text (Platform/gdi_text.c).
+if [ ! -f "$BUNDLE/S4Fonts.dat" ] || [ "$ROOT/tools/make_fonts.py" -nt "$BUNDLE/S4Fonts.dat" ]; then
+    python3 -I "$ROOT/tools/make_fonts.py" "$BUNDLE/S4Fonts.dat" >/dev/null
+fi
 
 if [ "$GDB" = 1 ]; then
     exec env S4_ROOT="$BUNDLE" gdb -batch -ex run -ex bt --args "$OUT/s4host"

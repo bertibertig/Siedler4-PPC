@@ -75,7 +75,11 @@ a private GitHub release.
       header/line format/numbering); `WinMain` (0x00582800) reconstructed
       with stand-ins for the framework (`S4Main/Unported.cpp`).
 - [x] m1.2: music audible on the PowerBook (user, 2026-10-30).
-- [ ] GDI text subset, `MapViewOfFile` emulation (with GfxEngine, Phase 2).
+- [x] GDI text subset (`Platform/gdi_text.c`, `tools/make_fonts.py`):
+      surface GetDC/ReleaseDC, CreateFontA (Arial only), DrawTextA,
+      TextOutA/ExtTextOutA, text extents/metrics; identical on host and
+      PowerBook (test screen caption).
+- [ ] `MapViewOfFile` emulation for the .gfx files.
 - [x] DirectDraw 7 faces (`IDirectDraw7`, `IDirectDrawSurface7`, flip
       chain with pointer-swap Flip, GetAttachedSurface, EnumDisplayModes);
       the test screen uses them; identical picture on host and PowerBook.

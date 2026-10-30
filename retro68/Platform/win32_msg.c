@@ -232,6 +232,8 @@ int GetDeviceCaps(HDC dc, int index)
         return GetSystemMetrics(SM_CXSCREEN);
     case VERTRES:
         return GetSystemMetrics(SM_CYSCREEN);
+    case LOGPIXELSY:
+        return 96;  /* "small fonts", as the reference's fonts assume */
     }
     return 0;
 }

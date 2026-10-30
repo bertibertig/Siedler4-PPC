@@ -24,6 +24,7 @@ set(S4_PLATFORM_SOURCES
     Platform/win32_msg.c
     Platform/win32_ini.c
     Platform/win32_misc.c
+    Platform/gdi_text.c
     Platform/ddraw.cpp
     Platform/dsound.cpp
     Platform/miles.c
@@ -98,12 +99,20 @@ if(S4_INSTALL_DIR)
         COMMAND "${CMAKE_COMMAND}" -E touch "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
+    # Arial for GDI text (tools/make_fonts.py, Liberation Sans, OFL).
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_custom_command(
+        OUTPUT "${S4_BUNDLE_DIR}/S4Fonts.dat"
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_fonts.py" "${S4_BUNDLE_DIR}/S4Fonts.dat"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_fonts.py" "${S4_BUNDLE_STAMP}"
+        VERBATIM
+    )
     add_custom_target(S4PPC_BUNDLE ALL
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin" "${S4_BUNDLE_DIR}/S4PPC.bin"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/options.cfg" "${S4_BUNDLE_DIR}/options.cfg"
-        DEPENDS "${S4_BUNDLE_STAMP}" S4PPC_APPL
+        DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat" S4PPC_APPL
         VERBATIM
     )
 endif()

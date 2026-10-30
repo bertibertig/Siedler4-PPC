@@ -284,7 +284,17 @@ public:
         *key = m_Key;
         return DD_OK;
     }
-    HRESULT GetDC(HDC *dc) { LOG_ONCE("GetDC not supported"); *dc = NULL; return DDERR_UNSUPPORTED; }
+    // GDI on the surface's pixels (gdi_text.c), as GuiEngine2 draws its
+    // texts; the DC lives until ReleaseDC.
+    HRESULT GetDC(HDC *dc)
+    {
+        *dc = S4GdiCreateSurfaceDC(m_pPixels, (LONG)m_nPitch, (LONG)m_nWidth, (LONG)m_nHeight);
+        if (*dc == NULL)
+            return DDERR_OUTOFMEMORY;
+        if (IsPrimary())
+            s_bAllDirty = true;
+        return DD_OK;
+    }
     HRESULT GetFlipStatus(DWORD) { return DD_OK; }
     HRESULT GetOverlayPosition(LPLONG, LPLONG) { return DDERR_UNSUPPORTED; }
     HRESULT GetPalette(IDirectDrawPalette **palette)
@@ -326,7 +336,11 @@ public:
         }
         return DD_OK;
     }
-    HRESULT ReleaseDC(HDC) { return DDERR_UNSUPPORTED; }
+    HRESULT ReleaseDC(HDC dc)
+    {
+        S4GdiDeleteSurfaceDC(dc);
+        return DD_OK;
+    }
     HRESULT Restore() { return DD_OK; }
     HRESULT SetClipper(IDirectDrawClipper *clipper)
     {

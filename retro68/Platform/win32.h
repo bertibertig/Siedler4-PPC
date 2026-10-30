@@ -522,6 +522,63 @@ HDC GetDC(HWND window);
 int ReleaseDC(HWND window, HDC dc);
 int GetDeviceCaps(HDC dc, int index);
 HDC BeginPaint(HWND window, PAINTSTRUCT *paint);
+
+/* GDI text (gdi_text.c): Arial from the pre-rasterised S4Fonts.dat
+   (tools/make_fonts.py) into DirectDraw surfaces (IDirectDrawSurface7::
+   GetDC) and memory DCs. The screen DC, GetDC(NULL), measures only. */
+typedef void *HFONT;
+typedef void *HBITMAP;
+#define TRANSPARENT 1
+#define OPAQUE 2
+#define LOGPIXELSY 90
+#define CLR_INVALID 0xFFFFFFFFUL
+#define TA_LEFT 0
+#define TA_RIGHT 2
+#define TA_CENTER 6
+#define TA_TOP 0
+#define TA_BOTTOM 8
+#define TA_BASELINE 24
+#define DT_TOP 0x0000
+#define DT_LEFT 0x0000
+#define DT_CENTER 0x0001
+#define DT_RIGHT 0x0002
+#define DT_VCENTER 0x0004
+#define DT_BOTTOM 0x0008
+#define DT_WORDBREAK 0x0010
+#define DT_SINGLELINE 0x0020
+#define DT_EXPANDTABS 0x0040
+#define DT_NOCLIP 0x0100
+#define DT_CALCRECT 0x0400
+#define DT_NOPREFIX 0x0800
+#define ETO_OPAQUE 0x0002
+#define ETO_CLIPPED 0x0004
+#define FW_SEMIBOLD 600
+typedef struct {
+    LONG tmHeight, tmAscent, tmDescent, tmInternalLeading, tmExternalLeading;
+    LONG tmAveCharWidth, tmMaxCharWidth, tmWeight, tmOverhang;
+    LONG tmDigitizedAspectX, tmDigitizedAspectY;
+    BYTE tmFirstChar, tmLastChar, tmDefaultChar, tmBreakChar;
+    BYTE tmItalic, tmUnderlined, tmStruckOut, tmPitchAndFamily, tmCharSet;
+} TEXTMETRICA;
+HFONT CreateFontA(int height, int width, int escapement, int orientation, int weight, DWORD italic,
+                  DWORD underline, DWORD strikeOut, DWORD charSet, DWORD outPrecision, DWORD clipPrecision,
+                  DWORD quality, DWORD pitchAndFamily, LPCSTR faceName);
+HGDIOBJ SelectObject(HDC dc, HGDIOBJ object);
+BOOL DeleteObject(HGDIOBJ object);
+HDC CreateCompatibleDC(HDC dc);
+BOOL DeleteDC(HDC dc);
+COLORREF SetTextColor(HDC dc, COLORREF color);
+COLORREF SetBkColor(HDC dc, COLORREF color);
+int SetBkMode(HDC dc, int mode);
+UINT SetTextAlign(HDC dc, UINT align);
+BOOL GetTextExtentPoint32A(HDC dc, LPCSTR text, int count, LPSIZE size);
+BOOL GetTextMetricsA(HDC dc, TEXTMETRICA *metrics);
+BOOL TextOutA(HDC dc, int x, int y, LPCSTR text, int count);
+BOOL ExtTextOutA(HDC dc, int x, int y, UINT options, const RECT *rect, LPCSTR text, UINT count, const int *dx);
+int DrawTextA(HDC dc, LPCSTR text, int count, LPRECT rect, UINT format);
+/* Port side: a DC over 16-bit pixels (a DirectDraw surface's GetDC). */
+HDC S4GdiCreateSurfaceDC(void *pixels, LONG pitch, LONG width, LONG height);
+void S4GdiDeleteSurfaceDC(HDC dc);
 BOOL EndPaint(HWND window, const PAINTSTRUCT *paint);
 BOOL ClientToScreen(HWND window, LPPOINT point);
 BOOL ScreenToClient(HWND window, LPPOINT point);
