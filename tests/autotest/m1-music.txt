@@ -1,0 +1,6 @@
+# Milestone m1.2: 60 seconds of the test music (Snd/romans_settle_01.MP3
+# through the Miles layer) for a listening check at the PowerBook.
+timeout 120
+log music test: listen now
+wait 60000
+quit

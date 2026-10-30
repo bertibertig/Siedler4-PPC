@@ -5,8 +5,9 @@ Current phase: **1 — Platform layer + host build** (docs/plan.md).
 Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
 `Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
 `tests/autotest/m1-test-screen.txt` passes); same on the host build.
-m1.2: the MP3 stream opens and starts on the Mac without Sound Manager
-errors; audible playback not yet confirmed (no capture device recorded).
+**m1.2 reached**: the MP3 test music (`Snd/romans_settle_01.MP3` via the
+Miles layer and minimp3) is audible on the PowerBook (confirmed by the
+user listening, `tests/autotest/m1-music.txt`).
 
 ## Phase 0
 
@@ -73,8 +74,7 @@ a private GitHub release.
 - [x] `BB_Support` trace files reconstructed (`Log/TraceNNN.txt`, same
       header/line format/numbering); `WinMain` (0x00582800) reconstructed
       with stand-ins for the framework (`S4Main/Unported.cpp`).
-- [ ] m1.2: confirm the music is audible on the PowerBook (user or Cam
-      Link with audio).
+- [x] m1.2: music audible on the PowerBook (user, 2026-10-30).
 - [ ] GDI text subset, `MapViewOfFile` emulation (with GfxEngine, Phase 2).
 - [ ] DirectDraw 7 interfaces (GfxEngine uses IDirectDraw7; the shim has
       IDirectDraw2 so far).
