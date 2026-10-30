@@ -67,6 +67,8 @@ public class ExportFunctions extends GhidraScript {
                 j.append("{\"entry\":\"").append(f.getEntryPoint()).append('"');
                 j.append(",\"size\":").append(f.getBody().getNumAddresses());
                 j.append(",\"name\":\"").append(esc(f.getName())).append('"');
+                Namespace ns = f.getParentNamespace();
+                j.append(",\"ns\":\"").append(ns == null || ns.isGlobal() ? "" : esc(ns.getName(true))).append('"');
                 j.append(",\"source\":\"").append(f.getSymbol().getSource()).append('"');
                 j.append(",\"thunk\":").append(f.isThunk());
                 j.append(",\"callees\":[");

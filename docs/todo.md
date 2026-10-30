@@ -11,33 +11,43 @@ Done (2026-10-30):
 - [x] Proton reference `tools/s4ref.sh`: intro videos and German main
       menu; English menu with `S4_LANGUAGE=0`.
 
+- [x] PowerBook machine `powerbook-g3-s4` (FTP user MacSiedler) reachable.
+- [x] s4ref: sound reaches `s4ref_null` (−18 dB mean in the tutorial),
+      Tutorial 1 runs; renderer forced to software (`S4REF_HW=0` default).
+- [x] No 3D acceleration needed (findings: software renderer in GfxEngine).
+- [x] `tools/pe_inventory.py`: `re/symbols/imports.txt`, `classes.csv`
+      (420 RTTI classes in S4_Main).
+- [x] Ghidra exports for all modules; `tools/module_map.py` seeds
+      `re/symbols/functions.csv` (first pass: S4_Main 425 KB of 1.21 MB
+      attributed, Lua/zlib/libpng/JPEG flagged).
+- [x] x86 oracle for all modules at once (`tools/x86oracle/`), first
+      differential test `test_modules.py` (GfxEngine ConvertRgbToHicol,
+      2768/2768).
+- [x] Formats: data file header + pixel formats (`re/formats/container.md`),
+      map/save container + header cipher (`re/formats/map.md`,
+      `tools/s4_chunks.py`).
+- [x] x87 use scan (`tools/float_scan.py`): 137 functions.
+
 Open:
-- [ ] s4ref: confirm music/effects reach the `s4ref_null` sink (record
-      the monitor), start the tutorial map, reference screenshots of every
-      menu state (German, then English).
+- [ ] s4ref: reference screenshots of every menu state (German, then
+      English), kept in `.s4ref-out/`.
 - [ ] s4ref: resolution choice (800x600 / 1280x1024 via
       `GameSettings.cfg` or the options menu) and `S4REF_DDRAW=wine` vs.
       GOG wrapper: same pixels?
 - [ ] s4ref: input timing script format shared with the Mac autotest
       (`tests/autotest/`), `tools/s4ref.sh run SCRIPT`.
-- [ ] Ghidra: port `ExportFunctions.java` output into `tools/module_map.py`
-      (from Mana) for multiple modules; seed `re/symbols/functions.csv`
-      (columns `module,address,name,source_file,status,notes`).
+- [ ] Module map second pass with Ghidra's RecoverClassesFromRTTI
+      namespaces (running); target: most of S4_Main's game code attributed.
 - [ ] Identify library code: MSVC CRT/STL, Lua 3.2.1 (compare against a
       build of the original sources), zlib 1.1.3, libpng 1.0.6, IJG JPEG.
-- [ ] RTTI scan (`.?AV...@@`) → class list in `re/symbols/classes.csv`.
-- [ ] Imports/exports of every module into `re/symbols/imports.txt`
-      (tracked, names only).
 - [ ] REA: open S4_Main.exe and the DLLs, cross-check Ghidra's function
       boundaries on a sample.
-- [ ] x86 oracle (`tools/x86oracle/` from Mana) loading DLLs at their
-      image bases; one function per DLL.
-- [ ] Formats: `game.lib`/`gfx.lib`, `.gfx` + index files, palettes,
-      `0.snd`/`0.sil`, `.map` chunks (encryption, Lua scripts: source or
-      Lua 3.2 bytecode?), save games, cfg files → `re/formats/`.
-- [ ] Float use in simulation code (pathing, AI, combat) → list in
-      findings.
+- [ ] Oracle: one checked function per remaining DLL (needs MSVCP60
+      std::string stubs for MapAccess' cipher, or pick pure functions).
+- [ ] Formats still open: `game.lib`, `gfx.lib` (nested index), `.gfx`
+      image encoding, index letters, map payload decompressor and chunk
+      contents (Lua scripts: source or bytecode?), `0.snd`/`0.sil`, cfg.
 - [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh`,
       `upload_bundle.py`, `s4prof_report.py`) once a build exists; set up
-      the PowerBook FTP user/folder for S4 (`powerbook-g3-s4`).
+      the bundle upload into the MacSiedler root.
 - [ ] Measure: GOG tree file names over 31 characters (`tools/hfs_name.py`).

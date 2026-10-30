@@ -1,0 +1,201 @@
+"""x86 oracle: runs single functions of the original Siedler IV modules in
+Unicorn (from Mana PPC's oracle, extended to several modules).
+
+Loads S4_Main.exe and/or engine DLLs at their image bases (a DLL whose base
+is taken is relocated with its .reloc table), resolves imports between the
+loaded modules through their export tables and points every other import at
+a trap that stops emulation with the import's name. Gives the function a
+stack and a return address that stops emulation, and returns EAX/EDX plus
+access to memory. Call only pure functions, or stub what they import.
+
+    from oracle import Oracle
+    o = Oracle(["GfxEngine.dll", "Utility.dll"])        # names below Exe/
+    f = o.export("Utility.dll", "MakeDWORDAligned")
+    o.call(f, stack=[7])                                  # cdecl/stdcall
+    o.call(addr, ecx=obj, stack=[seed])                   # __thiscall
+
+Run through uv so nothing is installed system-wide:
+    uv run --with unicorn==2.1.1 --with pefile python -I tools/x86oracle/test_modules.py
+"""
+
+import os
+import struct
+import subprocess
+
+import pefile
+from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE, UcError
+from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX,
+                               UC_X86_REG_ESP, UC_X86_REG_EBP, UC_X86_REG_EIP,
+                               UC_X86_REG_FPCW)
+
+PAGE = 0x1000
+TRAP_BASE = 0x3C000000     # one 16-byte slot per unresolved import
+TRAP_SIZE = 0x00100000
+RETURN_MAGIC = 0x3E000000  # mapped, never executed: emulation stops here
+STACK_TOP = 0x3F000000
+STACK_SIZE = 0x00100000
+HEAP_BASE = 0x40000000
+HEAP_SIZE = 0x04000000
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _align(n):
+    return (n + PAGE - 1) & ~(PAGE - 1)
+
+
+def exe_dir():
+    d = os.environ.get("S4_INSTALL_DIR") or subprocess.run(
+        ["bash", "-c", '. tools/local-env.sh; printf %s "$S4_INSTALL_DIR"'],
+        cwd=ROOT, capture_output=True, text=True).stdout
+    return os.path.join(d, "Exe")
+
+
+class ImportTrap(RuntimeError):
+    pass
+
+
+class Oracle:
+    def __init__(self, modules, directory=None):
+        directory = directory or exe_dir()
+        self.uc = Uc(UC_ARCH_X86, UC_MODE_32)
+        self.images = {}          # name -> (base, pefile.PE)
+        self.exports = {}         # (dll lower, name) -> address
+        self._mapped = []
+        for m in modules:
+            self._load(m, os.path.join(directory, m))
+        self.uc.mem_map(TRAP_BASE, TRAP_SIZE)
+        self.uc.mem_map(RETURN_MAGIC, PAGE)
+        self.uc.mem_map(STACK_TOP - STACK_SIZE, STACK_SIZE)
+        self.uc.mem_map(HEAP_BASE, HEAP_SIZE)
+        self._heap_next = HEAP_BASE
+        self._traps = {}
+        self._stubs = {}
+        self._link()
+        self.uc.hook_add(UC_HOOK_CODE, self._trap_hook, begin=TRAP_BASE, end=TRAP_BASE + TRAP_SIZE - 1)
+
+    def _load(self, name, path):
+        pe = pefile.PE(path)
+        base = pe.OPTIONAL_HEADER.ImageBase
+        size = _align(pe.OPTIONAL_HEADER.SizeOfImage)
+        while any(lo < base + size and base < hi for lo, hi in self._mapped):
+            base += 0x01000000
+        if base != pe.OPTIONAL_HEADER.ImageBase:
+            pe.relocate_image(base)
+        self.uc.mem_map(base, size)
+        self.uc.mem_write(base, pe.get_memory_mapped_image(ImageBase=base)[:size])
+        self._mapped.append((base, base + size))
+        self.images[name] = (base, pe)
+        if hasattr(pe, "DIRECTORY_ENTRY_EXPORT"):
+            for s in pe.DIRECTORY_ENTRY_EXPORT.symbols:
+                key = s.name.decode() if s.name else "#%d" % s.ordinal
+                self.exports[(name.lower(), key)] = base + s.address
+
+    def _link(self):
+        slot = TRAP_BASE
+        for name, (base, pe) in self.images.items():
+            for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
+                dll = entry.dll.decode()
+                for imp in entry.imports:
+                    key = imp.name.decode() if imp.name else "#%d" % imp.ordinal
+                    target = self.exports.get((dll.lower(), key))
+                    if target is None:
+                        target = slot
+                        self._traps[slot] = f"{dll}!{key}"
+                        slot += 16
+                    # imp.address is the IAT slot at the original image base
+                    iat = imp.address - pe.OPTIONAL_HEADER.ImageBase + base \
+                        if imp.address >= pe.OPTIONAL_HEADER.ImageBase else imp.address
+                    self.uc.mem_write(iat, struct.pack("<I", target))
+
+    def _trap_hook(self, uc, address, size, _):
+        if address in self._stubs:
+            func, pop = self._stubs[address]
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            words = struct.unpack("<9I", uc.mem_read(esp, 36))
+            uc.reg_write(UC_X86_REG_EAX, func(self, list(words[1:])) & 0xFFFFFFFF)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + pop)
+            uc.reg_write(UC_X86_REG_EIP, words[0])
+            return
+        self._hit = self._traps.get(address, hex(address))
+        uc.emu_stop()
+
+    def export(self, module, name):
+        return self.exports[(module.lower(), name)]
+
+    def base(self, module):
+        return self.images[module][0]
+
+    def alloc(self, size, fill=b"\0"):
+        addr = self._heap_next
+        self._heap_next += (size + 15) & ~15
+        self.uc.mem_write(addr, fill * size)
+        return addr
+
+    def stub_import(self, qualified, func, pop=0):
+        """Answers an unresolved import ("MSVCRT.dll!malloc") with
+        func(oracle, args) -> EAX; pops `pop` argument bytes (stdcall)."""
+        hits = [a for a, n in self._traps.items() if n.lower() == qualified.lower()]
+        if not hits:
+            raise KeyError(qualified)
+        for addr in hits:       # one slot per importing module
+            self._stubs[addr] = (func, pop)
+
+    def stub_crt(self):
+        """Bump-allocator malloc/new and no-op free/delete for MSVCRT
+        imports that are loaded (cdecl, the caller pops)."""
+        alloc = lambda o, a: o.alloc(max(a[0], 1))
+        for name, func in (("malloc", alloc), ("??2@YAPAXI@Z", alloc),
+                           ("free", lambda o, a: 0), ("??3@YAXPAX@Z", lambda o, a: 0)):
+            try:
+                self.stub_import("MSVCRT.dll!" + name, func)
+            except KeyError:
+                pass
+
+    def stub(self, addr, func, pop=0):
+        """Replaces the function at addr inside a module."""
+        def hook(uc, address, size, _):
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            words = struct.unpack("<9I", uc.mem_read(esp, 36))
+            uc.reg_write(UC_X86_REG_EAX, func(self, list(words[1:])) & 0xFFFFFFFF)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + pop)
+            uc.reg_write(UC_X86_REG_EIP, words[0])
+        self.uc.hook_add(UC_HOOK_CODE, hook, begin=addr, end=addr)
+
+    def call(self, addr, ecx=0, edx=0, stack=(), max_insns=50_000_000):
+        """Calls addr; `stack` are the pushed arguments, first argument first.
+        Works for cdecl, stdcall, thiscall (ecx) and fastcall (ecx, edx)."""
+        esp = STACK_TOP - 0x100
+        words = [RETURN_MAGIC] + list(stack)
+        esp -= 4 * len(words)
+        self.uc.mem_write(esp, struct.pack("<%dI" % len(words), *[w & 0xFFFFFFFF for w in words]))
+        self.uc.reg_write(UC_X86_REG_ESP, esp)
+        self.uc.reg_write(UC_X86_REG_EBP, 0)
+        self.uc.reg_write(UC_X86_REG_ECX, ecx & 0xFFFFFFFF)
+        self.uc.reg_write(UC_X86_REG_EDX, edx & 0xFFFFFFFF)
+        self.uc.reg_write(UC_X86_REG_EAX, 0)
+        # Windows starts threads with the x87 in 53-bit precision (control
+        # word 0x27F); Unicorn's default is 64 bits.
+        self.uc.reg_write(UC_X86_REG_FPCW, 0x27F)
+        self._hit = None
+        try:
+            self.uc.emu_start(addr, RETURN_MAGIC, count=max_insns)
+        except UcError as err:
+            raise RuntimeError(f"emulation of {addr:#x} failed: {err}") from err
+        if self._hit:
+            raise ImportTrap(f"{addr:#x} called unresolved import {self._hit}")
+        return (self.uc.reg_read(UC_X86_REG_EAX), self.uc.reg_read(UC_X86_REG_EDX))
+
+    def read(self, addr, size):
+        return bytes(self.uc.mem_read(addr, size))
+
+    def write(self, addr, data):
+        self.uc.mem_write(addr, bytes(data))
+
+    def read_u32(self, addr, count=1):
+        values = list(struct.unpack("<%dI" % count, self.uc.mem_read(addr, 4 * count)))
+        return values[0] if count == 1 else values
+
+    def write_u32(self, addr, values):
+        if isinstance(values, int):
+            values = [values]
+        self.uc.mem_write(addr, struct.pack("<%dI" % len(values), *[v & 0xFFFFFFFF for v in values]))

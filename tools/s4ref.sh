@@ -24,7 +24,9 @@ set -euo pipefail
 # (1 = German, 0 = English; written into the copy's Config/MiscData1.cfg),
 # S4REF_AUDIO=1 to hear the game (default: PulseAudio null sink s4ref_null,
 # record its monitor to capture audio), S4REF_DDRAW=gog|wine (default gog:
-# GOG's own ddraw.dll wrapper in Exe/; wine: Wine's builtin ddraw).
+# GOG's own ddraw.dll wrapper in Exe/; wine: Wine's builtin ddraw),
+# S4REF_HW=1 for the D3D7 landscape/object renderer (default: software,
+# like the port; written into Config/GameSettings.cfg).
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT_DIR/tools/local-env.sh"
@@ -71,6 +73,14 @@ setup_game() {
             [[ -L "$f" ]] && cp --remove-destination "$(readlink "$f")" "$f"
         done
     fi
+    # Renderer: the port uses GfxEngine's software renderer only, so the
+    # reference does too unless S4REF_HW=1 (D3D7 landscape through wined3d).
+    # The game writes GameSettings.cfg on its first start; patch it from then on.
+    local hw=0
+    [[ "${S4REF_HW:-0}" == 1 ]] && hw=1
+    [[ -f "$GAME/Config/GameSettings.cfg" ]] &&
+        sed -i -E "s/^([[:space:]]*(LandscapeHardware|ObjectHardware)[[:space:]]*=[[:space:]]*)[0-9]+/\1$hw/" \
+            "$GAME/Config/GameSettings.cfg"
     # Language index (1 = German, 0 = English) in the read-only config.
     sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1$LANG_ID/" \
         "$GAME/Config/MiscData1.cfg"

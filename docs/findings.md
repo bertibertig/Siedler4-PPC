@@ -110,3 +110,59 @@ Byte/Ubisoft logo videos and intro (Bink) → three Escapes → main menu after
 ~30 s at 1024x768 (the game picks the screen size; `GameSettings.cfg`
 records 1024x768). `proton run` needs the absolute exe path (a relative one
 fails with "Failed to create process ... 2").
+
+## Rendering: no 3D acceleration needed (2026-10-30)
+
+GfxEngine.dll has a complete software renderer next to its optional
+Direct3D 7 paths ("Begin software init", "Check setup: Software-rendering
+is possible", `CamLockLandscapeSurfaceForSoftwareRendering`,
+`draw_texture_polygon`/`calc_texture_polygon`). `GameSettings.cfg`
+`LandscapeHardware` and `ObjectHardware` choose D3D per layer; with both
+0 the trace prints `Hardware(Lsc): 0` / `Hardware(Obj): 0` and the game
+runs on DirectDraw surfaces only. Under Proton the defaults were
+Lsc 1 / Obj 0 (wined3d offers D3D7), so `tools/s4ref.sh` now forces both
+to 0 (`S4REF_HW=1` restores D3D) and the reference renders like the port
+will. The port implements the software path only; the hardware checks in
+GfxEngine report "not possible" on the Mac, as on a card without D3D.
+Consequence: no RAVE/OpenGL/3D card needed on the Mac, and QEMU/DingusPPC
+(no 3D) remain usable for smoke tests. Still to confirm: identical in-game
+picture with software landscape (tutorial map in s4ref).
+
+## RTTI classes and module map (2026-10-30)
+
+`tools/pe_inventory.py classes` finds 420 classes with vtables in S4_Main
+(RTTI complete object locators; `re/symbols/classes.csv` with base
+classes), plus a few in EventEngine, SoundEngine, BB_Support, MapAccess,
+SaveGameAccess and the Game Channel client. GfxEngine, GuiEngine2,
+VideoEngine, EconomyAI, MapGenerator, Utility and RTComp have no RTTI.
+Class hierarchy examples: `CRomanWarShip : CWarShip : CShip : CVehicle :
+IMovingEntity : IAnimatedEntity : IEntity : CPersistence`,
+`CMineRole : IBuildingRole`, `CAIAgent…` for the AI. Only 42 source file
+names appear as strings, so classes (vtable slots, constructors writing
+the vtable) are the main evidence for `tools/module_map.py`; see the
+coverage numbers in docs/todo.md.
+
+## Floating point in S4_Main (tools/float_scan.py, 2026-10-30)
+
+Only 137 of 11,825 functions contain x87 instructions (1,375 in total);
+29 of them are Lua 3.2 (numbers are doubles). Outside the GUI/config code
+the float users in game logic are few: worker roles (`FreeWorkerRole`,
+`HouseWorkerRole`, `MineRole`, `ProductionBuildingRole`, ...), fogging and
+tiling (`CFogging`, `Pathing/TilesAndLinks`), `GameScriptManager`,
+`StateGameII`, `EcoManager`, `StdCargoCounter`. The simulation is
+essentially integer; these functions get oracle tests with the x87 in
+53-bit mode before they are trusted on PPC doubles.
+
+## Map / save container and the PowerBook (2026-10-30)
+
+Map and save files: `re/formats/map.md` (checksum, version 0x1F/0x28,
+chunks with LFSR-encrypted 24-byte headers, compressed payloads);
+`tools/s4_chunks.py` walks every chunk of Tutorial01 and Athos to the exact
+end of file. Data file header and pixel formats: `re/formats/container.md`.
+`gfx.lib`: one byte, then a 0x8003-style index of 53 groups whose entries
+are again offset tables (nested index, open). `game.lib`: byte histogram
+not uniform, looks compressed rather than encrypted (open).
+
+PowerBook: machine id `powerbook-g3-s4` (FTP user MacSiedler, own root with
+its own LaunchAPPLServer copy) answers FTP and LaunchAPPL (test_connection
+2026-10-30).

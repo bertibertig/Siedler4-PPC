@@ -1,0 +1,495 @@
+module,class,vtable,offset,base_classes
+S4_Main.exe,CWorldManager,0x005c1a54,0,
+S4_Main.exe,E::?$TSparseMap,0x005c1a5c,0,
+S4_Main.exe,S4::CMapFile,0x005c1b40,0,
+S4_Main.exe,IFSNode,0x005c1b48,0,
+S4_Main.exe,CFile,0x005c1b68,0,IFSNode
+S4_Main.exe,CS4InvalidMapException,0x005c1b88,0,CBBException
+S4_Main.exe,CFileEx,0x005c1c68,80,CFile IFSNode IFileEx IFile
+S4_Main.exe,CFileEx,0x005c1c94,0,CFile IFSNode IFileEx IFile
+S4_Main.exe,IFileEx,0x005c1cb4,0,IFile
+S4_Main.exe,CS4MemChunk,0x005c1e90,0,IS4Chunk
+S4_Main.exe,CPersistence::BadClassID,0x005c1f84,0,CPersistence::Error
+S4_Main.exe,CPersistence::SerialError,0x005c1f8c,0,CPersistence::Error
+S4_Main.exe,CPersistence::Error,0x005c1f94,0,
+S4_Main.exe,CUnique,0x005c2218,0,CPersistence
+S4_Main.exe,CPersistence,0x005c2224,0,
+S4_Main.exe,IDecoObject,0x005c24ac,0,IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CEntityEvent,0x005c2524,0,CPersistence
+S4_Main.exe,IAnimatedEntity,0x005c2530,0,IEntity CPersistence
+S4_Main.exe,CDecoObject,0x005c25a4,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CHive,0x005c27c4,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CMushroom,0x005c2910,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CPlant,0x005c2a5c,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CShadowHerb,0x005c2ba8,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CStone,0x005c2cf4,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CTree,0x005c2e44,0,IDecoObject IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CAnimal,0x005c2f90,0,IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CEntityTask,0x005c3018,0,CPersistence
+S4_Main.exe,CLandAnimal,0x005c3558,0,CAnimal IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CAnyWherePileRole,0x005c36b4,0,IPileRole CPersistence
+S4_Main.exe,IPileRole,0x005c3708,0,CPersistence
+S4_Main.exe,CBuildingSitePileRole,0x005c3830,0,IPileRole CPersistence
+S4_Main.exe,CDeliverPileRole,0x005c3958,0,IPileRole CPersistence
+S4_Main.exe,CPile,0x005c3a80,0,IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CStoragePileRole,0x005c3bcc,0,IPileRole CPersistence
+S4_Main.exe,CProductionPileRole,0x005c3c20,0,IPileRole CPersistence
+S4_Main.exe,CTradePileRole,0x005c4098,0,IPileRole CPersistence
+S4_Main.exe,CAnimalRanchRole,0x005c41c0,0,CWorkUpBuildingRole IBuildingRole CPersistence
+S4_Main.exe,IBuildingRole,0x005c4244,0,CPersistence
+S4_Main.exe,CBarrackRole,0x005c439c,0,IBuildingRole CPersistence
+S4_Main.exe,CBigTempleRole,0x005c44f4,0,IBuildingRole CPersistence
+S4_Main.exe,CBuilding,0x005c464c,0,IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CDarkMushroomFarmRole,0x005c4908,0,IBuildingRole CPersistence
+S4_Main.exe,CEyeCatcherRole,0x005c498c,0,IBuildingRole CPersistence
+S4_Main.exe,CSmallTempleRole,0x005c4a10,0,IBuildingRole CPersistence
+S4_Main.exe,CCastleRole,0x005c4a94,0,CMilitaryBuildingRole IBuildingRole CPersistence
+S4_Main.exe,CResidenceBuildingRole,0x005c4b18,0,IBuildingRole CPersistence
+S4_Main.exe,CMilitaryBuildingRole,0x005c4b9c,0,IBuildingRole CPersistence
+S4_Main.exe,CLookoutTowerRole,0x005c4c20,0,IBuildingRole CPersistence
+S4_Main.exe,CFarmBuildingRole,0x005c4ca4,0,IBuildingRole CPersistence
+S4_Main.exe,CGatherBuildingRole,0x005c4d28,0,IBuildingRole CPersistence
+S4_Main.exe,CProductionBuildingRole,0x005c4dac,0,IBuildingRole CPersistence
+S4_Main.exe,CWorkUpBuildingRole,0x005c4e30,0,IBuildingRole CPersistence
+S4_Main.exe,CSimpleBuildingRole,0x005c4eb4,0,IBuildingRole CPersistence
+S4_Main.exe,CBuildingSiteRole,0x005c50e0,0,IBuildingRole CPersistence
+S4_Main.exe,CNotifyExceptMushroomfarmer,0x005c5318,0,INotifyFilter
+S4_Main.exe,CDarkTempleRole,0x005c540c,0,IBuildingRole CPersistence
+S4_Main.exe,CAIConfigInt,0x005c5a14,0,CStaticConfigVarInt CStaticConfigVar CConfigVar
+S4_Main.exe,CConfigVar,0x005c5a40,0,
+S4_Main.exe,CManakopterHallRole,0x005c5a6c,0,IBuildingRole CPersistence
+S4_Main.exe,CMineRole,0x005c5c98,0,IBuildingRole CPersistence
+S4_Main.exe,CStorageBuildingRole,0x005c6244,0,IBuildingRole CPersistence
+S4_Main.exe,CTradingBuildingRole,0x005c639c,0,IBuildingRole CPersistence CAStarCallback
+S4_Main.exe,CWorkshopBuildingRole,0x005c64f4,0,IBuildingRole CPersistence
+S4_Main.exe,CBuilderRole,0x005c6720,0,ISettlerRole CPersistence
+S4_Main.exe,ISettlerRole,0x005c67a8,0,CPersistence
+S4_Main.exe,CCarrierRole,0x005c6904,0,ISettlerRole CPersistence
+S4_Main.exe,CDarkGardenerRole,0x005c6a60,0,ISettlerRole CPersistence
+S4_Main.exe,CDiggerRole,0x005c6bbc,0,ISettlerRole CPersistence
+S4_Main.exe,CDonkeyRole,0x005c6d18,0,ISettlerRole CPersistence
+S4_Main.exe,CStaticConfigVarInt,0x005c6e78,0,CStaticConfigVar CConfigVar
+S4_Main.exe,CDoorRole,0x005c6ea4,0,ISettlerRole CPersistence
+S4_Main.exe,CFleeRole,0x005c7000,0,ISettlerRole CPersistence
+S4_Main.exe,CFreeWorkerRole,0x005c715c,0,ISettlerRole CPersistence
+S4_Main.exe,CGardenerRole,0x005c72c8,0,ISelectableSettlerRole ISettlerRole CPersistence
+S4_Main.exe,CGeologistRole,0x005c7424,0,ISelectableSettlerRole ISettlerRole CPersistence
+S4_Main.exe,CHJBMgr,0x005c7580,0,IHJBMgr
+S4_Main.exe,CHJBRole,0x005c7674,48,CSquadLeaderRole CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CHJBRole,0x005c768c,0,CSquadLeaderRole CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CSquadLeaderRole,0x005c7718,48,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CSquadLeaderRole,0x005c7730,0,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CHouseWorkerRole,0x005c7890,0,ISettlerRole CPersistence
+S4_Main.exe,CHunterRole,0x005c79f8,0,ISettlerRole CPersistence
+S4_Main.exe,CMushroomFarmerRole,0x005c7b54,0,ISettlerRole CPersistence
+S4_Main.exe,CPioneerRole,0x005c7cb0,0,ISelectableSettlerRole ISettlerRole CPersistence
+S4_Main.exe,CPriestRole,0x005c7e0c,0,ISelectableSettlerRole ISettlerRole CPersistence
+S4_Main.exe,CSaboteurRole,0x005c7f68,48,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CSaboteurRole,0x005c7f80,0,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,ISelectableSettlerRole,0x005c80dc,0,ISettlerRole CPersistence
+S4_Main.exe,CSettler,0x005c8238,0,IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,std::istrstream,0x005c91a0,88,std::std::D::DU?$char_traits::?$basic_istream std::std::D::DU?$char_traits::?$basic_ios std::ios_base
+S4_Main.exe,std::strstreambuf,0x005c91b0,0,std::std::D::DU?$char_traits::?$basic_streambuf
+S4_Main.exe,CShamanRole,0x005c9390,48,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CShamanRole,0x005c93a8,0,CSoldierRole ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CSlaveRole,0x005c9504,0,ISettlerRole CPersistence
+S4_Main.exe,CSoldierRole,0x005c9664,48,ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CSoldierRole,0x005c967c,0,ISelectableSettlerRole ISettlerRole CPersistence CWarriorBehavior
+S4_Main.exe,CThiefRole,0x005c98c0,0,ISelectableSettlerRole ISettlerRole CPersistence
+S4_Main.exe,CTowerSoldier,0x005c9a1c,0,ISettlerRole CPersistence
+S4_Main.exe,CCart,0x005c9b78,0,CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CCatapult,0x005c9d40,176,CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CCatapult,0x005c9d58,0,CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CRomanCatapult,0x005c9e44,176,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CRomanCatapult,0x005c9e5c,0,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CVikingCatapult,0x005c9f48,176,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CVikingCatapult,0x005c9f60,0,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CMayaCatapult,0x005ca04c,176,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CMayaCatapult,0x005ca064,0,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CTrojanCatapult,0x005ca150,176,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CTrojanCatapult,0x005ca168,0,CCatapult CWheeler CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CFerryShip,0x005ca328,0,CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CShip,0x005ca4e4,0,CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CTransportShip,0x005ca698,0,CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CVehicle,0x005ca9ac,0,IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CVehicleInfoMgr,0x005cb158,0,IVehicleInfoMgr
+S4_Main.exe,CWarShip,0x005cb238,168,CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CWarShip,0x005cb250,0,CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CRomanWarShip,0x005cb334,168,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CRomanWarShip,0x005cb34c,0,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CVikingWarShip,0x005cb430,168,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CVikingWarShip,0x005cb448,0,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CMayaWarShip,0x005cb52c,168,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CMayaWarShip,0x005cb544,0,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CTrojanWarShip,0x005cb628,168,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CTrojanWarShip,0x005cb640,0,CWarShip CShip CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence CWarriorBehavior
+S4_Main.exe,CWheeler,0x005cb800,0,CVehicle IMovingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,IFlyingEntity,0x005cb9bc,0,IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CManakopter,0x005cbbe4,0,IFlyingEntity IAnimatedEntity IEntity CPersistence
+S4_Main.exe,IEntity,0x005cbee0,0,CPersistence
+S4_Main.exe,CGroupMgr,0x005cc298,0,IGroupMgr IS4ChunkObject
+S4_Main.exe,IMovingEntity,0x005cc494,0,IAnimatedEntity IEntity CPersistence
+S4_Main.exe,CWarriorBehavior,0x005cc704,0,
+S4_Main.exe,CGameScriptManager,0x005cc810,0,IS4ChunkObject
+S4_Main.exe,IS4ChunkObject,0x005cc820,0,
+S4_Main.exe,CStdCargoCounter,0x005d6530,0,ICargoCounter
+S4_Main.exe,CStdScriptFile,0x005d6624,0,IScriptFile
+S4_Main.exe,IScriptFile,0x005d6634,0,
+S4_Main.exe,CScriptManager,0x005d6724,0,
+S4_Main.exe,CBuildingSupplyPriority,0x005d68d4,0,CPersistence
+S4_Main.exe,$05::?$TStaticConfigIntArray,0x005d68e0,0,$05::?$TStaticConfigIntArrayBase CStaticConfigVar CConfigVar
+S4_Main.exe,CDarkTribe,0x005d69e0,0,IDarkTribe
+S4_Main.exe,VCDefineTranslator::?$TDestructor,0x005d6ad8,0,CDestructor
+S4_Main.exe,CDestructor,0x005d6ae0,0,
+S4_Main.exe,CEcoSector,0x005d6bbc,0,CPersistence
+S4_Main.exe,CEffects,0x005d6f60,8,IEffects IGfxEffects IS4ChunkObject CBBObject
+S4_Main.exe,CEffects,0x005d6f68,4,IEffects IGfxEffects IS4ChunkObject CBBObject
+S4_Main.exe,CEffects,0x005d6f74,0,IEffects IGfxEffects IS4ChunkObject CBBObject
+S4_Main.exe,CBBObject,0x005d6fe0,0,
+S4_Main.exe,CEndStatistic,0x005d70bc,0,CStatistic IS4ChunkObject
+S4_Main.exe,CFutureEvents,0x005d71a0,4,IFutureEvents IS4ChunkObject CBBObject
+S4_Main.exe,CFutureEvents,0x005d71a8,0,IFutureEvents IS4ChunkObject CBBObject
+S4_Main.exe,CGoodTransportPriority,0x005d7298,0,CPersistence
+S4_Main.exe,CInfoExchangeEx,0x005d7378,0,CInfoExchange
+S4_Main.exe,CInfoExchangeInt,0x005d7384,0,CInfoExchange
+S4_Main.exe,CBuildingInfoEx,0x005d7390,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CBuildingSiteInfo,0x005d739c,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CResourceCollectorInfo,0x005d73a8,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CResourceUpgradeInfo,0x005d73b4,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CMilitaryBuildingInfo,0x005d73c0,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CPortInfo,0x005d73cc,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CStorageInfo,0x005d73d8,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CSmallTempleInfo,0x005d73e4,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CBarracksInfo,0x005d73f0,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CVehicleProductionInfo,0x005d73fc,0,CBuildingInfo CInfoExchange
+S4_Main.exe,CSoldierInfo,0x005d7408,0,CInfoExchange
+S4_Main.exe,CSpecialistsInfo,0x005d7414,0,CInfoExchange
+S4_Main.exe,CVehicleInfo,0x005d7420,0,CInfoExchange
+S4_Main.exe,CVehicleLoadInfo,0x005d742c,0,CInfoExchange
+S4_Main.exe,CFerryLoadInfo,0x005d7438,0,CInfoExchange
+S4_Main.exe,SBuildingMenu,0x005d7444,0,CInfoExchange
+S4_Main.exe,CSettlerStatisticInfo,0x005d7450,0,CInfoExchange
+S4_Main.exe,CSettlerProductionInfo,0x005d745c,0,CInfoExchange
+S4_Main.exe,CFreeCarrierInfo,0x005d7468,0,CInfoExchange
+S4_Main.exe,CGoodsStatisticInfo,0x005d7474,0,CInfoExchange
+S4_Main.exe,CTransportpriorityInfo,0x005d7480,0,CInfoExchange
+S4_Main.exe,CGoodDistributionInfo,0x005d748c,0,CInfoExchange
+S4_Main.exe,CEconomyGameInfo,0x005d7498,0,CInfoExchange
+S4_Main.exe,CExtendedMenuInfo,0x005d74a4,0,CInfoExchange
+S4_Main.exe,CMagicSpellSideBarInfo,0x005d74b0,0,CInfoExchange
+S4_Main.exe,CGroupSideBarInfo,0x005d74bc,0,CInfoExchange
+S4_Main.exe,CAddSoldierSideBarInfo,0x005d74c8,0,CInfoExchange
+S4_Main.exe,CAddToolSideBarInfo,0x005d74d4,0,CInfoExchange
+S4_Main.exe,CWeaponSideBarInfo,0x005d74e0,0,CInfoExchange
+S4_Main.exe,CPortGoodsOutBarInfo,0x005d74ec,0,CInfoExchange
+S4_Main.exe,CPortGoodsTradeBarInfo,0x005d74f8,0,CInfoExchange
+S4_Main.exe,CEyeCatcherBarInfo,0x005d7504,0,CInfoExchange
+S4_Main.exe,CStorageSideBarInfo,0x005d7510,0,CInfoExchange
+S4_Main.exe,CAddVehicleBarInfo,0x005d751c,0,CInfoExchange
+S4_Main.exe,CInputProcessor,0x005d75fc,0,IEventHandler
+S4_Main.exe,IEventHandler,0x005d7608,0,
+S4_Main.exe,CInternationalTrader,0x005d76e8,0,IS4ChunkObject
+S4_Main.exe,CLogic,0x005d77c8,0,CBBObject
+S4_Main.exe,$07::?$TStaticConfigIntArray,0x005d7a6c,0,$07::?$TStaticConfigIntArrayBase CStaticConfigVar CConfigVar
+S4_Main.exe,CNetInputProcessor,0x005d7b6c,0,INetInputProcessor
+S4_Main.exe,CStatistic,0x005d7d1c,0,IS4ChunkObject
+S4_Main.exe,CStatisticArchive,0x005d7e00,0,IS4ChunkObject
+S4_Main.exe,CTutorial,0x005d7fbc,0,IEvn_Handle
+S4_Main.exe,CGameState,0x005d816c,0,
+S4_Main.exe,CStateAOBriefing,0x005d8250,0,CGameState
+S4_Main.exe,CStateAOCampaignBonus,0x005d8334,0,CGameState
+S4_Main.exe,CStateAOCampaignMayan,0x005d8418,0,CGameState
+S4_Main.exe,CStateAOCampaignRoman,0x005d84fc,0,CGameState
+S4_Main.exe,CStateAOCampaigns,0x005d85e0,0,CGameState
+S4_Main.exe,CStateAOCampaignsSettle,0x005d86c4,0,CGameState
+S4_Main.exe,CStateAOCampaignTrojan,0x005d87a8,0,CGameState
+S4_Main.exe,CStateAOCampaignViking,0x005d888c,0,CGameState
+S4_Main.exe,CStateAOSplash,0x005d8970,0,CGameState
+S4_Main.exe,CStateBriefing,0x005d8a54,0,CGameState
+S4_Main.exe,CStateCampaign3X3,0x005d8b38,0,CGameState
+S4_Main.exe,CStateCampaignDark,0x005d8c1c,0,CGameState
+S4_Main.exe,CStateCredits,0x005d8d00,0,CGameState
+S4_Main.exe,CStateEcoStatistic,0x005d8de4,0,CGameState
+S4_Main.exe,CStateEndStatistic,0x005d8ec8,0,CGameState
+S4_Main.exe,CStateGame,0x005d8fb0,0,CGameState
+S4_Main.exe,CStateLoadGame,0x005d91a0,0,CGameState
+S4_Main.exe,CGameChunkGeneral,0x005d91b0,0,IS4ChunkObject
+S4_Main.exe,CStateLoadType,0x005d9290,0,CGameState
+S4_Main.exe,CStateLobbyConnect,0x005d9374,0,CGameState
+S4_Main.exe,CStateLobbyGameSettings,0x005d9460,0,CGameState
+S4_Main.exe,CStateLobbyLoadMP,0x005d9554,0,CStateLobbyGameSettings CGameState
+S4_Main.exe,CStateLobbyMapSettings,0x005d9640,0,CGameState
+S4_Main.exe,CStateLobbyMultiplayerType,0x005d9724,0,CGameState
+S4_Main.exe,CStateLocalType,0x005d9808,0,CGameState
+S4_Main.exe,CStateMainMenu,0x005d9904,0,CGameState
+S4_Main.exe,CUserLogoChunk,0x005d9914,0,IS4ChunkObject
+S4_Main.exe,CStateMD2Briefing,0x005d99f4,0,CGameState
+S4_Main.exe,CStateMD2Campaigns,0x005d9ad8,0,CGameState
+S4_Main.exe,CStateMDBriefing,0x005d9bbc,0,CGameState
+S4_Main.exe,CStateMDCampaignMayan,0x005d9ca0,0,CGameState
+S4_Main.exe,CStateMDCampaignRoman,0x005d9d84,0,CGameState
+S4_Main.exe,CStateMDCampaigns,0x005d9e68,0,CGameState
+S4_Main.exe,CStateMDCampaignsEcoConflict,0x005d9f4c,0,CGameState
+S4_Main.exe,CStateMDCampaignViking,0x005da030,0,CGameState
+S4_Main.exe,CStateMDRandomMapParameters,0x005da114,0,CGameState
+S4_Main.exe,CStateMessageBox,0x005da1f8,0,CGameState
+S4_Main.exe,CStateSlideshow,0x005da3b0,0,CGameState
+S4_Main.exe,CStateTutorial,0x005da494,0,CGameState
+S4_Main.exe,CStateVictoryScreen,0x005da578,0,CGameState
+S4_Main.exe,CStateVideo,0x005da65c,0,CGameState
+S4_Main.exe,CStateXMD3Briefing,0x005da740,0,CGameState
+S4_Main.exe,CStateXMD3Campaigns,0x005da824,0,CGameState
+S4_Main.exe,CCDDrive,0x005da930,0,ICDDrive
+S4_Main.exe,CInstallationInfo,0x005dbca0,0,IInstallationInfo
+S4_Main.exe,CClipboard,0x005dbf30,0,IClipboard
+S4_Main.exe,CErrorMessages,0x005dc0e8,0,IErrorMessages
+S4_Main.exe,CS4ErrorException,0x005dc0f0,0,CBBException
+S4_Main.exe,CMissionCD,0x005dc270,0,CExtraCD IExtraCD
+S4_Main.exe,CAddOn,0x005dc28c,0,CExtraCD IExtraCD
+S4_Main.exe,CMissionCD2,0x005dc2a8,0,CExtraCD IExtraCD
+S4_Main.exe,CMissionCD3,0x005dc2c4,0,CExtraCD IExtraCD
+S4_Main.exe,CExtraCD,0x005dc2e0,0,IExtraCD
+S4_Main.exe,IExtraCD,0x005dc2fc,0,
+S4_Main.exe,CLogicRingBuffer,0x005dc3f0,24,VCEvn_Logic::?$CRingBuffer IS4ChunkObject
+S4_Main.exe,CLogicRingBuffer,0x005dc3fc,0,VCEvn_Logic::?$CRingBuffer IS4ChunkObject
+S4_Main.exe,VCEvn_Logic::?$CRingBuffer,0x005dc41c,0,
+S4_Main.exe,CEvn_Logic,0x005dc46c,0,CEvn_Event SEventStruct IS4ChunkObject
+S4_Main.exe,CGameStateEventHandle,0x005dc640,0,IEvn_Handle
+S4_Main.exe,ISoundEngine,0x005e879c,0,
+S4_Main.exe,CMapCheck,0x005e894c,0,IMapCheck
+S4_Main.exe,$03::?$TStaticConfigIntArray,0x005e8b2c,0,$03::?$TStaticConfigIntArrayBase CStaticConfigVar CConfigVar
+S4_Main.exe,CPlayerManager,0x005e8d00,0,IS4ChunkObject
+S4_Main.exe,CPlayerInfo,0x005e8d0c,0,IS4ChunkObject
+S4_Main.exe,CPlayerGameData,0x005e8d18,0,
+S4_Main.exe,CMapGeneratorHost,0x005e8df8,0,IMapGeneratorHost
+S4_Main.exe,CRandomMaps,0x005e8ef8,0,IRandomMaps
+S4_Main.exe,CRegistry,0x005e9034,0,IRegistry
+S4_Main.exe,CStringEngineEx,0x005f4da0,0,CStringEngine
+S4_Main.exe,CStringEngine,0x005f4dac,0,
+S4_Main.exe,CTextMsgHandler,0x005f4f04,0,IEvn_Handle
+S4_Main.exe,CTrace,0x005f4fe0,0,
+S4_Main.exe,CEcoManager,0x005f5264,0,IAIEcoManager
+S4_Main.exe,IAIEcoManager,0x005f53bc,0,
+S4_Main.exe,CAIDarkTribe,0x005f5790,0,IAIDarkTribeEcoAI IAIUnknown
+S4_Main.exe,IAIDarkTribeEcoAI,0x005f57b0,0,IAIUnknown
+S4_Main.exe,CAIAgentDarkTribeAttack,0x005f58a4,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgent,0x005f5990,0,
+S4_Main.exe,CAIScheduler,0x005f59a8,0,CAIAgent
+S4_Main.exe,CAIAgentAttack,0x005f5a94,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentEvaluation,0x005f5c54,0,CAIAgent
+S4_Main.exe,CAIAgentEvalDefence,0x005f5d40,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentIntruderCombat,0x005f5d58,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentPioneers,0x005f5d70,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentRecruitment,0x005f5d88,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentSquads,0x005f5f48,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIEcoSectorAIEx,0x005f6108,0,IAIUnknown
+S4_Main.exe,IAIUnknown,0x005f6114,0,
+S4_Main.exe,CAIEntityInfoTower,0x005f61f4,0,CAIEntityInfoEx
+S4_Main.exe,CAIEntityInfoEx,0x005f61fc,0,
+S4_Main.exe,CAIEventQueue,0x005f6470,0,IAIEventQueue IS4ChunkObject
+S4_Main.exe,CAIMain,0x005f6628,0,IAIMain IS4ChunkObject
+S4_Main.exe,IAIMain,0x005f6668,0,IS4ChunkObject
+S4_Main.exe,CAIPlayerAI,0x005f6924,4,IAIUnknown IS4ChunkObject
+S4_Main.exe,CAIPlayerAI,0x005f6930,0,IAIUnknown IS4ChunkObject
+S4_Main.exe,CAIAgentGlobalSuicideMission,0x005f6940,0,CAIAgentPlayerBase CAIAgent
+S4_Main.exe,CAITaskForceReservoir,0x005f6958,0,CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForceEx,0x005f6988,0,CAITaskForce IS4ChunkObject
+S4_Main.exe,CAIDarkTribePlayerAI,0x005f6a90,4,CAIPlayerAI IAIUnknown IS4ChunkObject
+S4_Main.exe,CAIDarkTribePlayerAI,0x005f6a9c,0,CAIPlayerAI IAIUnknown IS4ChunkObject
+S4_Main.exe,CAINormalPlayerAI,0x005f6b80,4,CAIPlayerAI IAIUnknown IS4ChunkObject
+S4_Main.exe,CAINormalPlayerAI,0x005f6b8c,0,CAIPlayerAI IAIUnknown IS4ChunkObject
+S4_Main.exe,CAIConfigIntEx,0x005f6f4c,0,$02::?$TStaticConfigIntArray $02::?$TStaticConfigIntArrayBase CStaticConfigVar CConfigVar
+S4_Main.exe,CAIScripting,0x005f6f78,0,IAIScripting
+S4_Main.exe,CAISectorAI,0x005f7060,0,IAISectorAI IAIUnknown
+S4_Main.exe,IAISectorAI,0x005f7090,0,IAIUnknown
+S4_Main.exe,CAIDarkTribeSectorAI,0x005f7178,0,CAISectorAI IAISectorAI IAIUnknown
+S4_Main.exe,CAIAgentDarkTribeManakopterHalls,0x005f71a8,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeSquadManager,0x005f71c0,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeManakopters,0x005f71d8,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeShamans,0x005f71f0,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeRecruitment,0x005f7208,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeMushroomFarms,0x005f7220,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAIAgentDarkTribeDarkGardeners,0x005f7238,0,CAIDarkTribeSectorAgent CAIAgent
+S4_Main.exe,CAINormalSectorAI,0x005f7324,0,CAISectorAI IAISectorAI IAIUnknown
+S4_Main.exe,CAIAgentTowerOccupation,0x005f7354,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentThieves,0x005f736c,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentSuicideMissions,0x005f7384,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentMovingHome,0x005f739c,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentGardeners,0x005f73b4,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentGeologists,0x005f73cc,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIAgentEvalOffence,0x005f73e4,0,CAINormalSectorAgent CAIAgent
+S4_Main.exe,CAIGoalCache,0x005f73fc,0,IS4ChunkObject
+S4_Main.exe,CAIShaman,0x005f74dc,0,IAIShaman
+S4_Main.exe,CAITaskForce,0x005f75fc,0,IS4ChunkObject
+S4_Main.exe,CAITaskForceGroup,0x005f762c,0,
+S4_Main.exe,CAITaskForceManakopters,0x005f7638,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForceShamans,0x005f766c,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForceDarkGardeners,0x005f76a0,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CTaskForceWarShips,0x005f76d4,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CTaskForceWarMachines,0x005f7708,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForceSquad,0x005f7810,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForcePriests,0x005f7844,0,CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForcePriestsTrojan,0x005f7880,0,CAITaskForcePriests CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForcePriestsMaya,0x005f78bc,0,CAITaskForcePriests CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForcePriestsViking,0x005f78f8,0,CAITaskForcePriests CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAITaskForcePriestsRoman,0x005f7934,0,CAITaskForcePriests CAITaskForceEx CAITaskForce IS4ChunkObject
+S4_Main.exe,CAIWatchTowers,0x005f7a48,0,IAIWatchTowers
+S4_Main.exe,CAStar64Normal,0x005f7ccc,0,CAStar64
+S4_Main.exe,CAStar64Worker,0x005f7cd4,0,CAStar64Normal CAStar64
+S4_Main.exe,CAStar64Catapult,0x005f7cdc,0,CAStar64
+S4_Main.exe,CAStar64Ship,0x005f7ce4,0,CAStar64
+S4_Main.exe,CFogging,0x005f7dec,0,IFogging IS4ChunkObject
+S4_Main.exe,IFogging,0x005f7e40,0,IS4ChunkObject
+S4_Main.exe,CTiling,0x005f9210,0,ITiling CTilingWorld CTilesAndLinks CTilesEx CTiles CLinks
+S4_Main.exe,CWalking,0x005f933c,0,
+S4_Main.exe,CWalkingBase,0x005f937c,0,CWalking
+S4_Main.exe,CWalkingNormal,0x005f93c8,0,CWalkingBase CWalking
+S4_Main.exe,CWalkingWorker,0x005f9414,0,CWalkingBase CWalking
+S4_Main.exe,CWalkingCatapult,0x005f9460,0,CWalkingBase CWalking
+S4_Main.exe,CWalkingShip,0x005f94ac,0,CWalkingBase CWalking
+S4_Main.exe,CGuiEventHandler,0x00602040,0,IEvn_Handle
+S4_Main.exe,CClient,0x00603b98,0,
+S4_Main.exe,CClientList,0x00603c74,0,
+S4_Main.exe,CGame_InitNetwork,0x00603d50,0,CGameState
+S4_Main.exe,CGameHost,0x00603f64,0,IEventHandler
+S4_Main.exe,CNet_Event,0x00603f70,0,CEvn_Logic CEvn_Event SEventStruct IS4ChunkObject
+S4_Main.exe,INetworkEngine,0x00604058,0,
+S4_Main.exe,CMsgStack,0x00604214,0,std::std::VCNet_Event::V?$allocator::VCNet_Event::?$list
+S4_Main.exe,CMsgStacks,0x006042fc,0,
+S4_Main.exe,CSimpleNet,0x006044ac,0,ISimpleNet
+S4_Main.exe,ISimpleNet,0x00604518,0,
+S4_Main.exe,IEventEngine,0x00604958,0,
+S4_Main.exe,CGfxManager,0x00604b0c,0,
+S4_Main.exe,type_info,0x00604fcc,0,
+S4_Main.exe,SEventStruct,,,
+S4_Main.exe,$02::?$TStaticConfigIntArray,,,
+S4_Main.exe,$02::?$TStaticConfigIntArrayBase,,,
+S4_Main.exe,$03::?$TStaticConfigIntArrayBase,,,
+S4_Main.exe,$05::?$TStaticConfigIntArrayBase,,,
+S4_Main.exe,$07::?$TStaticConfigIntArrayBase,,,
+S4_Main.exe,std::std::D::DU?$char_traits::?$basic_ios,,,
+S4_Main.exe,std::std::D::DU?$char_traits::?$basic_istream,,,
+S4_Main.exe,std::std::D::DU?$char_traits::?$basic_streambuf,,,
+S4_Main.exe,std::std::VCNet_Event::V?$allocator::VCNet_Event::?$list,,,
+S4_Main.exe,CAIAgentPlayerBase,,,
+S4_Main.exe,CAIDarkTribeSectorAgent,,,
+S4_Main.exe,CAINormalSectorAgent,,,
+S4_Main.exe,CAStar64,,,
+S4_Main.exe,CAStarCallback,,,
+S4_Main.exe,CBBException,,,
+S4_Main.exe,CBBFileException,,,
+S4_Main.exe,CBBMemoryException,,,
+S4_Main.exe,CBuildingInfo,,,
+S4_Main.exe,CEvn_Event,,,
+S4_Main.exe,CInfoExchange,,,
+S4_Main.exe,CLinks,,,
+S4_Main.exe,CStaticConfigVar,,,
+S4_Main.exe,CTiles,,,
+S4_Main.exe,CTilesAndLinks,,,
+S4_Main.exe,CTilesEx,,,
+S4_Main.exe,CTilingWorld,,,
+S4_Main.exe,AdvXMLParser::Exception,,,
+S4_Main.exe,IAIEventQueue,,,
+S4_Main.exe,IAIScripting,,,
+S4_Main.exe,IAIShaman,,,
+S4_Main.exe,IAIWatchTowers,,,
+S4_Main.exe,ICDDrive,,,
+S4_Main.exe,ICargoCounter,,,
+S4_Main.exe,IClipboard,,,
+S4_Main.exe,IDarkTribe,,,
+S4_Main.exe,IEffects,,,
+S4_Main.exe,IErrorMessages,,,
+S4_Main.exe,IEvn_Handle,,,
+S4_Main.exe,IFile,,,
+S4_Main.exe,IFutureEvents,,,
+S4_Main.exe,IGfxEffects,,,
+S4_Main.exe,IGroupMgr,,,
+S4_Main.exe,IHJBMgr,,,
+S4_Main.exe,IInstallationInfo,,,
+S4_Main.exe,IMapCheck,,,
+S4_Main.exe,IMapGeneratorHost,,,
+S4_Main.exe,INetInputProcessor,,,
+S4_Main.exe,INotifyFilter,,,
+S4_Main.exe,IRandomMaps,,,
+S4_Main.exe,IRegistry,,,
+S4_Main.exe,IS4Chunk,,,
+S4_Main.exe,ITiling,,,
+S4_Main.exe,IVehicleInfoMgr,,,
+S4_Main.exe,AdvXMLParser::InvalidRefException,,,
+S4_Main.exe,AdvXMLParser::ParsingException,,,
+S4_Main.exe,std::bad_alloc,,,
+S4_Main.exe,std::ios_base::failure,,,
+S4_Main.exe,std::ios_base,,,
+EventEngine.dll,IEventEngine,0x184030a0,0,
+EventEngine.dll,CEvn_Event,0x184030a8,0,SEventStruct IS4ChunkObject
+EventEngine.dll,CEvn_Window,0x184030b8,0,CEvn_Event SEventStruct IS4ChunkObject
+EventEngine.dll,IS4ChunkObject,0x184030c8,0,
+EventEngine.dll,CEvn_Logic,0x184030d4,0,CEvn_Event SEventStruct IS4ChunkObject
+EventEngine.dll,CEvn_HandleList,0x184030e4,0,std::std::PAVIEvn_Handle::V?$allocator::PAVIEvn_Handle::?$list
+EventEngine.dll,type_info,0x184030ec,0,
+EventEngine.dll,SEventStruct,,,
+EventEngine.dll,std::std::PAVIEvn_Handle::V?$allocator::PAVIEvn_Handle::?$list,,,
+SoundEngine.dll,ISoundEngine,0x190051b0,0,
+SoundEngine.dll,CSoundSystem,0x190051b8,0,
+SoundEngine.dll,CPlaylist,0x190051cc,0,
+SoundEngine.dll,CVCClient,0x190051d4,0,
+SoundEngine.dll,CVCRecorder,0x190051dc,0,
+SoundEngine.dll,CVC_EventHandle,0x190051e4,0,IEvn_Handle
+SoundEngine.dll,type_info,0x190051ec,0,
+SoundEngine.dll,IEvn_Handle,,,
+MapAccess.dll,_com_error,0x19c07150,0,
+MapAccess.dll,type_info,0x19c07158,0,
+SaveGameAccess.dll,_com_error,0x1ac06158,0,
+SaveGameAccess.dll,type_info,0x1ac06160,0,
+BB_Support.dll,CBBException,0x180051d0,0,
+BB_Support.dll,CBBMemoryException,0x180051dc,0,CBBException
+BB_Support.dll,CBBFileException,0x180051e8,0,CBBException
+BB_Support.dll,CBBSupportLogFile,0x180051f4,0,
+BB_Support.dll,BBSupportLib::CBBSupportTraceFile,0x18005314,0,BBSupportLib::IBBSupportTraceFile CBBSupportLogFile
+BB_Support.dll,type_info,0x18005350,0,
+BB_Support.dll,BBSupportLib::IBBSupportTraceFile,,,
+S4_BBGCClient.dll,Medusa::Medusa::VSocketWS::?$FactoryConcrete,0x1a409140,0,Medusa::Factory
+S4_BBGCClient.dll,Medusa::SocketWS,0x1a409160,0,Medusa::Socket Medusa::Widget Medusa::Referenced
+S4_BBGCClient.dll,ProcedureClient,0x1a4091dc,0,Medusa::Client
+S4_BBGCClient.dll,Medusa::2::PAVFactory::Medusa::VClassKey::?$Tree,0x1a4091f0,0,
+S4_BBGCClient.dll,Medusa::Medusa::PAVFactory::?$List,0x1a4091f8,0,
+S4_BBGCClient.dll,Medusa::2::Medusa::VClassKey::V?$Array::Medusa::VClassKey::?$Tree,0x1a409200,0,
+S4_BBGCClient.dll,Medusa::Medusa::Medusa::VClassKey::V?$Array::?$List,0x1a409208,0,
+S4_BBGCClient.dll,Medusa::Medusa::VClassKey::?$Array,0x1a409210,0,
+S4_BBGCClient.dll,Medusa::Medusa::VSocket::?$FactoryAbstract,0x1a409218,0,Medusa::Factory
+S4_BBGCClient.dll,Medusa::Socket,0x1a409238,0,Medusa::Widget Medusa::Referenced
+S4_BBGCClient.dll,Medusa::Medusa::VWidget::?$FactoryAbstract,0x1a4092b4,0,Medusa::Factory
+S4_BBGCClient.dll,Medusa::Widget,0x1a4092d4,0,Medusa::Referenced
+S4_BBGCClient.dll,Medusa::2::PAVWidget::Medusa::VWidgetKey::?$Tree,0x1a4092fc,0,
+S4_BBGCClient.dll,Medusa::Medusa::PAVWidget::?$List,0x1a409304,0,
+S4_BBGCClient.dll,Medusa::Referenced,0x1a40930c,0,
+S4_BBGCClient.dll,Medusa::Client,0x1a409320,0,
+S4_BBGCClient.dll,Medusa::Medusa::VSocket::?$Reference,0x1a409334,0,
+S4_BBGCClient.dll,Medusa::Client::ReceiveThread,0x1a409344,0,Medusa::Thread
+S4_BBGCClient.dll,Medusa::Medusa::KPAVEvent::?$Tree,0x1a409350,0,
+S4_BBGCClient.dll,Medusa::Medusa::PAVEvent::?$List,0x1a409358,0,
+S4_BBGCClient.dll,Medusa::KPAX::?$Tree,0x1a409360,0,
+S4_BBGCClient.dll,Medusa::PAX::?$List,0x1a409368,0,
+S4_BBGCClient.dll,Medusa::K_N::?$Tree,0x1a409370,0,
+S4_BBGCClient.dll,Medusa::_N::?$List,0x1a409378,0,
+S4_BBGCClient.dll,Medusa::Event,0x1a409380,0,
+S4_BBGCClient.dll,Medusa::Stream,0x1a409388,0,
+S4_BBGCClient.dll,Medusa::InStream,0x1a409390,0,Medusa::Stream
+S4_BBGCClient.dll,Medusa::OutStream,0x1a409398,0,Medusa::Stream
+S4_BBGCClient.dll,Medusa::FileMemory,0x1a4093a0,0,Medusa::File
+S4_BBGCClient.dll,Medusa::FileSocket,0x1a4093e0,0,Medusa::File
+S4_BBGCClient.dll,Medusa::Thread,0x1a409420,0,
+S4_BBGCClient.dll,Medusa::File,0x1a40942c,0,
+S4_BBGCClient.dll,Medusa::E::?$Pointer,0x1a40946c,0,
+S4_BBGCClient.dll,type_info,0x1a409474,0,
+S4_BBGCClient.dll,Medusa::Thread::BadThreadHandle,,,
+S4_BBGCClient.dll,Medusa::String::CharBufferOverflow,,,
+S4_BBGCClient.dll,Medusa::String::CharOutOfRange,,,
+S4_BBGCClient.dll,Medusa::Factory,,,
+S4_BBGCClient.dll,Medusa::Factory::FactoryAlreadyExists,,,
+S4_BBGCClient.dll,Medusa::Event::FailedToCreateEvent,,,
+S4_BBGCClient.dll,Medusa::Thread::FailedToCreateThread,,,
+S4_BBGCClient.dll,Medusa::Client::Failure,,,
+S4_BBGCClient.dll,Medusa::File::FileError,,,
+S4_BBGCClient.dll,Medusa::FileMemory::FileError,,,
+S4_BBGCClient.dll,Medusa::Client::JobFailure,,,
