@@ -51,6 +51,11 @@ Done (2026-10-30):
 
 ## Phase 1 (next)
 
+Milestones (docs/plan.md "Visible results"): **m1.1** test screen from the
+game's palettes on the PowerBook + trace file; **m1.2** MP3 music through
+the Miles layer. Each: screenshots/recording handed over, build attached to
+a private GitHub release.
+
 - [ ] Platform layer from Mana PPC (`../ManaPower/retro68/Platform/`):
       files/INI/registry/timers/messages, software DirectDraw, GDI text
       subset, `MapViewOfFile` emulation, autotest runner, profiler.

@@ -196,9 +196,44 @@ The Display Manager switches the Mac to the game's mode where the monitor
 offers it (`display_mode=switch`); the PowerBook's 1024x768 LCD stays
 native. Comparison with Windows uses the unscaled back buffer.
 
+## Visible results (decision 2026-10-30)
+
+Every phase is split into milestones that each end in something that can
+be looked at and run, not only in tests:
+
+- **Screenshots**: the milestone's scene on the PowerBook (autotest `shot`
+  PNGs and Cam Link frames) and, where it applies, in QEMU (software
+  renderer), each next to the s4ref picture of the same scene
+  (`tools/compare_screens.py` side-by-side image). Screenshots show game
+  content, so they are handed over in the session (files / private
+  artifact) and kept in the git-ignored `.hw-out/`, `.emu-out/`,
+  `.s4ref-out/` — never committed.
+- **Working build**: `S4PPC.bin` (MacBinary) and `S4PPC.dsk` of the
+  milestone, built from the tagged commit, attached to a release of the
+  private GitHub repository (tag `m<phase>.<n>`, e.g. `m1.1`) with a short
+  changelog and the verified/unverified list. Builds contain no game data:
+  the user copies the app next to their own Siedler IV folder (Gfx/, Snd/,
+  game.lib, ...).
+- A milestone counts only when the build ran on the PowerBook; emulator
+  and host results are named as such.
+
+Milestones per phase (the "Demo" of each phase in the table below):
+
+| Milestone | What is shown |
+|---|---|
+| m1.1 | S4PPC starts on the PowerBook, opens its full-screen 1024x768 window with a test screen drawn from the game's own palette files (`Gfx/*.pa5`) through the DirectDraw layer; `Log/Trace001.txt` written like on Windows |
+| m1.2 | Same build plays a game MP3 (`Snd/*.mp3`) through the Miles layer; Cam Link recording with sound |
+| m2.1 | First real game graphics: a `.gfx` image (main menu background) decoded and shown, side by side with s4ref |
+| m2.2 | Main menu complete (German), then the English one; compare_screens result |
+| m3.x | Each front-end screen as it is reconstructed (single player, tutorial list, options, load), navigable by mouse |
+| m4.1 / m4.2 | Tutorial 1 map in software mode (QEMU + PowerBook), then in hardware mode (PowerBook) |
+| m5.x | Settlers walking and working; first playable tutorial |
+| m6.x | Intro video, full sound |
+| m7.x | Save/load, campaigns |
+
 ## Phases
 
-| Phase | Content | Exit criterion |
+| Phase | Content | Exit criterion (demo: milestones above) |
 |---|---|---|
 | 0 | **Foundations** — **done 2026-10-30** (carried-over items in todo.md). Repo, skills, MCPs. Proton reference (`s4ref`): German and English menus, intro video, music into the null sink, reference screenshots, trace logs. Ghidra project for all 14 Blue Byte modules + REA; identify library code (MSVC CRT/STL, Lua 3.2.1, zlib, libpng, IJG JPEG, DirectX GUIDs) and drop it from the work list; module map from assert/trace strings, RTTI and link order; `re/symbols/functions.csv` seeded for every module. x86 oracle (Unicorn, from Mana) for pure functions. Data formats inventory (`re/formats/`: lib archives, gfx/index/palette files, snd, map chunks, save games, config files). | s4ref reaches the German main menu with sound (done 2026-10-30) and a running tutorial map; module map covers all non-library functions; oracle runs one function per DLL |
 | 1 | **Platform layer + host build.** Mana's Platform/ adapted to the import surface of all modules (docs/findings.md): files/INI/registry/timers/messages, software DirectDraw, GDI text subset, `MapViewOfFile` emulation, autotest runner, profiler. Miles `AIL_*` on the Sound Manager with minimp3. 32-bit Linux host build of the same sources. Reconstruct `BB_Support` (trace files) and the start of `Main/Framework` (WinMain, window, init, state loop). | Empty state loop runs on the PowerBook and host; an MP3 music title plays through the Miles layer |
