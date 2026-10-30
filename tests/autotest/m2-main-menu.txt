@@ -1,0 +1,13 @@
+# Milestone m2.1: the main menu's background (dialog 0 of game.lib
+# Menu\GUISetStartscreens.dat, image 44 of Gfx\0.gfx through 0.pil/0.pa5
+# from gfx.lib) through the reconstructed archives, decompressor,
+# CGfxManager and GuiEngine2 at 800x600. The controls (buttons, logo,
+# leaves) are not drawn yet: their colour-keyed areas show magenta.
+# Reference: s4ref with S4REF_RES=800x600 (.s4ref-out/m2/main-menu-800.png),
+# compare outside the controls' rectangles (docs/milestones/m2.1).
+timeout 120
+wait 3000
+shot m2-main-menu
+wait 5000
+shot m2-main-menu-later
+quit

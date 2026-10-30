@@ -1,8 +1,10 @@
 // S4_Main.exe: logged stand-ins for what is not reconstructed yet. Each
 // names the original function(s) it replaces; it disappears when those are
-// reconstructed. Not game behaviour: the state loop shows the Phase 1 test
-// screen (milestones m1.1/m1.2, docs/plan.md "Visible results") until the
-// real game states exist.
+// reconstructed. Not game behaviour: the state loop opens the main menu's
+// dialog the way CStateMainMenu does (0x004D59C0, 0x004D6050), with the
+// reconstructed archives, CGfxManager and GuiEngine2 on the GfxEngine
+// stand-in (milestone m2.1, docs/plan.md "Visible results"), and plays the
+// Phase 1 test music.
 
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +14,12 @@
 #include "miles.h"
 #include "s4_platform.h"
 #include "S4Main.h"
+#include "GfxManager.h"
+#include "BaseLib/FileEx.h"
+#include "BaseLib/LibManager.h"
 #include "BB_Support/BBSupport.h"
+#include "GfxEngine/GfxEngine.h"
+#include "GuiEngine2/GuiEngine.h"
 
 int g_nLanguage = 1;          // German until GameSettings is read (Phase 2)
 int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default)
@@ -22,9 +29,10 @@ int g_bWindowedLobby;
 namespace {
 
 bool gQuit;
-IDirectDraw7 *gDirectDraw;
-IDirectDrawSurface7 *gPrimary;
-IDirectDrawSurface7 *gBack;
+IGfxEngine gGfxEngine;              // 0x00A32A08
+CGfxManager gGfxManager;            // 0x00A32A1C
+IGuiEngine gGuiEngine;              // 0x00A32A0C
+unsigned char *gGuiSet;             // the start screens' GUI set (0x007B875C)
 HDIGDRIVER gSoundDriver;
 HSTREAM gMusic;
 
@@ -48,92 +56,11 @@ LRESULT CALLBACK MainWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
     return DefWindowProcA(window, message, wParam, lParam);
 }
 
-// Text the way GuiEngine2 draws it: a DC on the surface, an Arial font
-// from its templates (20 px bold, ANTIALIASED_QUALITY), the string first
-// in black shifted by the shadow offset, then in its colour.
-void DrawTestCaption()
+// 0x00540420: the main menu's dialog callback (CStateMainMenu); its
+// buttons follow with the controls (m2.2).
+bool MainMenuCallback(int control, int event, int value)
 {
-    static const char kLine1[] = "S4 PPC \x96 Testbild Phase 1";
-    static const char kLine2[] = "Arial \xfc" "ber GDI auf DirectDraw 7 (\xe4\xf6\xfc \xc4\xd6\xdc \xdf)";
-    HDC dc;
-    HFONT big, small, previous;
-    RECT box = {0, 690, 1024, 730};
-
-    if (gBack == NULL || gBack->GetDC(&dc) != DD_OK)
-        return;
-    big = CreateFontA(29, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 4, 0, "Arial");
-    small = CreateFontA(18, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0, 4, 0, "Arial");
-    previous = (HFONT)SelectObject(dc, big);
-    SetBkMode(dc, TRANSPARENT);
-    OffsetRect(&box, 2, 2);
-    SetTextColor(dc, RGB(0, 0, 0));
-    DrawTextA(dc, kLine1, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    OffsetRect(&box, -2, -2);
-    SetTextColor(dc, RGB(255, 240, 160));
-    DrawTextA(dc, kLine1, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    SelectObject(dc, small);
-    box.top = 730;
-    box.bottom = 760;
-    SetTextColor(dc, RGB(255, 255, 255));
-    DrawTextA(dc, kLine2, -1, &box, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    SelectObject(dc, previous);
-    DeleteObject(big);
-    DeleteObject(small);
-    gBack->ReleaseDC(dc);
-}
-
-// The test screen of m1.1: the 8192 entries of Gfx/1.p25 (RGB555) or
-// 1.p26 (RGB565), whichever matches the screen, in file order, 256 per
-// row (each 4 x 24 pixels at 1024 x 768). The file's real structure is
-// open (Phase 2); the picture proves file access through the Windows path
-// layer, little-endian reading and the DirectDraw present.
-void DrawPaletteTestScreen()
-{
-    const bool rgb555 = S4DDrawIsRGB555() != 0;
-    const char *path = rgb555 ? "Gfx\\1.p25" : "Gfx\\1.p26";
-    const unsigned char *palette = NULL;
-    DDSURFACEDESC2 desc;
-    HANDLE file, mapping = NULL;
-    size_t got = 0;
-    int x, y;
-
-    // Read the way CFile::MapFile (0x0058A4D0) reads data files: a
-    // read-only view of the whole file.
-    file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
-    if (file != INVALID_HANDLE_VALUE) {
-        got = GetFileSize(file, NULL);
-        mapping = CreateFileMappingA(file, NULL, PAGE_READONLY, 0, 0, NULL);
-        if (mapping)
-            palette = (const unsigned char *)MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
-        CloseHandle(file);
-    }
-    if (palette == NULL)
-        got = 0;
-    S4Log("test screen: %s, %lu bytes, header type 0x%04x", path, (unsigned long)got,
-          got >= 4 ? S4ReadLE32(palette) & 0xFFFF : 0);
-    memset(&desc, 0, sizeof(desc));
-    desc.dwSize = sizeof(desc);
-    if (gBack == NULL || gBack->Lock(NULL, &desc, DDLOCK_WAIT, NULL) != DD_OK)
-        return;
-    for (y = 0; y < g_nWindowHeight; ++y) {
-        unsigned short *row = (unsigned short *)((unsigned char *)desc.lpSurface + y * desc.lPitch);
-        int shade = y * 32 / g_nWindowHeight;
-
-        for (x = 0; x < g_nWindowWidth; ++x) {
-            int colour = x * 256 / g_nWindowWidth;
-            size_t at = 20 + (size_t)(shade * 256 + colour) * 2;
-
-            row[x] = got >= at + 2 ? S4ReadLE16(palette + at) : 0;
-        }
-    }
-    gBack->Unlock(NULL);
-    if (palette)
-        UnmapViewOfFile(palette);
-    if (mapping)
-        CloseHandle(mapping);
-    DrawTestCaption();
-    gPrimary->Flip(NULL, DDFLIP_WAIT);
-    BBSupportTracePrintF(1, "Test screen: %s", path);
+    return true;
 }
 
 void StartTestMusic()
@@ -175,10 +102,11 @@ bool CreateGameStateHandler()
     return true;
 }
 
-// 0x005825A0, 0x004EC100 (game.lib/gfx.lib), 0x004F5650.
+// 0x005825A0, 0x004F5650; the archives are reconstructed (0x004EC100).
 void InitGameData()
 {
-    StandIn("InitGameData 0x005825A0/0x004EC100/0x004F5650");
+    StandIn("InitGameData 0x005825A0/0x004F5650");
+    OpenGameLibs();
 }
 
 // The engine interfaces and the display mode list (0x00581C00).
@@ -203,35 +131,30 @@ void RegisterWindowClass()
 }
 
 // 0x004EADF0: the first game state (logo videos, main menu) - here the
-// Phase 1 test screen and music.
+// main menu's dialog without its controls, and the test music.
 bool StartGameStates()
 {
-    IDirectDraw *directDraw = NULL;
-    DDSURFACEDESC2 desc;
-    DDSCAPS2 caps;
+    unsigned int size;
 
-    // The way GfxEngine.dll sets up its screen: IDirectDraw7, exclusive
-    // full screen, a primary with one back buffer, drawing into the back
-    // buffer and Flip.
-    StandIn("StartGameStates 0x004EADF0 (Phase 1 test screen)");
-    if (DirectDrawCreate(NULL, &directDraw, NULL) != DD_OK ||
-        directDraw->QueryInterface(&IID_IDirectDraw7, (void **)&gDirectDraw) != DD_OK)
+    StandIn("StartGameStates 0x004EADF0 (main menu background, m2.1)");
+    // The front end runs in GfxEngine's GUI-only mode at 800x600.
+    if (!gGfxEngine.InitGuiMode(800, 600))
         return false;
-    directDraw->Release();
-    gDirectDraw->SetCooperativeLevel(g_hMainWindow, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN);
-    gDirectDraw->SetDisplayMode(g_nWindowWidth, g_nWindowHeight, 16, 0, 0);
-    memset(&desc, 0, sizeof(desc));
-    desc.dwSize = sizeof(desc);
-    desc.dwFlags = DDSD_CAPS | DDSD_BACKBUFFERCOUNT;
-    desc.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE | DDSCAPS_FLIP | DDSCAPS_COMPLEX;
-    desc.dwBackBufferCount = 1;
-    if (gDirectDraw->CreateSurface(&desc, &gPrimary, NULL) != DD_OK)
+    gGfxManager.m_b565 = S4DDrawIsRGB555() == 0;
+    if (!gGfxManager.EnableGfxFile(0, 9, true))
+        S4LogAlways("main menu: GUI graphics Gfx\\0.gfx not loaded");
+    // CStateMainMenu (0x004D59C0): the start screens' GUI set, then the GUI
+    // engine with dialog 0 (0x004D6050).
+    gGuiSet = FileExLoad("Menu\\GUISetStartscreens.dat", &size);
+    if (gGuiSet == NULL) {
+        MessageBoxA(g_hMainWindow, "Error initializing User Interface!", "Error", MB_ICONWARNING);
         return false;
-    memset(&caps, 0, sizeof(caps));
-    caps.dwCaps = DDSCAPS_BACKBUFFER;
-    if (gPrimary->GetAttachedSurface(&caps, &gBack) != DD_OK)
+    }
+    if (GetGuiInterfaceVersion() != 0x78 ||
+        !gGuiEngine.Init(&gGfxEngine, &gGfxManager, gGuiSet, 0, MainMenuCallback, g_nLanguage))
         return false;
-    DrawPaletteTestScreen();
+    gGfxEngine.RenderFrame(false, false);
+    BBSupportTracePrintF(1, "Main menu (background only)");
     StartTestMusic();
     return true;
 }
@@ -247,19 +170,8 @@ bool RunGameStateStep()
         TranslateMessage(&message);
         DispatchMessageA(&message);
     }
-    // The real states redraw every frame; the static test screen is
-    // presented again five times a second (autotest shots wait for a
-    // picture shown).
-    static DWORD lastPresent;
-    if (gPrimary && GetTickCount() - lastPresent >= 200) {
-        DDSURFACEDESC2 desc;
-
-        memset(&desc, 0, sizeof(desc));
-        desc.dwSize = sizeof(desc);
-        if (gPrimary->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK)
-            gPrimary->Unlock(NULL);
-        lastPresent = GetTickCount();
-    }
+    gGuiEngine.RenderGui();
+    gGfxEngine.RenderFrame(false, false);
     if (gMusic && AIL_stream_status(gMusic) == SMP_DONE) {
         AIL_set_stream_position(gMusic, 0);
         AIL_start_stream(gMusic);
@@ -273,12 +185,10 @@ void ShutdownGameStates()
     if (gMusic)
         AIL_close_stream(gMusic);
     gMusic = NULL;
-    if (gBack)
-        gBack->Release();
-    if (gPrimary)
-        gPrimary->Release();
-    if (gDirectDraw)
-        gDirectDraw->Release();
+    gGfxEngine.Shutdown();
+    delete[] gGuiSet;
+    gGuiSet = NULL;
+    LibCloseAll();
 }
 
 void ShutdownFramework()

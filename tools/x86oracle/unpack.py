@@ -25,7 +25,7 @@ class Unpacker:
         o._heap_next = 0x40000000 + 0x100000   # reuse the heap per call
         buf = o.alloc(max(len(packed), size) + 16)
         o.write(buf, packed)
-        ok = o.call(UNPACK, stack=[buf, len(packed), size])[0]
+        ok = o.call(UNPACK, stack=[buf, len(packed), size], max_insns=2_000_000_000)[0]
         if ok != 1:
             raise ValueError(f"original decompressor returned {ok:#x}")
         return o.read(buf, size)

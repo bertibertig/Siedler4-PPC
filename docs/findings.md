@@ -246,3 +246,28 @@ bold) and blends 32 coverage levels into 16-bit pixels
 (`Platform/gdi_text.c`). Host and PowerBook pictures are identical; the
 Proton reference also renders Arial through FreeType with a metric clone,
 so shapes match it closely but not real Windows' rasteriser exactly.
+
+## Front end: GUI-only mode, GUI sets, GUI graphics (2026-10-30, m2.1)
+
+- The front end runs in GfxEngine's "GUI only mode" at **800x600**
+  (trace: `GFX ENGINE: GUI only mode: 1`, `Size of render surface: 800 x
+  600`), exclusive full screen; only the game itself uses the configured
+  1024x768. The earlier 1024x768 s4ref menu shots are GOG's wrapper
+  stretching 800x600; native references need `S4REF_RES=800x600`.
+- Menus are GuiEngine2 dialogs from GUI sets in game.lib
+  (`re/formats/guiset.md`). The main menu is dialog 0 of
+  `Menu\GUISetStartscreens.dat` (CStateMainMenu 0x004D59C0/0x004D6050).
+- GuiEngine2 gets images through `CGfxManager*` virtual calls (vtable
+  0x00604B0C: +0 GUI image, +4 user logo), returning {image, palette}
+  pointers into `Gfx/0.gfx` and `0.pa5`/`0.pa6` (`re/formats/
+  container.md` "GUI graphics"). Index and palette files of the GUI file
+  exist only in gfx.lib: the archives are needed before the first picture.
+- Archives overlay the data tree; a loose file of the same name wins
+  (CLibManager::AddFile marks the entry 0xFFFC).
+- The decompressor is in S4_Main too (0x005A0CE0, same code as MapAccess).
+- Memory/time: the GUI file is 12 MB, of which the main menu uses 480 KB;
+  reading it whole through the mapping emulation takes 0.9 s on the
+  PowerBook. Whether CGfxManager's files need demand loading is decided
+  with the game screens (Phase 4, the 47 MB files).
+- Platform fix: as on Windows, a file mapping now keeps its file open when
+  the game closes the file handle before MapViewOfFile.

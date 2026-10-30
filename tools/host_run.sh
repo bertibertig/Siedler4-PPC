@@ -25,7 +25,7 @@ OUT="${S4_HOST_BUILD:-$ROOT/.host-out}"
 P="$ROOT/retro68"
 mkdir -p "$OUT/obj"
 
-INC=(-iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform" -idirafter "$P/Platform/win32-include")
+INC=(-iquote "$P" -iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform" -idirafter "$P/Platform/win32-include")
 DEFS=(-DS4_LANGUAGE_GERMAN=1 -DS4_DEBUG_BUILD=1)
 CFLAGS=(-m32 -g -O0 -std=gnu99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter)
 CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wall -Wno-unused-parameter)
@@ -38,7 +38,7 @@ OBJS=()
 compile() { # compiler flags-array-name source
     local cc=$1 src=$2 obj="$OUT/obj/$(echo "$2" | tr '/' '_').o"
     shift 2
-    if [ ! -f "$obj" ] || [ "$P/$src" -nt "$obj" ] || [ -n "$(find "$P/S4Main" "$P/Engines" "$P/Platform" -name '*.h' -newer "$obj" -print -quit)" ]; then
+    if [ ! -f "$obj" ] || [ "$P/$src" -nt "$obj" ] || [ -n "$(find "$P/S4Main" "$P/BaseLib" "$P/Engines" "$P/Platform" -name '*.h' -newer "$obj" -print -quit)" ]; then
         "$cc" "$@" "${DEFS[@]}" "${INC[@]}" -c "$P/$src" -o "$obj"
     fi
     OBJS+=("$obj")

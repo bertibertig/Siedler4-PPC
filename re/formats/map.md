@@ -81,3 +81,7 @@ a static table), 0x110 rebuilds the symbol order from the counted
 frequencies and re-reads the 16 group lengths (unary coded), 0x111 ends the
 stream. Each match is followed by a 3-bit distance class plus extra bits
 (static table) into the history ring.
+
+Reconstructed: `retro68/BaseLib/Unpacker.cpp` (S4_Main 0x005A0CE0, the
+same code as MapAccess 0x19C053A0), byte-identical to the original on all
+game.lib entries and map chunks (`tools/x86oracle/test_unpacker.py`).

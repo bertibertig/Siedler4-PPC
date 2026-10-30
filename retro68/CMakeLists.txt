@@ -34,7 +34,15 @@ set(S4_PLATFORM_SOURCES
 # one file per original source file.
 set(S4_GAME_SOURCES
     S4Main/Main/WinMain.cpp
+    S4Main/Main/GameStateHandler.cpp
+    S4Main/GfxManager.cpp
+    BaseLib/Unpacker.cpp
+    BaseLib/LibManager.cpp
+    BaseLib/FileEx.cpp
     Engines/BB_Support/BBSupport.cpp
+    Engines/GuiEngine2/GuiEngine.cpp
+    # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
+    Engines/GfxEngine/GfxEngine.cpp
     # Stand-ins for what is not reconstructed yet.
     S4Main/Unported.cpp
 )
@@ -42,6 +50,7 @@ set(S4_GAME_SOURCES
 # Quoted includes only for game headers (-iquote), so Mac headers never
 # resolve to game headers of the same name; the Win32 stand-ins come last.
 set(S4_INCLUDE_OPTIONS
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/S4Main"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Engines"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Platform"

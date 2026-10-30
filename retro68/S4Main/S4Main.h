@@ -29,6 +29,9 @@ void ChangeToDataDirectory();                          // 0x00583500
 bool GetExeVersion(LPCSTR path, DWORD *ms, DWORD *ls); // 0x00583710
 void FormatBuildDate(char *text, unsigned int size, void *module); // 0x00583650
 
+// Main/GameStateHandler.cpp
+bool OpenGameLibs();                                   // 0x004EC100
+
 // Not reconstructed yet (S4Main/Unported.cpp): logged stand-ins with the
 // original's address in the name of the log line.
 void InitTraceSettings();          // 0x00582300

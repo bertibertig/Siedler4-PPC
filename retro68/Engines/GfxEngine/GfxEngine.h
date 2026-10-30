@@ -1,0 +1,41 @@
+// GfxEngine.dll's exported interface IGfxEngine (names and signatures from
+// the export table), as far as the game uses it so far. The engine itself
+// is not reconstructed yet: GfxEngine.cpp is a logged stand-in for the
+// GUI-only mode of the front end (DirectDraw 7 surfaces, one per GUI
+// layer), replaced by the reconstruction in Phase 2.
+#ifndef GFXENGINE_H
+#define GFXENGINE_H
+
+// CreateGuiSurface's description: the layer's rectangle on the screen.
+// (The original structure's further fields are open.)
+struct GFX_ENGINE_GUI_SURFACE_DESCRIPTION {
+    int left, top, right, bottom;
+};
+
+class IGfxEngine {
+public:
+    // GfxEngine.dll 0x18C06B60 ConvertRgbToHicol (static): 8-bit channels to
+    // the screen's 16-bit format, each rounded to nearest.
+    static unsigned short ConvertRgbToHicol(int red, int green, int blue);
+
+    // Stand-in for InitEngine in "GUI only mode" (the front end runs at
+    // 800x600, trace "GFX ENGINE: GUI only mode: 1").
+    bool InitGuiMode(int width, int height);
+    void Shutdown();
+
+    int CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description);
+    bool DestroyGuiSurface(int layer);
+    bool SetVisibilityOfGuiSurface(int layer, bool visible);
+    bool SolidColorFillGuiSurface(int layer, unsigned char red, unsigned char green,
+                                  unsigned char blue);
+    // The layer's pixels (16 bit) for writing; pitch gets the row length
+    // in bytes.
+    unsigned short *BeginWriteToSurface(int layer, unsigned int &pitch);
+    bool EndWriteToSurface(int layer);
+    // Puts the visible GUI layers on the back buffer and flips.
+    bool RenderFrame(bool, bool);
+    int GetOutputWidth();
+    int GetOutputHeight();
+};
+
+#endif

@@ -51,3 +51,22 @@ entry): presumably 2 vs 4 shade levels (to be confirmed).
 0x14 = 0x2C01000x (bytes 01 00 01 2C / 00 00 01 2C): presumably
 high/low texture quality (`TextureQuality` setting) of 300 (0x12C) px
 tiles. `41.*` are the add-on's set.
+
+## GUI graphics (type 9, `Gfx/0.gfx`; 2026-10-30, m2.1)
+
+Verified by drawing the main menu identical to the original (docs/
+milestones/m2.1). CGfxManager (S4_Main 0x00583F40, type 9) loads
+`Gfx\0.gfx` (the file starts with a 0x8003 header, count 53), its index
+`0.gil` and the palettes `0.pa5`/`0.pa6` with their index `0.pil`; the
+index and palette files exist only in `gfx.lib`.
+
+- `.gil`/`.pil`: u32 offsets from +0x14 into `.gfx`/`.pa5`; 0 means 0x14.
+- Image: u16 width, u16 height, u16 ?, u16 ?, u16 flags, u16 ?; pixels
+  from +12. Flag 0x20 = raw 8-bit pixels, width x height (the dialog
+  backgrounds); without it the pixels are run-length coded (GuiEngine2
+  0x18801670: byte >1 = colour, 0 n = skip n, 1 n = n black pixels; 1 0
+  ends; m2.2).
+- Palette: 256 x u16 (RGB555 in `.pa5`, RGB565 in `.pa6`), shared by
+  several images (`0.pil` points many entries at 0x14). Colour 0x7C1F
+  (magenta) marks the areas other controls cover.
+- Images 36-52 are the 800x600 front-end backgrounds; 44 = main menu.

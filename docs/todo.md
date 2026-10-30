@@ -1,7 +1,9 @@
 # Todo
 
 Current phase: **2 — Data and rendering core** (docs/plan.md). Phase 1 done
-2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`).
+2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
+2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
+the controls (`docs/milestones/m2.1`, `tests/autotest/m2-main-menu.txt`).
 
 Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
 `Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
@@ -105,12 +107,41 @@ Carried over from Phase 1:
       software renderer, `upload_bundle.py`, `s4prof_report.py`) with the
       first build; bundle upload into the MacSiedler root.
 
+## Phase 2
+
+Done (m2.1, 2026-10-30):
+- [x] Decompressor reconstructed (`BaseLib/Unpacker.cpp`), oracle-verified
+      (`tools/x86oracle/test_unpacker.py`: 276 streams + 80 damaged).
+- [x] CLibManager (`BaseLib/LibManager.cpp`), CFileEx whole-file reads
+      (`BaseLib/FileEx.cpp`), OpenGameLibs.
+- [x] CGfxManager GUI file (type 9), GUI image accessors.
+- [x] GuiEngine2 Init/OpenDialog/RenderGui, dialog background, 8-bit
+      palette blit; GfxEngine GUI-only stand-in (`Engines/GfxEngine`).
+- [x] `tools/compare_screens.py` for any size with `--ignore` rectangles;
+      s4ref 800x600 reference.
+
+Next (m2.2: main menu complete, German, then English):
+- [ ] GuiEngine2 controls (0x188040E0): RLE images (0x18801670 and the
+      shade variants), buttons, static images, texts with the 38 Arial
+      font templates and shade tables (0x188072D0), owner draw.
+- [ ] Texts: `Txt\s4_texts.datN` format, IGuiEngine::SetText/GetText;
+      copyright and version lines.
+- [ ] GfxEngine reconstruction (GUI surfaces, InitEngine GUI-only mode,
+      RenderFrame) replacing the stand-in; ConvertRgbToHicol 555 checked in
+      the oracle.
+- [ ] Game settings/config parser (`Config/GameSettings.cfg`,
+      `MiscData1.cfg` Language) instead of the fixed `g_nLanguage`.
+- [ ] Mouse cursor and EventEngine input to the dialog callback.
+- [ ] GuiBlitPalettized oracle test against 0x18802150.
+- [ ] Cam Link capture of the menu (device was busy on 2026-10-30).
+- [ ] Upload the full bundle to the PowerBook (only game.lib, gfx.lib,
+      Gfx/0.gfx and the Phase 1 files are there).
+
 ## Later phases (from Phase 0 findings)
 
-- [ ] Phase 2: `.gfx` image encoding and index letters, palette `p2x` vs
-      `p4x`, `0.snd`/`0.sil`, the lib entry fields 0x0E/0x14, the
-      decompressor reconstructed and oracle-tested, `s4_texts.datN`
-      format, cfg parser.
+- [ ] Phase 2: `.gfx` image encoding of the game sprites and index
+      letters, palette `p2x` vs `p4x`, `0.snd`/`0.sil`, the lib entry
+      fields 0x0E/0x14, `s4_texts.datN` format, cfg parser.
 - [ ] Phase 2: s4ref at 800x600/1280x1024 and `S4REF_DDRAW=wine` vs. GOG
       wrapper pixel check.
 - [ ] Phase 4: map chunk contents; random-type chunks in S4_Main; exact

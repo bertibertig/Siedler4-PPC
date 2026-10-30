@@ -1,0 +1,37 @@
+// GuiEngine2.dll (interface version 0x78): the front end's dialogs, read
+// from a GUI set (game.lib Menu\GUISet*.DAT) and drawn into GfxEngine GUI
+// surfaces. Reconstructed so far: Init, OpenDialog and the dialog
+// background; the controls (buttons, texts, ...) follow (m2.2).
+//
+// GUI set (little-endian): u32 ?, u32 dialog count, u32 ?, u32 size, then
+// one u32 offset per dialog from +0x10. A dialog: u16 layer, x, y, width,
+// height, background image, control count, flags; then 0x24 bytes per
+// control.
+#ifndef GUIENGINE_H
+#define GUIENGINE_H
+
+class IGfxEngine;
+class CGfxManager;
+
+// The game's callback per dialog (control id, event, value).
+typedef bool (*GuiDialogCallback)(int, int, int);
+
+class IGuiEngine {
+public:
+    // 0x188075D0: guiSet stays the caller's (the engine writes control
+    // state into it); dialog is opened at once.
+    bool Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, int dialog,
+              GuiDialogCallback callback, int language);
+    bool OpenDialog(int dialog, GuiDialogCallback callback);  // 0x188039F0
+    bool RenderGui();                                          // 0x18807850
+};
+
+unsigned int GetGuiInterfaceVersion();                         // 0x78
+
+// 0x18802150: copies a width x height block of 8-bit pixels through a
+// 16-bit palette; pitches in bytes.
+void GuiBlitPalettized(const unsigned char *source, int sourcePitch, int sourceX, int sourceY,
+                       int width, int height, unsigned short *target, int targetPitch,
+                       int targetX, int targetY, const unsigned short *palette);
+
+#endif

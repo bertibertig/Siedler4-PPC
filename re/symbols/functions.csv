@@ -4057,11 +4057,11 @@ S4_Main.exe,0x004D5150,,?class:CFile..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004D56C0,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle callers
 S4_Main.exe,0x004D5800,,?class:CGameStateEventHandle..class:CStateMainMenu,unknown,gap
 S4_Main.exe,0x004D5940,,StateMainMenu.cpp?,unknown,class=CStateMainMenu vtable
-S4_Main.exe,0x004D59C0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
+S4_Main.exe,0x004D59C0,CStateMainMenu::Init,Main/States/StateMainMenu.cpp?,named,"loads GUISetStartscreens.dat, dialog 0 | gap"
 S4_Main.exe,0x004D5C50,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D5FC3,Catch@004d5fc3,,library,region
 S4_Main.exe,0x004D5FE1,Catch@004d5fe1,,library,region
-S4_Main.exe,0x004D6050,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
+S4_Main.exe,0x004D6050,CStateMainMenu::InitGui,Main/States/StateMainMenu.cpp?,named,"IGuiEngine::Init dialog 0, callback 0x00540420 | gap"
 S4_Main.exe,0x004D61A0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D61B0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D61E0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
@@ -4524,7 +4524,7 @@ S4_Main.exe,0x004EBD70,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004EBEC0,,BBObject.cpp?,unknown,class=CBBObject range
 S4_Main.exe,0x004EBF70,,BBObject.cpp?,unknown,class=CBBObject range
 S4_Main.exe,0x004EC0D0,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x004EC100,OpenGameLibs,BBObject.cpp?,named,manual: opens game.lib and gfx.lib | class=CBBObject callers
+S4_Main.exe,0x004EC100,OpenGameLibs,Main/GameStateHandler.cpp?,reconstructed,"game.lib, gfx.lib | manual: opens game.lib and gfx.lib | class=CBBObject callers"
 S4_Main.exe,0x004EC130,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004EC270,,CGameStateHandler.cpp,unknown,trace
 S4_Main.exe,0x004EC7B0,,SoundEngine.cpp?,unknown,class=ISoundEngine ctor
@@ -6961,17 +6961,17 @@ S4_Main.exe,0x00583AA0,,GfxManager.cpp?,unknown,class=CGfxManager ctor
 S4_Main.exe,0x00583C30,,GfxManager.cpp?,unknown,class=CGfxManager ctor
 S4_Main.exe,0x00583D80,,?class:CGfxManager..GfxManager.cpp,unknown,gap
 S4_Main.exe,0x00583F30,,?class:CGfxManager..GfxManager.cpp,unknown,gap
-S4_Main.exe,0x00583F40,,GfxManager.cpp,unknown,trace
-S4_Main.exe,0x005840F0,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00583F40,CGfxManager::EnableGfxFile,GfxManager.cpp,reconstructed,types 9 and 10 only | trace
+S4_Main.exe,0x005840F0,CGfxManager::LoadGfx,GfxManager.cpp,reconstructed,range
 S4_Main.exe,0x005844A0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00584990,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00584990,CGfxManager::LoadImageIndex,GfxManager.cpp,reconstructed,.gil | range
 S4_Main.exe,0x00584C90,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00584F80,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585270,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00585530,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00585530,CGfxManager::LoadPalettes,GfxManager.cpp,reconstructed,GUI .pa5/.pa6; 4444 .p24 open | range
 S4_Main.exe,0x005856B1,Catch@005856b1,,library,region
 S4_Main.exe,0x005856BD,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00585980,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00585980,CGfxManager::LoadPaletteIndex,GfxManager.cpp,reconstructed,.pil/.pi2 | range
 S4_Main.exe,0x00585C80,,GfxManager.cpp,unknown,trace
 S4_Main.exe,0x00585EB0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585F20,,GfxManager.cpp,unknown,range
@@ -6998,11 +6998,11 @@ S4_Main.exe,0x00586770,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586810,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586860,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005869E0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586B10,,GfxManager.cpp,unknown,path
+S4_Main.exe,0x00586B10,CGfxManager::LoadFile,GfxManager.cpp,reconstructed,path
 S4_Main.exe,0x00586E41,Catch@00586e41,,library,region
 S4_Main.exe,0x00586E76,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586EB0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586FA0,,GfxManager.cpp,unknown,path
+S4_Main.exe,0x00586FA0,CGfxManager::MapFile,GfxManager.cpp,reconstructed,path
 S4_Main.exe,0x00587362,Catch@00587362,,library,region
 S4_Main.exe,0x0058737A,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005873B0,,GfxManager.cpp,unknown,range
@@ -7043,9 +7043,9 @@ S4_Main.exe,0x005891C0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapEx
 S4_Main.exe,0x005891E0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
 S4_Main.exe,0x005891F0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
 S4_Main.exe,0x00589210,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
-S4_Main.exe,0x00589230,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00589250,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00589270,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
+S4_Main.exe,0x00589230,UnpackerCreate,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py (MapAccess twin) | gap
+S4_Main.exe,0x00589250,UnpackerStep,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py | gap
+S4_Main.exe,0x00589270,UnpackerDestroy,BaseLib/Unpacker.cpp?,reconstructed,gap
 S4_Main.exe,0x00589290,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589300,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589340,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
@@ -7055,7 +7055,7 @@ S4_Main.exe,0x00589AC0,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,un
 S4_Main.exe,0x00589B20,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589D10,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589F50,,LoadSave/CSaveFile.cpp,unknown,callers
-S4_Main.exe,0x00589F90,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
+S4_Main.exe,0x00589F90,CFileEx::Open,BaseLib/FileEx.cpp,named,"disk first, then archives; ported as FileExLoad (whole files) | gap"
 S4_Main.exe,0x0058A0E0,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
 S4_Main.exe,0x0058A210,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
 S4_Main.exe,0x0058A270,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
@@ -7399,13 +7399,13 @@ S4_Main.exe,0x0059BC20,,?class:CLogic..class:CBBObject,unknown,gap
 S4_Main.exe,0x0059BC40,,?class:CLogic..class:CBBObject,unknown,gap
 S4_Main.exe,0x0059BD10,,?class:CLogic..class:CBBObject,unknown,gap
 S4_Main.exe,0x0059CC20,,?class:CLogic..class:CBBObject,unknown,gap
-S4_Main.exe,0x0059CF60,CLibManager::OpenLib,BBObject.cpp?,named,manual: .lib archive directory (re/formats/lib.md) | class=CBBObject callers
+S4_Main.exe,0x0059CF60,CLibManager::OpenLib,BaseLib/LibManager.cpp?,reconstructed,re/formats/lib.md | manual: .lib archive directory (re/formats/lib.md) | class=CBBObject callers
 S4_Main.exe,0x0059D470,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x0059D5F0,,BBObject.cpp?,unknown,class=CBBObject range
-S4_Main.exe,0x0059D780,,BBObject.cpp?,unknown,class=CBBObject range
-S4_Main.exe,0x0059D820,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x0059D940,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x0059DAE0,,?class:CBBObject..LoadSave/CSaveFile.cpp,unknown,gap
+S4_Main.exe,0x0059D780,CLibManager::FindFolder,BaseLib/LibManager.cpp?,reconstructed,class=CBBObject range
+S4_Main.exe,0x0059D820,CLibManager::AddFolder,BaseLib/LibManager.cpp?,reconstructed,class=CBBObject callers
+S4_Main.exe,0x0059D940,CLibManager::AddFile,BaseLib/LibManager.cpp?,reconstructed,loose file of same name -> lib 0xFFFC | class=CBBObject callers
+S4_Main.exe,0x0059DAE0,CLibManager::FindFile,BaseLib/LibManager.cpp?,reconstructed,gap
 S4_Main.exe,0x0059DB60,,,library,region
 S4_Main.exe,0x0059DB70,,?class:CBBObject..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x0059DD00,,?class:CBBObject..LoadSave/CSaveFile.cpp,unknown,gap
@@ -7457,11 +7457,11 @@ S4_Main.exe,0x005A0620,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapEx
 S4_Main.exe,0x005A06F0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
 S4_Main.exe,0x005A0A00,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
 S4_Main.exe,0x005A0A70,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
-S4_Main.exe,0x005A0B40,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
+S4_Main.exe,0x005A0B40,CUnpacker::InitTables,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py | gap
 S4_Main.exe,0x005A0BB0,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
-S4_Main.exe,0x005A0C10,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
+S4_Main.exe,0x005A0C10,CUnpacker::CUnpacker,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py | gap
 S4_Main.exe,0x005A0C80,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
-S4_Main.exe,0x005A0CE0,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
+S4_Main.exe,0x005A0CE0,CUnpacker::Step,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py (276 streams) | gap
 S4_Main.exe,0x005A1570,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
 S4_Main.exe,0x005A1660,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
 S4_Main.exe,0x005A1690,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
@@ -12092,7 +12092,7 @@ GuiEngine2.dll,0x18801DA0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801F70,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802030,,?start..end,unknown,gap
 GuiEngine2.dll,0x188020C0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18802150,,?start..end,unknown,gap
+GuiEngine2.dll,0x18802150,GuiBlitPalettized,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188023D0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802510,,?start..end,unknown,gap
 GuiEngine2.dll,0x188026C0,SetText,?start..end,unknown,gap
@@ -12124,9 +12124,9 @@ GuiEngine2.dll,0x18803980,,?start..end,unknown,gap
 GuiEngine2.dll,0x18803990,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039D0,,?start..end,unknown,gap
-GuiEngine2.dll,0x188039F0,OpenDialog,?start..end,unknown,gap
-GuiEngine2.dll,0x18803C70,,?start..end,unknown,gap
-GuiEngine2.dll,0x188040E0,,?start..end,unknown,gap
+GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,reconstructed,control texts/status callback open | gap
+GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,background part; controls open | gap
+GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,named,m2.2 | gap
 GuiEngine2.dll,0x18804820,,?start..end,unknown,gap
 GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,?start..end,unknown,gap
 GuiEngine2.dll,0x18805FF0,,?start..end,unknown,gap
@@ -12155,9 +12155,9 @@ GuiEngine2.dll,0x188072D0,InitShadeTables,?start..end,unknown,gap
 GuiEngine2.dll,0x18807450,Resize,?start..end,unknown,gap
 GuiEngine2.dll,0x18807460,SetCtrlStatusCallback,?start..end,unknown,gap
 GuiEngine2.dll,0x18807470,,?start..end,unknown,gap
-GuiEngine2.dll,0x188075D0,Init,?start..end,unknown,gap
+GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructed,fonts/shade tables open (m2.2) | gap
 GuiEngine2.dll,0x18807840,GetGuiInterfaceVersion,?start..end,unknown,gap
-GuiEngine2.dll,0x18807850,RenderGui,?start..end,unknown,gap
+GuiEngine2.dll,0x18807850,IGuiEngine::RenderGui,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18807860,CloseDialog,?start..end,unknown,gap
 GuiEngine2.dll,0x188079D0,EnableEventInput,?start..end,unknown,gap
 GuiEngine2.dll,0x188079F0,EnableShortcuts,?start..end,unknown,gap
@@ -13167,7 +13167,7 @@ MapAccess.dll,0x19C02220,MA_IsCampaignMap,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C02230,MA_GetDescriptionText,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C022E0,MA_GetDataChecksums,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C02330,MA_GetMapProperty,?start..class:_com_error,unknown,gap
-MapAccess.dll,0x19C023D0,UnpackChunk,?start..class:_com_error,named,manual: copy + LZ/Huffman decompress in place | gap
+MapAccess.dll,0x19C023D0,UnpackBuffer,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py | manual: copy + LZ/Huffman decompress in place | gap
 MapAccess.dll,0x19C025C0,ChecksumBytes,?start..class:_com_error,named,manual: checksum algorithm (open) | gap
 MapAccess.dll,0x19C02630,DecryptChunkHeader,?start..class:_com_error,named,"manual: LFSR cipher, key 0123..., 24-byte header | gap"
 MapAccess.dll,0x19C02750,,?start..class:_com_error,unknown,gap
@@ -13217,7 +13217,7 @@ MapAccess.dll,0x19C05200,,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C05270,,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C052D0,CUnpacker::CUnpacker,?start..class:_com_error,named,manual | gap
 MapAccess.dll,0x19C05340,,?start..class:_com_error,unknown,gap
-MapAccess.dll,0x19C053A0,CUnpacker::Unpack,?start..class:_com_error,named,"manual: LZ + adaptive Huffman, symbols 0x110 rebuild, 0x111 end | gap"
+MapAccess.dll,0x19C053A0,CUnpacker::Step,BaseLib/Unpacker.cpp?,verified,"oracle test_unpacker.py | manual: LZ + adaptive Huffman, symbols 0x110 rebuild, 0x111 end | gap"
 MapAccess.dll,0x19C05A6A,,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C05A7C,,?start..class:_com_error,unknown,gap
 MapAccess.dll,0x19C05A9E,,?start..class:_com_error,unknown,gap
@@ -14422,3 +14422,5 @@ S4_BBGCClient.dll,0x1A408AA0,Unwind@1a408aa0,,library,region
 S4_BBGCClient.dll,0x1A408AC0,Unwind@1a408ac0,,library,region
 S4_BBGCClient.dll,0x1A408AE0,Unwind@1a408ae0,,library,region
 S4_BBGCClient.dll,0x1A408B00,Unwind@1a408b00,,library,region
+S4_Main.exe,0x00585E30,CGfxManager::GetGuiImage,GfxManager.cpp,reconstructed,vtable +0
+S4_Main.exe,0x00585E80,CGfxManager::GetUserLogoImage,GfxManager.cpp,reconstructed,vtable +4

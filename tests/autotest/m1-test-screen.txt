@@ -1,3 +1,5 @@
+# Superseded since m2.1 (the state loop shows the main menu now): runs
+# with the build tagged m1.3.
 # Milestones m1.1/m1.2: the Phase 1 test screen (palette entries of
 # Gfx/1.p25 or 1.p26 through DirectDraw) and the MP3 test music through
 # the Miles layer. Needs Gfx/1.p25, Gfx/1.p26, Snd/romans_settle_01.MP3.

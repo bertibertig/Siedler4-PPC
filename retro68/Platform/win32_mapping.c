@@ -4,8 +4,9 @@
  * (the Gfx .gfx files up to 47 MB, gfx.lib 22 MB).
  *
  * Mac OS 9 has no mapped files. A view is the requested range read into
- * memory when it is mapped (the game closes the file handle right after
- * mapping, so the data is read at MapViewOfFile time). This keeps the Win32
+ * memory when it is mapped. As on Windows, a mapping keeps its file open:
+ * the game may close the file handle between CreateFileMapping and
+ * MapViewOfFile (CGfxManager does); the file is closed with the mapping. This keeps the Win32
  * semantics exactly; the memory it costs is logged (total of live views)
  * so Phase 2 can decide from GfxManager's real access pattern whether the
  * reconstructed loader needs demand loading (docs/plan.md "Data on the
@@ -24,7 +25,10 @@ typedef struct {
     unsigned long magic;
     HANDLE file;
     DWORD size;
+    int fileClosed;   /* the game closed the file; close it with the mapping */
 } Mapping;
+
+static Mapping *gMappings[MAX_VIEWS];
 
 typedef struct {
     void *data;
@@ -38,6 +42,7 @@ HANDLE CreateFileMappingA(HANDLE file, void *security, DWORD protect, DWORD size
 {
     Mapping *mapping;
     DWORD size;
+    int slot;
 
     (void)security;
     (void)name;
@@ -54,6 +59,14 @@ HANDLE CreateFileMappingA(HANDLE file, void *security, DWORD protect, DWORD size
     mapping->magic = MAPPING_MAGIC;
     mapping->file = file;
     mapping->size = size;
+    mapping->fileClosed = 0;
+    for (slot = 0; slot < MAX_VIEWS && gMappings[slot]; ++slot)
+        ;
+    if (slot == MAX_VIEWS) {
+        free(mapping);
+        return NULL;
+    }
+    gMappings[slot] = mapping;
     return (HANDLE)mapping;
 }
 
@@ -107,14 +120,29 @@ BOOL UnmapViewOfFile(const void *address)
     return FALSE;
 }
 
-/* CloseHandle (win32_file.c) asks here first. */
+/* CloseHandle (win32_file.c) asks here first: a mapping, or a file a
+ * mapping still needs (closed later with the mapping). */
 int S4CloseMapping(void *handle)
 {
     Mapping *mapping = (Mapping *)handle;
+    HANDLE file;
+    int slot, closeFile;
 
-    if (mapping == NULL || mapping->magic != MAPPING_MAGIC)
+    for (slot = 0; slot < MAX_VIEWS; ++slot)
+        if (gMappings[slot] && gMappings[slot]->file == handle && !gMappings[slot]->fileClosed) {
+            gMappings[slot]->fileClosed = 1;
+            return TRUE;
+        }
+    for (slot = 0; slot < MAX_VIEWS && gMappings[slot] != mapping; ++slot)
+        ;
+    if (mapping == NULL || slot == MAX_VIEWS || mapping->magic != MAPPING_MAGIC)
         return FALSE;
+    gMappings[slot] = NULL;
+    file = mapping->file;
+    closeFile = mapping->fileClosed;
     mapping->magic = 0;
     free(mapping);
+    if (closeFile)
+        CloseHandle(file);
     return TRUE;
 }
