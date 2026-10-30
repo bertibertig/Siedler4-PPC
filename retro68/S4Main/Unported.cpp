@@ -22,8 +22,9 @@ int g_bWindowedLobby;
 namespace {
 
 bool gQuit;
-IDirectDraw2 *gDirectDraw;
-IDirectDrawSurface *gPrimary;
+IDirectDraw7 *gDirectDraw;
+IDirectDrawSurface7 *gPrimary;
+IDirectDrawSurface7 *gBack;
 HDIGDRIVER gSoundDriver;
 HSTREAM gMusic;
 
@@ -57,7 +58,7 @@ void DrawPaletteTestScreen()
     const bool rgb555 = S4DDrawIsRGB555() != 0;
     const char *path = rgb555 ? "Gfx\\1.p25" : "Gfx\\1.p26";
     static unsigned char palette[20 + 8192 * 2];
-    DDSURFACEDESC desc;
+    DDSURFACEDESC2 desc;
     FILE *file = S4FOpen(path, "rb");
     size_t got = 0;
     int x, y;
@@ -70,7 +71,7 @@ void DrawPaletteTestScreen()
           got >= 4 ? S4ReadLE32(palette) & 0xFFFF : 0);
     memset(&desc, 0, sizeof(desc));
     desc.dwSize = sizeof(desc);
-    if (gPrimary == NULL || gPrimary->Lock(NULL, &desc, DDLOCK_WAIT, NULL) != DD_OK)
+    if (gBack == NULL || gBack->Lock(NULL, &desc, DDLOCK_WAIT, NULL) != DD_OK)
         return;
     for (y = 0; y < g_nWindowHeight; ++y) {
         unsigned short *row = (unsigned short *)((unsigned char *)desc.lpSurface + y * desc.lPitch);
@@ -83,7 +84,8 @@ void DrawPaletteTestScreen()
             row[x] = got >= at + 2 ? S4ReadLE16(palette + at) : 0;
         }
     }
-    gPrimary->Unlock(NULL);
+    gBack->Unlock(NULL);
+    gPrimary->Flip(NULL, DDFLIP_WAIT);
     BBSupportTracePrintF(1, "Test screen: %s", path);
 }
 
@@ -158,20 +160,29 @@ void RegisterWindowClass()
 bool StartGameStates()
 {
     IDirectDraw *directDraw = NULL;
-    DDSURFACEDESC desc;
+    DDSURFACEDESC2 desc;
+    DDSCAPS2 caps;
 
+    // The way GfxEngine.dll sets up its screen: IDirectDraw7, exclusive
+    // full screen, a primary with one back buffer, drawing into the back
+    // buffer and Flip.
     StandIn("StartGameStates 0x004EADF0 (Phase 1 test screen)");
     if (DirectDrawCreate(NULL, &directDraw, NULL) != DD_OK ||
-        directDraw->QueryInterface(&IID_IDirectDraw2, (void **)&gDirectDraw) != DD_OK)
+        directDraw->QueryInterface(&IID_IDirectDraw7, (void **)&gDirectDraw) != DD_OK)
         return false;
     directDraw->Release();
     gDirectDraw->SetCooperativeLevel(g_hMainWindow, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN);
     gDirectDraw->SetDisplayMode(g_nWindowWidth, g_nWindowHeight, 16, 0, 0);
     memset(&desc, 0, sizeof(desc));
     desc.dwSize = sizeof(desc);
-    desc.dwFlags = DDSD_CAPS;
-    desc.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
+    desc.dwFlags = DDSD_CAPS | DDSD_BACKBUFFERCOUNT;
+    desc.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE | DDSCAPS_FLIP | DDSCAPS_COMPLEX;
+    desc.dwBackBufferCount = 1;
     if (gDirectDraw->CreateSurface(&desc, &gPrimary, NULL) != DD_OK)
+        return false;
+    memset(&caps, 0, sizeof(caps));
+    caps.dwCaps = DDSCAPS_BACKBUFFER;
+    if (gPrimary->GetAttachedSurface(&caps, &gBack) != DD_OK)
         return false;
     DrawPaletteTestScreen();
     StartTestMusic();
@@ -194,7 +205,7 @@ bool RunGameStateStep()
     // picture shown).
     static DWORD lastPresent;
     if (gPrimary && GetTickCount() - lastPresent >= 200) {
-        DDSURFACEDESC desc;
+        DDSURFACEDESC2 desc;
 
         memset(&desc, 0, sizeof(desc));
         desc.dwSize = sizeof(desc);
@@ -215,6 +226,8 @@ void ShutdownGameStates()
     if (gMusic)
         AIL_close_stream(gMusic);
     gMusic = NULL;
+    if (gBack)
+        gBack->Release();
     if (gPrimary)
         gPrimary->Release();
     if (gDirectDraw)

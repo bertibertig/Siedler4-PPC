@@ -68,6 +68,11 @@ typedef struct {
 } POINT, *LPPOINT;
 
 typedef struct {
+    LONG cx;
+    LONG cy;
+} SIZE, *LPSIZE;
+
+typedef struct {
     LONG left;
     LONG top;
     LONG right;

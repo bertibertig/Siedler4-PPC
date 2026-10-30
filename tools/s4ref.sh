@@ -27,6 +27,8 @@ set -euo pipefail
 # S4REF_AUDIO=1 to hear the game (default: PulseAudio null sink s4ref_null,
 # record its monitor to capture audio), S4REF_DDRAW=gog|wine (default gog:
 # GOG's own ddraw.dll wrapper in Exe/; wine: Wine's builtin ddraw),
+# S4REF_TRACE=ddraw,gdi,... counts the Wine API calls per function into
+# $S4REF_DIR/trace-counts.txt (API inventory for the platform layer),
 # S4REF_HW=1 for the D3D7 landscape/object renderer (default: software,
 # like the port; written into Config/GameSettings.cfg).
 
@@ -133,7 +135,19 @@ cmd_start() {
     setup_prefix
     set_audio
     if game_running; then echo "s4ref: S4_Main.exe already running on $DISP"; return 0; fi
-    (cd "$GAME/Exe" && DISPLAY="$DISP" setsid "$PROTON" run "$GAME/Exe/S4_Main.exe" >"$WORK/proton.log" 2>&1 &)
+    if [[ -n "${S4REF_TRACE:-}" ]]; then
+        # API inventory: Wine trace channels (e.g. ddraw,gdi), reduced on the
+        # fly to "count channel:function" in $WORK/trace-counts.txt (the full
+        # trace would be gigabytes). Written when the game ends ('stop').
+        export WINEDEBUG="trace+${S4REF_TRACE//,/,trace+}"
+        (cd "$GAME/Exe" && DISPLAY="$DISP" setsid bash -c '"$0" run "$1" 2>&1 |
+            grep --line-buffered -oE "trace:[a-z0-9_]+:[A-Za-z0-9_]+" |
+            awk "{ c[\$0]++ } END { for (k in c) print c[k], k }" | sort -rn >"$2"' \
+            "$PROTON" "$GAME/Exe/S4_Main.exe" "$WORK/trace-counts.txt" &)
+        echo "s4ref: API trace ($S4REF_TRACE) -> $WORK/trace-counts.txt after 'stop'"
+    else
+        (cd "$GAME/Exe" && DISPLAY="$DISP" setsid "$PROTON" run "$GAME/Exe/S4_Main.exe" >"$WORK/proton.log" 2>&1 &)
+    fi
     echo "s4ref: started on $DISP ($RES, language $LANG_ID, ddraw $DDRAW, log $WORK/proton.log)."
     echo "       Use 'shot' to see the screen, 'view' to watch live."
 }

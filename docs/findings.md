@@ -207,3 +207,21 @@ Hardware and software frames of Tutorial 1 look alike; a pixel compare of
 two captures differs in the play area, but the captures were taken at
 different moments (animated settlers) — an exact comparison needs a
 paused, identical game state (Phase 4).
+
+## Present cost on the PowerBook (s4-profile, 2026-10-30)
+
+Profile build, Phase 1 test screen (DirectDraw 7 flip chain, full
+1024x768 RGB555 picture presented 5 times a second), PowerBook G3 Lombard:
+`render` (front buffer -> SDL window surface) 25.3 ms, `present` (window
+surface -> screen, SDL update/CopyBits) 47.6 ms in total per full picture,
+min free 118 MB. So a full-screen redraw costs ~48 ms before the game does
+any work: at most ~20 fps for full redraws at 1024x768. Two copies of
+1.5 MB per picture; the first one can go:
+
+- Flip is a pointer swap (no pixel copy, DirectDraw semantics kept).
+- Next (todo, before Phase 2 rendering): present the front buffer straight
+  to the screen (direct VRAM writes of the dirty rectangles with 64-bit FPU
+  copies, as classic Mac games do; CopyBits from a GWorld over the front
+  buffer as fallback), so one RAM->VRAM transfer remains per picture;
+  measure again. 800x600 (40 % fewer pixels) stays the fallback mode for
+  slow Macs.

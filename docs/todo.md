@@ -76,8 +76,14 @@ a private GitHub release.
       with stand-ins for the framework (`S4Main/Unported.cpp`).
 - [x] m1.2: music audible on the PowerBook (user, 2026-10-30).
 - [ ] GDI text subset, `MapViewOfFile` emulation (with GfxEngine, Phase 2).
-- [ ] DirectDraw 7 interfaces (GfxEngine uses IDirectDraw7; the shim has
-      IDirectDraw2 so far).
+- [x] DirectDraw 7 faces (`IDirectDraw7`, `IDirectDrawSurface7`, flip
+      chain with pointer-swap Flip, GetAttachedSurface, EnumDisplayModes);
+      the test screen uses them; identical picture on host and PowerBook.
+- [ ] **Performance: present path.** Full 1024x768 picture = 48 ms on the
+      PowerBook (25 ms front->window surface + 23 ms window->screen,
+      findings). Present the front buffer directly to VRAM (dirty rects,
+      64-bit copies), re-measure with s4-profile; target: one transfer per
+      picture.
 - [ ] Lua 3.2.1: fetch the original sources (lua.org) into
       `retro68/third_party/`, build for host, compare against S4_Main's
       Lua functions in the oracle (unmodified?).

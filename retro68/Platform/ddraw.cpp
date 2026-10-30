@@ -8,6 +8,7 @@
 // never got one.
 
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "ddraw.h"
@@ -20,6 +21,8 @@ const IID IID_IDirectDraw = {0x6C14DB80, 0xA733, 0x11CE, {0xA5, 0x21, 0x00, 0x20
 const IID IID_IDirectDraw2 = {0xB3A6F3E0, 0x2B43, 0x11CF, {0xA2, 0xDE, 0x00, 0xAA, 0x00, 0xB9, 0x33, 0x56}};
 const IID IID_IDirectDraw4 = {0x9C59509A, 0x39BD, 0x11D1, {0x8C, 0x4A, 0x00, 0xC0, 0x4F, 0xD9, 0x30, 0xC5}};
 const IID IID_IDirectDrawSurface = {0x6C14DB81, 0xA733, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
+const IID IID_IDirectDraw7 = {0x15E65EC0, 0x3B9C, 0x11D2, {0xB9, 0x2F, 0x00, 0x60, 0x97, 0x97, 0xEA, 0x5B}};
+const IID IID_IDirectDrawSurface7 = {0x06675A80, 0x3B9B, 0x11D2, {0xB9, 0x2F, 0x00, 0x60, 0x97, 0x97, 0xEA, 0x5B}};
 const IID IID_IDirectDrawSurface2 = {0x57805885, 0x6EEC, 0x11CF, {0x94, 0x41, 0xA8, 0x23, 0x03, 0xC1, 0x0E, 0x27}};
 
 S4DDPresentProc gpS4DDPresent;
@@ -57,6 +60,8 @@ static bool SameIID(REFIID a, const IID &b)
 #define MAX_DIRTY 64
 
 class Surface;
+class Surface7;
+class DirectDraw7;
 static Surface *s_pPrimary;
 static Surface *s_pShownSample; // the stream sample whose memory is in the primary
 static RECT s_aDirty[MAX_DIRTY];
@@ -147,10 +152,14 @@ class Surface : public IDirectDrawSurface
 public:
     Surface(DWORD width, DWORD height, DWORD caps)
         : m_nRefs(1), m_nWidth(width), m_nHeight(height), m_nCaps(caps), m_bHasKey(false),
-          m_bExternal(false), m_bStreamSample(false), m_pClipper(NULL), m_pPalette(NULL)
+          m_bExternal(false), m_bStreamSample(false), m_pClipper(NULL), m_pPalette(NULL), m_pBack(NULL),
+          m_p7(NULL)
     {
         unsigned int pitch;
-        void *shared = (caps & DDSCAPS_PRIMARYSURFACE) && gpS4DDPrimaryMemory
+        // A plain primary draws straight into the shell's window buffer;
+        // the primary of a flip chain (DDSCAPS_FLIP) swaps its memory with
+        // the back buffer at every Flip, so it keeps memory of its own.
+        void *shared = (caps & DDSCAPS_PRIMARYSURFACE) && !(caps & DDSCAPS_FLIP) && gpS4DDPrimaryMemory
                            ? gpS4DDPrimaryMemory(width, height, &pitch)
                            : NULL;
         if (shared != NULL) {
@@ -166,7 +175,7 @@ public:
         }
         m_Key.dwColorSpaceLowValue = m_Key.dwColorSpaceHighValue = 0;
     }
-    virtual ~Surface() { Destroy(); }
+    virtual ~Surface();
 
     bool IsPrimary() const { return (m_nCaps & DDSCAPS_PRIMARYSURFACE) != 0; }
     unsigned short *Row(LONG y) { return (unsigned short *)(m_pPixels + (DWORD)y * m_nPitch); }
@@ -178,9 +187,14 @@ public:
             *object = this;
             return DD_OK;
         }
+        if (SameIID(iid, IID_IDirectDrawSurface7)) {
+            *object = Interface7();
+            return DD_OK;
+        }
         *object = NULL;
         return E_NOINTERFACE;
     }
+    IDirectDrawSurface7 *Interface7();  // the IDirectDrawSurface7 face, AddRef'ed
     // DirectDraw counts references per interface; the game releases the
     // IDirectDrawSurface and the IDirectDrawSurface2 pointer each until 0
     // (DDSurface_Release). Both are this object here, so the pixels go at
@@ -224,6 +238,9 @@ public:
             m_pClipper->Release();
         if (m_pPalette)
             m_pPalette->Release();
+        if (m_pBack)
+            m_pBack->Release();
+        m_pBack = NULL;
         if (!m_bExternal)
             free(m_pPixels);
         m_pClipper = NULL;
@@ -239,11 +256,16 @@ public:
     HRESULT DeleteAttachedSurface(DWORD, IDirectDrawSurface2 *) { return DDERR_UNSUPPORTED; }
     HRESULT EnumAttachedSurfaces(LPVOID, void *) { return DDERR_UNSUPPORTED; }
     HRESULT EnumOverlayZOrders(DWORD, LPVOID, void *) { return DDERR_UNSUPPORTED; }
-    HRESULT Flip(IDirectDrawSurface2 *, DWORD) { LOG_ONCE("Flip not supported"); return DDERR_UNSUPPORTED; }
-    HRESULT GetAttachedSurface(LPDDSCAPS, IDirectDrawSurface2 **surface)
+    HRESULT Flip(IDirectDrawSurface2 *, DWORD);
+    HRESULT GetAttachedSurface(LPDDSCAPS caps, IDirectDrawSurface2 **surface)
     {
+        if (m_pBack != NULL && caps != NULL && (caps->dwCaps & DDSCAPS_BACKBUFFER)) {
+            m_pBack->AddRef();
+            *surface = m_pBack;
+            return DD_OK;
+        }
         *surface = NULL;
-        return DDERR_UNSUPPORTED;
+        return DDERR_NOTFOUND;
     }
     HRESULT GetBltStatus(DWORD) { return DD_OK; }
     HRESULT GetCaps(LPDDSCAPS caps) { caps->dwCaps = m_nCaps; return DD_OK; }
@@ -368,7 +390,34 @@ public:
     DDCOLORKEY m_Key;
     IDirectDrawClipper *m_pClipper;
     IDirectDrawPalette *m_pPalette;
+    Surface *m_pBack;     // flip chain: the back buffer of a primary
+    Surface7 *m_p7;       // the IDirectDrawSurface7 face (created on demand)
 };
+
+// A flip chain's Flip exchanges front and back buffer, as DirectDraw does,
+// so the game finds the previous front picture in the back buffer
+// afterwards. Only the pointers change (no pixel is copied; the primary of
+// a flip chain has memory of its own, see the constructor); presenting then
+// copies the changed areas of the new front buffer into the window.
+HRESULT Surface::Flip(IDirectDrawSurface2 *, DWORD)
+{
+    unsigned char *pixels;
+    DWORD pitch;
+
+    if (m_pBack == NULL) {
+        LOG_ONCE("Flip without back buffer");
+        return DDERR_NOTFLIPPABLE;
+    }
+    pixels = m_pPixels;
+    pitch = m_nPitch;
+    m_pPixels = m_pBack->m_pPixels;
+    m_nPitch = m_pBack->m_nPitch;
+    m_pBack->m_pPixels = pixels;
+    m_pBack->m_nPitch = pitch;
+    if (IsPrimary())
+        s_bAllDirty = true;
+    return DD_OK;
+}
 
 // Clips dest (and the matching part of an unscaled source) to the surface.
 static bool ClipCopy(Surface *dest, RECT &d, RECT &s, bool scaled)
@@ -525,8 +574,9 @@ HRESULT Surface::BltFast(DWORD x, DWORD y, IDirectDrawSurface2 *source, LPRECT s
 class DirectDraw : public IDirectDraw2
 {
 public:
-    DirectDraw() : m_nRefs(1), m_nWidth(640), m_nHeight(480), m_nCooperation(0) {}
-    virtual ~DirectDraw() {}
+    DirectDraw() : m_nRefs(1), m_nWidth(640), m_nHeight(480), m_nCooperation(0), m_p7(NULL) {}
+    virtual ~DirectDraw();
+    IDirectDraw7 *Interface7();  // the IDirectDraw7 face, AddRef'ed
 
     HRESULT QueryInterface(REFIID iid, void **object)
     {
@@ -534,6 +584,10 @@ public:
         if (SameIID(iid, IID_IDirectDraw) || SameIID(iid, IID_IDirectDraw2) || SameIID(iid, IID_IDirectDraw4)) {
             AddRef();
             *object = this;
+            return DD_OK;
+        }
+        if (SameIID(iid, IID_IDirectDraw7)) {
+            *object = Interface7();
             return DD_OK;
         }
         *object = NULL;
@@ -571,8 +625,8 @@ public:
                 return DDERR_GENERIC;
             width = m_nWidth;
             height = m_nHeight;
-            if (desc->dwFlags & DDSD_BACKBUFFERCOUNT)
-                LOG_ONCE("back buffers (flip chains) not supported");
+            if ((desc->dwFlags & DDSD_BACKBUFFERCOUNT) && desc->dwBackBufferCount > 1)
+                LOG_ONCE("flip chains with more than one back buffer are reduced to one");
         } else {
             if ((desc->dwFlags & (DDSD_WIDTH | DDSD_HEIGHT)) != (DDSD_WIDTH | DDSD_HEIGHT))
                 return DDERR_INVALIDPARAMS;
@@ -591,6 +645,14 @@ public:
         if (caps & DDSCAPS_PRIMARYSURFACE) {
             s_pPrimary = created;
             s_bAllDirty = true;
+            if ((desc->dwFlags & DDSD_BACKBUFFERCOUNT) && desc->dwBackBufferCount > 0) {
+                created->m_pBack = new Surface(width, height, DDSCAPS_BACKBUFFER | DDSCAPS_FLIP | DDSCAPS_COMPLEX |
+                                                                  DDSCAPS_SYSTEMMEMORY);
+                if (created->m_pBack->m_pPixels == NULL) {
+                    created->Release();
+                    return DDERR_OUTOFMEMORY;
+                }
+            }
         }
         S4Log("ddraw: surface %lux%lu caps 0x%lx", (unsigned long)width, (unsigned long)height,
                 (unsigned long)caps);
@@ -664,7 +726,263 @@ public:
 
     ULONG m_nRefs;
     DWORD m_nWidth, m_nHeight, m_nCooperation;
+    DirectDraw7 *m_p7;
 };
+
+// ---------------------------------------------------------------------
+// DirectDraw 7 faces. GfxEngine.dll asks the DirectDraw object for
+// IDirectDraw7 and works with IDirectDrawSurface7 throughout; both are thin
+// faces of the objects above (one per object, so interface identity holds).
+// DDSURFACEDESC2 has DDSURFACEDESC's layout up to +0x68.
+
+static void ToDesc2(const DDSURFACEDESC &desc, LPDDSURFACEDESC2 desc2)
+{
+    memset(desc2, 0, sizeof(*desc2));
+    memcpy(desc2, &desc, offsetof(DDSURFACEDESC, ddsCaps));
+    desc2->dwSize = sizeof(*desc2);
+    desc2->ddsCaps.dwCaps = desc.ddsCaps.dwCaps;
+}
+
+static void FromDesc2(const DDSURFACEDESC2 *desc2, DDSURFACEDESC &desc)
+{
+    memset(&desc, 0, sizeof(desc));
+    memcpy(&desc, desc2, offsetof(DDSURFACEDESC, ddsCaps));
+    desc.dwSize = sizeof(desc);
+    desc.ddsCaps.dwCaps = desc2->ddsCaps.dwCaps;
+}
+
+class Surface7 : public IDirectDrawSurface7
+{
+public:
+    explicit Surface7(Surface *surface) : m_pSurface(surface) {}
+    virtual ~Surface7() {}
+    static Surface *Of(IDirectDrawSurface7 *face) { return face ? static_cast<Surface7 *>(face)->m_pSurface : NULL; }
+
+    HRESULT QueryInterface(REFIID iid, void **object) { return m_pSurface->QueryInterface(iid, object); }
+    ULONG AddRef() { return m_pSurface->AddRef(); }
+    ULONG Release() { return m_pSurface->Release(); }
+
+    HRESULT AddAttachedSurface(IDirectDrawSurface7 *) { return DDERR_UNSUPPORTED; }
+    HRESULT AddOverlayDirtyRect(LPRECT) { return DDERR_UNSUPPORTED; }
+    HRESULT Blt(LPRECT destRect, IDirectDrawSurface7 *source, LPRECT sourceRect, DWORD flags, LPDDBLTFX fx)
+    {
+        return m_pSurface->Blt(destRect, Of(source), sourceRect, flags, fx);
+    }
+    HRESULT BltBatch(void *, DWORD, DWORD) { return DDERR_UNSUPPORTED; }
+    HRESULT BltFast(DWORD x, DWORD y, IDirectDrawSurface7 *source, LPRECT sourceRect, DWORD flags)
+    {
+        return m_pSurface->BltFast(x, y, Of(source), sourceRect, flags);
+    }
+    HRESULT DeleteAttachedSurface(DWORD, IDirectDrawSurface7 *) { return DDERR_UNSUPPORTED; }
+    HRESULT EnumAttachedSurfaces(LPVOID, void *) { return DDERR_UNSUPPORTED; }
+    HRESULT EnumOverlayZOrders(DWORD, LPVOID, void *) { return DDERR_UNSUPPORTED; }
+    HRESULT Flip(IDirectDrawSurface7 *, DWORD flags) { return m_pSurface->Flip(NULL, flags); }
+    HRESULT GetAttachedSurface(LPDDSCAPS2 caps, IDirectDrawSurface7 **surface)
+    {
+        DDSCAPS plain;
+        IDirectDrawSurface2 *found = NULL;
+        HRESULT result;
+
+        plain.dwCaps = caps ? caps->dwCaps : 0;
+        result = m_pSurface->GetAttachedSurface(&plain, &found);
+        *surface = NULL;
+        if (result == DD_OK) {
+            *surface = static_cast<Surface *>(found)->Interface7();
+            found->Release();  // Interface7 added its own reference
+        }
+        return result;
+    }
+    HRESULT GetBltStatus(DWORD flags) { return m_pSurface->GetBltStatus(flags); }
+    HRESULT GetCaps(LPDDSCAPS2 caps)
+    {
+        memset(caps, 0, sizeof(*caps));
+        caps->dwCaps = m_pSurface->m_nCaps;
+        return DD_OK;
+    }
+    HRESULT GetClipper(IDirectDrawClipper **clipper) { return m_pSurface->GetClipper(clipper); }
+    HRESULT GetColorKey(DWORD flags, LPDDCOLORKEY key) { return m_pSurface->GetColorKey(flags, key); }
+    HRESULT GetDC(HDC *dc) { return m_pSurface->GetDC(dc); }
+    HRESULT GetFlipStatus(DWORD flags) { return m_pSurface->GetFlipStatus(flags); }
+    HRESULT GetOverlayPosition(LPLONG, LPLONG) { return DDERR_UNSUPPORTED; }
+    HRESULT GetPalette(IDirectDrawPalette **palette) { return m_pSurface->GetPalette(palette); }
+    HRESULT GetPixelFormat(LPDDPIXELFORMAT format) { return m_pSurface->GetPixelFormat(format); }
+    HRESULT GetSurfaceDesc(LPDDSURFACEDESC2 desc2)
+    {
+        DDSURFACEDESC desc;
+
+        m_pSurface->Describe(&desc);
+        ToDesc2(desc, desc2);
+        return DD_OK;
+    }
+    HRESULT Initialize(IDirectDraw7 *, LPDDSURFACEDESC2) { return DD_OK; }
+    HRESULT IsLost() { return m_pSurface->IsLost(); }
+    HRESULT Lock(LPRECT rect, LPDDSURFACEDESC2 desc2, DWORD flags, HANDLE event)
+    {
+        DDSURFACEDESC desc;
+        HRESULT result = m_pSurface->Lock(rect, &desc, flags, event);
+
+        if (result == DD_OK)
+            ToDesc2(desc, desc2);
+        return result;
+    }
+    HRESULT ReleaseDC(HDC dc) { return m_pSurface->ReleaseDC(dc); }
+    HRESULT Restore() { return m_pSurface->Restore(); }
+    HRESULT SetClipper(IDirectDrawClipper *clipper) { return m_pSurface->SetClipper(clipper); }
+    HRESULT SetColorKey(DWORD flags, LPDDCOLORKEY key) { return m_pSurface->SetColorKey(flags, key); }
+    HRESULT SetOverlayPosition(LONG, LONG) { return DDERR_UNSUPPORTED; }
+    HRESULT SetPalette(IDirectDrawPalette *palette) { return m_pSurface->SetPalette(palette); }
+    HRESULT Unlock(LPRECT) { return m_pSurface->Unlock(NULL); }
+    HRESULT UpdateOverlay(LPRECT, IDirectDrawSurface7 *, LPRECT, DWORD, void *) { return DDERR_UNSUPPORTED; }
+    HRESULT UpdateOverlayDisplay(DWORD) { return DDERR_UNSUPPORTED; }
+    HRESULT UpdateOverlayZOrder(DWORD, IDirectDrawSurface7 *) { return DDERR_UNSUPPORTED; }
+    HRESULT GetDDInterface(LPVOID *) { return DDERR_UNSUPPORTED; }
+    HRESULT PageLock(DWORD) { return DD_OK; }
+    HRESULT PageUnlock(DWORD) { return DD_OK; }
+    HRESULT SetSurfaceDesc(LPDDSURFACEDESC2, DWORD) { LOG_ONCE("SetSurfaceDesc not supported"); return DDERR_UNSUPPORTED; }
+    HRESULT SetPrivateData(REFIID, LPVOID, DWORD, DWORD) { return DDERR_UNSUPPORTED; }
+    HRESULT GetPrivateData(REFIID, LPVOID, LPDWORD) { return DDERR_NOTFOUND; }
+    HRESULT FreePrivateData(REFIID) { return DDERR_NOTFOUND; }
+    HRESULT GetUniquenessValue(LPDWORD value) { *value = 0; return DD_OK; }
+    HRESULT ChangeUniquenessValue() { return DD_OK; }
+    HRESULT SetPriority(DWORD) { return DD_OK; }
+    HRESULT GetPriority(LPDWORD priority) { *priority = 0; return DD_OK; }
+    HRESULT SetLOD(DWORD) { return DD_OK; }
+    HRESULT GetLOD(LPDWORD lod) { *lod = 0; return DD_OK; }
+
+    Surface *m_pSurface;
+};
+
+IDirectDrawSurface7 *Surface::Interface7()
+{
+    if (m_p7 == NULL)
+        m_p7 = new Surface7(this);
+    AddRef();
+    return m_p7;
+}
+
+Surface::~Surface()
+{
+    Destroy();
+    delete m_p7;
+}
+
+class DirectDraw7 : public IDirectDraw7
+{
+public:
+    explicit DirectDraw7(DirectDraw *directDraw) : m_pDD(directDraw) {}
+    virtual ~DirectDraw7() {}
+
+    HRESULT QueryInterface(REFIID iid, void **object) { return m_pDD->QueryInterface(iid, object); }
+    ULONG AddRef() { return m_pDD->AddRef(); }
+    ULONG Release() { return m_pDD->Release(); }
+
+    HRESULT Compact() { return DD_OK; }
+    HRESULT CreateClipper(DWORD flags, IDirectDrawClipper **clipper, IUnknown *outer)
+    {
+        return m_pDD->CreateClipper(flags, clipper, outer);
+    }
+    HRESULT CreatePalette(DWORD flags, LPPALETTEENTRY entries, IDirectDrawPalette **palette, IUnknown *outer)
+    {
+        return m_pDD->CreatePalette(flags, entries, palette, outer);
+    }
+    HRESULT CreateSurface(LPDDSURFACEDESC2 desc2, IDirectDrawSurface7 **surface, IUnknown *outer)
+    {
+        DDSURFACEDESC desc;
+        IDirectDrawSurface *created = NULL;
+        HRESULT result;
+
+        FromDesc2(desc2, desc);
+        result = m_pDD->CreateSurface(&desc, &created, outer);
+        *surface = NULL;
+        if (result == DD_OK) {
+            *surface = static_cast<Surface *>(created)->Interface7();
+            created->Release();
+        }
+        return result;
+    }
+    HRESULT DuplicateSurface(IDirectDrawSurface7 *, IDirectDrawSurface7 **) { return DDERR_UNSUPPORTED; }
+    // The modes the game offers (800x600, 1024x768, 1280x1024 in 16 bits);
+    // the shell shows each of them on the Mac's screen, scaled if needed.
+    HRESULT EnumDisplayModes(DWORD, LPDDSURFACEDESC2, LPVOID context, LPDDENUMMODESCALLBACK2 callback)
+    {
+        static const DWORD kModes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 1024}};
+        unsigned int index;
+
+        for (index = 0; index < sizeof(kModes) / sizeof(kModes[0]) && callback; ++index) {
+            DDSURFACEDESC desc;
+            DDSURFACEDESC2 desc2;
+
+            m_pDD->GetDisplayMode(&desc);
+            desc.dwWidth = kModes[index][0];
+            desc.dwHeight = kModes[index][1];
+            desc.lPitch = (LONG)desc.dwWidth * 2;
+            desc.dwFlags |= DDSD_REFRESHRATE;
+            desc.dwRefreshRate = 60;
+            ToDesc2(desc, &desc2);
+            if (callback(&desc2, context) == 0)  // DDENUMRET_CANCEL
+                break;
+        }
+        return DD_OK;
+    }
+    HRESULT EnumSurfaces(DWORD, LPDDSURFACEDESC2, LPVOID, void *) { return DDERR_UNSUPPORTED; }
+    HRESULT FlipToGDISurface() { return DD_OK; }
+    HRESULT GetCaps(LPDDCAPS driverCaps, LPDDCAPS emulatedCaps) { return m_pDD->GetCaps(driverCaps, emulatedCaps); }
+    HRESULT GetDisplayMode(LPDDSURFACEDESC2 desc2)
+    {
+        DDSURFACEDESC desc;
+        HRESULT result = m_pDD->GetDisplayMode(&desc);
+
+        ToDesc2(desc, desc2);
+        return result;
+    }
+    HRESULT GetFourCCCodes(LPDWORD count, LPDWORD codes) { return m_pDD->GetFourCCCodes(count, codes); }
+    HRESULT GetGDISurface(IDirectDrawSurface7 **surface) { *surface = NULL; return DDERR_UNSUPPORTED; }
+    HRESULT GetMonitorFrequency(LPDWORD frequency) { return m_pDD->GetMonitorFrequency(frequency); }
+    HRESULT GetScanLine(LPDWORD line) { return m_pDD->GetScanLine(line); }
+    HRESULT GetVerticalBlankStatus(BOOL *inBlank) { return m_pDD->GetVerticalBlankStatus(inBlank); }
+    HRESULT Initialize(GUID *) { return DD_OK; }
+    HRESULT RestoreDisplayMode() { return DD_OK; }
+    HRESULT SetCooperativeLevel(HWND window, DWORD flags) { return m_pDD->SetCooperativeLevel(window, flags); }
+    HRESULT SetDisplayMode(DWORD width, DWORD height, DWORD bpp, DWORD refresh, DWORD flags)
+    {
+        return m_pDD->SetDisplayMode(width, height, bpp, refresh, flags);
+    }
+    HRESULT WaitForVerticalBlank(DWORD flags, HANDLE event) { return m_pDD->WaitForVerticalBlank(flags, event); }
+    HRESULT GetAvailableVidMem(LPDDSCAPS2 caps, LPDWORD total, LPDWORD free)
+    {
+        DDSCAPS plain;
+
+        plain.dwCaps = caps ? caps->dwCaps : 0;
+        return m_pDD->GetAvailableVidMem(&plain, total, free);
+    }
+    HRESULT GetSurfaceFromDC(HDC, IDirectDrawSurface7 **surface) { *surface = NULL; return DDERR_NOTFOUND; }
+    HRESULT RestoreAllSurfaces() { return DD_OK; }
+    HRESULT TestCooperativeLevel() { return DD_OK; }
+    HRESULT GetDeviceIdentifier(LPDDDEVICEIDENTIFIER2 identifier, DWORD)
+    {
+        memset(identifier, 0, sizeof(*identifier));
+        strcpy(identifier->szDriver, "S4PPC");
+        strcpy(identifier->szDescription, "Mac OS DirectDraw (software)");
+        return DD_OK;
+    }
+    HRESULT StartModeTest(LPSIZE, DWORD, DWORD) { return DDERR_UNSUPPORTED; }
+    HRESULT EvaluateMode(DWORD, DWORD *) { return DDERR_UNSUPPORTED; }
+
+    DirectDraw *m_pDD;
+};
+
+IDirectDraw7 *DirectDraw::Interface7()
+{
+    if (m_p7 == NULL)
+        m_p7 = new DirectDraw7(this);
+    AddRef();
+    return m_p7;
+}
+
+DirectDraw::~DirectDraw()
+{
+    delete m_p7;
+}
 
 extern "C" HRESULT WINAPI DirectDrawCreate(GUID *guid, IDirectDraw **directDraw, void *outer)
 {
