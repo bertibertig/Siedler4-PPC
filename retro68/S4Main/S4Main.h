@@ -4,6 +4,8 @@
 #ifndef S4MAIN_H
 #define S4MAIN_H
 
+#include <string>
+
 #include "win32.h"
 
 // WinMain's globals (Main/WinMain.cpp).
@@ -86,5 +88,10 @@ void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
 void SaveGameSettings();           // 0x004BF870
 const char *GetPlayerName();      // 0x004BDAE0 (stand-in)
+// Main/ShowHtml.cpp: the manual and tips documents.
+void LoadWebSettings();                                 // 0x004E8D09 (part)
+bool ShowHtml(const std::string &url, const std::string &parameters);  // 0x004ED430
+extern std::string g_manualURL;                         // 0x007B8E10
+extern std::string g_tipsURL;                           // 0x007B8E50
 
 #endif

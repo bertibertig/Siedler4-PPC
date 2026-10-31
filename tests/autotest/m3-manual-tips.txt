@@ -1,0 +1,12 @@
+# Phase 3: "Handbuch" and "Tipps" open MiscData1.cfg's ManualURL and TipsURL
+# in their own application (ShellExecuteA; on the Mac an 'odoc' Apple
+# Event to the Finder); the main menu stays.
+timeout 60
+wait 3000
+click 630 289
+wait 2000
+click 630 324
+wait 2000
+move 790 590
+wait 500
+shot m3-after-docs

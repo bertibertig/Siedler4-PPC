@@ -144,6 +144,7 @@ void InitGameData()
     OpenGameLibs();
     LoadConfigs();
     g_nLanguage = GetLanguage();
+    LoadWebSettings();
     InitStrings();
 }
 

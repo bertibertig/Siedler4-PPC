@@ -3,6 +3,12 @@
  * sgp_win32.c; Mana additions: drive types, version, command line, mutex.
  * Builds for Mac OS (File Manager + stdio) and POSIX hosts. */
 
+#if defined(macintosh)
+/* Before win32.h: its SetCursor/ShowCursor/OffsetRect link names would
+   rename QuickDraw's (which AppleEvents.h pulls in). */
+#include <AppleEvents.h>
+#include <Aliases.h>
+#endif
 #include "win32.h"
 #include "s4_platform.h"
 
@@ -1108,6 +1114,61 @@ void OutputDebugStringA(LPCSTR text)
     S4Log("OutputDebugString: %s", text);
 }
 
+/* ShellExecuteA "open" of a document: the Finder opens it with its
+   application (an 'odoc' Apple Event to the Finder, signature 'MACS'),
+   as Explorer does on Windows. Returns > 32 on success like Windows;
+   2 (file not found) or 31 (no association) otherwise. */
+HINSTANCE ShellExecuteA(HWND window, LPCSTR operation, LPCSTR file, LPCSTR parameters,
+                        LPCSTR directory, INT show)
+{
+    char hostPath[S4_HOST_PATH];
+    OSType finder = 'MACS';
+    AEAddressDesc target;
+    AppleEvent event, reply;
+    AEDescList list;
+    AliasHandle alias;
+    FSSpec spec;
+    OSErr error;
+
+    (void)window; (void)directory; (void)show;
+    if (operation == NULL || strcmp(operation, "open") != 0 || file == NULL ||
+        (parameters != NULL && parameters[0] != 0)) {
+        S4Log("win32: ShellExecuteA(%s, %s, %s) not supported", operation ? operation : "",
+              file ? file : "", parameters ? parameters : "");
+        return (HINSTANCE)31;
+    }
+    if (!S4TranslatePath(file, hostPath, sizeof(hostPath)) || MakeSpec(hostPath, &spec) != noErr) {
+        S4Log("win32: ShellExecuteA: %s not found", file);
+        return (HINSTANCE)2;
+    }
+    if (NewAlias(NULL, &spec, &alias) != noErr)
+        return (HINSTANCE)31;
+    error = AECreateDesc(typeApplSignature, &finder, sizeof(finder), &target);
+    if (error == noErr) {
+        error = AECreateAppleEvent(kCoreEventClass, kAEOpenDocuments, &target, kAutoGenerateReturnID,
+                                   kAnyTransactionID, &event);
+        if (error == noErr) {
+            HLock((Handle)alias);
+            error = AECreateList(NULL, 0, false, &list);
+            if (error == noErr) {
+                error = AEPutPtr(&list, 1, typeAlias, *alias, GetHandleSize((Handle)alias));
+                if (error == noErr)
+                    error = AEPutParamDesc(&event, keyDirectObject, &list);
+                AEDisposeDesc(&list);
+            }
+            HUnlock((Handle)alias);
+            if (error == noErr)
+                error = AESend(&event, &reply, kAENoReply, kAENormalPriority, kAEDefaultTimeout, NULL,
+                               NULL);
+            AEDisposeDesc(&event);
+        }
+        AEDisposeDesc(&target);
+    }
+    DisposeHandle((Handle)alias);
+    S4Log("win32: ShellExecuteA(open, %s) -> Finder odoc %d", file, (int)error);
+    return (HINSTANCE)(error == noErr ? 42 : 31);
+}
+
 
 #else /* POSIX host build for tests */
 
@@ -1283,6 +1344,23 @@ void OutputDebugStringA(LPCSTR text)
     S4Log("OutputDebugString: %s", text);
 }
 
+
+/* Host test build: the document is only logged (no desktop to open it). */
+HINSTANCE ShellExecuteA(HWND window, LPCSTR operation, LPCSTR file, LPCSTR parameters,
+                        LPCSTR directory, INT show)
+{
+    char hostPath[S4_HOST_PATH];
+    struct stat info;
+
+    (void)window; (void)directory; (void)show;
+    if (file == NULL || !S4TranslatePath(file, hostPath, sizeof(hostPath)) || stat(hostPath, &info) != 0) {
+        S4Log("win32: ShellExecuteA(%s, %s): not found", operation ? operation : "", file ? file : "");
+        return (HINSTANCE)2;
+    }
+    S4Log("win32: ShellExecuteA(%s, %s, %s) (host: not opened)", operation ? operation : "", file,
+          parameters ? parameters : "");
+    return (HINSTANCE)42;
+}
 
 #endif
 

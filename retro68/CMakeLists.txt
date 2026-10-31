@@ -47,6 +47,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateCampaignDark.cpp
     S4Main/Main/States/StateLobbyMapSettings.cpp
     S4Main/CGameType.cpp
+    S4Main/Main/ShowHtml.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
     BaseLib/Unpacker.cpp
@@ -112,7 +113,7 @@ if(S4_DEBUG_BUILD)
 endif()
 
 # "S4PPC Bundle": the application with the installed game (without the
-# Windows programs). Built from the user's own files; never committed.
+# Windows programs; Manual/ stays: the main menu opens its PDF and HTML). Built from the user's own files; never committed.
 if(S4_INSTALL_DIR)
     set(S4_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/S4PPC Bundle")
     set(S4_BUNDLE_STAMP "${S4_BUNDLE_DIR}/.bundle-complete")
@@ -122,7 +123,6 @@ if(S4_INSTALL_DIR)
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${S4_INSTALL_DIR}" "${S4_BUNDLE_DIR}"
         COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Exe"
         COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Editor"
-        COMMAND "${CMAKE_COMMAND}" -E remove_directory "${S4_BUNDLE_DIR}/Manual"
         COMMAND "${CMAKE_COMMAND}" -E touch "${S4_BUNDLE_STAMP}"
         VERBATIM
     )

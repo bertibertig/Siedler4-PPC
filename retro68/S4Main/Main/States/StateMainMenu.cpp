@@ -340,9 +340,17 @@ bool CStateMainMenu::OnEvent(CEvn_Event &event)
     case kCredits:
         RequestGameState(CreateStateCredits, 1);
         return true;
+    // The manual opens in its own application; when that fails the
+    // main dialog gives way to the message dialog 0x14.
     case kManual:
+        if (!ShowHtml(g_manualURL, "")) {
+            g_pGuiEngine->CloseDialog(0);
+            S4Log("unported: message dialog 0x14 (0x0053EF70) after the manual failed");
+            Init();
+        }
+        return true;
     case kTips:
-        S4Log("unported: main menu %s (0x004D5800)", type == kManual ? "manual" : "tips");
+        ShowHtml(g_tipsURL, "");
         return true;
     case 0x72:
         g_pGuiEngine->CloseDialog(0x14);

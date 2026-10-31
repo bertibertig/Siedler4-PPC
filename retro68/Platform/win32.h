@@ -474,6 +474,9 @@ LPSTR GetCommandLineA(void);
    (Set/GetCurrentDirectoryA). */
 char *_getcwd(char *buffer, int size);
 int _chdir(const char *path);
+/* Shell (win32_file.c): "open" a document with its application. */
+HINSTANCE ShellExecuteA(HWND window, LPCSTR operation, LPCSTR file, LPCSTR parameters,
+                        LPCSTR directory, INT show);
 struct _finddata_t {
     unsigned attrib;
     long time_create, time_access, time_write;
