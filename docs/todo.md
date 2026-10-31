@@ -4,6 +4,8 @@ Current phase: **2 — Data and rendering core** (docs/plan.md). Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
 the controls (`docs/milestones/m2.1`, `tests/autotest/m2-main-menu.txt`).
+**m2.2 reached** 2026-10-31: German main menu complete on the PowerBook,
+100 % vs. s4ref outside the glyph edges (`docs/milestones/m2.2`).
 
 Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
 `Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
@@ -120,12 +122,24 @@ Done (m2.1, 2026-10-30):
 - [x] `tools/compare_screens.py` for any size with `--ignore` rectangles;
       s4ref 800x600 reference.
 
-Next (m2.2: main menu complete, German, then English):
-- [ ] GuiEngine2 controls (0x188040E0): RLE images (0x18801670 and the
-      shade variants), buttons, static images, texts with the 38 Arial
-      font templates and shade tables (0x188072D0), owner draw.
-- [ ] Texts: `Txt\s4_texts.datN` format, IGuiEngine::SetText/GetText;
-      copyright and version lines.
+Done (m2.2, 2026-10-31):
+- [x] GuiEngine2 control drawing (background restore, RLE images), 19 font
+      templates, shadowed texts; SetText/GetText/SetControlVisibility/
+      SetImages.
+- [x] CStringEngineEx (`re/formats/texts.md`), CExtraCD product checks,
+      CStateMainMenu set-up (button table, version, copyright, logo).
+
+Next:
+- [ ] English main menu: config reader for `Config/MiscData1.cfg`
+      (`Language`) and `GameSettings.cfg` instead of the fixed
+      `g_nLanguage`; s4ref English reference at 800x600.
+- [ ] Input: EventEngine mouse to GuiEngine2_EventProc, hover/pressed
+      images, button sounds (event 1), clicks (event 3 -> states), cursor.
+- [ ] GuiEngine2 shaded/disabled image forms (0x18801810, 0x188019F0,
+      0x18801BD0, 0x18801DA0), shade tables (0x188072D0), sliders, edit
+      fields, tooltips.
+- [ ] Glyphs: compare the rasterisation with real Windows Arial (a Windows
+      VM) before tuning `tools/make_fonts.py`.
 - [ ] GfxEngine reconstruction (GUI surfaces, InitEngine GUI-only mode,
       RenderFrame) replacing the stand-in; ConvertRgbToHicol 555 checked in
       the oracle.

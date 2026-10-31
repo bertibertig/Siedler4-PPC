@@ -19,9 +19,9 @@ char g_szVersionLine[100];
 DWORD g_dwFileVersionMS;
 DWORD g_dwFileVersionLS;
 
-static unsigned int g_nVersionMajor;   // 0x00A32694
-static unsigned int g_nVersionMinor;   // 0x00A32698
-static unsigned int g_nVersionBuild;   // 0x00A3269C
+unsigned int g_nVersionMajor;          // 0x00A32694
+unsigned int g_nVersionMinor;          // 0x00A32698
+unsigned int g_nVersionBuild;          // 0x00A3269C
 
 // S4_Main.exe 0x005836E0
 bool IsDirectory(LPCSTR path)

@@ -36,6 +36,9 @@ set(S4_GAME_SOURCES
     S4Main/Main/WinMain.cpp
     S4Main/Main/GameStateHandler.cpp
     S4Main/GfxManager.cpp
+    S4Main/StringEngineEx.cpp
+    S4Main/ExtraCD.cpp
+    S4Main/Main/States/StateMainMenu.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp

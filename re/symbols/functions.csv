@@ -4342,17 +4342,17 @@ S4_Main.exe,0x004E3DE0,,,library,region
 S4_Main.exe,0x004E3DF0,,MissionCD3.cpp?,unknown,class=CMissionCD3 ctor
 S4_Main.exe,0x004E3E40,,MissionCD3.cpp?,unknown,class=CMissionCD3 vtable
 S4_Main.exe,0x004E3E60,,,library,region
-S4_Main.exe,0x004E3E70,,ExtraCD.cpp?,unknown,class=CExtraCD ctor
+S4_Main.exe,0x004E3E70,CExtraCD::CExtraCD,ExtraCD.cpp?,reconstructed,class=CExtraCD ctor
 S4_Main.exe,0x004E3E90,,ExtraCD.cpp?,unknown,class=CExtraCD vtable
 S4_Main.exe,0x004E3EB0,,ExtraCD.cpp?,unknown,class=CExtraCD calls
 S4_Main.exe,0x004E3F00,,ExtraCD.cpp?,unknown,class=IExtraCD ctor
 S4_Main.exe,0x004E3F30,,ExtraCD.cpp?,unknown,class=CExtraCD calls
-S4_Main.exe,0x004E3F60,,?class:CExtraCD..class:CMissionCD,unknown,gap
+S4_Main.exe,0x004E3F60,FileThere,ExtraCD.cpp?,named,assumed: disk or archive | gap
 S4_Main.exe,0x004E40B0,Catch@004e40b0,,library,region
 S4_Main.exe,0x004E40BC,,?class:CExtraCD..class:CMissionCD,unknown,gap
-S4_Main.exe,0x004E4150,,?class:CExtraCD..class:CMissionCD,unknown,gap
+S4_Main.exe,0x004E4150,AllFilesThere,ExtraCD.cpp?,reconstructed,gap
 S4_Main.exe,0x004E4180,,?class:CExtraCD..class:CMissionCD,unknown,gap
-S4_Main.exe,0x004E43D0,,?class:CExtraCD..class:CMissionCD,unknown,gap
+S4_Main.exe,0x004E43D0,CExtraCD::IsAvailable,ExtraCD.cpp?,reconstructed,vtable +8 | gap
 S4_Main.exe,0x004E4480,,MissionCD.cpp?,unknown,class=CMissionCD vtable
 S4_Main.exe,0x004E4520,,AddOn.cpp?,unknown,class=CAddOn vtable
 S4_Main.exe,0x004E45A0,,MissionCD2.cpp?,unknown,class=CMissionCD2 vtable
@@ -4690,15 +4690,15 @@ S4_Main.exe,0x004F4E60,,?class:CStateGame..class:CStringEngineEx,unknown,gap
 S4_Main.exe,0x004F4E70,,?class:CStateGame..class:CStringEngineEx,unknown,gap
 S4_Main.exe,0x004F4EA0,,?class:CStateGame..class:CStringEngineEx,unknown,gap
 S4_Main.exe,0x004F4EB0,,?class:CStateGame..class:CStringEngineEx,unknown,gap
-S4_Main.exe,0x004F4ED0,,StringEngineEx.cpp?,unknown,class=CStringEngineEx ctor
+S4_Main.exe,0x004F4ED0,CStringEngineEx::CStringEngineEx,StringEngineEx.cpp?,reconstructed,class=CStringEngineEx ctor
 S4_Main.exe,0x004F4FE0,,StringEngine.cpp?,unknown,class=CStringEngine ctor
-S4_Main.exe,0x004F5010,,StringEngineEx.cpp?,unknown,class=CStringEngineEx vtable
+S4_Main.exe,0x004F5010,CStringEngineEx::~CStringEngineEx,StringEngineEx.cpp?,reconstructed,class=CStringEngineEx vtable
 S4_Main.exe,0x004F5030,,StringEngineEx.cpp?,unknown,class=CStringEngineEx calls
-S4_Main.exe,0x004F5090,,StringEngineEx.cpp?,unknown,class=CStringEngineEx calls
-S4_Main.exe,0x004F5250,,StringEngineEx.cpp?,unknown,class=CStringEngineEx calls
+S4_Main.exe,0x004F5090,CStringEngineEx::Extract,StringEngineEx.cpp?,reconstructed,re/formats/texts.md | class=CStringEngineEx calls
+S4_Main.exe,0x004F5250,CStringEngineEx::LoadFile,StringEngineEx.cpp?,reconstructed,class=CStringEngineEx calls
 S4_Main.exe,0x004F54E6,Catch@004f54e6,,library,region
 S4_Main.exe,0x004F5557,,StringEngineEx.cpp?,unknown,class=CStringEngineEx calls
-S4_Main.exe,0x004F5650,,BBObject.cpp?,unknown,class=CBBObject callers
+S4_Main.exe,0x004F5650,CreateStringEngine,StringEngineEx.cpp?,reconstructed,class=CBBObject callers
 S4_Main.exe,0x004F56C0,,?class:CBBObject..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004F56D0,,?class:CBBObject..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004F5700,,?class:CBBObject..Main/States/StateGameII.cpp,unknown,gap
@@ -6191,7 +6191,7 @@ S4_Main.exe,0x0053F160,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0053F170,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053F1A0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053F1B0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0053F1D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0053F1D0,MainMenuInit,Main/States/StateMainMenu.cpp?,reconstructed,"button table, version, copyright, logo | gap"
 S4_Main.exe,0x00540AA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00540AB0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00540AE0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -12084,7 +12084,7 @@ GfxEngine.dll,0x18C301A0,Unwind@18c301a0,,library,region
 GuiEngine2.dll,0x18801000,,?start..end,unknown,gap
 GuiEngine2.dll,0x188010B0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801260,,?start..end,unknown,gap
-GuiEngine2.dll,0x18801670,,?start..end,unknown,gap
+GuiEngine2.dll,0x18801670,GuiBlitRle,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18801810,,?start..end,unknown,gap
 GuiEngine2.dll,0x188019F0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801BD0,,?start..end,unknown,gap
@@ -12095,18 +12095,18 @@ GuiEngine2.dll,0x188020C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802150,GuiBlitPalettized,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188023D0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802510,,?start..end,unknown,gap
-GuiEngine2.dll,0x188026C0,SetText,?start..end,unknown,gap
+GuiEngine2.dll,0x188026C0,IGuiEngine::SetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188028D0,operator=,?start..end,unknown,gap
-GuiEngine2.dll,0x188028E0,GetText,?start..end,unknown,gap
+GuiEngine2.dll,0x188028E0,IGuiEngine::GetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802970,SetTooltip,?start..end,unknown,gap
 GuiEngine2.dll,0x188029B0,SetFontTemplate,?start..end,unknown,gap
 GuiEngine2.dll,0x18802A40,SetTooltipExt,?start..end,unknown,gap
 GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,unknown,gap
 GuiEngine2.dll,0x18802B30,SetTooltipID,?start..end,unknown,gap
 GuiEngine2.dll,0x18802BC0,EnableControl,?start..end,unknown,gap
-GuiEngine2.dll,0x18802C80,SetControlVisibility,?start..end,unknown,gap
+GuiEngine2.dll,0x18802C80,IGuiEngine::SetControlVisibility,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802D00,SetUserLogoImage,?start..end,unknown,gap
-GuiEngine2.dll,0x18802D80,SetImages,?start..end,unknown,gap
+GuiEngine2.dll,0x18802D80,IGuiEngine::SetImages,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802E20,LockOwnerImage,?start..end,unknown,gap
 GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,?start..end,unknown,gap
 GuiEngine2.dll,0x18803070,EraseOwnerImage,?start..end,unknown,gap
@@ -12124,15 +12124,15 @@ GuiEngine2.dll,0x18803980,,?start..end,unknown,gap
 GuiEngine2.dll,0x18803990,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039D0,,?start..end,unknown,gap
-GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,reconstructed,control texts/status callback open | gap
-GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,background part; controls open | gap
-GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,named,m2.2 | gap
-GuiEngine2.dll,0x18804820,,?start..end,unknown,gap
+GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,reconstructed,status callback open | gap
+GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,gap
+GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,sliders/user logo/shaded forms open | gap
+GuiEngine2.dll,0x18804820,DrawControlText,GuiEngine2/GuiEngine.cpp,reconstructed,"edit fields, disabled colour open | gap"
 GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,?start..end,unknown,gap
 GuiEngine2.dll,0x18805FF0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188061E0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806260,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806380,,?start..end,unknown,gap
+GuiEngine2.dll,0x18806380,SetControlFlag,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18806500,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806600,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806720,,?start..end,unknown,gap
@@ -12155,7 +12155,7 @@ GuiEngine2.dll,0x188072D0,InitShadeTables,?start..end,unknown,gap
 GuiEngine2.dll,0x18807450,Resize,?start..end,unknown,gap
 GuiEngine2.dll,0x18807460,SetCtrlStatusCallback,?start..end,unknown,gap
 GuiEngine2.dll,0x18807470,,?start..end,unknown,gap
-GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructed,fonts/shade tables open (m2.2) | gap
+GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructed,19 fonts; shade tables open | gap
 GuiEngine2.dll,0x18807840,GetGuiInterfaceVersion,?start..end,unknown,gap
 GuiEngine2.dll,0x18807850,IGuiEngine::RenderGui,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18807860,CloseDialog,?start..end,unknown,gap
@@ -14424,3 +14424,9 @@ S4_BBGCClient.dll,0x1A408AE0,Unwind@1a408ae0,,library,region
 S4_BBGCClient.dll,0x1A408B00,Unwind@1a408b00,,library,region
 S4_Main.exe,0x00585E30,CGfxManager::GetGuiImage,GfxManager.cpp,reconstructed,vtable +0
 S4_Main.exe,0x00585E80,CGfxManager::GetUserLogoImage,GfxManager.cpp,reconstructed,vtable +4
+S4_Main.exe,0x004F5620,CStringEngineEx::GetString,StringEngineEx.cpp?,reconstructed,vtable +4
+S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
+S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
+S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
+S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
+S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,event 0 only; 1/3/8 open

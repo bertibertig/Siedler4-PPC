@@ -3,7 +3,7 @@
 // reconstructed. Not game behaviour: the state loop opens the main menu's
 // dialog the way CStateMainMenu does (0x004D59C0, 0x004D6050), with the
 // reconstructed archives, CGfxManager and GuiEngine2 on the GfxEngine
-// stand-in (milestone m2.1, docs/plan.md "Visible results"), and plays the
+// stand-in (milestones m2.1/m2.2, docs/plan.md "Visible results"), and plays the
 // Phase 1 test music.
 
 #include <stdio.h>
@@ -15,6 +15,8 @@
 #include "s4_platform.h"
 #include "S4Main.h"
 #include "GfxManager.h"
+#include "ExtraCD.h"
+#include "StringEngineEx.h"
 #include "BaseLib/FileEx.h"
 #include "BaseLib/LibManager.h"
 #include "BB_Support/BBSupport.h"
@@ -25,13 +27,13 @@ int g_nLanguage = 1;          // German until GameSettings is read (Phase 2)
 int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default)
 int g_nWindowHeight = 768;    // GameSettings.cfg WindowHeight
 int g_bWindowedLobby;
+IGuiEngine g_GuiEngine;       // 0x00A32A0C
 
 namespace {
 
 bool gQuit;
 IGfxEngine gGfxEngine;              // 0x00A32A08
 CGfxManager gGfxManager;            // 0x00A32A1C
-IGuiEngine gGuiEngine;              // 0x00A32A0C
 unsigned char *gGuiSet;             // the start screens' GUI set (0x007B875C)
 HDIGDRIVER gSoundDriver;
 HSTREAM gMusic;
@@ -54,13 +56,6 @@ LRESULT CALLBACK MainWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
         return 0;
     }
     return DefWindowProcA(window, message, wParam, lParam);
-}
-
-// 0x00540420: the main menu's dialog callback (CStateMainMenu); its
-// buttons follow with the controls (m2.2).
-bool MainMenuCallback(int control, int event, int value)
-{
-    return true;
 }
 
 void StartTestMusic()
@@ -105,8 +100,9 @@ bool CreateGameStateHandler()
 // 0x005825A0, 0x004F5650; the archives are reconstructed (0x004EC100).
 void InitGameData()
 {
-    StandIn("InitGameData 0x005825A0/0x004F5650");
+    StandIn("InitGameData 0x005825A0");
     OpenGameLibs();
+    g_pStringEngine = CreateStringEngine(g_nLanguage);
 }
 
 // The engine interfaces and the display mode list (0x00581C00).
@@ -131,12 +127,13 @@ void RegisterWindowClass()
 }
 
 // 0x004EADF0: the first game state (logo videos, main menu) - here the
-// main menu's dialog without its controls, and the test music.
+// main menu, and the test music.
 bool StartGameStates()
 {
     unsigned int size;
 
-    StandIn("StartGameStates 0x004EADF0 (main menu background, m2.1)");
+    StandIn("StartGameStates 0x004EADF0 (main menu, m2.2)");
+    CreateExtraCDs();
     // The front end runs in GfxEngine's GUI-only mode at 800x600.
     if (!gGfxEngine.InitGuiMode(800, 600))
         return false;
@@ -151,10 +148,10 @@ bool StartGameStates()
         return false;
     }
     if (GetGuiInterfaceVersion() != 0x78 ||
-        !gGuiEngine.Init(&gGfxEngine, &gGfxManager, gGuiSet, 0, MainMenuCallback, g_nLanguage))
+        !g_GuiEngine.Init(&gGfxEngine, &gGfxManager, gGuiSet, 0, MainMenuCallback, g_nLanguage))
         return false;
     gGfxEngine.RenderFrame(false, false);
-    BBSupportTracePrintF(1, "Main menu (background only)");
+    BBSupportTracePrintF(1, "Main menu");
     StartTestMusic();
     return true;
 }
@@ -170,7 +167,7 @@ bool RunGameStateStep()
         TranslateMessage(&message);
         DispatchMessageA(&message);
     }
-    gGuiEngine.RenderGui();
+    g_GuiEngine.RenderGui();
     gGfxEngine.RenderFrame(false, false);
     if (gMusic && AIL_stream_status(gMusic) == SMP_DONE) {
         AIL_set_stream_position(gMusic, 0);
@@ -188,6 +185,8 @@ void ShutdownGameStates()
     gGfxEngine.Shutdown();
     delete[] gGuiSet;
     gGuiSet = NULL;
+    delete g_pStringEngine;
+    g_pStringEngine = NULL;
     LibCloseAll();
 }
 

@@ -175,6 +175,23 @@ unsigned short *IGfxEngine::BeginWriteToSurface(int layer, unsigned int &pitch)
     return (unsigned short *)desc.lpSurface;
 }
 
+bool IGfxEngine::GetGuiSurfaceDC(int layer, HDC *dc)
+{
+    SGuiLayer *gui = Layer(layer);
+
+    return gui != NULL && gui->surface->GetDC(dc) == DD_OK;
+}
+
+bool IGfxEngine::ReleaseGuiSurfaceDC(int layer, HDC dc)
+{
+    SGuiLayer *gui = Layer(layer);
+
+    if (gui == NULL)
+        return false;
+    gChanged = true;
+    return gui->surface->ReleaseDC(dc) == DD_OK;
+}
+
 bool IGfxEngine::EndWriteToSurface(int layer)
 {
     SGuiLayer *gui = Layer(layer);

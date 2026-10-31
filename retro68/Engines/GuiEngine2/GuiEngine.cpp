@@ -1,12 +1,13 @@
 // GuiEngine2.dll, reconstructed in part (see GuiEngine.h). The engine is a
 // set of globals behind an empty IGuiEngine object; their original
-// addresses are in the comments.
+// addresses are in the comments. The engine writes the controls' state
+// (flags, text slot, redraw mark) into the GUI set itself.
 //
 // Port note: the image palettes come from the files as they are
-// (little-endian); the background path converts the 256 colours to the
-// Mac's byte order before the blit instead of reading them swapped per
-// pixel.
+// (little-endian); each blit converts the 256 colours to the Mac's byte
+// order first instead of reading them swapped per pixel.
 
+#include <stdio.h>
 #include <string.h>
 
 #include "win32.h"
@@ -18,85 +19,375 @@
 
 namespace {
 
-enum { kLayers = 14 };
+enum { kLayers = 14, kTextSlots = 0x50, kTextSize = 300, kFontTemplates = 19 };
 
-const unsigned char *gGuiSet;          // 0x18811B08
+unsigned char *gGuiSet;                // 0x18811B08
 IGfxEngine *gGfx;                      // 0x18811BC8
 CGfxManager *gGfxManager;              // 0x18811BCC
 int gOpenDialog[kLayers];              // 0x18811AC4: dialog + 1 per layer, 0 = free
 GuiDialogCallback gCallback[kLayers];  // 0x18811588
-bool gRedrawAll;                       // 0x18811BC4
-bool gInInit;                          // 0x18811B28
+bool gRedraw;                          // 0x18811BC4: some control needs drawing
+char gText[kTextSlots][kTextSize];     // 0x1880B7C4
+bool gTextUsed[kTextSlots];            // 0x18811A74
+HFONT gFont[kFontTemplates];           // 0x18811B2C
+int gRightToLeft;                      // 0x18811BD4: Hebrew
 
 // Dialog header fields (u16 each).
 enum { kLayer, kX, kY, kWidth, kHeight, kBackground, kControls, kFlags };
+
+// A control, 0x24 bytes (re/formats/guiset.md).
+enum {
+    kCtrlX = 0x00, kCtrlY = 0x02, kCtrlWidth = 0x04, kCtrlHeight = 0x06, kCtrlImage = 0x08,
+    kCtrlId = 0x0A, kCtrlImage2 = 0x0E, kCtrlType = 0x18, kCtrlTextSlot = 0x19,
+    kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
+    kCtrlAlign = 0x20, kCtrlRedraw = 0x23, kControlSize = 0x24,
+};
+// Control flags (+0x1B).
+enum { kPressed = 1, kShaded = 2, kDisabled = 4, kHidden = 8 };
+
+// The font templates (GuiEngine2 0x188092F0, 0x54 bytes each): cell
+// height, width, weight, text colour (COLORREF), shadow offset, offset
+// when pressed, antialiased, shadow.
+struct SFontTemplate {
+    int height, width, weight;
+    COLORREF color;
+    int shadowX, shadowY, pressedX, pressedY;
+    bool antialiased, shadow;
+};
+
+const SFontTemplate kFontTemplate[kFontTemplates] = {
+    {23, 0, 700, 0xDBC175, 2, 2, 1, 1, true, true},  {20, 0, 700, 0xFEFEFE, 2, 2, 1, 1, true, true},
+    {20, 0, 700, 0x0000FE, 2, 2, 1, 1, true, true},  {18, 0, 700, 0xFEFEFE, 2, 2, 1, 1, true, true},
+    {18, 0, 500, 0xFEFEFE, 2, 2, 1, 1, true, true},  {16, 0, 300, 0xFEFE00, 2, 2, 1, 1, true, true},
+    {15, 0, 800, 0xFEFEFE, 2, 2, 1, 1, true, false}, {15, 0, 700, 0xFEFEFE, 2, 2, 1, 1, true, true},
+    {15, 0, 400, 0x000000, 0, 0, 1, 1, true, false}, {15, 0, 100, 0xFEFEFE, 2, 2, 1, 1, true, true},
+    {15, 0, 100, 0x0000FE, 2, 2, 1, 1, true, true},  {14, 0, 700, 0xFEFEFE, 2, 2, 1, 1, true, true},
+    {12, 0, 700, 0x00FEFE, 2, 2, 1, 1, true, true},  {14, 0, 700, 0x0000FE, 2, 2, 1, 1, true, true},
+    {14, 0, 700, 0xDBC175, 2, 2, 1, 1, true, true},  {25, 0, 700, 0x404080, 2, 2, 1, 1, true, false},
+    {20, 0, 700, 0x404080, 2, 2, 1, 1, true, false}, {29, 0, 700, 0xDBC175, 2, 2, 1, 1, true, true},
+    {18, 0, 700, 0x0000FE, 2, 2, 1, 1, true, true},
+};
+
+// DrawText formats by alignment (+0x20), left-to-right and right-to-left
+// (0x188092B0).
+const UINT kTextFormat[8][2] = {
+    {0x00, 0x20002}, {0x01, 0x20001}, {0x02, 0x20000}, {0x24, 0x20026},
+    {0x25, 0x20025}, {0x26, 0x20026}, {0x10, 0x20012}, {0x11, 0x20011},
+};
 
 unsigned int Field(const unsigned char *dialog, int index)
 {
     return S4ReadLE16(dialog + index * 2);
 }
 
-const unsigned char *DialogData(int dialog)
+unsigned char *DialogData(int dialog)
 {
     return gGuiSet + S4ReadLE32(gGuiSet + 0x10 + dialog * 4);
 }
 
-// 0x18803C70 for one layer: the black surface, the background image,
-// then the controls (m2.2). layer -1 (RenderGui) redraws changed controls
-// only, of which there are none yet.
-void DrawDialogs(int layer)
+unsigned int CtrlField(const unsigned char *control, int offset)
 {
-    static bool controlsLogged;
+    return S4ReadLE16(control + offset);
+}
 
-    if ((layer == -1 && !gRedrawAll) || gGuiSet == NULL || gGfx == NULL || gGfxManager == NULL)
-        return;
-    for (int slot = 0; slot < kLayers; ++slot) {
-        if (gOpenDialog[slot] == 0 || slot != layer)
-            continue;
-        const unsigned char *dialog = DialogData(gOpenDialog[slot] - 1);
-        unsigned int surfaceLayer = Field(dialog, kLayer);
-        unsigned int pitch = 0;
-        unsigned short *pixels;
+unsigned char *Control(unsigned char *dialog, int index)
+{
+    return dialog + 0x10 + index * kControlSize;
+}
 
-        gGfx->SolidColorFillGuiSurface((int)surfaceLayer, 0, 0, 0);
-        if (Field(dialog, kFlags) & 2) {
-            S4Log("unported: GuiEngine2 0x188023D0 (dialog without background image)");
-        } else {
-            SGfxGuiImage image;
-            unsigned short palette[256];
+bool Ready()
+{
+    return gGuiSet != NULL && gGfx != NULL && gGfxManager != NULL;
+}
 
-            gGfxManager->GetGuiImage(&image, Field(dialog, kBackground));
-            if (image.image == NULL) {
-                BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data for background!");
-                return;
-            }
-            unsigned int width = S4ReadLE16(image.image), height = S4ReadLE16(image.image + 2);
+// The control with the given id in a dialog (the loop each API repeats).
+unsigned char *FindControl(int dialog, int id)
+{
+    if (!Ready() || dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
+        return NULL;
+    unsigned char *data = DialogData(dialog);
 
-            if (width < Field(dialog, kWidth) || height < Field(dialog, kHeight)) {
-                BBSupportTracePrintF(0, "GUI ENGINE: Background gfx is greater than the dialog!");
-                return;
-            }
-            if ((S4ReadLE16(image.image + 8) & 0x20) == 0) {
-                BBSupportTracePrintF(0, "GUI ENGINE: Dialog is packed. Illegal!");
-                return;
-            }
-            pixels = gGfx->BeginWriteToSurface((int)surfaceLayer, pitch);
-            if (pixels == NULL)
-                return;
-            for (int i = 0; i < 256; ++i)
-                palette[i] = S4ReadLE16(image.palette + i * 2);
-            // Flag 1: the first two colours become 0x001F.
-            if (Field(dialog, kFlags) & 1)
-                palette[0] = palette[1] = 0x1F;
-            GuiBlitPalettized(image.image + 12, (int)width, 0, 0, (int)width, (int)height, pixels,
-                              (int)pitch, 0, 0, palette);
-            if (!controlsLogged) {
-                S4Log("unported: GuiEngine2 0x188040E0 (dialog controls, m2.2)");
-                controlsLogged = true;
-            }
-            gGfx->EndWriteToSurface((int)surfaceLayer);
+    for (unsigned int i = 0; i < Field(data, kControls); ++i)
+        if ((int)CtrlField(Control(data, (int)i), kCtrlId) == id)
+            return Control(data, (int)i);
+    return NULL;
+}
+
+void NativePalette(const unsigned char *file, unsigned short *palette)
+{
+    for (int i = 0; i < 256; ++i)
+        palette[i] = S4ReadLE16(file + i * 2);
+}
+
+// 0x18806380: sets or clears a flag; a change marks the control for
+// drawing and tells the dialog's callback.
+bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
+{
+    unsigned char flags = control[kCtrlFlags];
+
+    if (((flags & flag) != 0) == on)
+        return false;
+    if (flag == kShaded) {
+        switch (control[kCtrlType]) {
+        case 0: case 1: case 2: case 3: case 5: case 7: case 8: case 9: case 10:
+        case 0xB: case 0xC: case 0xD: case 0x11: case 0x12: case 0x13:
+            break;
+        default:
+            return false;
         }
     }
+    control[kCtrlFlags] = on ? (unsigned char)(flags | flag) : (unsigned char)(flags & ~flag);
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
+    if (flag == 0x40 || flag == 0x80 || flag == kDisabled)
+        return false;
+    GuiDialogCallback callback = gCallback[Field(DialogData(control[kCtrlDialog]), kLayer)];
+    int value = (int)CtrlField(control, kCtrlId) + control[kCtrlFlags] * 0x10000;
+
+    if (callback == NULL)
+        return true;
+    if (flag == kShaded)
+        callback(on ? 5 : 6, value, 0);
+    else
+        callback(1, value, 0);
+    return true;
+}
+
+// 0x188040E0: the background under the control, then its image (in its
+// pressed/shaded/disabled form). Sliders (type 10), user logos and the
+// shaded and disabled image forms follow with the screens that use them.
+bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int height,
+                 unsigned char *control)
+{
+    int type = control[kCtrlType];
+    unsigned char flags = control[kCtrlFlags];
+    int x = (int)CtrlField(control, kCtrlX), y = (int)CtrlField(control, kCtrlY);
+    int w = (int)CtrlField(control, kCtrlWidth), h = (int)CtrlField(control, kCtrlHeight);
+    unsigned char *dialog = DialogData(control[kCtrlDialog]);
+    unsigned short palette[256];
+    SGfxGuiImage image;
+
+    if (type == 9)
+        return false;
+    gGfxManager->GetGuiImage(&image, Field(dialog, kBackground));
+    if (image.image == NULL || image.palette == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Background gfx not accessible!");
+        return false;
+    }
+    if (type != 7 && type != 8) {
+        if (Field(dialog, kFlags) & 1) {
+            if (Field(dialog, kFlags) & 2) {
+                S4Log("unported: GuiEngine2 0x18802510 (control on a plain dialog)");
+            } else {
+                NativePalette(image.palette, palette);
+                palette[0] = palette[1] = 0x1F;
+                GuiBlitPalettized(image.image + 12, (int)Field(dialog, kWidth), x, y, w, h, pixels,
+                                  (int)pitch, x, y, palette);
+            }
+        } else {
+            NativePalette(image.palette, palette);
+            GuiBlitPalettized(image.image + 12, (int)Field(dialog, kWidth), x, y, w, h, pixels,
+                              (int)pitch, x, y, palette);
+        }
+    }
+    switch (type) {
+    case 0: case 1: case 2: case 3: case 5: case 6: case 7: case 8: case 9: case 0xA: case 0xB:
+    case 0xC: case 0xD: case 0x10: case 0x11: case 0x12:
+        break;
+    default:
+        return true;                   // texts (type 4) and the rest: no image
+    }
+    if (flags & kHidden)
+        return true;
+    if (type == 0xA || (signed char)control[kCtrlTextY] == -10) {
+        S4Log("unported: GuiEngine2 control type %d (slider/user logo)", type);
+        return true;
+    }
+    gGfxManager->GetGuiImage(&image, CtrlField(control, (flags & kPressed) ? kCtrlImage2 : kCtrlImage));
+    if (image.image == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: No gfx for gui control %d!", CtrlField(control, kCtrlId));
+        return false;
+    }
+    if (y + h > height || x + w > width) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Control exceeds container!");
+        return false;
+    }
+    if ((S4ReadLE16(image.image + 8) & 0x20) == 0) {
+        if (image.palette == NULL) {
+            BBSupportTracePrintF(0, "GUI ENGINE: No palette for gui control!");
+            return false;
+        }
+        if ((int)S4ReadLE16(image.image) != w || (int)S4ReadLE16(image.image + 2) != h) {
+            BBSupportTracePrintF(0, "GUI ENGINE: Control size mismatch, ID %d!",
+                                 CtrlField(control, kCtrlId));
+            return false;
+        }
+        if (flags & (kShaded | kDisabled)) {
+            S4Log("unported: GuiEngine2 0x18801810/0x188019F0/0x18801BD0/0x18801DA0 (shaded image)");
+            return true;
+        }
+        NativePalette(image.palette, palette);
+        GuiBlitRle(palette, image.image + 12,
+                   (unsigned short *)((unsigned char *)pixels + y * pitch + x * 2), (int)pitch, w);
+    }
+    return true;
+}
+
+// 0x18804820: the control's text through GDI, in black at the template's
+// shadow offset first, then in its colour.
+bool DrawControlText(HDC dc, unsigned char *control)
+{
+    int type = control[kCtrlType];
+    int slot = (signed char)control[kCtrlTextSlot];
+    unsigned int font = control[kCtrlFont];
+    const char *text;
+    const SFontTemplate *style;
+    HGDIOBJ previous;
+    RECT box;
+    UINT format;
+
+    if (control[kCtrlFlags] & kHidden)
+        return false;
+    if (type == 0xE || type == 0xF || type == 0x15) {
+        S4Log("unported: GuiEngine2 text of control type %d", type);
+        return false;
+    }
+    if (slot < 0 || gText[slot][0] == 0 || !gTextUsed[slot])
+        return false;
+    text = gText[slot];
+    if (type == 5 || type == 0x14)
+        S4Log("unported: GuiEngine2 edit field text");
+    if (font > 0x12)
+        font = 0;
+    style = &kFontTemplate[font];
+    previous = SelectObject(dc, gFont[font]);
+    box.left = (LONG)CtrlField(control, kCtrlX);
+    box.top = (LONG)CtrlField(control, kCtrlY) + (signed char)control[kCtrlTextY];
+    box.right = box.left + (LONG)CtrlField(control, kCtrlWidth);
+    box.bottom = (LONG)CtrlField(control, kCtrlHeight) + (LONG)CtrlField(control, kCtrlY) +
+                 (signed char)control[kCtrlTextY];
+    box.left += 2;
+    box.right -= 2;
+    if (control[kCtrlFlags] & kPressed)
+        OffsetRect(&box, style->pressedX, style->pressedY);
+    format = kTextFormat[control[kCtrlAlign] & 7][gRightToLeft];
+    if (style->shadow) {
+        OffsetRect(&box, style->shadowX, style->shadowY);
+        SetTextColor(dc, 0);
+        DrawTextA(dc, text, (int)strlen(text), &box, format);
+        OffsetRect(&box, -style->shadowX, -style->shadowY);
+    }
+    if (control[kCtrlFlags] & kDisabled)
+        S4Log("unported: GuiEngine2 disabled text colour");
+    SetTextColor(dc, style->color);
+    DrawTextA(dc, text, (int)strlen(text), &box, format);
+    SelectObject(dc, previous);
+    return true;
+}
+
+bool HasText(int type)
+{
+    switch (type) {
+    case 4: case 5: case 0xD: case 0x12: case 0x13: case 0x14: case 0x15:
+        return true;
+    }
+    return false;
+}
+
+// 0x18803C70: layer >= 0 redraws that layer's dialog completely (black,
+// background, every control); -1 (RenderGui) draws the controls marked
+// for drawing. Images go through the surface's pixels, texts through its
+// DC afterwards.
+void DrawDialogs(int layer)
+{
+    if ((layer == -1 && !gRedraw) || !Ready())
+        return;
+    for (int slot = 0; slot < kLayers; ++slot) {
+        if (gOpenDialog[slot] == 0)
+            continue;
+        unsigned char *dialog = DialogData(gOpenDialog[slot] - 1);
+        int surfaceLayer = (int)Field(dialog, kLayer);
+        int count = (int)Field(dialog, kControls);
+        unsigned short *pixels = NULL;
+        unsigned int pitch = 0;
+        int i;
+
+        if (slot == layer) {
+            gGfx->SolidColorFillGuiSurface(surfaceLayer, 0, 0, 0);
+            if (Field(dialog, kFlags) & 2) {
+                S4Log("unported: GuiEngine2 0x188023D0 (dialog without background image)");
+            } else {
+                SGfxGuiImage image;
+                unsigned short palette[256];
+
+                gGfxManager->GetGuiImage(&image, Field(dialog, kBackground));
+                if (image.image == NULL) {
+                    BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data for background!");
+                    return;
+                }
+                unsigned int width = S4ReadLE16(image.image), height = S4ReadLE16(image.image + 2);
+
+                if (width < Field(dialog, kWidth) || height < Field(dialog, kHeight)) {
+                    BBSupportTracePrintF(0, "GUI ENGINE: Background gfx is greater than the dialog!");
+                    return;
+                }
+                if ((S4ReadLE16(image.image + 8) & 0x20) == 0) {
+                    BBSupportTracePrintF(0, "GUI ENGINE: Dialog is packed. Illegal!");
+                    return;
+                }
+                pixels = gGfx->BeginWriteToSurface(surfaceLayer, pitch);
+                if (pixels == NULL)
+                    return;
+                NativePalette(image.palette, palette);
+                // Flag 1: the first two colours become 0x001F.
+                if (Field(dialog, kFlags) & 1)
+                    palette[0] = palette[1] = 0x1F;
+                GuiBlitPalettized(image.image + 12, (int)width, 0, 0, (int)width, (int)height, pixels,
+                                  (int)pitch, 0, 0, palette);
+            }
+        }
+        for (i = 0; i < count; ++i) {
+            unsigned char *control = Control(dialog, i);
+
+            if (slot == layer) {
+                control[kCtrlRedraw] = 1;
+                control[kCtrlFlags] &= ~kShaded & 0xFF;
+            }
+            if (!control[kCtrlRedraw])
+                continue;
+            if (pixels == NULL) {
+                pixels = gGfx->BeginWriteToSurface(surfaceLayer, pitch);
+                if (pixels == NULL)
+                    return;
+            }
+            DrawControl(pixels, pitch, (int)Field(dialog, kWidth), (int)Field(dialog, kHeight),
+                        control);
+            if (!HasText(control[kCtrlType]))
+                control[kCtrlRedraw] = 0;
+        }
+        if (pixels != NULL)
+            gGfx->EndWriteToSurface(surfaceLayer);
+        HDC dc = NULL;
+
+        for (i = 0; i < count; ++i) {
+            unsigned char *control = Control(dialog, i);
+
+            if (!control[kCtrlRedraw] || !HasText(control[kCtrlType]))
+                continue;
+            if (dc == NULL) {
+                if (!gGfx->GetGuiSurfaceDC(surfaceLayer, &dc)) {
+                    BBSupportTracePrintF(0, "GUI ENGINE: Can't get text DC!");
+                    break;
+                }
+                SetBkMode(dc, TRANSPARENT);
+            }
+            DrawControlText(dc, control);
+            control[kCtrlRedraw] = 0;
+        }
+        if (dc != NULL)
+            gGfx->ReleaseGuiSurfaceDC(surfaceLayer, dc);
+    }
+    gRedraw = false;
 }
 
 }  // namespace
@@ -127,40 +418,118 @@ void GuiBlitPalettized(const unsigned char *source, int sourcePitch, int sourceX
     } while (height != 0 && rows > 0);
 }
 
-// 0x188075D0. Not yet: the 38 Arial fonts (GDI, by language charset) and
-// the shade tables (0x188072D0), with the controls in m2.2.
+// 0x18801670: run-length coded 8-bit image. A byte > 1 is a colour; 0 n
+// skips n pixels (transparent; a skip past the row's end continues in the
+// next row); 1 n writes n black pixels, 1 0 ends the image.
+void GuiBlitRle(const unsigned short *palette, const unsigned char *source, unsigned short *target,
+                int targetPitch, int width)
+{
+    unsigned char *row = (unsigned char *)target;
+    int left = width, at = -1;
+
+    for (;;) {
+        unsigned char code = *source;
+
+        if (code > 1) {
+            at++;
+            left--;
+            ((unsigned short *)row)[at] = palette[code];
+            source++;
+            if (left == 0) {
+                row += targetPitch;
+                at = -1;
+                left = width;
+            }
+            continue;
+        }
+        int count = source[1];
+
+        if (code == 1) {
+            if (count == 0)
+                return;
+            left -= count;
+            for (int i = 0; i < count; ++i)
+                ((unsigned short *)row)[++at] = 0;
+        } else {
+            if (left < count) {
+                count -= left;
+                at = -1;
+                row += targetPitch;
+                left = width;
+            }
+            at += count;
+            left -= count;
+        }
+        source += 2;
+        if (left <= 0) {
+            row += targetPitch;
+            at = -1;
+            left = width;
+        }
+    }
+}
+
+// 0x188075D0. Not yet: the shade tables (0x188072D0) for sliders and
+// shaded controls.
 bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, int dialog,
                       GuiDialogCallback callback, int language)
 {
+    DWORD charset = 0;
+
     if (gfxManager == NULL || callback == NULL || guiSet == NULL)
         return false;
-    gInInit = true;
     gGfx = gfx;
-    S4Log("unported: GuiEngine2 fonts and shade tables (language %d)", language);
+    gRightToLeft = 0;
+    // Charsets by language index; the CJK ones also scale the fonts by the
+    // screen's DPI (not needed for German and English).
+    switch (language) {
+    case 5: case 0xB: case 0xD: charset = 0xEE; break;
+    case 6: charset = 0x81; break;
+    case 7: charset = 0x88; break;
+    case 0xC: gRightToLeft = 1; charset = 0xB1; break;
+    case 0x10: charset = 0xCC; break;
+    case 0x12: charset = 0x80; break;
+    }
+    for (int i = 0; i < kFontTemplates; ++i) {
+        if (gFont[i])
+            DeleteObject(gFont[i]);
+        gFont[i] = CreateFontA(kFontTemplate[i].height, kFontTemplate[i].width, 0, 0,
+                               kFontTemplate[i].weight, 0, 0, 0, charset, 0, 0,
+                               kFontTemplate[i].antialiased ? ANTIALIASED_QUALITY : 0, 0, "Arial");
+        if (gFont[i] == NULL)
+            BBSupportTracePrintF(0, "GUI ENGINE: Cannot create font!");
+    }
     gGfxManager = gfxManager;
     memset(gOpenDialog, 0, sizeof(gOpenDialog));
-    gGuiSet = (const unsigned char *)guiSet;
-    gRedrawAll = true;
+    memset(gText, 0, sizeof(gText));
+    memset(gTextUsed, 0, sizeof(gTextUsed));
+    gGuiSet = (unsigned char *)guiSet;
+    gRedraw = true;
     OpenDialog(dialog, callback);
-    gInInit = false;
     return true;
 }
 
-// 0x188039F0. Not yet: the controls' texts and the game's status callback
-// per control (m2.2).
+// 0x188039F0. Not yet: the game's status callback per control.
 bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
 {
     GFX_ENGINE_GUI_SURFACE_DESCRIPTION rect;
-    const unsigned char *data;
+    unsigned char *data;
     int layer;
 
-    if (gGuiSet == NULL || gGfx == NULL || gGfxManager == NULL || callback == NULL ||
-        dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
+    if (!Ready() || callback == NULL || dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
         return false;
     data = DialogData(dialog);
     layer = (int)Field(data, kLayer);
     if (layer >= kLayers || gOpenDialog[layer] != 0)
         return false;
+    for (unsigned int i = 0; i < Field(data, kControls); ++i) {
+        unsigned char *control = Control(data, (int)i);
+
+        control[kCtrlFlags] &= ~kPressed & 0xFF;
+        if ((control[kCtrlType] == 5 || control[kCtrlType] == 0x14) &&
+            (signed char)control[kCtrlTextSlot] < 0)
+            S4Log("unported: GuiEngine2 edit field set-up");
+    }
     rect.left = (int)Field(data, kX);
     rect.top = (int)Field(data, kY);
     rect.right = rect.left + (int)Field(data, kWidth);
@@ -178,5 +547,99 @@ bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
 bool IGuiEngine::RenderGui()
 {
     DrawDialogs(-1);
+    return true;
+}
+
+// 0x188026C0: copies text into the control's text slot (taking a free one
+// of the 80 if it has none); an empty text frees the slot.
+bool IGuiEngine::SetText(int dialog, int id, const char *text)
+{
+    unsigned char *control;
+    size_t length;
+    int slot;
+
+    if (text == NULL || (control = FindControl(dialog, id)) == NULL)
+        return false;
+    length = strlen(text);
+    if (control[kCtrlType] == 0x15) {
+        S4Log("unported: GuiEngine2 SetText on a text pointer control");
+        return false;
+    }
+    bool editField = control[kCtrlType] == 5 || control[kCtrlType] == 0x14;
+
+    slot = (signed char)control[kCtrlTextSlot];
+    if (slot < 0) {
+        for (int i = 0; i < kTextSlots; ++i)
+            if (!gTextUsed[i]) {
+                control[kCtrlTextSlot] = (unsigned char)i;
+                gTextUsed[i] = true;
+                break;
+            }
+        slot = (signed char)control[kCtrlTextSlot];
+        if (slot < 0)
+            return false;
+        if (length == 0) {
+            gText[slot][0] = 0;
+            if (!editField) {
+                gTextUsed[slot] = false;
+                control[kCtrlTextSlot] = 0xFF;
+            }
+            return true;
+        }
+    }
+    if (strcmp(text, gText[slot]) == 0)
+        return true;
+    if (length == 0) {
+        gText[slot][0] = 0;
+        if (!editField) {
+            gTextUsed[slot] = false;
+            control[kCtrlTextSlot] = 0xFF;
+        }
+        gRedraw = true;
+        control[kCtrlRedraw] = 1;
+        return true;
+    }
+    if (length > 299)
+        length = 299;
+    strncpy(gText[slot], text, length);
+    gText[slot][length] = 0;
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
+    return true;
+}
+
+// 0x188028E0
+const char *IGuiEngine::GetText(int dialog, int id)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL || (signed char)control[kCtrlTextSlot] < 0)
+        return NULL;
+    return gText[(signed char)control[kCtrlTextSlot]];
+}
+
+// 0x18802C80
+bool IGuiEngine::SetControlVisibility(int dialog, int id, bool visible)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    return SetControlFlag(control, kHidden, !visible);
+}
+
+// 0x18802D80: the control's normal and pressed image.
+bool IGuiEngine::SetImages(int dialog, int id, int image, int pressedImage)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    if ((int)CtrlField(control, kCtrlImage) == image && (int)CtrlField(control, kCtrlImage2) == pressedImage)
+        return true;
+    S4WriteLE16(control + kCtrlImage, (unsigned short)image);
+    S4WriteLE16(control + kCtrlImage2, (unsigned short)pressedImage);
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
     return true;
 }

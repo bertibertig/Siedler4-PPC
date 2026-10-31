@@ -536,6 +536,7 @@ HDC BeginPaint(HWND window, PAINTSTRUCT *paint);
    GetDC) and memory DCs. The screen DC, GetDC(NULL), measures only. */
 typedef void *HFONT;
 typedef void *HBITMAP;
+#define ANTIALIASED_QUALITY 4
 #define TRANSPARENT 1
 #define OPAQUE 2
 #define LOGPIXELSY 90

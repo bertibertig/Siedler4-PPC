@@ -15,6 +15,9 @@ extern char g_szVersionLine[100];  // 0x00A325B0 "The Settlers IV V2.50.1516 (..
 // Version of S4_Main.exe (VS_FIXEDFILEINFO, read by GetExeVersion).
 extern DWORD g_dwFileVersionMS;    // 0x00A326B0
 extern DWORD g_dwFileVersionLS;    // 0x00A326B4
+extern unsigned int g_nVersionMajor;  // 0x00A32694 (2)
+extern unsigned int g_nVersionMinor;  // 0x00A32698 (50)
+extern unsigned int g_nVersionBuild;  // 0x00A3269C (1516)
 
 // Settings read at start-up (CGameSettings, Config/GameSettings.cfg and
 // Config/MiscData1.cfg; reconstructed in Phase 2).
@@ -28,6 +31,9 @@ bool IsDirectory(LPCSTR path);                         // 0x005836E0
 void ChangeToDataDirectory();                          // 0x00583500
 bool GetExeVersion(LPCSTR path, DWORD *ms, DWORD *ls); // 0x00583710
 void FormatBuildDate(char *text, unsigned int size, void *module); // 0x00583650
+
+// Main/States/StateMainMenu.cpp
+bool MainMenuCallback(int event, int control, int value);  // 0x00540420
 
 // Main/GameStateHandler.cpp
 bool OpenGameLibs();                                   // 0x004EC100

@@ -6,6 +6,8 @@
 #ifndef GFXENGINE_H
 #define GFXENGINE_H
 
+#include "win32.h"
+
 // CreateGuiSurface's description: the layer's rectangle on the screen.
 // (The original structure's further fields are open.)
 struct GFX_ENGINE_GUI_SURFACE_DESCRIPTION {
@@ -32,6 +34,9 @@ public:
     // in bytes.
     unsigned short *BeginWriteToSurface(int layer, unsigned int &pitch);
     bool EndWriteToSurface(int layer);
+    // A GDI DC on the layer for text output.
+    bool GetGuiSurfaceDC(int layer, HDC *dc);
+    bool ReleaseGuiSurfaceDC(int layer, HDC dc);
     // Puts the visible GUI layers on the back buffer and flips.
     bool RenderFrame(bool, bool);
     int GetOutputWidth();

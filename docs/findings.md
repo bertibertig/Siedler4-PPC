@@ -271,3 +271,24 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   with the game screens (Phase 4, the 47 MB files).
 - Platform fix: as on Windows, a file mapping now keeps its file open when
   the game closes the file handle before MapViewOfFile.
+
+## Main menu set-up and GUI controls (2026-10-31, m2.2)
+
+- The button texts are not in the GUI set: CStateMainMenu's dialog
+  callback (0x00540420, event 0 -> 0x0053F1D0) sets them with SetText from
+  the text database (`re/formats/texts.md`) and hides unused slots, from a
+  table of 12 slots for 16 product combinations.
+- Products (Mission CD, add-on, Mission CD 2, Mission CD 3; CExtraCD
+  0x004E43D0) count when their Gfx files exist and the installer's key
+  `HKLM\SOFTWARE\BlueByte\Settlers4\ExtraN` is there. The s4ref copy has
+  no such keys and shows the base-game menu; the port's empty registry
+  gives the same. A Windows install with the keys would show more buttons
+  ("Mission CD", "Add On", "Die Neue Welt", "Große Feldzüge").
+- Version line " V%d.%02d.%d" from the exe version; copyright "© " + text
+  0x466; logo image 0x82 for German, 0x83 otherwise.
+- GuiEngine2 draws a control by restoring the dialog background under it,
+  then its RLE image (`re/formats/container.md`); texts afterwards through
+  the surface's DC with the template font, black shadow at +2/+2, then the
+  colour. 19 font templates (Arial 12-29 px, weights 100-800).
+- Glyph rendering is the only difference to s4ref (Liberation Sans
+  pre-rasterised vs. FreeType); 100 % elsewhere.
