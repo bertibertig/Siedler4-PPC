@@ -40,6 +40,10 @@ extern IGfxEngine *g_pGfxEngine;   // 0x00A32A08
 extern IGuiEngine *g_pGuiEngine;   // 0x00A32A0C: NULL until the main menu creates it
 extern CGfxManager *g_pGfxManager; // 0x00A32A1C
 extern int g_nDifficulty;          // 0x007B8DF8: single player difficulty (GameSettings)
+extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign missions (GameSettings)
+
+// Main/CampaignProgress.cpp
+int GetCampaignProgress(int campaign);                 // 0x004E9470
 
 // Main/Framework.cpp
 bool CreateEventEngine();                              // 0x00583170

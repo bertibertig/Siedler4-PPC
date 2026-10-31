@@ -29,6 +29,7 @@ int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default
 int g_nWindowHeight = 768;    // GameSettings.cfg WindowHeight
 int g_bWindowedLobby;
 int g_nDifficulty;            // GameSettings.cfg (CGameSettings, 0x004BF870 saves it)
+int g_bCampaignVideos = 1;    // 0x007B8E28: GameSettings.cfg; videos before missions (inferred)
 IGfxEngine *g_pGfxEngine;
 IGuiEngine *g_pGuiEngine;
 CGfxManager *g_pGfxManager;
@@ -44,10 +45,12 @@ void StandIn(const char *what)
     S4Log("unported: %s (stand-in)", what);
 }
 
-// A state that is not reconstructed yet: logged, then the main menu.
+// A state that is not reconstructed yet: logged, then the main menu; the
+// states queued after it (a video before a briefing) are dropped.
 CGameState *UnportedState(const char *name, int argument)
 {
-    S4Log("unported: %s(%d) (stand-in: back to the main menu)", name, argument);
+    S4Log("unported: %s(0x%x) (stand-in: back to the main menu)", name, argument);
+    ClearGameStateRequests();
     return CreateStateMainMenu(0);
 }
 
@@ -68,14 +71,14 @@ CGameState *CreateStateCredits(int argument)
     return UnportedState("CStateCredits 0x004C3270", argument);
 }
 
-CGameState *CreateStateCampaignDark(int argument)
+CGameState *CreateStateBriefing(int argument)
 {
-    return UnportedState("CStateCampaignDark 0x004C2DF0", argument);
+    return UnportedState("CStateBriefing 0x004C0EB0", argument);
 }
 
-CGameState *CreateStateCampaign3X3(int argument)
+CGameState *CreateStateVideo(int argument)
 {
-    return UnportedState("CStateCampaign3X3 0x004C2A10", argument);
+    return UnportedState("CStateVideo 0x004DDE70", argument);
 }
 
 CGameState *CreateStateLobbyMapSettings(int argument)

@@ -2,7 +2,8 @@
 
 Current phase: **3 — Front end** (docs/plan.md); **m3.1 reached** 2026-10-31
 (single player screen through the state loop, `docs/milestones/m3.1`); **m3.2**:
-the mouse pointer (`docs/milestones/m3.2`). Phase 2 done 2026-10-31
+the mouse pointer (`docs/milestones/m3.2`); **m3.3**: campaign selection
+(`docs/milestones/m3.3`). Phase 2 done 2026-10-31
 (milestones m2.1-m2.3). Before that: Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
@@ -162,7 +163,22 @@ Done (m3.2, 2026-10-31):
       software by the shell (Platform/cursor.c); SetCursorShape
       reconstructed; 0.43 ms per move on the PowerBook.
 
-Next (m3.3 and on):
+Done (m3.3, 2026-10-31):
+- [x] CStateCampaign3X3, CStateCampaignDark (dialogs 8, 9) with the
+      progress from MiscData2.cfg; GuiEngine2 EnableControl, grey image
+      form and dimmed text. PowerBook 100 % vs. s4ref outside the texts.
+
+Next (m3.4 and on):
+- [ ] Free game: CStateLobbyMapSettings (0x004D18F0): map list with
+      columns, minimap preview (MapAccess), spin controls, edit field
+      (s4ref: .s4ref-out/m3/freegame.png).
+- [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
+- [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
+      and writing the progress (0x004E9640); oracle-test the cipher.
+- [ ] GfxEngine: why dialog 8 (y = 1) appears at y = 0 in the original
+      (the stand-in moves layers up that reach past the bottom).
+- [ ] Setting 0x007B8E28 (videos before Dark Tribe missions?) from
+      GameSettings.cfg.
 - [ ] Pointer: check the real screen with the Cam Link (no trails), the
       game screen's move/zoom pointers (BlitMoveCursor, Phase 4),
       FixCursor/ClipCursor.
@@ -180,8 +196,8 @@ Next (m3.3 and on):
 - [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
       Print screenshot) and window events.
 - [ ] Front-end states (docs/plan.md Phase 3), each against s4ref.
-- [ ] GuiEngine2: disabled image forms (0x18801BD0, 0x18801DA0), shade
-      tables (0x188072D0), sliders, edit fields, list boxes, tooltips.
+- [ ] GuiEngine2: shade tables (0x188072D0), sliders, edit fields, list
+      boxes, tooltips (disabled forms done in m3.3).
 - [ ] ConfigFile: symbolic `<NAME>` values (0x00597DC0), saving
       (GameSettings.cfg), GetInt/GetString for the settings screens.
 - [ ] Glyphs: compare the rasterisation with real Windows Arial (a Windows

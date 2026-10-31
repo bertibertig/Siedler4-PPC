@@ -43,6 +43,9 @@ set(S4_GAME_SOURCES
     S4Main/ExtraCD.cpp
     S4Main/Main/States/StateMainMenu.cpp
     S4Main/Main/States/StateLocalType.cpp
+    S4Main/Main/States/StateCampaign3X3.cpp
+    S4Main/Main/States/StateCampaignDark.cpp
+    S4Main/Main/CampaignProgress.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp

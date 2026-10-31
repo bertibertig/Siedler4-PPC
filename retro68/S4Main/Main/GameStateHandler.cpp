@@ -100,6 +100,11 @@ void RequestGameState(GameStateFactory factory, int argument)
     gStateChange = true;
 }
 
+void ClearGameStateRequests()
+{
+    gStateQueue.clear();
+}
+
 // 0x004EAB90: one pass of the state loop; false ends the game. Every
 // 100 ms the timer event 0x15 carries the mouse position (GuiEngine2's
 // tooltips count it). A requested change deletes the current state and

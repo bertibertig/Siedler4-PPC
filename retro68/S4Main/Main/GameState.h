@@ -24,10 +24,13 @@ typedef CGameState *(*GameStateFactory)(int argument);
 // "change pending" flag (0x007B93DC). The original inlines
 // list::push_back and the flag at every call site.
 void RequestGameState(GameStateFactory factory, int argument);
+// Port only (stand-ins): drops the requests still queued.
+void ClearGameStateRequests();
 
 extern IEventEngine *g_pEventEngine;   // 0x00A32A10
 extern CGameState *g_pGameState;       // 0x007B93D4: the current state
 extern bool g_bQuitGame;               // 0x007B93DD: event 0x6C
+extern int g_nCampaignScreen;          // 0x007B44F0: 8 the three tribes, 7 the Dark Tribe
 
 // The factories (each next to its state; stand-ins in Unported.cpp).
 CGameState *CreateStateMainMenu(int mode);       // 0x004D4A40
@@ -36,8 +39,10 @@ CGameState *CreateStateSlideshow(int argument);  // 0x004DC8E0 (stand-in)
 CGameState *CreateStateLoadType(int argument);   // 0x004CB930 (stand-in)
 CGameState *CreateStateTutorial(int argument);   // 0x004DD060 (stand-in)
 CGameState *CreateStateCredits(int argument);    // 0x004C3270 (stand-in)
-CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0 (stand-in)
-CGameState *CreateStateCampaign3X3(int argument);      // 0x004C2A10 (stand-in)
+CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0
+CGameState *CreateStateCampaign3X3(int argument);      // 0x004C2A10
+CGameState *CreateStateBriefing(int argument);   // 0x004C0EB0 (stand-in): mission << 16 | campaign
+CGameState *CreateStateVideo(int argument);      // 0x004DDE70 (stand-in)
 CGameState *CreateStateLobbyMapSettings(int argument); // 0x004D18F0 (stand-in)
 
 #endif

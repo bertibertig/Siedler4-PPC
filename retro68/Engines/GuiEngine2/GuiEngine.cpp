@@ -109,6 +109,27 @@ void BrightPalette(unsigned short *palette)
     }
 }
 
+// 0x18801BD0 (RGB555) and 0x18801DA0 (RGB565): the disabled form, the
+// same run-length decoder with every colour grey; the grey level is the
+// sum of the 5-bit channels (green's top 5 bits on 565) divided by 3
+// (table 0x1880B648, built in 0x18801000).
+void GreyPalette(unsigned short *palette)
+{
+    bool rgb555 = S4DDrawIsRGB555() != 0;
+
+    for (int i = 0; i < 256; ++i) {
+        unsigned int c = palette[i], grey;
+
+        if (rgb555) {
+            grey = (((c & 0x7C00) >> 10) + ((c & 0x3E0) >> 5) + (c & 0x1F)) / 3;
+            palette[i] = (unsigned short)(grey + (grey << 10) + (grey << 5));
+        } else {
+            grey = (((c & 0xF800) >> 11) + ((c & 0x7E0) >> 6) + (c & 0x1F)) / 3;
+            palette[i] = (unsigned short)(grey + (grey << 11) + (grey << 6));
+        }
+    }
+}
+
 unsigned int Field(const unsigned char *dialog, int index)
 {
     return S4ReadLE16(dialog + index * 2);
@@ -256,15 +277,13 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
                                  CtrlField(control, kCtrlId));
             return false;
         }
-        if (flags & kDisabled) {
-            S4Log("unported: GuiEngine2 0x18801BD0/0x18801DA0 (disabled image)");
-            return true;
-        }
         NativePalette(image.palette, palette);
         // Highlighted (the mouse is over it): 0x18801810/0x188019F0, the same
-        // run-length decoder with every colour brightened.
+        // run-length decoder with every colour brightened; disabled: grey.
         if (flags & kHighlight)
             BrightPalette(palette);
+        else if (flags & kDisabled)
+            GreyPalette(palette);
         GuiBlitRle(palette, image.image + 12,
                    (unsigned short *)((unsigned char *)pixels + y * pitch + x * 2), (int)pitch, w);
     }
@@ -315,9 +334,14 @@ bool DrawControlText(HDC dc, unsigned char *control)
         DrawTextA(dc, text, (int)strlen(text), &box, format);
         OffsetRect(&box, -style->shadowX, -style->shadowY);
     }
+    // Disabled: each channel of the colour at 60 % (x87: the integer times
+    // the float 0.6f in extended precision, truncated).
     if (control[kCtrlFlags] & kDisabled)
-        S4Log("unported: GuiEngine2 disabled text colour");
-    SetTextColor(dc, style->color);
+        SetTextColor(dc, (COLORREF)(((int)((double)((style->color >> 16) & 0xFF) * (double)0.6f) << 16) +
+                                    ((int)((double)((style->color >> 8) & 0xFF) * (double)0.6f) << 8) +
+                                    (int)((double)(style->color & 0xFF) * (double)0.6f)));
+    else
+        SetTextColor(dc, style->color);
     DrawTextA(dc, text, (int)strlen(text), &box, format);
     SelectObject(dc, previous);
     return true;
@@ -1014,4 +1038,15 @@ bool IGuiEngine::SetTooltipExt(const char *text)
         S4Log("unported: GuiEngine2 SetTooltipExt 0x18802A40 (logged once)");
     }
     return true;
+}
+
+// 0x18802BC0: a disabled control is drawn grey and takes no input. Not
+// yet: the game's status callback (SetCtrlStatusCallback) asked first.
+bool IGuiEngine::EnableControl(int dialog, int id, bool enable)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    return SetControlFlag(control, kDisabled, !enable);
 }

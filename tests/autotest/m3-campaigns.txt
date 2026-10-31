@@ -1,0 +1,39 @@
+# Milestone m3.3: the campaign screens behind "Einzelspieler":
+# CStateCampaign3X3 ("Die drei Völker", dialog 8) and CStateCampaignDark
+# ("Das Dunkle Volk", dialog 9), missions after the progress disabled
+# (grey). Main menu -> Einzelspieler -> three tribes -> back -> Dark
+# Tribe -> Escape -> single player -> three tribes -> "Römer 1" (the
+# briefing is a stand-in: back to the main menu).
+# Reference: s4ref, same clicks: .s4ref-out/m3/{campaigns,dark}.png.
+timeout 120
+wait 3000
+click 630 220
+wait 1500
+click 440 160
+wait 1500
+move 790 590
+wait 500
+shot m33-campaigns
+click 533 548
+wait 1500
+click 670 150
+wait 1500
+move 790 590
+wait 500
+shot m33-dark
+move 587 151
+wait 500
+shot m33-dark-hover pointer
+key Escape
+wait 1500
+move 400 300
+wait 500
+shot m33-dark-escape
+click 440 160
+wait 1500
+click 297 164
+wait 2000
+move 400 300
+wait 500
+shot m33-briefing-standin
+quit

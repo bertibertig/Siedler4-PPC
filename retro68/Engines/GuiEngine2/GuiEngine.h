@@ -35,6 +35,7 @@ public:
     const char *GetText(int dialog, int id);                   // 0x188028E0
     bool SetControlVisibility(int dialog, int id, bool visible);  // 0x18802C80
     bool SetImages(int dialog, int id, int image, int pressedImage);  // 0x18802D80
+    bool EnableControl(int dialog, int id, bool enable);       // 0x18802BC0
     bool SelectControl(int dialog, int id, bool select);       // 0x188033A0
     bool ResetRadioGroup(int dialog, int id);                  // 0x188034F0
     bool SetTooltip(const char *text);                         // 0x18802970

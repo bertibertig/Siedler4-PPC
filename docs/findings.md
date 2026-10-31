@@ -371,3 +371,30 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   surfaces nor autotest shots (unless asked) contain it; moves between
   pictures present the old and new 32x32 squares: 0.43 ms per move on the
   PowerBook (CopyBits of two squares).
+
+## Campaign selection (2026-10-31, m3.3)
+
+- "Die drei Völker" is CStateCampaign3X3 (dialog 8), "Das Dunkle Volk"
+  CStateCampaignDark (dialog 9). A mission button sends event 0x66
+  (mission 0-2, tribe 0 Romans / 1 Vikings / 2 Mayans in wParam/lParam)
+  or 0x64 (mission 0-11); the state queues CStateBriefing with
+  mission << 16 | campaign (1 Romans, 2 Vikings, 3 Mayans, 4 Dark
+  Tribe). Dark Tribe missions 1, 3, 5 and 10 queue CStateVideo 2-5 first
+  when the setting 0x007B8E28 is 1. Back (0x65/0x67, also Escape as key
+  down) returns to CStateLocalType.
+- Campaign progress (0x004E9470): [MISCDATA2] in Config/MiscData2.cfg;
+  Data01-Data04 hold the four main campaigns enciphered (16 bytes, cipher
+  0x004E98C0 keyed by a string at 0x00655598, CRC check 0x004E99D0, a
+  message box on mismatch), Data05-Data07 the add-on campaigns as 4-bit
+  fields. No file or all zero = progress 0: only mission 1 of each
+  campaign is enabled.
+- GuiEngine2 EnableControl (0x18802BC0) sets flag 4; a disabled control
+  is drawn with the grey RLE blitters (0x18801BD0/0x18801DA0: (r+g+b)/3
+  of the 5-bit channels, table 0x1880B648) and its text in the template
+  colour at 60 % per channel (x87 times 0.6f, truncated); hit tests skip
+  it.
+- Dialog 8 has y = 1; the original shows it at y = 0 (screen rows 0-599
+  match background rows 0-599). GfxEngine's layer clipping
+  (0x18C08920) only shortens the source at the bottom, so the shift
+  happens elsewhere in the GUI-only path; the stand-in moves layers that
+  reach past the bottom up (open until GfxEngine is reconstructed).

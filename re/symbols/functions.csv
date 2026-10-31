@@ -3820,20 +3820,24 @@ S4_Main.exe,0x004C29A0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,g
 S4_Main.exe,0x004C29B0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
 S4_Main.exe,0x004C29E0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
 S4_Main.exe,0x004C29F0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
-S4_Main.exe,0x004C2A10,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
-S4_Main.exe,0x004C2A70,,StateCampaign3X3.cpp?,unknown,class=CStateCampaign3X3 ctor
+S4_Main.exe,0x004C2A10,CreateStateCampaign3X3,Main/States/StateCampaign3X3.cpp?,reconstructed,factory | gap
+S4_Main.exe,0x004C2A70,CStateCampaign3X3::CStateCampaign3X3,Main/States/StateCampaign3X3.cpp?,reconstructed,class=CStateCampaign3X3 ctor
 S4_Main.exe,0x004C2AF0,,StateCampaign3X3.cpp?,unknown,class=CStateCampaign3X3 vtable
-S4_Main.exe,0x004C2B10,,StateCampaign3X3.cpp?,unknown,class=CStateCampaign3X3 calls
-S4_Main.exe,0x004C2D50,,StateCampaign3X3.cpp?,unknown,class=CStateCampaign3X3 calls
+S4_Main.exe,0x004C2B10,CStateCampaign3X3::~CStateCampaign3X3,Main/States/StateCampaign3X3.cpp?,reconstructed,class=CStateCampaign3X3 calls
+S4_Main.exe,0x004C2B60,CStateCampaign3X3::OnEvent,Main/States/StateCampaign3X3.cpp?,reconstructed,
+S4_Main.exe,0x004C2CE0,CStateCampaign3X3::Update,Main/States/StateCampaign3X3.cpp?,reconstructed,
+S4_Main.exe,0x004C2D50,CStateCampaign3X3::Init,Main/States/StateCampaign3X3.cpp?,reconstructed,OpenDialog(8) | class=CStateCampaign3X3 calls
 S4_Main.exe,0x004C2D80,,?class:CStateCampaign3X3..class:CStateCampaignDark,unknown,gap
 S4_Main.exe,0x004C2D90,,?class:CStateCampaign3X3..class:CStateCampaignDark,unknown,gap
 S4_Main.exe,0x004C2DC0,,?class:CStateCampaign3X3..class:CStateCampaignDark,unknown,gap
 S4_Main.exe,0x004C2DD0,,?class:CStateCampaign3X3..class:CStateCampaignDark,unknown,gap
-S4_Main.exe,0x004C2DF0,,?class:CStateCampaign3X3..class:CStateCampaignDark,unknown,gap
-S4_Main.exe,0x004C2E50,,StateCampaignDark.cpp?,unknown,class=CStateCampaignDark ctor
+S4_Main.exe,0x004C2DF0,CreateStateCampaignDark,Main/States/StateCampaignDark.cpp?,reconstructed,factory | gap
+S4_Main.exe,0x004C2E50,CStateCampaignDark::CStateCampaignDark,Main/States/StateCampaignDark.cpp?,reconstructed,class=CStateCampaignDark ctor
 S4_Main.exe,0x004C2EB0,,StateCampaignDark.cpp?,unknown,class=CStateCampaignDark vtable
-S4_Main.exe,0x004C2ED0,,StateCampaignDark.cpp?,unknown,class=CStateCampaignDark calls
-S4_Main.exe,0x004C31D0,,StateCampaignDark.cpp?,unknown,class=CStateCampaignDark calls
+S4_Main.exe,0x004C2ED0,CStateCampaignDark::~CStateCampaignDark,Main/States/StateCampaignDark.cpp?,reconstructed,class=CStateCampaignDark calls
+S4_Main.exe,0x004C2F20,CStateCampaignDark::OnEvent,Main/States/StateCampaignDark.cpp?,reconstructed,
+S4_Main.exe,0x004C3160,CStateCampaignDark::Update,Main/States/StateCampaignDark.cpp?,reconstructed,
+S4_Main.exe,0x004C31D0,CStateCampaignDark::Init,Main/States/StateCampaignDark.cpp?,reconstructed,OpenDialog(9) | class=CStateCampaignDark calls
 S4_Main.exe,0x004C3200,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
 S4_Main.exe,0x004C3210,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
 S4_Main.exe,0x004C3240,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
@@ -4489,10 +4493,10 @@ S4_Main.exe,0x004E8FF0,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004E9060,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004E90A0,,BBObject.cpp?,unknown,class=CBBObject range
 S4_Main.exe,0x004E9220,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x004E9470,,CGameSettings.cpp,unknown,trace
+S4_Main.exe,0x004E9470,GetCampaignProgress,Main/CampaignProgress.cpp?,reconstructed,cipher path 0x004E98C0 open | trace
 S4_Main.exe,0x004E9640,,CGameSettings.cpp,unknown,trace
-S4_Main.exe,0x004E98C0,,CGameSettings.cpp,unknown,calls
-S4_Main.exe,0x004E99D0,,CGameSettings.cpp,unknown,calls
+S4_Main.exe,0x004E98C0,DecipherProgress,Main/CampaignProgress.cpp?,named,not reconstructed | calls
+S4_Main.exe,0x004E99D0,ProgressCrc,Main/CampaignProgress.cpp?,named,not reconstructed | calls
 S4_Main.exe,0x004E9B20,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9B30,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9B60,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
@@ -6113,7 +6117,7 @@ S4_Main.exe,0x00533B80,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00533B90,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00533BC0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00533BD0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00533BF0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00533BF0,Campaign3X3Init,Main/States/StateCampaign3X3.cpp?,reconstructed,gap
 S4_Main.exe,0x005343A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005343B0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005343E0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6133,7 +6137,7 @@ S4_Main.exe,0x00534F40,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00534F50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F80,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F90,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00534FB0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00534FB0,CampaignDarkInit,Main/States/StateCampaignDark.cpp?,reconstructed,gap
 S4_Main.exe,0x00535990,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005359A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005359D0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -12093,8 +12097,8 @@ GuiEngine2.dll,0x18801260,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801670,GuiBlitRle,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18801810,GuiBlitRleBright555,GuiEngine2/GuiEngine.cpp,reconstructed,as palette transform | gap
 GuiEngine2.dll,0x188019F0,GuiBlitRleBright565,GuiEngine2/GuiEngine.cpp,reconstructed,as palette transform | gap
-GuiEngine2.dll,0x18801BD0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18801DA0,,?start..end,unknown,gap
+GuiEngine2.dll,0x18801BD0,GuiBlitRleGrey555,GuiEngine.cpp,reconstructed,as GreyPalette + GuiBlitRle | gap
+GuiEngine2.dll,0x18801DA0,GuiBlitRleGrey565,GuiEngine.cpp,reconstructed,as GreyPalette + GuiBlitRle | gap
 GuiEngine2.dll,0x18801F70,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802030,,?start..end,unknown,gap
 GuiEngine2.dll,0x188020C0,,?start..end,unknown,gap
@@ -12109,7 +12113,7 @@ GuiEngine2.dll,0x188029B0,SetFontTemplate,?start..end,unknown,gap
 GuiEngine2.dll,0x18802A40,SetTooltipExt,GuiEngine.cpp,named,logged stand-in | gap
 GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,unknown,gap
 GuiEngine2.dll,0x18802B30,SetTooltipID,?start..end,unknown,gap
-GuiEngine2.dll,0x18802BC0,EnableControl,?start..end,unknown,gap
+GuiEngine2.dll,0x18802BC0,EnableControl,GuiEngine.cpp,reconstructed,status callback open | gap
 GuiEngine2.dll,0x18802C80,IGuiEngine::SetControlVisibility,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802D00,SetUserLogoImage,?start..end,unknown,gap
 GuiEngine2.dll,0x18802D80,IGuiEngine::SetImages,GuiEngine2/GuiEngine.cpp,reconstructed,gap
@@ -14436,5 +14440,7 @@ S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry sem
 S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
+S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
+S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,reconstructed,
 S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
 S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open

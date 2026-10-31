@@ -150,6 +150,17 @@ int IGfxEngine::CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *
     gLayer[layer].rect.top = description->top;
     gLayer[layer].rect.right = description->right;
     gLayer[layer].rect.bottom = description->bottom;
+    // Observed in s4ref, mechanism not found yet (docs/todo.md): a layer
+    // reaching past the screen's bottom is shown moved up (dialog 8 of the
+    // start screens has y = 1 and appears at y = 0).
+    if (gLayer[layer].rect.bottom > gHeight && gLayer[layer].rect.top > 0) {
+        int shift = gLayer[layer].rect.bottom - gHeight;
+
+        if (shift > gLayer[layer].rect.top)
+            shift = gLayer[layer].rect.top;
+        gLayer[layer].rect.top -= shift;
+        gLayer[layer].rect.bottom -= shift;
+    }
     gLayer[layer].visible = false;
     return 1;
 }
