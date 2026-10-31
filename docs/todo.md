@@ -169,9 +169,23 @@ Done (m3.3, 2026-10-31):
       form and dimmed text. PowerBook 100 % vs. s4ref outside the texts.
 
 Next (m3.4 and on):
-- [ ] Free game: CStateLobbyMapSettings (0x004D18F0): map list with
-      columns, minimap preview (MapAccess), spin controls, edit field
-      (s4ref: .s4ref-out/m3/freegame.png).
+- [ ] m3.4 Free game: CStateLobbyMapSettings (factory 0x004D18F0, ctor
+      0x004D1950, vtable 0x005D9640: dtor 0x004D1D70, Update 0x004D2620,
+      OnEvent 0x004D2690; Init 0x004D1DF0, map list 0x004D2530). Dialog
+      0x12 (single player; 3 in the lobby) of the start screens, callback
+      0x0053DC40 (event 0 -> 0x0053D8F0 + 0x0053D690; tables 0x0053EC18,
+      0x0053EC48, 0x0053F11C). Creates the game settings object
+      (0x004ED920, 0x4C4 bytes, global 0x007B65C0). Controls: 7 map
+      buttons 0x971-0x977 with size/player/flag columns (texts 0x978-,
+      0x982-, images 0x995-0x9A9), list arrows type 0x11 (0x97F/0x980),
+      folder tabs 0x9AB-0x9B0 (Map\Singleplayer, Multiplayer, User, ...),
+      filter radios 0x991-0x993/0x9CB (group 8), spin buttons
+      0x989/0x98A, 0x98D/0x98E, 0x9B7-0x9BC, game name edit field 0x994
+      (type 0x14), back 0x96F, start 0x981. Needs: MapAccess subset
+      (MA_OpenMapFile, MA_GetMapData, MA_GetNumberOfPlayers,
+      MA_GetPreviewMapRawData, ...; container/cipher in re/formats/map.md),
+      the minimap preview as owner image, GuiEngine2 type 0x11 presses and
+      edit fields (s4ref: .s4ref-out/m3/freegame.png).
 - [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
 - [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
       and writing the progress (0x004E9640); oracle-test the cipher.
