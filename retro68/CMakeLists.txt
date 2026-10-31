@@ -50,6 +50,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/ShowHtml.cpp
     S4Main/ExeData.cpp
     S4Main/Main/States/StateCredits.cpp
+    S4Main/Main/States/StateLoadType.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
     BaseLib/Unpacker.cpp

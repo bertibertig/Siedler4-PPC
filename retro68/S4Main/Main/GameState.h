@@ -37,7 +37,8 @@ extern int g_nCampaignScreen;          // 0x007B44F0: 8 the three tribes, 7 the 
 CGameState *CreateStateMainMenu(int mode);       // 0x004D4A40
 CGameState *CreateStateLocalType(int argument);  // 0x004D4560
 CGameState *CreateStateSlideshow(int argument);  // 0x004DC8E0 (stand-in)
-CGameState *CreateStateLoadType(int argument);   // 0x004CB930 (stand-in)
+CGameState *CreateStateLoadType(int argument);   // 0x004CB930
+CGameState *CreateStateLoadGame(int kind);       // 0x004CAB50 (stand-in): which saved games, 0-3
 CGameState *CreateStateTutorial(int argument);   // 0x004DD060 (stand-in)
 CGameState *CreateStateCredits(int argument);    // 0x004C3270 (stand-in)
 CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0

@@ -54,11 +54,10 @@ CGameState *UnportedState(const char *name, int argument)
 
 }  // namespace
 
-CGameState *CreateStateLoadType(int argument)
+CGameState *CreateStateLoadGame(int argument)
 {
-    return UnportedState("CStateLoadType 0x004CB930", argument);
+    return UnportedState("CStateLoadGame 0x004CAB50", argument);
 }
-
 CGameState *CreateStateTutorial(int argument)
 {
     return UnportedState("CStateTutorial 0x004DD060", argument);

@@ -1,0 +1,14 @@
+# Phase 3: "Spiel laden" (CStateLoadType, dialog 5) and its kinds of
+# saved games. Reference: s4ref, same clicks: .s4ref-out/m3/load-*.png.
+timeout 60
+wait 3000
+click 630 359
+wait 2000
+move 790 590
+wait 500
+shot m3-load
+key Escape
+wait 1500
+move 790 590
+wait 500
+shot m3-load-back
