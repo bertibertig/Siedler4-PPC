@@ -15,6 +15,17 @@
 class IGfxEngine;
 class CGfxManager;
 
+// EventEngine's event (the part GuiEngine2 reads): type (5 mouse move,
+// 7/8 left button down/up, ...), key flags (4 shift, 8 control), the
+// mouse position x | y << 16 in screen coordinates.
+struct SEventStruct {
+    int type;
+    int flags;
+    unsigned int position;
+};
+
+bool GuiEngine2_EventProc(SEventStruct &event);
+
 // The game's callback per dialog (control id, event, value).
 typedef bool (*GuiDialogCallback)(int, int, int);
 

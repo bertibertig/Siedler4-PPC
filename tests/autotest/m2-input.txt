@@ -1,0 +1,14 @@
+# Phase 2: GuiEngine2 mouse input on the main menu (game coordinates).
+# Hovering highlights a button (s4ref: move 630 185 ->
+# .s4ref-out/m2/main-menu-hover.png); a click is reported to
+# CStateMainMenu (event 3, logged; the states behind the buttons come in
+# Phase 3). "Beenden": tests/autotest/m2-quit.txt.
+timeout 120
+wait 3000
+move 630 185
+frames 3
+shot m2-hover
+click 630 325
+wait 1000
+shot m2-after-click
+quit

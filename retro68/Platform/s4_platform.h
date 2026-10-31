@@ -80,6 +80,8 @@ int S4CloseMapping(void *handle);
 /* Shell (sdl.c / host.c). */
 int S4PlatformInitialize(void);
 void S4PlatformShutdown(void);
+/* Game picture coordinates to window coordinates (the autotest's mouse). */
+void S4ShellGameToWindow(int *x, int *y);
 
 #ifdef __cplusplus
 }

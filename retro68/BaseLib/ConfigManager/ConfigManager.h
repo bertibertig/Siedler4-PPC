@@ -1,0 +1,39 @@
+// CConfigManager (BaseLib\Source\ConfigManager, singleton S4_Main
+// 0x005994E0, vtable 0x00604EF0): named sections of typed variables read
+// from the game's .cfg files (game.lib Config\*.cfg, Config\GameSettings.cfg,
+// Config\MiscData1.cfg). Reconstructed as far as the game uses it so far:
+// loading and reading int and string variables.
+//
+// File format (ConfigFile.cpp; the files' own header comments describe it):
+// lines; ";" and "//" start comments; "[NAME]" starts a section whose
+// variables stand between "{" and "}" lines; "Key = Value" with an integer,
+// a float (with "."), a quoted string, a symbolic "<NAME>" or an array
+// "Key = n" followed by n values separated by "," over the next lines.
+#ifndef BASELIB_CONFIGMANAGER_H
+#define BASELIB_CONFIGMANAGER_H
+
+class CConfigManager {
+public:
+    static CConfigManager *Instance();            // 0x005994E0
+
+    // vtable +0x40 (0x005966F0): reads a file; section (if not NULL) keeps
+    // only that section of it.
+    bool Load(const char *path, const char *section);
+    // vtable +0x0C (0x00598270): an int variable; a missing one is created
+    // with the default.
+    int GetInt(const char *section, const char *key, int defaultValue);
+    // A string variable ("" if missing).
+    const char *GetString(const char *section, const char *key);
+
+private:
+    CConfigManager();
+    struct SVariable;
+    struct SSection;
+
+    SSection *FindSection(const char *name, bool create);  // 0x00598180
+    SVariable *FindVariable(SSection *section, const char *key, bool create);
+
+    SSection *m_pSections;
+};
+
+#endif

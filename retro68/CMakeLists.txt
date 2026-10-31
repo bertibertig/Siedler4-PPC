@@ -42,6 +42,7 @@ set(S4_GAME_SOURCES
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp
+    BaseLib/ConfigManager/ConfigFile.cpp
     Engines/BB_Support/BBSupport.cpp
     Engines/GuiEngine2/GuiEngine.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
@@ -112,6 +113,21 @@ if(S4_INSTALL_DIR)
         COMMAND "${CMAKE_COMMAND}" -E touch "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
+    # The language index of the bundle's read-only Config/MiscData1.cfg
+    # (the game reads Language there; 1 = German, 0 = English).
+    if(S4_LANGUAGE STREQUAL "english")
+        set(S4_LANGUAGE_ID 0)
+    else()
+        set(S4_LANGUAGE_ID 1)
+    endif()
+    add_custom_command(
+        OUTPUT "${S4_BUNDLE_DIR}/.language-${S4_LANGUAGE_ID}"
+        COMMAND "${CMAKE_COMMAND}" -DFILE=${S4_BUNDLE_DIR}/Config/MiscData1.cfg -DLANGUAGE=${S4_LANGUAGE_ID}
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/SetLanguage.cmake"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${S4_BUNDLE_DIR}/.language-${S4_LANGUAGE_ID}"
+        DEPENDS "${S4_BUNDLE_STAMP}"
+        VERBATIM
+    )
     # Arial for GDI text (tools/make_fonts.py, Liberation Sans, OFL).
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_custom_command(
@@ -125,7 +141,8 @@ if(S4_INSTALL_DIR)
             "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin" "${S4_BUNDLE_DIR}/S4PPC.bin"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/options.cfg" "${S4_BUNDLE_DIR}/options.cfg"
-        DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat" S4PPC_APPL
+        DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat"
+                "${S4_BUNDLE_DIR}/.language-${S4_LANGUAGE_ID}" S4PPC_APPL
         VERBATIM
     )
 endif()

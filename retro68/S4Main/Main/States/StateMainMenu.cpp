@@ -160,8 +160,10 @@ void MainMenuInit(IGuiEngine *gui)
 }
 
 // 0x00540420: the main menu's dialog callback (event, control | flags <<
-// 16, value). Not yet: 1 (button sound), 3 (a button leads to its state
-// through the event engine), 8 (tooltips).
+// 16, value). Event 3 (a click) sends the button's state through the event
+// engine (IEventEngine::SendAMessage) in the original; until the front-end
+// states exist (Phase 3) the port only ends the game on "Beenden". Not yet:
+// 1 (button sound, 0x005723D0), 8 (tooltips).
 bool MainMenuCallback(int event, int control, int value)
 {
     extern IGuiEngine g_GuiEngine;
@@ -170,8 +172,19 @@ bool MainMenuCallback(int event, int control, int value)
     case 0:
         MainMenuInit(&g_GuiEngine);
         break;
-    case 1:
     case 3:
+        for (int slot = 0; slot < kSlots; ++slot)
+            if (kSlotControl[slot] == (control & 0xFFFF)) {
+                int action = gButtons[slot][gVariant].action;
+
+                S4Log("main menu: button 0x%x, action 0x%x", control & 0xFFFF, action);
+                if (action == kQuit)
+                    PostQuitMessage(0);
+                else
+                    S4Log("unported: front-end state 0x%x (Phase 3)", action);
+            }
+        break;
+    case 1:
     case 8:
         S4Log("unported: main menu event %d, control 0x%x", event, control & 0xFFFF);
         break;

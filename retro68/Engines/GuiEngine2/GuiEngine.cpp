@@ -16,6 +16,7 @@
 #include "GfxEngine/GfxEngine.h"
 #include "GfxManager.h"
 #include "BB_Support/BBSupport.h"
+#include "ddraw.h"
 
 namespace {
 
@@ -27,6 +28,8 @@ CGfxManager *gGfxManager;              // 0x18811BCC
 int gOpenDialog[kLayers];              // 0x18811AC4: dialog + 1 per layer, 0 = free
 GuiDialogCallback gCallback[kLayers];  // 0x18811588
 bool gRedraw;                          // 0x18811BC4: some control needs drawing
+unsigned char *gHover;                 // 0x18811B0C: control under the mouse
+unsigned char *gCaptured;              // 0x18811B10: button held down
 char gText[kTextSlots][kTextSize];     // 0x1880B7C4
 bool gTextUsed[kTextSlots];            // 0x18811A74
 HFONT gFont[kFontTemplates];           // 0x18811B2C
@@ -43,7 +46,7 @@ enum {
     kCtrlAlign = 0x20, kCtrlRedraw = 0x23, kControlSize = 0x24,
 };
 // Control flags (+0x1B).
-enum { kPressed = 1, kShaded = 2, kDisabled = 4, kHidden = 8 };
+enum { kPressed = 1, kHighlight = 2, kDisabled = 4, kHidden = 8 };  // 2: the mouse is over it
 
 // The font templates (GuiEngine2 0x188092F0, 0x54 bytes each): cell
 // height, width, weight, text colour (COLORREF), shadow offset, offset
@@ -74,6 +77,37 @@ const UINT kTextFormat[8][2] = {
     {0x00, 0x20002}, {0x01, 0x20001}, {0x02, 0x20000}, {0x24, 0x20026},
     {0x25, 0x20025}, {0x26, 0x20026}, {0x10, 0x20012}, {0x11, 0x20011},
 };
+
+// 0x18801000: the hover highlight, each colour channel raised by 40 %
+// (5-bit and 6-bit channels).
+unsigned char gBright5[32];            // 0x1880B780
+unsigned char gBright6[64];            // 0x1880B740
+
+void InitBrightTables()
+{
+    for (int i = 0, step = 0; step < 0x80; ++i, step += 4)
+        gBright5[i] = (unsigned char)(step / 10 + i < 0x20 ? i + step / 10 : 0x1F);
+    for (int i = 0, step = 0; step < 0x100; ++i, step += 4)
+        gBright6[i] = (unsigned char)(step / 10 + i < 0x40 ? i + step / 10 : 0x3F);
+}
+
+// The palette as GuiEngine2's highlighting blitters write it: 0x18801810
+// (RGB555) and 0x188019F0 (RGB565) brighten each pixel through the tables.
+void BrightPalette(unsigned short *palette)
+{
+    bool rgb555 = S4DDrawIsRGB555() != 0;
+
+    for (int i = 0; i < 256; ++i) {
+        unsigned short c = palette[i];
+
+        if (rgb555)
+            palette[i] = (unsigned short)(gBright5[c & 0x1F] + gBright5[(c & 0x7C00) >> 10] * 0x400 +
+                                          gBright5[(c & 0x3E0) >> 5] * 0x20);
+        else
+            palette[i] = (unsigned short)(gBright5[c & 0x1F] + gBright6[(c & 0x7E0) >> 5] * 0x20 +
+                                          gBright5[c >> 11] * 0x800);
+    }
+}
 
 unsigned int Field(const unsigned char *dialog, int index)
 {
@@ -127,7 +161,7 @@ bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
 
     if (((flags & flag) != 0) == on)
         return false;
-    if (flag == kShaded) {
+    if (flag == kHighlight) {
         switch (control[kCtrlType]) {
         case 0: case 1: case 2: case 3: case 5: case 7: case 8: case 9: case 10:
         case 0xB: case 0xC: case 0xD: case 0x11: case 0x12: case 0x13:
@@ -146,7 +180,7 @@ bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
 
     if (callback == NULL)
         return true;
-    if (flag == kShaded)
+    if (flag == kHighlight)
         callback(on ? 5 : 6, value, 0);
     else
         callback(1, value, 0);
@@ -222,11 +256,15 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
                                  CtrlField(control, kCtrlId));
             return false;
         }
-        if (flags & (kShaded | kDisabled)) {
-            S4Log("unported: GuiEngine2 0x18801810/0x188019F0/0x18801BD0/0x18801DA0 (shaded image)");
+        if (flags & kDisabled) {
+            S4Log("unported: GuiEngine2 0x18801BD0/0x18801DA0 (disabled image)");
             return true;
         }
         NativePalette(image.palette, palette);
+        // Highlighted (the mouse is over it): 0x18801810/0x188019F0, the same
+        // run-length decoder with every colour brightened.
+        if (flags & kHighlight)
+            BrightPalette(palette);
         GuiBlitRle(palette, image.image + 12,
                    (unsigned short *)((unsigned char *)pixels + y * pitch + x * 2), (int)pitch, w);
     }
@@ -351,7 +389,7 @@ void DrawDialogs(int layer)
 
             if (slot == layer) {
                 control[kCtrlRedraw] = 1;
-                control[kCtrlFlags] &= ~kShaded & 0xFF;
+                control[kCtrlFlags] &= ~kHighlight & 0xFF;
             }
             if (!control[kCtrlRedraw])
                 continue;
@@ -469,6 +507,172 @@ void GuiBlitRle(const unsigned short *palette, const unsigned char *source, unsi
     }
 }
 
+namespace {
+
+bool IsButton(int type)
+{
+    return type == 0 || type == 0xD || type == 0x13;
+}
+
+GuiDialogCallback CallbackOf(unsigned char *control)
+{
+    return gCallback[Field(DialogData(control[kCtrlDialog]), kLayer)];
+}
+
+int EventValue(unsigned char *control)
+{
+    return (int)CtrlField(control, kCtrlId) + control[kCtrlFlags] * 0x10000;
+}
+
+// 0x18805FF0: the first usable control under the point in the topmost
+// dialog that contains it (edges inclusive).
+unsigned char *HitTest(int x, int y)
+{
+    for (int slot = kLayers - 1; slot >= 0; --slot) {
+        if (gOpenDialog[slot] == 0)
+            continue;
+        unsigned char *dialog = DialogData(gOpenDialog[slot] - 1);
+        int left = (int)Field(dialog, kX), top = (int)Field(dialog, kY);
+
+        if (x < left || y < top || x > left + (int)Field(dialog, kWidth) ||
+            y > top + (int)Field(dialog, kHeight))
+            continue;
+        for (int i = 0; i < (int)Field(dialog, kControls); ++i) {
+            unsigned char *control = Control(dialog, i);
+            int cx = left + (int)CtrlField(control, kCtrlX), cy = top + (int)CtrlField(control, kCtrlY);
+
+            if ((control[kCtrlFlags] & (kDisabled | kHidden)) != 0)
+                continue;
+            if (x >= cx && y >= cy && x <= cx + (int)CtrlField(control, kCtrlWidth) &&
+                y <= cy + (int)CtrlField(control, kCtrlHeight)) {
+                if (control[kCtrlType] == 0x10)
+                    S4Log("unported: GuiEngine2 container control hit test");
+                return control;
+            }
+        }
+        return NULL;
+    }
+    return NULL;
+}
+
+// 0x18806260: the point is on a dialog's opaque background (a pixel of
+// colour 0 in the background image lets the click through).
+bool OnDialog(int x, int y)
+{
+    for (int slot = 0; slot < kLayers; ++slot) {
+        if (gOpenDialog[slot] == 0)
+            continue;
+        unsigned char *dialog = DialogData(gOpenDialog[slot] - 1);
+        int left = (int)Field(dialog, kX), top = (int)Field(dialog, kY);
+        int width = (int)Field(dialog, kWidth);
+
+        if (x < left || y < top || x > left + width || y > top + (int)Field(dialog, kHeight))
+            continue;
+        if (Field(dialog, kFlags) & 2)
+            return true;
+        SGfxGuiImage image;
+
+        gGfxManager->GetGuiImage(&image, Field(dialog, kBackground));
+        if (image.image == NULL) {
+            BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data!");
+            return false;
+        }
+        // The original's offset (y - top) * width - left + x.
+        return image.image[12 + (y - top) * width - left + x] != 0;
+    }
+    return false;
+}
+
+// The mouse moved (event 5, and the end of event 8): highlight the control
+// under it, keep a held button pressed only while the mouse is over it.
+bool TrackMouse(int x, int y)
+{
+    unsigned char *hit = HitTest(x, y);
+    bool changed = false;
+
+    if (gCaptured != NULL && ((gCaptured != hit) || hit == NULL) && (gCaptured[kCtrlFlags] & kPressed))
+        changed |= SetControlFlag(gCaptured, kPressed, false);
+    if (gCaptured != NULL && gCaptured == hit && !(gCaptured[kCtrlFlags] & kPressed))
+        changed |= SetControlFlag(gCaptured, kPressed, true);
+    if (gHover != NULL && (gHover != hit || hit == NULL)) {
+        changed |= SetControlFlag(gHover, kHighlight, false);
+        gHover = NULL;
+    }
+    if (hit != NULL && hit != gHover && (gCaptured == NULL || hit == gCaptured)) {
+        changed |= SetControlFlag(hit, kHighlight, true);
+        gHover = hit;
+        GuiDialogCallback callback = CallbackOf(hit);
+
+        if (callback)
+            callback(9, EventValue(hit), (short)CtrlField(hit, 0x16));
+    }
+    return changed;
+}
+
+}  // namespace
+
+// GuiEngine2.dll 0x18804B60 GuiEngine2_EventProc, for the mouse events the
+// front end's buttons need: 5 move, 7 left button down, 8 left button up
+// (a release over the pressed button is a click: callback event 3).
+// Sliders, edit fields, keys, tooltips and double clicks follow.
+bool GuiEngine2_EventProc(SEventStruct &event)
+{
+    int x = (int)(event.position & 0xFFFF), y = (int)(event.position >> 16);
+    int keys = 0;
+    bool used = false, changed = false;
+
+    if (!Ready())
+        return false;
+    if (event.flags & 8)
+        keys = 0x10001;
+    if (event.flags & 4)
+        keys |= 0x10004;
+    switch (event.type) {
+    case 5:
+        changed = TrackMouse(x, y);
+        break;
+    case 7:
+        if (!OnDialog(x, y))
+            return false;
+        used = true;
+        if (gHover != NULL) {
+            if (IsButton(gHover[kCtrlType])) {
+                if (!(gHover[kCtrlFlags] & kPressed)) {
+                    changed |= SetControlFlag(gHover, kPressed, true);
+                    gCaptured = gHover;
+                }
+            } else {
+                S4Log("unported: GuiEngine2 press on control type %d", gHover[kCtrlType]);
+            }
+        }
+        break;
+    case 8: {
+        if (!OnDialog(x, y) && gCaptured == NULL)
+            break;
+        used = true;
+        gCaptured = NULL;
+        if (gHover != NULL && IsButton(gHover[kCtrlType]) && (gHover[kCtrlFlags] & kPressed)) {
+            unsigned char *button = gHover;
+
+            changed |= SetControlFlag(button, kPressed, false);
+            GuiDialogCallback callback = CallbackOf(button);
+
+            if (callback)
+                callback(3, EventValue(button), keys);
+        }
+        changed |= TrackMouse(x, y);
+        break;
+    }
+    default:
+        return false;
+    }
+    if (changed) {
+        gRedraw = true;
+        DrawDialogs(-1);
+    }
+    return used;
+}
+
 // 0x188075D0. Not yet: the shade tables (0x188072D0) for sliders and
 // shaded controls.
 bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, int dialog,
@@ -480,6 +684,8 @@ bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, in
         return false;
     gGfx = gfx;
     gRightToLeft = 0;
+    InitBrightTables();                // a static initialiser in the DLL
+    gHover = gCaptured = NULL;
     // Charsets by language index; the CJK ones also scale the fonts by the
     // screen's DPI (not needed for German and English).
     switch (language) {

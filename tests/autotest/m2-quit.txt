@@ -1,0 +1,8 @@
+# Phase 2: clicking "Beenden" in the main menu ends the game. The game
+# quits before the script does, so the expected result is
+# result=interrupted with "main menu: button 0x9e5, action 0x2d" and
+# "WinMain returned 0" in S4PPC-Debug.log.
+timeout 60
+wait 3000
+click 630 430
+wait 5000

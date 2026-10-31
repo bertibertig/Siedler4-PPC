@@ -67,6 +67,10 @@ if [ ! -e "$BUNDLE/.complete" ]; then
     done
     touch "$BUNDLE/.complete"
 fi
+# Language index of the read-only Config/MiscData1.cfg (1 = German, 0 =
+# English), like tools/s4ref.sh.
+sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1${S4_LANGUAGE:-1}/" \
+    "$BUNDLE/Config/MiscData1.cfg"
 # Arial for GDI text (Platform/gdi_text.c).
 if [ ! -f "$BUNDLE/S4Fonts.dat" ] || [ "$ROOT/tools/make_fonts.py" -nt "$BUNDLE/S4Fonts.dat" ]; then
     python3 -I "$ROOT/tools/make_fonts.py" "$BUNDLE/S4Fonts.dat" >/dev/null

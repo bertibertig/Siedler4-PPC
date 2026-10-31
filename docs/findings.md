@@ -292,3 +292,26 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   colour. 19 font templates (Arial 12-29 px, weights 100-800).
 - Glyph rendering is the only difference to s4ref (Liberation Sans
   pre-rasterised vs. FreeType); 100 % elsewhere.
+
+## Configuration, language, mouse (2026-10-31, m2.3)
+
+- The language index is `Language` in `[MISCDATA1]` of the installer's
+  `Config/MiscData1.cfg`, read through BaseLib's CConfigManager after
+  LoadConfigs (0x004EBF70); InitStrings (0x004EC0D0) loads the texts for
+  it. English (0) changes the texts, the logo (image 0x83) and the
+  copyright line ("© 1993-2001 Blue Byte Software ..."). Port and s4ref
+  match 100 % outside the glyph edges in both languages.
+- GuiEngine2's mouse handling (0x18804B60): moving over a control sets
+  flag 2 (drawn through 0x18801810/0x188019F0: every channel +40 %,
+  tables from 0x18801000), pressing a button sets flag 1 (pressed image,
+  text offset 1/1), releasing it over the button sends event 3 to the
+  dialog's callback; leaving it while held lifts it again.
+- The mouse pointer is the Windows cursor: GfxEngine.dll holds 36
+  monochrome 32x32 RT_CURSOR resources and switches them with
+  SetCursor/SetClassLong (SetCursorShape 0x18C0F9A0); only the move and
+  zoom pointers of the game screen are drawn by GfxEngine itself
+  (BlitMoveCursor). Mac OS 9's cursors are 16x16, so the port needs a
+  software pointer (Phase 3).
+- The autotest's `move`/`click` now take game picture coordinates; they
+  were window coordinates, which differ when the 800x600 picture is scaled
+  to the 1024x768 LCD.

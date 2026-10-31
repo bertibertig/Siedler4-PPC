@@ -4442,7 +4442,7 @@ S4_Main.exe,0x004E7B50,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E7B70,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E7BB0,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E7BD0,,?class:CEvn_Logic..class:CBBObject,unknown,gap
-S4_Main.exe,0x004E7C10,,?class:CEvn_Logic..class:CBBObject,unknown,gap
+S4_Main.exe,0x004E7C10,GetLanguage,Main/GameStateHandler.cpp?,reconstructed, | gap
 S4_Main.exe,0x004E7C30,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E7C70,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E7C90,,?class:CEvn_Logic..class:CBBObject,unknown,gap
@@ -4521,9 +4521,9 @@ S4_Main.exe,0x004EADF0,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004EB4C0,,?class:CBBObject..GameStateHandler.cpp,unknown,gap
 S4_Main.exe,0x004EB620,,GameStateHandler.cpp,unknown,trace
 S4_Main.exe,0x004EBD70,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x004EBEC0,,BBObject.cpp?,unknown,class=CBBObject range
-S4_Main.exe,0x004EBF70,,BBObject.cpp?,unknown,class=CBBObject range
-S4_Main.exe,0x004EC0D0,,BBObject.cpp?,unknown,class=CBBObject callers
+S4_Main.exe,0x004EBEC0,LoadConfig,Main/GameStateHandler.cpp?,reconstructed, | class=CBBObject range
+S4_Main.exe,0x004EBF70,LoadConfigs,Main/GameStateHandler.cpp?,reconstructed, | class=CBBObject range
+S4_Main.exe,0x004EC0D0,InitStrings,Main/GameStateHandler.cpp?,reconstructed, | class=CBBObject callers
 S4_Main.exe,0x004EC100,OpenGameLibs,Main/GameStateHandler.cpp?,reconstructed,"game.lib, gfx.lib | manual: opens game.lib and gfx.lib | class=CBBObject callers"
 S4_Main.exe,0x004EC130,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004EC270,,CGameStateHandler.cpp,unknown,trace
@@ -7296,19 +7296,19 @@ S4_Main.exe,0x00596208,Catch@00596208,,library,region
 S4_Main.exe,0x00596270,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005963C0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005963E0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x005966F0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x005966F0,CConfigManager::Load,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,vtable +0x40 | gap
 S4_Main.exe,0x0059675C,Catch@0059675c,,library,region
-S4_Main.exe,0x00596790,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x00596790,CConfigManager::GetVariable,BaseLib/ConfigManager/ConfigFile.cpp,named,vtable +0x18 | gap
 S4_Main.exe,0x00596900,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00596A70,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x00596A70,CConfigFile::ReadSections,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed, | gap
 S4_Main.exe,0x00596C20,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00596E70,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x005970A0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x005970A0,CConfigFile::ReadVariables,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,symbolic values open | gap
 S4_Main.exe,0x00597600,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00597B80,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00597DC0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00598180,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00598270,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x00597DC0,CConfigFile::Symbol,BaseLib/ConfigManager/ConfigFile.cpp,named,open | gap
+S4_Main.exe,0x00598180,CConfigManager::FindSection,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed, | gap
+S4_Main.exe,0x00598270,CConfigManager::GetInt,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,vtable +0x0C | gap
 S4_Main.exe,0x00598470,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005985E0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005987E0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
@@ -7324,7 +7324,7 @@ S4_Main.exe,0x00599300,,ConfigVar.cpp?,unknown,class=CConfigVar ctor
 S4_Main.exe,0x00599320,,ConfigVar.cpp?,unknown,class=CConfigVar range
 S4_Main.exe,0x00599390,,ConfigVar.cpp?,unknown,class=CConfigVar range
 S4_Main.exe,0x005993B0,,ConfigVar.cpp?,unknown,class=CConfigVar range
-S4_Main.exe,0x005994E0,,ConfigVar.cpp?,unknown,class=CConfigVar range
+S4_Main.exe,0x005994E0,CConfigManager::Instance,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,STL maps replaced by lists | class=CConfigVar range
 S4_Main.exe,0x00599650,,ConfigVar.cpp?,unknown,class=CConfigVar range
 S4_Main.exe,0x00599660,,ConfigVar.cpp?,unknown,class=CConfigVar range
 S4_Main.exe,0x00599690,,ConfigVar.cpp?,unknown,class=CConfigVar range
@@ -7475,7 +7475,7 @@ S4_Main.exe,0x005A2C20,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.
 S4_Main.exe,0x005A2C50,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
 S4_Main.exe,0x005A2C60,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
 S4_Main.exe,0x005A2C80,,?class:CS4InvalidMapException..ConfigManager/ConfigFile.cpp,unknown,gap
-S4_Main.exe,0x005A2D50,,ConfigManager/ConfigFile.cpp,unknown,path
+S4_Main.exe,0x005A2D50,CConfigFile::CConfigFile,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed, | path
 S4_Main.exe,0x005A2FC0,,?ConfigManager/ConfigFile.cpp..lib:lua,unknown,gap
 S4_Main.exe,0x005A3010,,?ConfigManager/ConfigFile.cpp..lib:lua,unknown,gap
 S4_Main.exe,0x005A3020,,?ConfigManager/ConfigFile.cpp..lib:lua,unknown,gap
@@ -11998,7 +11998,7 @@ GfxEngine.dll,0x18C0F520,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F5F0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F780,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F850,ShowFrame,?start..end,unknown,gap
-GfxEngine.dll,0x18C0F9A0,SetCursorShape,?start..end,unknown,gap
+GfxEngine.dll,0x18C0F9A0,IGfxEngine::SetCursorShape,GfxEngine,named,Windows cursors; Phase 3 | gap
 GfxEngine.dll,0x18C0FA30,GetCursorShape,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FA50,IsCursorVisible,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FA60,FixCursor,?start..end,unknown,gap
@@ -12081,12 +12081,12 @@ GfxEngine.dll,0x18C30150,Unwind@18c30150,,library,region
 GfxEngine.dll,0x18C3015E,Unwind@18c3015e,,library,region
 GfxEngine.dll,0x18C30180,Unwind@18c30180,,library,region
 GfxEngine.dll,0x18C301A0,Unwind@18c301a0,,library,region
-GuiEngine2.dll,0x18801000,,?start..end,unknown,gap
+GuiEngine2.dll,0x18801000,InitBrightTables,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188010B0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801260,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801670,GuiBlitRle,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x18801810,,?start..end,unknown,gap
-GuiEngine2.dll,0x188019F0,,?start..end,unknown,gap
+GuiEngine2.dll,0x18801810,GuiBlitRleBright555,GuiEngine2/GuiEngine.cpp,reconstructed,as palette transform | gap
+GuiEngine2.dll,0x188019F0,GuiBlitRleBright565,GuiEngine2/GuiEngine.cpp,reconstructed,as palette transform | gap
 GuiEngine2.dll,0x18801BD0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801DA0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18801F70,,?start..end,unknown,gap
@@ -12128,10 +12128,10 @@ GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,recons
 GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,sliders/user logo/shaded forms open | gap
 GuiEngine2.dll,0x18804820,DrawControlText,GuiEngine2/GuiEngine.cpp,reconstructed,"edit fields, disabled colour open | gap"
-GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,?start..end,unknown,gap
-GuiEngine2.dll,0x18805FF0,,?start..end,unknown,gap
+GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,mouse move/down/up for buttons; rest open | gap
+GuiEngine2.dll,0x18805FF0,HitTest,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188061E0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806260,,?start..end,unknown,gap
+GuiEngine2.dll,0x18806260,OnDialog,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18806380,SetControlFlag,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18806500,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806600,,?start..end,unknown,gap

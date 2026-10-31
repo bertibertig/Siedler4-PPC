@@ -1,6 +1,7 @@
 # Todo
 
-Current phase: **2 — Data and rendering core** (docs/plan.md). Phase 1 done
+Current phase: **3 — Front end** (docs/plan.md). Phase 2 done 2026-10-31
+(milestones m2.1-m2.3). Before that: Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
 the controls (`docs/milestones/m2.1`, `tests/autotest/m2-main-menu.txt`).
@@ -129,15 +130,35 @@ Done (m2.2, 2026-10-31):
 - [x] CStringEngineEx (`re/formats/texts.md`), CExtraCD product checks,
       CStateMainMenu set-up (button table, version, copyright, logo).
 
-Next:
-- [ ] English main menu: config reader for `Config/MiscData1.cfg`
-      (`Language`) and `GameSettings.cfg` instead of the fixed
-      `g_nLanguage`; s4ref English reference at 800x600.
-- [ ] Input: EventEngine mouse to GuiEngine2_EventProc, hover/pressed
-      images, button sounds (event 1), clicks (event 3 -> states), cursor.
-- [ ] GuiEngine2 shaded/disabled image forms (0x18801810, 0x188019F0,
-      0x18801BD0, 0x18801DA0), shade tables (0x188072D0), sliders, edit
-      fields, tooltips.
+Done (m2.3, 2026-10-31, Phase 2 complete):
+- [x] BaseLib CConfigManager/ConfigFile (`re/formats/config.md`),
+      LoadConfigs, language from `MiscData1.cfg` (bundles: S4_LANGUAGE).
+- [x] English main menu on the PowerBook (100 % outside the glyphs).
+- [x] GuiEngine2_EventProc for buttons: hover highlight (0x18801810/
+      0x188019F0 brighten tables), pressed image, click event 3; EventEngine
+      stand-in for the mouse messages; "Beenden" ends the game.
+- [x] Autotest mouse in game coordinates (`S4ShellGameToWindow`).
+
+**Phase 2 done 2026-10-31.** Moved on:
+
+## Phase 3 (next)
+
+- [ ] Mouse pointer: GfxEngine shows 32x32 Windows cursors (36 RT_CURSOR
+      resources in GfxEngine.dll, SetCursorShape); Mac OS 9 cursors are
+      16x16, so a software pointer in the present path, its images
+      extracted from the user's GfxEngine.dll at bundle time (like
+      S4Fonts.dat). Measure its cost on the PowerBook (dirty rectangles).
+- [ ] GfxEngine reconstruction for the GUI-only mode (InitEngine,
+      CreateGuiSurface, RenderFrame, ...) replacing the stand-in.
+- [ ] EventEngine reconstruction (message pump to events) replacing the
+      window procedure stand-in.
+- [ ] CStateMainMenu click handling (event 3 -> IEventEngine::SendAMessage
+      -> states), button sound (event 1, 0x005723D0), tooltips (event 8/9).
+- [ ] Front-end states (docs/plan.md Phase 3), each against s4ref.
+- [ ] GuiEngine2: disabled image forms (0x18801BD0, 0x18801DA0), shade
+      tables (0x188072D0), sliders, edit fields, list boxes, tooltips.
+- [ ] ConfigFile: symbolic `<NAME>` values (0x00597DC0), saving
+      (GameSettings.cfg), GetInt/GetString for the settings screens.
 - [ ] Glyphs: compare the rasterisation with real Windows Arial (a Windows
       VM) before tuning `tools/make_fonts.py`.
 - [ ] GfxEngine reconstruction (GUI surfaces, InitEngine GUI-only mode,

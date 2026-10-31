@@ -537,6 +537,10 @@ HDC BeginPaint(HWND window, PAINTSTRUCT *paint);
 typedef void *HFONT;
 typedef void *HBITMAP;
 #define ANTIALIASED_QUALITY 4
+#define MK_LBUTTON 0x0001
+#define MK_RBUTTON 0x0002
+#define MK_SHIFT 0x0004
+#define MK_CONTROL 0x0008
 #define TRANSPARENT 1
 #define OPAQUE 2
 #define LOGPIXELSY 90

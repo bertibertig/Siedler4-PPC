@@ -16,3 +16,4 @@ repository is ever made public.
 | [m1.3](m1.3/) | 2026-10-30 | Phase 1 complete: DirectDraw 7 flip chain, direct present (22 ms), Arial text via GDI, file mapping | [m1.3](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m1.3) |
 | [m2.1](m2.1/) | 2026-10-30 | First game picture: main menu background from `Gfx/0.gfx` via game.lib/gfx.lib, 100 % vs. s4ref | [m2.1](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m2.1) |
 | [m2.2](m2.2/) | 2026-10-31 | German main menu complete (buttons, texts, logo, version); 100 % vs. s4ref outside the glyph edges | [m2.2](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m2.2) |
+| [m2.3](m2.3/) | 2026-10-31 | Phase 2 complete: English main menu, language from MiscData1.cfg, mouse hover/click | [m2.3](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m2.3) |

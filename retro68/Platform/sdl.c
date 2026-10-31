@@ -141,6 +141,16 @@ static void Clamp(LONG *x, LONG *y)
         *y = gGameHeight - 1;
 }
 
+/* The inverse of Clamp, rounded up so that Clamp gives the same game
+   pixel back. */
+void S4ShellGameToWindow(int *x, int *y)
+{
+    if (gOutWidth > 0 && gOutHeight > 0 && gGameWidth > 0 && gGameHeight > 0) {
+        *x = (*x * gOutWidth + gGameWidth - 1) / gGameWidth + gOutX;
+        *y = (*y * gOutHeight + gGameHeight - 1) / gGameHeight + gOutY;
+    }
+}
+
 static void CursorPos(LONG *x, LONG *y)
 {
     *x = gMouseX;

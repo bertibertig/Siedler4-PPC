@@ -8,7 +8,7 @@
  *
  *   wait <ms>            pause the script (game keeps running)
  *   frames <n>           pause for n pictures shown
- *   move <x> <y>         move the mouse to window coordinates
+ *   move <x> <y>         move the mouse to game picture coordinates
  *   click <x> <y> [right]
  *   key <name>           SDL key name (Escape, Return, Space, Q, F1, ...);
  *                        held for 150 ms, as the movie loop polls the
@@ -287,16 +287,18 @@ static int RunCommand(char *line)
         return 1;
     }
     if (strcmp(command, "move") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+        S4ShellGameToWindow(&x, &y);
         PushMouseMotion(x, y);
         return 1;
     }
     if (strcmp(command, "click") == 0 && sscanf(argument, "%d %d %15s", &x, &y, extra) >= 2) {
         Uint8 button = strcmp(extra, "right") == 0 ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
 
+        AutotestLog("click %d,%d", x, y);
+        S4ShellGameToWindow(&x, &y);
         PushMouseMotion(x, y);
         PushMouseButton(SDL_MOUSEBUTTONDOWN, button, x, y);
         PushMouseButton(SDL_MOUSEBUTTONUP, button, x, y);
-        AutotestLog("click %d,%d", x, y);
         return 1;
     }
     if (strcmp(command, "key") == 0) {

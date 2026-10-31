@@ -37,6 +37,9 @@ bool MainMenuCallback(int event, int control, int value);  // 0x00540420
 
 // Main/GameStateHandler.cpp
 bool OpenGameLibs();                                   // 0x004EC100
+void LoadConfigs();                                    // 0x004EBF70
+int GetLanguage();                                     // 0x004E7C10
+bool InitStrings();                                    // 0x004EC0D0
 
 // Not reconstructed yet (S4Main/Unported.cpp): logged stand-ins with the
 // original's address in the name of the log line.

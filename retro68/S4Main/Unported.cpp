@@ -23,7 +23,7 @@
 #include "GfxEngine/GfxEngine.h"
 #include "GuiEngine2/GuiEngine.h"
 
-int g_nLanguage = 1;          // German until GameSettings is read (Phase 2)
+int g_nLanguage = 1;          // Config\MiscData1.cfg Language (InitGameData)
 int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default)
 int g_nWindowHeight = 768;    // GameSettings.cfg WindowHeight
 int g_bWindowedLobby;
@@ -50,6 +50,19 @@ LRESULT CALLBACK MainWindowProc(HWND window, UINT message, WPARAM wParam, LPARAM
         if (wParam == VK_ESCAPE)
             gQuit = true;
         return 0;
+    // EventEngine (not reconstructed yet) turns the mouse messages into
+    // events for GuiEngine2.
+    case WM_MOUSEMOVE:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP: {
+        SEventStruct event;
+
+        event.type = message == WM_MOUSEMOVE ? 5 : message == WM_LBUTTONDOWN ? 7 : 8;
+        event.flags = (int)(wParam & (MK_SHIFT | MK_CONTROL));
+        event.position = (unsigned int)lParam;
+        GuiEngine2_EventProc(event);
+        return 0;
+    }
     case WM_CLOSE:
     case WM_DESTROY:
         gQuit = true;
@@ -102,7 +115,9 @@ void InitGameData()
 {
     StandIn("InitGameData 0x005825A0");
     OpenGameLibs();
-    g_pStringEngine = CreateStringEngine(g_nLanguage);
+    LoadConfigs();
+    g_nLanguage = GetLanguage();
+    InitStrings();
 }
 
 // The engine interfaces and the display mode list (0x00581C00).
