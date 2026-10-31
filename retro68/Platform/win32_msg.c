@@ -192,13 +192,6 @@ HICON LoadIconA(HINSTANCE instance, LPCSTR name)
     return (HICON)1;
 }
 
-HCURSOR LoadCursorA(HINSTANCE instance, LPCSTR name)
-{
-    (void)instance;
-    (void)name;
-    return (HCURSOR)1;
-}
-
 HGDIOBJ GetStockObject(int object)
 {
     (void)object;
@@ -288,15 +281,7 @@ BOOL GetClientRect(HWND window, LPRECT rect)
     return TRUE;
 }
 
-/* The display counter as Windows keeps it; the shell hides the Mac cursor
-   itself (the game draws its own). */
-static int gCursorCount;
-
-int ShowCursor(BOOL show)
-{
-    gCursorCount += show ? 1 : -1;
-    return gCursorCount;
-}
+/* LoadCursorA, SetCursor, ShowCursor, SetClassLongA: cursor.c. */
 
 /* Only the game's own window can be found. The CD player window class
    ("SJE_CdPlayerClass", a separate Windows CD player program) never

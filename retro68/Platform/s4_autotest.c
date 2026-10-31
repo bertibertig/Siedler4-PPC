@@ -13,8 +13,10 @@
  *   key <name>           SDL key name (Escape, Return, Space, Q, F1, ...);
  *                        held for 150 ms, as the movie loop polls the
  *                        key's down state
- *   shot <name>          save the next picture (the game's own 640x480 or
- *                        800x600 surface, before scaling) to <name>.bmp
+ *   shot <name> [pointer]  save the next picture (the game's own 640x480 or
+ *                        800x600 surface, before scaling) to <name>.bmp;
+ *                        with "pointer" including the software mouse
+ *                        pointer (cursor.c), else without it as in s4ref
  *   mark <label>         profiler marker (profile builds) + log line
  *   log <text>           log line
  *   seed <n>             reseed the game's rand() (MSVC generator)
@@ -62,6 +64,7 @@ static int gMouseX, gMouseY;
 static SDL_Keycode gHeldKey = SDLK_UNKNOWN;
 static Uint32 gReleaseTicks;
 static char gPendingShot[32];
+static int gPendingPointer;
 
 static void AutotestLog(const char *format, ...)
 {
@@ -245,6 +248,11 @@ static void TakeShot(const char *name)
     AutotestLog("shot %s", path);
 }
 
+int S4AutotestWantsPointer(void)
+{
+    return gActive && gPendingShot[0] && gPendingPointer;
+}
+
 void S4AutotestPresented(void)
 {
     if (!gActive)
@@ -316,7 +324,14 @@ static int RunCommand(char *line)
         return 1;
     }
     if (strcmp(command, "shot") == 0) {
+        char *flag;
+
         snprintf(gPendingShot, sizeof(gPendingShot), "%s", argument);
+        gPendingPointer = 0;
+        if ((flag = strchr(gPendingShot, ' ')) != NULL) {
+            *flag++ = 0;
+            gPendingPointer = strcmp(flag, "pointer") == 0;
+        }
         /* Taken when the next picture is shown. */
         gWaitFrames = 1;
         return 1;

@@ -12004,9 +12004,9 @@ GfxEngine.dll,0x18C0F520,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F5F0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F780,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F850,ShowFrame,?start..end,unknown,gap
-GfxEngine.dll,0x18C0F9A0,IGfxEngine::SetCursorShape,GfxEngine,named,Windows cursors; Phase 3 | gap
-GfxEngine.dll,0x18C0FA30,GetCursorShape,?start..end,unknown,gap
-GfxEngine.dll,0x18C0FA50,IsCursorVisible,?start..end,unknown,gap
+GfxEngine.dll,0x18C0F9A0,SetCursorShape,GfxEngine.cpp,reconstructed,GfxEngine.cpp stand-in file; pointer drawn by Platform/cursor.c | Windows cursors; Phase 3 | gap
+GfxEngine.dll,0x18C0FA30,GetCursorShape,GfxEngine.cpp,reconstructed, | gap
+GfxEngine.dll,0x18C0FA50,IsCursorVisible,GfxEngine.cpp,reconstructed, | gap
 GfxEngine.dll,0x18C0FA60,FixCursor,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FB40,IsCursorFixed,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FB50,,?start..end,unknown,gap

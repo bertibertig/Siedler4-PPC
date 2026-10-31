@@ -1,0 +1,33 @@
+# Milestone m3.2: the software mouse pointer (Platform/cursor.c) with
+# the game's own cursors from GfxEngine.dll (S4Cursors.dat): drawn into
+# each picture and moved between pictures by presenting its old and new
+# 32x32 squares. "shot ... pointer" keeps it in the picture; the others
+# leave it out as the s4ref screenshots do.
+timeout 120
+wait 3000
+move 630 220
+wait 500
+shot m32-menu-hover pointer
+move 400 300
+wait 300
+move 420 320
+wait 300
+move 440 340
+wait 300
+move 2 2
+wait 500
+shot m32-corner pointer
+move 797 597
+wait 500
+shot m32-edge pointer
+click 630 220
+wait 1500
+move 594 312
+wait 500
+shot m32-single pointer
+move 400 300
+wait 500
+shot m32-single-clean
+key Escape
+wait 1500
+quit

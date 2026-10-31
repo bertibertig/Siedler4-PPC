@@ -26,6 +26,7 @@ set(S4_PLATFORM_SOURCES
     Platform/win32_misc.c
     Platform/win32_mapping.c
     Platform/gdi_text.c
+    Platform/cursor.c
     Platform/ddraw.cpp
     Platform/dsound.cpp
     Platform/miles.c
@@ -140,12 +141,21 @@ if(S4_INSTALL_DIR)
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_fonts.py" "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
+    # The mouse pointers from the user's own GfxEngine.dll (Exe/ is left
+    # out of the bundle, so before the bundle drops it).
+    add_custom_command(
+        OUTPUT "${S4_BUNDLE_DIR}/S4Cursors.dat"
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_cursors.py"
+                "${S4_INSTALL_DIR}/Exe/GfxEngine.dll" "${S4_BUNDLE_DIR}/S4Cursors.dat"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_cursors.py" "${S4_BUNDLE_STAMP}"
+        VERBATIM
+    )
     add_custom_target(S4PPC_BUNDLE ALL
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin" "${S4_BUNDLE_DIR}/S4PPC.bin"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/options.cfg" "${S4_BUNDLE_DIR}/options.cfg"
-        DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat"
+        DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat" "${S4_BUNDLE_DIR}/S4Cursors.dat"
                 "${S4_BUNDLE_DIR}/.language-${S4_LANGUAGE_ID}" S4PPC_APPL
         VERBATIM
     )

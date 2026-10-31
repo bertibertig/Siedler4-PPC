@@ -14,6 +14,7 @@
 #include "BB_Support/BBSupport.h"
 
 extern HWND g_hMainWindow;
+extern HINSTANCE g_hInstance;
 
 namespace {
 
@@ -32,6 +33,35 @@ SGuiLayer gLayer[kLayers];
 int gWidth, gHeight;
 bool gChanged;
 bool gRendered;                        // RenderFrame drew, ShowFrame flips
+
+// The mouse pointers (resource groups 101-147, one per shape).
+enum { kCursorShapes = 36 };
+const unsigned short kCursorId[kCursorShapes] = {
+    0x65, 0x66, 0x6D, 0x6E, 0x6F, 0x70, 0x71, 0x72, 0x77, 0x78, 0x79, 0x7A,
+    0x7B, 0x7C, 0x7D, 0x7E, 0x7F, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86,
+    0x87, 0x88, 0x89, 0x8B, 0x8C, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92, 0x93,
+};
+HCURSOR gCursor[kCursorShapes];        // 0x18C65DCC
+HCURSOR gPreviousCursor;               // 0x18C665A8: the window's cursor before
+bool gCursorVisible;                   // 0x18C38FA8
+bool gCursorFixed;                     // 0x18C665B0
+int gCursorShape = -1;                 // 0x18C38FAC
+
+// GfxEngine.dll 0x18C0C60F (in InitEngine): the window's own cursor is
+// restored if the engine set one before, then the pointers are loaded.
+void LoadCursors()
+{
+    if (gPreviousCursor != NULL) {
+        SetClassLongA(g_hMainWindow, GCL_HCURSOR, (LONG)gPreviousCursor);
+        SetCursor(gPreviousCursor);
+        gPreviousCursor = NULL;
+    }
+    gCursorVisible = true;
+    gCursorFixed = false;
+    gCursorShape = -1;
+    for (int i = 0; i < kCursorShapes; ++i)
+        gCursor[i] = LoadCursorA(g_hInstance, MAKEINTRESOURCE(kCursorId[i]));
+}
 
 SGuiLayer *Layer(int layer)
 {
@@ -82,6 +112,7 @@ bool IGfxEngine::InitGuiMode(int width, int height)
         return false;
     gWidth = width;
     gHeight = height;
+    LoadCursors();
     BBSupportTracePrintF(1, "GFX ENGINE: Size of render surface: %d x %d", width, height);
     return true;
 }
@@ -248,11 +279,42 @@ bool IGfxEngine::IsGuiMode()
     return gPrimary != NULL;
 }
 
-// The Windows cursor of the given shape (GfxEngine.dll's RT_CURSOR
-// resources); the port's software pointer comes with milestone m3.2.
-void IGfxEngine::SetCursorShape(bool, int shape)
+// GfxEngine.dll 0x18C0F9A0: shape 0-35 becomes the window's cursor
+// (SetCursor and the class cursor); the pointer is shown or hidden once
+// per change. The first SetCursor keeps the window's previous cursor.
+void IGfxEngine::SetCursorShape(bool visible, int shape)
 {
-    S4Log("unported: IGfxEngine::SetCursorShape(%d) (mouse pointer, m3.2)", shape);
+    if (shape < 0 || shape >= kCursorShapes)
+        return;
+    if (visible) {
+        if (!gCursorVisible) {
+            ShowCursor(TRUE);
+            gCursorVisible = true;
+        }
+    } else if (gCursorVisible) {
+        ShowCursor(FALSE);
+        gCursorVisible = false;
+    }
+    if (gPreviousCursor == NULL)
+        gPreviousCursor = SetCursor(gCursor[shape]);
+    else
+        SetCursor(gCursor[shape]);
+    SetClassLongA(g_hMainWindow, GCL_HCURSOR, (LONG)gCursor[shape]);
+    gCursorShape = shape;
+}
+
+// GfxEngine.dll 0x18C0FA30
+int IGfxEngine::GetCursorShape()
+{
+    if (gCursorShape == -1)
+        gCursorShape = 0;
+    return gCursorShape;
+}
+
+// GfxEngine.dll 0x18C0FA50
+bool IGfxEngine::IsCursorVisible()
+{
+    return gCursorVisible;
 }
 
 int IGfxEngine::GetOutputWidth()

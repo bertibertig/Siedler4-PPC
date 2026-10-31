@@ -46,7 +46,7 @@ typedef struct {
 
 static const char *gZoneNames[S4_PROF_COLUMNS] = {
     "events", "logic", "audio", "video", "render", "blit", "present",
-    "decode", "file", "idle", "movie", "bands", "output", "frame"
+    "decode", "file", "idle", "movie", "bands", "output", "pointer", "frame"
 };
 
 static int gProfActive;

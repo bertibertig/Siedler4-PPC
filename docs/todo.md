@@ -1,7 +1,8 @@
 # Todo
 
 Current phase: **3 — Front end** (docs/plan.md); **m3.1 reached** 2026-10-31
-(single player screen through the state loop, `docs/milestones/m3.1`). Phase 2 done 2026-10-31
+(single player screen through the state loop, `docs/milestones/m3.1`); **m3.2**:
+the mouse pointer (`docs/milestones/m3.2`). Phase 2 done 2026-10-31
 (milestones m2.1-m2.3). Before that: Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
@@ -155,12 +156,16 @@ Done (m3.1, 2026-10-31):
       check box presses.
 - [x] Host build: `S4_HOST_SCRIPT` input scripts (move/click/key/shot).
 
-Next (m3.2 and on):
-- [ ] Mouse pointer: GfxEngine shows 32x32 Windows cursors (36 RT_CURSOR
-      resources in GfxEngine.dll, SetCursorShape); Mac OS 9 cursors are
-      16x16, so a software pointer in the present path, its images
-      extracted from the user's GfxEngine.dll at bundle time (like
-      S4Fonts.dat). Measure its cost on the PowerBook (dirty rectangles).
+Done (m3.2, 2026-10-31):
+- [x] Mouse pointer: the original's 36 cursors from the user's
+      GfxEngine.dll (`tools/make_cursors.py` -> S4Cursors.dat), drawn in
+      software by the shell (Platform/cursor.c); SetCursorShape
+      reconstructed; 0.43 ms per move on the PowerBook.
+
+Next (m3.3 and on):
+- [ ] Pointer: check the real screen with the Cam Link (no trails), the
+      game screen's move/zoom pointers (BlitMoveCursor, Phase 4),
+      FixCursor/ClipCursor.
 - [ ] GfxEngine reconstruction for the GUI-only mode (InitEngine,
       CreateGuiSurface, RenderFrame, ...) replacing the stand-in.
 - [ ] Button sounds (0x005723D0, SoundEngine), tooltips (GuiEngine2

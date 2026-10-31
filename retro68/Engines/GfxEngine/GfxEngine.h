@@ -41,7 +41,11 @@ public:
     bool RenderFrame(bool, bool);
     bool ShowFrame();
     bool IsGuiMode();
-    void SetCursorShape(bool, int shape);
+    // The mouse pointer: one of 36 Windows cursors (0x18C0F9A0, 0x18C0FA30,
+    // 0x18C0FA50); the port draws it in software (Platform/cursor.c).
+    void SetCursorShape(bool visible, int shape);
+    int GetCursorShape();
+    bool IsCursorVisible();
     int GetOutputWidth();
     int GetOutputHeight();
 };

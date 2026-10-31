@@ -420,10 +420,13 @@ typedef struct {
 extern "C" {
 #endif
 
-/* ShowWindow, ShowCursor and OffsetRect also exist in the Mac Toolbox with
-   other types; the Win32 ones get their own link names. */
+/* ShowWindow, ShowCursor, SetCursor, GetCursor and OffsetRect also exist
+   in the Mac Toolbox with other types; the Win32 ones get their own link
+   names. */
 #define ShowWindow S4ShowWindow
 #define ShowCursor S4ShowCursor
+#define SetCursor S4SetCursor
+#define GetCursor S4GetCursor
 #define OffsetRect S4OffsetRect
 
 /* The game's entry point (Chaos/Main.cpp), called by the shell. */
@@ -528,6 +531,10 @@ BOOL AdjustWindowRect(LPRECT rect, DWORD style, BOOL menu);
 int GetSystemMetrics(int index);
 HICON LoadIconA(HINSTANCE instance, LPCSTR name);
 HCURSOR LoadCursorA(HINSTANCE instance, LPCSTR name);
+HCURSOR SetCursor(HCURSOR cursor);
+HCURSOR GetCursor(void);
+#define GCL_HCURSOR (-12)
+DWORD SetClassLongA(HWND window, int index, LONG value);
 HGDIOBJ GetStockObject(int object);
 HDC GetDC(HWND window);
 int ReleaseDC(HWND window, HDC dc);

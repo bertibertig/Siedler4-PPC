@@ -1,0 +1,128 @@
+# m3.2: cost of the software pointer on the PowerBook (profile build):
+# 60 mouse moves over the main menu background, no hover changes.
+timeout 120
+wait 3000
+mark pointer_moves
+move 100 250
+wait 50
+move 105 260
+wait 50
+move 110 270
+wait 50
+move 115 280
+wait 50
+move 120 290
+wait 50
+move 125 300
+wait 50
+move 130 310
+wait 50
+move 135 320
+wait 50
+move 140 330
+wait 50
+move 145 340
+wait 50
+move 150 250
+wait 50
+move 155 260
+wait 50
+move 160 270
+wait 50
+move 165 280
+wait 50
+move 170 290
+wait 50
+move 175 300
+wait 50
+move 180 310
+wait 50
+move 185 320
+wait 50
+move 190 330
+wait 50
+move 195 340
+wait 50
+move 200 250
+wait 50
+move 205 260
+wait 50
+move 210 270
+wait 50
+move 215 280
+wait 50
+move 220 290
+wait 50
+move 225 300
+wait 50
+move 230 310
+wait 50
+move 235 320
+wait 50
+move 240 330
+wait 50
+move 245 340
+wait 50
+move 250 250
+wait 50
+move 255 260
+wait 50
+move 260 270
+wait 50
+move 265 280
+wait 50
+move 270 290
+wait 50
+move 275 300
+wait 50
+move 280 310
+wait 50
+move 285 320
+wait 50
+move 290 330
+wait 50
+move 295 340
+wait 50
+move 300 250
+wait 50
+move 305 260
+wait 50
+move 310 270
+wait 50
+move 315 280
+wait 50
+move 320 290
+wait 50
+move 325 300
+wait 50
+move 330 310
+wait 50
+move 335 320
+wait 50
+move 340 330
+wait 50
+move 345 340
+wait 50
+move 350 250
+wait 50
+move 355 260
+wait 50
+move 360 270
+wait 50
+move 365 280
+wait 50
+move 370 290
+wait 50
+move 375 300
+wait 50
+move 380 310
+wait 50
+move 385 320
+wait 50
+move 390 330
+wait 50
+move 395 340
+wait 50
+mark pointer_done
+wait 500
+quit

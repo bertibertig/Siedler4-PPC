@@ -27,6 +27,7 @@ enum {
     S4_PROF_MOVIE,    /* a whole movie frame (amstream.cpp) */
     S4_PROF_BANDS,    /* Indeo 4: bitstream, blocks, transforms, motion */
     S4_PROF_OUTPUT,   /* Indeo 4: frame buffer, recomposition, plane output */
+    S4_PROF_POINTER,  /* software mouse pointer moved between pictures (sdl.c) */
     S4_PROF_ZONE_COUNT
 };
 

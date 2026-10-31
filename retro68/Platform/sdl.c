@@ -402,6 +402,8 @@ static void RequestQuit(void)
         PostQuitMessage(0);
 }
 
+static void RefreshPointer(void);
+
 static void PumpEvents(BOOL wait)
 {
     SDL_Event event;
@@ -413,6 +415,7 @@ static void PumpEvents(BOOL wait)
     while (SDL_PollEvent(&event))
         HandleEvent(&event);
     S4_PROF_END(S4_PROF_EVENTS);
+    RefreshPointer();
     if (S4AutotestShouldQuit() || S4ProfShouldQuit())
         RequestQuit();
 }
@@ -886,19 +889,18 @@ static void UpdateDirectScreen(void)
 }
 #endif
 
-static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width, unsigned int height,
-                    const RECT *rects, unsigned int count)
+/* Copies game rectangles (all of the picture when rects is NULL) to the
+   screen. */
+static void PresentRects(const unsigned short *pixels, unsigned int pitch, unsigned int width,
+                         unsigned int height, const RECT *rects, unsigned int count)
 {
     SDL_Surface *window = SDL_GetWindowSurface(gSdlWindow);
     SDL_Rect areas[64];
     unsigned int index;
     int used = 0;
 
-    if (window == NULL || gColumnMap == NULL)
+    if (window == NULL)
         return;
-    S4_PROF_BEGIN(S4_PROF_PRESENT);
-    if ((int)width != gGameWidth || (int)height != gGameHeight)
-        SetMode(width, height);
 #ifdef macintosh
     if (gDirectBase != NULL && pixels != window->pixels) {
         S4_PROF_BEGIN(S4_PROF_RENDER);
@@ -921,9 +923,6 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
             }
         }
         S4_PROF_END(S4_PROF_RENDER);
-        S4_PROF_END(S4_PROF_PRESENT);
-        S4ProfFrame();
-        S4AutotestPresented();
         return;
     }
 #endif
@@ -951,9 +950,89 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
     S4_PROF_END(S4_PROF_RENDER);
     if (used > 0 && SDL_UpdateWindowSurfaceRects(gSdlWindow, areas, used) != 0)
         S4Log("shell: SDL_UpdateWindowSurfaceRects failed: %s", SDL_GetError());
+}
+
+/* The software mouse pointer (cursor.c): where it is on the screen. */
+static RECT gPointerRect;
+static int gPointerShown;
+static LONG gPointerX = -1, gPointerY = -1;
+static int gPresented;
+
+/* A picture of the game: the pointer is drawn into it for the copy to
+   the screen (its old square is copied too when only parts change),
+   then taken out again; autotest shots leave it out unless asked. */
+static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width, unsigned int height,
+                    const RECT *rects, unsigned int count)
+{
+    unsigned short *picture = (unsigned short *)pixels;
+    RECT list[66], pointer = {0, 0, 0, 0};
+    unsigned int index;
+    int drawn;
+
+    if (SDL_GetWindowSurface(gSdlWindow) == NULL || gColumnMap == NULL)
+        return;
+    S4_PROF_BEGIN(S4_PROF_PRESENT);
+    if ((int)width != gGameWidth || (int)height != gGameHeight)
+        SetMode(width, height);
+    S4CursorTakeChange();
+    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)gMouseX, (int)gMouseY, &pointer);
+    if (rects != NULL && count + 2 <= sizeof(list) / sizeof(list[0]) && (drawn || gPointerShown)) {
+        for (index = 0; index < count; ++index)
+            list[index] = rects[index];
+        if (gPointerShown)
+            list[count++] = gPointerRect;
+        if (drawn)
+            list[count++] = pointer;
+        rects = list;
+    }
+    PresentRects(pixels, pitch, width, height, rects, count);
+    gPointerShown = drawn;
+    gPointerRect = pointer;
+    gPointerX = gMouseX;
+    gPointerY = gMouseY;
+    gPresented = 1;
     S4_PROF_END(S4_PROF_PRESENT);
     S4ProfFrame();
-    S4AutotestPresented();
+    if (S4AutotestWantsPointer()) {
+        S4AutotestPresented();
+        S4CursorUndraw(picture, pitch);
+    } else {
+        S4CursorUndraw(picture, pitch);
+        S4AutotestPresented();
+    }
+}
+
+/* Between pictures: the pointer moved or changed, so only its old and
+   new squares go to the screen (two 32x32 copies). */
+static void RefreshPointer(void)
+{
+    unsigned int width, height, pitch;
+    unsigned short *picture;
+    RECT list[2], pointer = {0, 0, 0, 0};
+    unsigned int count = 0;
+    int drawn;
+
+    if (!gPresented || gColumnMap == NULL)
+        return;
+    if (!S4CursorTakeChange() && gMouseX == gPointerX && gMouseY == gPointerY)
+        return;
+    picture = (unsigned short *)S4DDrawPrimary(&width, &height, &pitch);
+    if (picture == NULL || (int)width != gGameWidth || (int)height != gGameHeight)
+        return;
+    S4_PROF_BEGIN(S4_PROF_POINTER);
+    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)gMouseX, (int)gMouseY, &pointer);
+    if (gPointerShown)
+        list[count++] = gPointerRect;
+    if (drawn)
+        list[count++] = pointer;
+    if (count > 0)
+        PresentRects(picture, pitch, width, height, list, count);
+    S4CursorUndraw(picture, pitch);
+    gPointerShown = drawn;
+    gPointerRect = pointer;
+    gPointerX = gMouseX;
+    gPointerY = gMouseY;
+    S4_PROF_END(S4_PROF_POINTER);
 }
 
 /* ------------------------------------------------------------------ */

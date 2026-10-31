@@ -75,6 +75,10 @@ sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1${S4_LANGUA
 if [ ! -f "$BUNDLE/S4Fonts.dat" ] || [ "$ROOT/tools/make_fonts.py" -nt "$BUNDLE/S4Fonts.dat" ]; then
     python3 -I "$ROOT/tools/make_fonts.py" "$BUNDLE/S4Fonts.dat" >/dev/null
 fi
+# The mouse pointers from the user's GfxEngine.dll (Platform/cursor.c).
+if [ ! -f "$BUNDLE/S4Cursors.dat" ] || [ "$ROOT/tools/make_cursors.py" -nt "$BUNDLE/S4Cursors.dat" ]; then
+    python3 -I "$ROOT/tools/make_cursors.py" "$S4_INSTALL_DIR/Exe/GfxEngine.dll" "$BUNDLE/S4Cursors.dat" >/dev/null
+fi
 
 if [ "$GDB" = 1 ]; then
     exec env S4_ROOT="$BUNDLE" gdb -batch -ex run -ex bt --args "$OUT/s4host"

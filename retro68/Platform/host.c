@@ -12,7 +12,8 @@
  * S4_HOST_SCRIPT   input script, one command per line ('#' comments):
  *                    wait <ms>, move <x> <y>, click <x> <y> (game picture
  *                    coordinates), key <Escape|Return|Space|letter>,
- *                    shot <file.bmp>; the window closes at its end
+ *                    shot <file.bmp> [pointer]; the window closes at its
+ *                    end
  */
 
 #include <stdarg.h>
@@ -58,8 +59,11 @@ void S4LogAlways(const char *format, ...)
     va_end(arguments);
 }
 
-/* The primary surface as a 24-bit BMP (RGB565 expanded). */
-static void WriteShot(const char *path)
+static LONG gMouseX, gMouseY;
+
+/* The primary surface as a 24-bit BMP (RGB565 expanded), with the
+   software mouse pointer if asked. */
+static void WriteShot(const char *path, int pointer)
 {
     unsigned int width, height, pitch, x, y;
     const unsigned short *pixels = S4DDrawPrimary(&width, &height, &pitch);
@@ -68,8 +72,12 @@ static void WriteShot(const char *path)
     unsigned char *line;
     FILE *file;
 
+    RECT drawn;
+
     if (pixels == NULL || (file = fopen(path, "wb")) == NULL)
         return;
+    if (pointer)
+        S4CursorDraw((unsigned short *)pixels, pitch, (int)width, (int)height, (int)gMouseX, (int)gMouseY, &drawn);
     S4WriteLE32(header + 2, size);
     S4WriteLE32(header + 10, 54);
     S4WriteLE32(header + 14, 40);
@@ -91,6 +99,8 @@ static void WriteShot(const char *path)
     }
     free(line);
     fclose(file);
+    if (pointer)
+        S4CursorUndraw((unsigned short *)pixels, pitch);
     S4Log("host: primary surface %ux%u written to %s", width, height, path);
 }
 
@@ -98,7 +108,6 @@ static void WriteShot(const char *path)
    the host needs to walk through the menus. */
 static FILE *gScript;
 static DWORD gScriptWait;
-static LONG gMouseX, gMouseY;
 static UINT gKeyUp;
 static DWORD gKeyUpAt;
 
@@ -112,8 +121,6 @@ static LPARAM MouseLParam(void)
 {
     return (LPARAM)((gMouseY << 16) | (gMouseX & 0xffff));
 }
-
-static void WriteShot(const char *path);
 
 static void ScriptStep(void)
 {
@@ -157,7 +164,11 @@ static void ScriptStep(void)
             gKeyUp = key;
             gKeyUpAt = GetTickCount() + 150;
         } else if (strcmp(command, "shot") == 0) {
-            WriteShot(argument);
+            char *flag = strchr(argument, ' ');
+
+            if (flag != NULL)
+                *flag++ = 0;
+            WriteShot(argument, flag != NULL && strcmp(flag, "pointer") == 0);
         } else {
             S4Log("host script: unknown command %s", command);
         }
@@ -178,7 +189,7 @@ static void PumpEvents(BOOL wait)
 
     ScriptStep();
     if (shotAt >= 0 && !shotDone && now >= shotAt && getenv("S4_HOST_SHOT")) {
-        WriteShot(getenv("S4_HOST_SHOT"));
+        WriteShot(getenv("S4_HOST_SHOT"), 0);
         shotDone = 1;
     }
     if (escapeAt >= 0 && escapeState == 0 && now >= escapeAt) {
@@ -193,7 +204,7 @@ static void PumpEvents(BOOL wait)
         S4MainWindow()) {
         S4Log("host: %lu ms elapsed, closing the window", (unsigned long)gRunMilliseconds);
         if (getenv("S4_HOST_SHOT") && EnvSeconds("S4_HOST_SHOT_AT") < 0)
-            WriteShot(getenv("S4_HOST_SHOT"));
+            WriteShot(getenv("S4_HOST_SHOT"), 0);
         PostMessageA(S4MainWindow(), WM_CLOSE, 0, 0);
         gCloseSent = 1;
     }

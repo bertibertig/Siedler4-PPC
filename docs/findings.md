@@ -354,3 +354,20 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   buttons (group byte +0x1C; chosen on press, 0x18806500), 0/0xD/0x13
   buttons (click on release). CloseDialog hides the layer and frees the
   dialog's text slots.
+
+## Mouse pointer (2026-10-31, m3.2)
+
+- GfxEngine.dll loads its 36 cursor groups (RT_GROUP_CURSOR 101-102,
+  109-114, 119-137, 139-147, one 32x32 monochrome RT_CURSOR each, palette
+  black/white) with LoadCursorA in InitEngine (0x18C0C640) into a table
+  indexed by shape 0-35. `SetCursorShape(visible, shape)` (0x18C0F9A0)
+  calls ShowCursor once per visibility change, SetCursor and
+  SetClassLong(GCL_HCURSOR); the first SetCursor keeps the window's
+  previous cursor (0x18C665A8, restored by the next InitEngine). The
+  main menu and the single player screen use shape 0 (the arrow, hot spot
+  9,5).
+- Port: the shell draws the pointer in software (Platform/cursor.c):
+  into each presented picture with save-under, so neither the game's
+  surfaces nor autotest shots (unless asked) contain it; moves between
+  pictures present the old and new 32x32 squares: 0.43 ms per move on the
+  PowerBook (CopyBits of two squares).

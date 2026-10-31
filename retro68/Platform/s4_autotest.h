@@ -18,6 +18,8 @@ void S4AutotestInit(const char *script);
 void S4AutotestStep(void);
 /* After every picture shown (counts frames, takes pending shots). */
 void S4AutotestPresented(void);
+/* The pending shot wants the mouse pointer in it ("shot <name> pointer"). */
+int S4AutotestWantsPointer(void);
 void S4AutotestShutdown(void);
 int S4AutotestActive(void);
 int S4AutotestShouldQuit(void);

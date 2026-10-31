@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <stddef.h>
 
+#include "win32.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -82,6 +84,17 @@ int S4PlatformInitialize(void);
 void S4PlatformShutdown(void);
 /* Game picture coordinates to window coordinates (the autotest's mouse). */
 void S4ShellGameToWindow(int *x, int *y);
+
+/* The software mouse pointer (cursor.c): the game's Windows cursor drawn
+   into the picture while it is presented, then taken out again. */
+int S4CursorVisible(void);
+/* 1 once after the shape or the visibility changed. */
+int S4CursorTakeChange(void);
+/* The square the pointer covers with its hot spot at x, y (clipped). */
+int S4CursorBounds(int x, int y, int width, int height, RECT *area);
+int S4CursorDraw(unsigned short *pixels, unsigned int pitch, int width, int height, int x, int y,
+                 RECT *area);
+void S4CursorUndraw(unsigned short *pixels, unsigned int pitch);
 
 #ifdef __cplusplus
 }
