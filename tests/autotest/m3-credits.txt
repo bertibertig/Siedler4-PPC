@@ -1,0 +1,17 @@
+# Phase 3: the credits (CStateCredits, dialogs 0xE/0x10/0x11/0xF): the
+# scroll unrolls, shows a page, rolls up, next page; a click returns to
+# the main menu. Reference: s4ref, same clicks: .s4ref-out/m3/credits-*.png.
+timeout 60
+wait 3000
+click 630 394
+wait 2000
+shot m3-credits-1
+wait 4000
+shot m3-credits-2
+wait 10000
+shot m3-credits-3
+click 400 300
+wait 2000
+move 790 590
+wait 500
+shot m3-credits-back

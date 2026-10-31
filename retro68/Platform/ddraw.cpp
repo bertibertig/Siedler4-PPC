@@ -459,6 +459,46 @@ static bool ClipCopy(Surface *dest, RECT &d, RECT &s, bool scaled)
     return d.left < d.right && d.top < d.bottom && s.left < s.right && s.top < s.bottom;
 }
 
+/* A row through the colour key. Two pixels at a time where both rows
+   share their alignment: a word without the key is copied whole (the GUI
+   layers are mostly opaque). */
+static void CopyKeyedRow(unsigned short *to, const unsigned short *from, LONG width, unsigned short key)
+{
+    LONG x = 0;
+
+    if ((((size_t)to ^ (size_t)from) & 3) == 0) {
+        if (((size_t)to & 3) != 0 && width > 0) {
+            if (from[0] != key)
+                to[0] = from[0];
+            x = 1;
+        }
+        const unsigned int *from2 = (const unsigned int *)(from + x);
+        unsigned int *to2 = (unsigned int *)(to + x);
+        LONG pairs = (width - x) / 2;
+
+        for (LONG i = 0; i < pairs; i++) {
+            unsigned int pair = from2[i];
+            unsigned short first = (unsigned short)(pair >> 16), second = (unsigned short)pair;
+
+            if (first != key && second != key) {
+                to2[i] = pair;
+            } else {
+                const unsigned short *f = (const unsigned short *)&from2[i];
+                unsigned short *t = (unsigned short *)&to2[i];
+
+                if (f[0] != key)
+                    t[0] = f[0];
+                if (f[1] != key)
+                    t[1] = f[1];
+            }
+        }
+        x += pairs * 2;
+    }
+    for (; x < width; x++)
+        if (from[x] != key)
+            to[x] = from[x];
+}
+
 static void Copy(Surface *dest, const RECT &d, Surface *source, const RECT &s, bool key)
 {
     LONG width = d.right - d.left, height = d.bottom - d.top;
@@ -479,10 +519,7 @@ static void Copy(Surface *dest, const RECT &d, Surface *source, const RECT &s, b
             if (!key) {
                 memmove(to, from, (size_t)width * 2);
             } else {
-                for (LONG x = 0; x < width; x++) {
-                    if (from[x] != keyValue)
-                        to[x] = from[x];
-                }
+                CopyKeyedRow(to, from, width, keyValue);
             }
         } else {
             LONG sy = s.top + row * (s.bottom - s.top) / height;

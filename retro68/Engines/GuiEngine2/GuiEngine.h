@@ -31,6 +31,8 @@ public:
               GuiDialogCallback callback, int language);
     bool OpenDialog(int dialog, GuiDialogCallback callback);  // 0x188039F0
     bool CloseDialog(int dialog);                              // 0x18807860
+    // 0x188036B0: the dialog's place (in the GUI set) and its layer's.
+    bool MoveDialog(int dialog, int x, int y);
     bool RenderGui();                                          // 0x18807850
     bool SetText(int dialog, int id, const char *text);        // 0x188026C0
     const char *GetText(int dialog, int id);                   // 0x188028E0

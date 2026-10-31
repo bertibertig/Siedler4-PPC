@@ -2,8 +2,12 @@
 // Not game behaviour beyond what the interface promises: the reconstructed
 // engine replaces this file. It sets the screen up the way the original
 // does (IDirectDraw7, exclusive full screen, a primary with one back
-// buffer) and keeps each GUI layer as an off-screen surface that
-// RenderFrame copies onto the back buffer when something changed.
+// buffer) and keeps each GUI layer as an off-screen surface. The GUI
+// surfaces, their placing, clipping and colour key are reconstructed
+// (0x18C080B0-0x18C08920); unlike the original, which composes and flips
+// the whole screen every frame, RenderFrame composes only the screen
+// areas that changed and ShowFrame copies only those to the primary
+// surface (same picture, a fraction of the copying on the Mac).
 
 #include <string.h>
 
@@ -20,9 +24,15 @@ namespace {
 
 enum { kLayers = 14 };
 
+// A GUI layer: its surface (0x18C664F4 +0x110), place (0x18C40A68,
+// 0x14 bytes with the colour key flag), the part on the screen and the
+// matching part of the surface (0x18C40B88, 0x18C40D60) and visibility
+// (0x18C40D50).
 struct SGuiLayer {
     IDirectDrawSurface7 *surface;
     RECT rect;
+    bool keyed;
+    RECT target, source;
     bool visible;
 };
 
@@ -31,7 +41,13 @@ IDirectDrawSurface7 *gPrimary;
 IDirectDrawSurface7 *gBack;
 SGuiLayer gLayer[kLayers];
 int gWidth, gHeight;
-bool gChanged;
+// The screen areas changed since the last RenderFrame, and the ones it
+// composed for ShowFrame (port: dirty rectangles).
+enum { kMaxDirty = 16 };
+RECT gDirty[kMaxDirty];
+int gDirtyCount;
+RECT gComposed[kMaxDirty];
+int gComposedCount;
 bool gRendered;                        // RenderFrame drew, ShowFrame flips
 
 // The mouse pointers (resource groups 101-147, one per shape).
@@ -61,6 +77,57 @@ void LoadCursors()
     gCursorShape = -1;
     for (int i = 0; i < kCursorShapes; ++i)
         gCursor[i] = LoadCursorA(g_hInstance, MAKEINTRESOURCE(kCursorId[i]));
+}
+
+bool Intersect(const RECT &a, const RECT &b, RECT &out)
+{
+    out.left = a.left > b.left ? a.left : b.left;
+    out.top = a.top > b.top ? a.top : b.top;
+    out.right = a.right < b.right ? a.right : b.right;
+    out.bottom = a.bottom < b.bottom ? a.bottom : b.bottom;
+    return out.left < out.right && out.top < out.bottom;
+}
+
+void Unite(RECT &a, const RECT &b)
+{
+    if (b.left < a.left)
+        a.left = b.left;
+    if (b.top < a.top)
+        a.top = b.top;
+    if (b.right > a.right)
+        a.right = b.right;
+    if (b.bottom > a.bottom)
+        a.bottom = b.bottom;
+}
+
+// A changed screen area; overlapping areas are merged, too many become
+// their bounding box.
+void AddDirty(const RECT &area)
+{
+    RECT rect, screen = {0, 0, gWidth, gHeight}, common;
+
+    if (!Intersect(area, screen, rect))
+        return;
+    for (int i = 0; i < gDirtyCount; ++i) {
+        RECT grown = gDirty[i];
+
+        // Touching or overlapping areas merge (and the merged one may
+        // now overlap others: start over).
+        grown.left--; grown.top--; grown.right++; grown.bottom++;
+        if (Intersect(grown, rect, common)) {
+            Unite(rect, gDirty[i]);
+            gDirty[i] = gDirty[--gDirtyCount];
+            i = -1;
+        }
+    }
+    if (gDirtyCount == kMaxDirty) {
+        for (int i = 1; i < gDirtyCount; ++i)
+            Unite(gDirty[0], gDirty[i]);
+        gDirtyCount = 1;
+        Unite(gDirty[0], rect);
+        return;
+    }
+    gDirty[gDirtyCount++] = rect;
 }
 
 SGuiLayer *Layer(int layer)
@@ -131,38 +198,98 @@ void IGfxEngine::Shutdown()
     gDirectDraw = NULL;
 }
 
+namespace {
+
+// 0x18C08920: the layer's rectangle clipped to the screen, and the same
+// cut from its surface.
+void ClipLayer(SGuiLayer *gui)
+{
+    gui->target = gui->rect;
+    gui->source.left = gui->source.top = 0;
+    gui->source.right = gui->rect.right - gui->rect.left;
+    gui->source.bottom = gui->rect.bottom - gui->rect.top;
+    if (gui->target.bottom > gHeight) {
+        gui->source.bottom -= gui->target.bottom - gHeight;
+        gui->target.bottom = gHeight;
+    }
+    if (gui->target.right > gWidth) {
+        gui->source.right -= gui->target.right - gWidth;
+        gui->target.right = gWidth;
+    }
+    if (gui->target.top < 0) {
+        gui->source.top -= gui->target.top;
+        gui->target.top = 0;
+    }
+    if (gui->target.left < 0) {
+        gui->source.left -= gui->target.left;
+        gui->target.left = 0;
+    }
+}
+
+}  // namespace
+
 int IGfxEngine::CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description)
 {
     DDSURFACEDESC2 desc;
+    DDCOLORKEY key;
+    SGuiLayer *gui;
 
     if (layer < 0 || layer >= kLayers || gDirectDraw == NULL)
-        return 0;
-    DestroyGuiSurface(layer);
+        return -1;
+    gui = &gLayer[layer];
+    if (gui->surface != NULL)
+        return -1;
     memset(&desc, 0, sizeof(desc));
     desc.dwSize = sizeof(desc);
     desc.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
     desc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
     desc.dwWidth = (DWORD)(description->right - description->left);
     desc.dwHeight = (DWORD)(description->bottom - description->top);
-    if (gDirectDraw->CreateSurface(&desc, &gLayer[layer].surface, NULL) != DD_OK)
-        return 0;
-    gLayer[layer].rect.left = description->left;
-    gLayer[layer].rect.top = description->top;
-    gLayer[layer].rect.right = description->right;
-    gLayer[layer].rect.bottom = description->bottom;
-    // Observed in s4ref, mechanism not found yet (docs/todo.md): a layer
-    // reaching past the screen's bottom is shown moved up (dialog 8 of the
-    // start screens has y = 1 and appears at y = 0).
-    if (gLayer[layer].rect.bottom > gHeight && gLayer[layer].rect.top > 0) {
-        int shift = gLayer[layer].rect.bottom - gHeight;
-
-        if (shift > gLayer[layer].rect.top)
-            shift = gLayer[layer].rect.top;
-        gLayer[layer].rect.top -= shift;
-        gLayer[layer].rect.bottom -= shift;
+    if (gDirectDraw->CreateSurface(&desc, &gui->surface, NULL) != DD_OK) {
+        BBSupportTracePrintF(0, "GFX ENGINE: Not enough memory to create surface object!");
+        gui->surface = NULL;
+        return -1;
     }
-    gLayer[layer].visible = false;
-    return 1;
+    // The colour key 0x18C38FC0: 0x001F.
+    key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = 0x1F;
+    gui->surface->SetColorKey(DDCKEY_SRCBLT, &key);
+    gui->rect.left = description->left;
+    gui->rect.top = description->top;
+    gui->rect.right = description->right;
+    gui->rect.bottom = description->bottom;
+    gui->keyed = description->keyed;
+    gui->visible = false;
+    ClipLayer(gui);
+    return layer;
+}
+
+// 0x18C08470: moved, same size.
+bool IGfxEngine::SetGuiSurfacePosition(int layer, int x, int y)
+{
+    SGuiLayer *gui = Layer(layer);
+
+    if (gui == NULL)
+        return false;
+    gui->rect.right += x - gui->rect.left;
+    gui->rect.bottom += y - gui->rect.top;
+    gui->rect.left = x;
+    gui->rect.top = y;
+    if (gui->visible)
+        AddDirty(gui->target);
+    ClipLayer(gui);
+    if (gui->visible)
+        AddDirty(gui->target);
+    return true;
+}
+
+bool IGfxEngine::GetGuiSurfacePosition(int layer, RECT &rect)
+{
+    SGuiLayer *gui = Layer(layer);
+
+    if (gui == NULL)
+        return false;
+    rect = gui->rect;
+    return true;
 }
 
 bool IGfxEngine::DestroyGuiSurface(int layer)
@@ -171,9 +298,10 @@ bool IGfxEngine::DestroyGuiSurface(int layer)
 
     if (gui == NULL)
         return false;
+    if (gui->visible)
+        AddDirty(gui->target);
     gui->surface->Release();
     gui->surface = NULL;
-    gChanged = true;
     return true;
 }
 
@@ -183,8 +311,9 @@ bool IGfxEngine::SetVisibilityOfGuiSurface(int layer, bool visible)
 
     if (gui == NULL)
         return false;
+    if (gui->visible != visible)
+        AddDirty(gui->target);
     gui->visible = visible;
-    gChanged = true;
     return true;
 }
 
@@ -199,7 +328,8 @@ bool IGfxEngine::SolidColorFillGuiSurface(int layer, unsigned char red, unsigned
     memset(&fx, 0, sizeof(fx));
     fx.dwSize = sizeof(fx);
     fx.dwFillColor = ConvertRgbToHicol(red, green, blue);
-    gChanged = true;
+    if (gui->visible)
+        AddDirty(gui->target);
     return gui->surface->Blt(NULL, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &fx) == DD_OK;
 }
 
@@ -231,7 +361,8 @@ bool IGfxEngine::ReleaseGuiSurfaceDC(int layer, HDC dc)
 
     if (gui == NULL)
         return false;
-    gChanged = true;
+    if (gui->visible)
+        AddDirty(gui->target);
     return gui->surface->ReleaseDC(dc) == DD_OK;
 }
 
@@ -241,23 +372,46 @@ bool IGfxEngine::EndWriteToSurface(int layer)
 
     if (gui == NULL)
         return false;
-    gChanged = true;
+    if (gui->visible)
+        AddDirty(gui->target);
     return gui->surface->Unlock(NULL) == DD_OK;
 }
 
-// RenderFrame puts the visible layers on the back buffer when something
-// changed; ShowFrame flips. Unchanged pictures are presented again five
-// times a second (autotest shots wait for a picture shown), without
-// copying the layers.
+// RenderFrame composes the changed screen areas on the back buffer, each
+// from the layers that reach into it (0x18C08560: layer 0 to 13, clipped,
+// through the colour key); ShowFrame copies them to the primary surface,
+// which presents only those. Unchanged pictures are presented again five
+// times a second (autotest shots wait for a picture shown) without
+// composing.
 bool IGfxEngine::RenderFrame(bool, bool)
 {
-    if (gBack == NULL || !gChanged)
+    if (gBack == NULL || gDirtyCount == 0)
         return true;
-    for (int i = 0; i < kLayers; ++i)
-        if (gLayer[i].surface && gLayer[i].visible)
-            gBack->BltFast((DWORD)gLayer[i].rect.left, (DWORD)gLayer[i].rect.top, gLayer[i].surface,
-                           NULL, DDBLTFAST_WAIT);
-    gChanged = false;
+    for (int d = 0; d < gDirtyCount; ++d) {
+        for (int i = 0; i < kLayers; ++i) {
+            SGuiLayer *gui = &gLayer[i];
+            RECT target, source;
+
+            if (gui->surface == NULL || !gui->visible || gui->rect.top >= gHeight ||
+                gui->rect.left >= gWidth || !Intersect(gui->target, gDirty[d], target))
+                continue;
+            source.left = gui->source.left + target.left - gui->target.left;
+            source.top = gui->source.top + target.top - gui->target.top;
+            source.right = source.left + (target.right - target.left);
+            source.bottom = source.top + (target.bottom - target.top);
+            gBack->Blt(&target, gui->surface, &source, gui->keyed ? DDBLT_KEYSRC : 0, NULL);
+        }
+        // Several frames may be composed before one is shown.
+        if (gComposedCount < kMaxDirty) {
+            gComposed[gComposedCount++] = gDirty[d];
+        } else {
+            for (int c = 1; c < gComposedCount; ++c)
+                Unite(gComposed[0], gComposed[c]);
+            gComposedCount = 1;
+            Unite(gComposed[0], gDirty[d]);
+        }
+    }
+    gDirtyCount = 0;
     gRendered = true;
     return true;
 }
@@ -282,7 +436,11 @@ bool IGfxEngine::ShowFrame()
     }
     lastPresent = GetTickCount();
     gRendered = false;
-    return gPrimary->Flip(NULL, DDFLIP_WAIT) == DD_OK;
+    for (int c = 0; c < gComposedCount; ++c)
+        gPrimary->BltFast((DWORD)gComposed[c].left, (DWORD)gComposed[c].top, gBack, &gComposed[c],
+                          DDBLTFAST_WAIT);
+    gComposedCount = 0;
+    return true;
 }
 
 bool IGfxEngine::IsGuiMode()

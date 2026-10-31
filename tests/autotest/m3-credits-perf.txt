@@ -1,0 +1,8 @@
+# Performance: the credits scroll animates every frame (layers moved and
+# composited). Profile build: S4PROF.csv per frame.
+timeout 60
+wait 3000
+click 630 394
+wait 15000
+key Escape
+wait 2000

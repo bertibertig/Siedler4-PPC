@@ -194,11 +194,19 @@ Next (m3.5 and on):
 - [ ] Player name 0x007B8D00 from GameSettings.cfg (0x004E8765); the
       stand-in GetPlayerName returns "Siedler".
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
+- [ ] Performance: the credits' scroll composes ~2/3 of the screen per
+      frame; PowerBook 70 ms per moving frame (blit 32, present 35 of which
+      the screen copy 17; ~18 ms in present unexplained, not the pointer):
+      the scroll moves one step per frame, so it runs ~4x slower than on
+      Windows. Measure inside Present (CopyBits path) and consider FPU moves.
 - [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
 - [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
       and writing the progress (0x004E9640); oracle-test the cipher.
-- [ ] GfxEngine: why dialog 8 (y = 1) appears at y = 0 in the original
-      (the stand-in moves layers up that reach past the bottom).
+- [x] GfxEngine: why dialog 8 (y = 1) appears at y = 0: in the GUI-only
+      mode a layer's surface is made once (CreateGuiSurface 0x18C080B0),
+      later dialogs on layer 0 keep the main menu's place. Reconstructed.
+- [x] Credits (CStateCredits, page table from S4ExeData.dat), manual and
+      tips (ShowHtml, Finder 'odoc').
 - [ ] Setting 0x007B8E28 (videos before Dark Tribe missions?) from
       GameSettings.cfg.
 - [ ] Pointer: check the real screen with the Cam Link (no trails), the
@@ -217,7 +225,7 @@ Next (m3.5 and on):
 - [ ] CGameSettings: the difficulty 0x007B8DF8 and SaveGameSettings
       (0x004BF870, GameSettings.cfg).
 - [ ] States behind the menus (stand-ins return to the main menu):
-      CStateLoadType, CStateTutorial, CStateCredits, CStateSlideshow
+      CStateLoadType, CStateTutorial, CStateSlideshow
       ("Beenden"), the multiplayer dialog 0x14; main menu modes 1-17.
 - [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
       Print screenshot) and window events.

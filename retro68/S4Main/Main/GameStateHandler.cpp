@@ -100,9 +100,12 @@ void RequestGameState(GameStateFactory factory, int argument)
     gStateChange = true;
 }
 
+// Called from a stand-in factory: the request being served stays at the
+// front (the loop removes it after the factory returns).
 void ClearGameStateRequests()
 {
-    gStateQueue.clear();
+    if (!gStateQueue.empty())
+        gStateQueue.erase(++gStateQueue.begin(), gStateQueue.end());
 }
 
 // 0x004EAB90: one pass of the state loop; false ends the game. Every

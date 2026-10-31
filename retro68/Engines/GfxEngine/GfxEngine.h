@@ -8,10 +8,11 @@
 
 #include "win32.h"
 
-// CreateGuiSurface's description: the layer's rectangle on the screen.
-// (The original structure's further fields are open.)
+// CreateGuiSurface's description: the layer's rectangle on the screen and
+// whether colour 0x001F is transparent (+0x10; GuiEngine2 always sets it).
 struct GFX_ENGINE_GUI_SURFACE_DESCRIPTION {
     int left, top, right, bottom;
+    bool keyed;
 };
 
 class IGfxEngine {
@@ -25,9 +26,13 @@ public:
     bool InitGuiMode(int width, int height);
     void Shutdown();
 
+    // 0x18C080B0: in the GUI-only mode a layer's surface is made once; a
+    // later dialog on the same layer keeps its size and place (-1).
     int CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description);
-    bool DestroyGuiSurface(int layer);
-    bool SetVisibilityOfGuiSurface(int layer, bool visible);
+    bool DestroyGuiSurface(int layer);                           // 0x18C08270
+    bool SetVisibilityOfGuiSurface(int layer, bool visible);     // 0x18C08430
+    bool SetGuiSurfacePosition(int layer, int x, int y);         // 0x18C08470
+    bool GetGuiSurfacePosition(int layer, RECT &rect);           // 0x18C08500
     bool SolidColorFillGuiSurface(int layer, unsigned char red, unsigned char green,
                                   unsigned char blue);
     // The layer's pixels (16 bit) for writing; pitch gets the row length

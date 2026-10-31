@@ -280,6 +280,22 @@ void StartMenuMusic()
     }
 }
 
+// CStateCredits (0x004C3690): the menu's credits music; the state's end
+// stops it (0x004C33B4).
+void StartCreditsMusic()
+{
+    if (gSoundManager == NULL)
+        return;
+    gSoundManager->StopMusic();
+    gSoundManager->PlayMusic(5, 5);
+}
+
+void StopMusic()
+{
+    if (gSoundManager != NULL)
+        gSoundManager->StopMusic();
+}
+
 // ISoundEngine::Perform, once per pass of the state loop.
 void SoundEnginePerform()
 {

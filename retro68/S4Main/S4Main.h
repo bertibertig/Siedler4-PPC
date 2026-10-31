@@ -52,6 +52,8 @@ bool InitSound();                                      // 0x004EC7B0 in part
 void ShutdownSound();
 void PlayGuiSound(int sound);                          // 0x005723D0: 0/1 press, 2 click
 void StartMenuMusic();                                 // CStateMainMenu (0x004D505F)
+void StartCreditsMusic();                              // CStateCredits (0x004C3690)
+void StopMusic();                                      // 0x004F4450
 void SoundEnginePerform();                             // ISoundEngine::Perform
 
 // Main/Framework.cpp

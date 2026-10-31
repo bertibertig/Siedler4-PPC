@@ -3842,11 +3842,11 @@ S4_Main.exe,0x004C3200,,?class:CStateCampaignDark..class:CStateCredits,unknown,g
 S4_Main.exe,0x004C3210,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
 S4_Main.exe,0x004C3240,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
 S4_Main.exe,0x004C3250,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
-S4_Main.exe,0x004C3270,,?class:CStateCampaignDark..class:CStateCredits,unknown,gap
-S4_Main.exe,0x004C32D0,,StateCredits.cpp?,unknown,class=CStateCredits ctor
+S4_Main.exe,0x004C3270,CreateStateCredits,Main/States/StateCredits.cpp,reconstructed,
+S4_Main.exe,0x004C32D0,CStateCredits::CStateCredits,Main/States/StateCredits.cpp,reconstructed,
 S4_Main.exe,0x004C3350,,StateCredits.cpp?,unknown,class=CStateCredits vtable
-S4_Main.exe,0x004C3370,,StateCredits.cpp?,unknown,class=CStateCredits calls
-S4_Main.exe,0x004C3690,,StateCredits.cpp?,unknown,class=CStateCredits calls
+S4_Main.exe,0x004C3370,CStateCredits::~CStateCredits,Main/States/StateCredits.cpp,reconstructed,
+S4_Main.exe,0x004C3690,CStateCredits::Init,Main/States/StateCredits.cpp,reconstructed,
 S4_Main.exe,0x004C3710,,?class:CStateCredits..class:CStateEcoStatistic,unknown,gap
 S4_Main.exe,0x004C3720,,?class:CStateCredits..class:CStateEcoStatistic,unknown,gap
 S4_Main.exe,0x004C3750,,?class:CStateCredits..class:CStateEcoStatistic,unknown,gap
@@ -4546,7 +4546,7 @@ S4_Main.exe,0x004ECB50,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004ECBC0,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004ECC90,,?Main/States/StateGameII.cpp..GameStateHandler.cpp,unknown,gap
 S4_Main.exe,0x004ED2B0,,GameStateHandler.cpp,unknown,trace
-S4_Main.exe,0x004ED430,,?GameStateHandler.cpp..class:CBBObject,unknown,gap
+S4_Main.exe,0x004ED430,ShowHtml,Main/ShowHtml.cpp,reconstructed,
 S4_Main.exe,0x004ED850,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004ED8B0,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004ED8C0,,?class:CBBObject..CGameType.cpp,unknown,gap
@@ -6133,7 +6133,7 @@ S4_Main.exe,0x00534A10,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00534A40,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534AE0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00534AF0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00534AF0,NextPage,Main/States/StateCredits.cpp,reconstructed,credits
 S4_Main.exe,0x00534F40,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F80,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -11967,17 +11967,17 @@ GfxEngine.dll,0x18C07D90,SetCameraViewPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E00,SetCameraTriangleSize,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E90,GetRenderHeight,?start..end,unknown,gap
 GfxEngine.dll,0x18C07EE0,CreateGuiSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C080B0,CreateGuiSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C08270,DestroyGuiSurface,?start..end,unknown,gap
+GfxEngine.dll,0x18C080B0,CreateGuiSurface,GfxEngine.cpp,reconstructed,GUI-only mode
+GfxEngine.dll,0x18C08270,DestroyGuiSurface,GfxEngine.cpp,partial,
 GfxEngine.dll,0x18C082F0,BeginWriteToSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C083F0,EndWriteToSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C08430,SetVisibilityOfGuiSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C08470,SetGuiSurfacePosition,?start..end,unknown,gap
-GfxEngine.dll,0x18C08500,GetGuiSurfacePosition,?start..end,unknown,gap
-GfxEngine.dll,0x18C08560,,?start..end,unknown,gap
+GfxEngine.dll,0x18C08430,SetVisibilityOfGuiSurface,GfxEngine.cpp,reconstructed,
+GfxEngine.dll,0x18C08470,SetGuiSurfacePosition,GfxEngine.cpp,reconstructed,
+GfxEngine.dll,0x18C08500,GetGuiSurfacePosition,GfxEngine.cpp,reconstructed,
+GfxEngine.dll,0x18C08560,BlitGuiSurfaces,GfxEngine.cpp,partial,port: dirty areas only
 GfxEngine.dll,0x18C087E0,GetGuiSurfaceDC,?start..end,unknown,gap
 GfxEngine.dll,0x18C088D0,ReleaseGuiSurfaceDC,?start..end,unknown,gap
-GfxEngine.dll,0x18C08920,,?start..end,unknown,gap
+GfxEngine.dll,0x18C08920,ClipLayer,GfxEngine.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C08A40,,?start..end,unknown,gap
 GfxEngine.dll,0x18C08BE0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C08BF0,,?start..end,unknown,gap
@@ -12127,7 +12127,7 @@ GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus o
 GuiEngine2.dll,0x188034F0,ResetRadioGroup,GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188035B0,GetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
-GuiEngine2.dll,0x188036B0,MoveDialog,?start..end,unknown,gap
+GuiEngine2.dll,0x188036B0,MoveDialog,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803710,GetWrapPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x18803870,SetEditProperties,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803920,SetDlgToIgnore,?start..end,unknown,gap
@@ -14443,6 +14443,9 @@ S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semanti
 S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
+S4_Main.exe,0x00534A90,PaperCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0x11
+S4_Main.exe,0x00534CB0,Tick,Main/States/StateCredits.cpp,reconstructed,credits scroll
+S4_Main.exe,0x00534DE0,BackgroundCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0xE
 S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,reconstructed,
 S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
 S4_Main.exe,0x0053DC40,MapSettingsCallback,Main/States/StateLobbyMapSettings.cpp,reconstructed,event 2 text input untested

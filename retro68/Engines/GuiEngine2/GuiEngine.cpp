@@ -47,7 +47,7 @@ enum {
     kCtrlX = 0x00, kCtrlY = 0x02, kCtrlWidth = 0x04, kCtrlHeight = 0x06, kCtrlImage = 0x08,
     kCtrlId = 0x0A, kCtrlImage2 = 0x0E, kCtrlType = 0x18, kCtrlTextSlot = 0x19,
     kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlGroup = 0x1C, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
-    kCtrlEditMax = 0x0C, kCtrlEditFlags = 0x0D, kCtrlAlign = 0x20, kCtrlEditScroll = 0x22,
+    kCtrlEditMax = 0x0C, kCtrlEditFlags = 0x0D, kCtrlTextPointer = 0x10, kCtrlAlign = 0x20, kCtrlEditScroll = 0x22,
     kCtrlRedraw = 0x23, kControlSize = 0x24,
 };
 // Control flags (+0x1B).
@@ -310,13 +310,19 @@ bool DrawControlText(HDC dc, unsigned char *control)
 
     if (control[kCtrlFlags] & kHidden)
         return false;
-    if (type == 0xE || type == 0xF || type == 0x15) {
+    if (type == 0xE || type == 0xF) {
         S4Log("unported: GuiEngine2 text of control type %d", type);
         return false;
     }
-    if (slot < 0 || gText[slot][0] == 0 || !gTextUsed[slot])
-        return false;
-    text = gText[slot];
+    if (type == 0x15) {
+        memcpy(&text, control + kCtrlTextPointer, sizeof(text));
+        if (text == NULL)
+            return false;
+    } else {
+        if (slot < 0 || gText[slot][0] == 0 || !gTextUsed[slot])
+            return false;
+        text = gText[slot];
+    }
     // Edit fields: from the first character shown (+0x22), as asterisks
     // with flag 0x80 (_mbsninc, _mbsnset; single-byte texts here).
     char hidden[kTextSize];
@@ -866,6 +872,7 @@ bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
     rect.top = (int)Field(data, kY);
     rect.right = rect.left + (int)Field(data, kWidth);
     rect.bottom = rect.top + (int)Field(data, kHeight);
+    rect.keyed = true;                 // +0x10, always set
     gGfx->CreateGuiSurface(layer, &rect);
     gGfx->SetVisibilityOfGuiSurface(layer, true);
     gOpenDialog[layer] = dialog + 1;
@@ -893,9 +900,14 @@ bool IGuiEngine::SetText(int dialog, int id, const char *text)
     if (text == NULL || (control = FindControl(dialog, id)) == NULL)
         return false;
     length = strlen(text);
+    // Type 0x15 keeps the caller's text itself (+0x10; no copy).
     if (control[kCtrlType] == 0x15) {
-        S4Log("unported: GuiEngine2 SetText on a text pointer control");
-        return false;
+        const char *pointer = length != 0 ? text : NULL;
+
+        memcpy(control + kCtrlTextPointer, &pointer, sizeof(pointer));
+        control[kCtrlRedraw] = 1;
+        gRedraw = true;
+        return true;
     }
     bool editField = control[kCtrlType] == 5 || control[kCtrlType] == 0x14;
 
@@ -1223,4 +1235,16 @@ bool IGuiEngine::EraseOwnerImage(int dialog, int id)
     if (!done)
         BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data!");
     return done;
+}
+
+// 0x188036B0
+bool IGuiEngine::MoveDialog(int dialog, int x, int y)
+{
+    if (!Ready() || dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
+        return false;
+    unsigned char *data = DialogData(dialog);
+
+    S4WriteLE16(data + kX * 2, (unsigned short)x);
+    S4WriteLE16(data + kY * 2, (unsigned short)y);
+    return gGfx->SetGuiSurfacePosition((int)Field(data, kLayer), x, y);
 }

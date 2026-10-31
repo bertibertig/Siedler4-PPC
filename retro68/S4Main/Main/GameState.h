@@ -24,7 +24,8 @@ typedef CGameState *(*GameStateFactory)(int argument);
 // "change pending" flag (0x007B93DC). The original inlines
 // list::push_back and the flag at every call site.
 void RequestGameState(GameStateFactory factory, int argument);
-// Port only (stand-ins): drops the requests still queued.
+// Port only (stand-in factories): drops the requests queued after the one
+// being served.
 void ClearGameStateRequests();
 
 extern IEventEngine *g_pEventEngine;   // 0x00A32A10

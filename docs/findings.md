@@ -491,3 +491,41 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   int times float products are exact in double, so only quotients need
   it. Earlier reconstructions with float quotients should be checked
   against this.
+
+## GUI surfaces, credits, manual (2026-10-31, Phase 3)
+
+- GfxEngine `IsGuiMode` (0x18C05DF0) returns 0x18C38FCA, the flag for
+  dynamic GUI surfaces (set by InitEngine's GUI-only mode). Then
+  CreateGuiSurface (0x18C080B0) makes a layer's surface only once (a
+  second call returns -1): later dialogs on that layer keep its size and
+  place. That is why dialogs 8 and 0xC (y = 1) appear at y = 0: layer 0
+  belongs to the main menu's dialog at (0, 0). The game mode instead
+  creates 14 static layers (sizes per resolution class, table
+  0x18C33470; the editor mode two: the screen and 1024x1024).
+- A layer: rectangle and a colour-key flag (description +0x10; GuiEngine2
+  always sets 1), the key 0x001F (0x18C38FC0). SetGuiSurfacePosition
+  (0x18C08470) keeps the size; 0x18C08920 clips the target to the screen
+  and cuts the source alike. RenderFrame's GUI part (0x18C08560) blits
+  layers 0-13 in order with DDBLT_KEYSRC. The port composes only changed
+  areas (dirty rectangles) and copies them to the primary surface instead
+  of flipping; the picture is the same.
+- GuiEngine2 MoveDialog (0x188036B0) writes x/y into the GUI set's dialog
+  header and moves the layer. Control type 0x15 keeps a pointer to the
+  caller's text (+0x10) instead of a text slot.
+- CStateCredits (0x004C3270): dialogs 0xE (background), 0x11 (paper,
+  texts 0x81C body, 0x81D title, 0x81E second title), 0x10 (top rod),
+  0xF (bottom roll), menu music group 5 kind 5 (CREDITS). The page table
+  0x00660AA8 (0x9E x {title, second title, body, ticks}) is read from
+  the user's exe at bundle time (tools/make_exedata.py -> S4ExeData.dat).
+  Products choose the first page (Mission CD 2: 0, add-on 0x18, Mission
+  CD 0x3F, the game 0x65). One tick per frame shown (at most every
+  15 ms): speed 20 for 15 ticks, then -1.3 per tick down to 1, turn at
+  the ends or after 100 ticks; unrolled it waits half the page's ticks,
+  rolled up 20 ticks, then the next page. Left/right button up or Escape
+  (key down) returns to the main menu.
+- Manual and tips: MiscData1.cfg ManualURL ("Manual\Die Siedler IV Gold
+  Handbuch.pdf") and TipsURL ("Manual\tipps.html"), opened with
+  ShellExecuteA "open" (ShowHtml 0x004ED430); a failed manual shows the
+  message dialog 0x14. On the Mac: an 'odoc' Apple Event to the Finder;
+  the application must be high-level-event aware (SIZE), else AESend
+  fails with -903.

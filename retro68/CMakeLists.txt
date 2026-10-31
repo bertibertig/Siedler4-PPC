@@ -48,6 +48,8 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateLobbyMapSettings.cpp
     S4Main/CGameType.cpp
     S4Main/Main/ShowHtml.cpp
+    S4Main/ExeData.cpp
+    S4Main/Main/States/StateCredits.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
     BaseLib/Unpacker.cpp
@@ -158,12 +160,22 @@ if(S4_INSTALL_DIR)
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_cursors.py" "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
+    # Tables the original keeps in its executable, from the user's own
+    # S4_Main.exe (S4Main/ExeData.cpp).
+    add_custom_command(
+        OUTPUT "${S4_BUNDLE_DIR}/S4ExeData.dat"
+        COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py"
+                "${S4_INSTALL_DIR}/Exe/S4_Main.exe" "${S4_BUNDLE_DIR}/S4ExeData.dat"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py" "${S4_BUNDLE_STAMP}"
+        VERBATIM
+    )
     add_custom_target(S4PPC_BUNDLE ALL
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin" "${S4_BUNDLE_DIR}/S4PPC.bin"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/options.cfg" "${S4_BUNDLE_DIR}/options.cfg"
         DEPENDS "${S4_BUNDLE_STAMP}" "${S4_BUNDLE_DIR}/S4Fonts.dat" "${S4_BUNDLE_DIR}/S4Cursors.dat"
+                "${S4_BUNDLE_DIR}/S4ExeData.dat"
                 "${S4_BUNDLE_DIR}/.language-${S4_LANGUAGE_ID}" S4PPC_APPL
         VERBATIM
     )
