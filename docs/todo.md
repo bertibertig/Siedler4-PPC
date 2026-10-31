@@ -179,6 +179,25 @@ Done (m3.4, 2026-10-31):
       second byte, team = first).
 
 Next (m3.5 and on):
+- Phase 3 remaining (2026-10-31), in this order:
+  - [ ] Save list CStateLoadGame (0x004CAB50, dialog 6, callback 0x0053C070):
+        Save\*.exe = PE stub + map container (overlay, checksum + version
+        0x1F/0x28); the list reads chunk 0x82 (CGameChunkGeneral, version 8,
+        name at +0x164) through S4::CMapFile (0x00403810 ctor, 0x00403F90
+        Open, 0x00404EA0 ReadChunk, 0x004043E0 find). Test save in the
+        reference: Save/Testspiel.exe (AllGreen).
+  - [ ] Game settings before the start (CStateLobbyGameSettings
+        0x004CD040: players, tribes, teams, AI) and the mission briefing
+        (CStateBriefing 0x004C0EB0, map description texts); both reached
+        from the free game and the campaigns.
+  - [ ] Tutorial selection (CStateTutorial 0x004DD060).
+  - [ ] Multiplayer menu (dialog 0x14 / 0x0053EF70, also the message
+        dialog) as far as it works without a network (Phase 10).
+  - [ ] "Beenden": CStateSlideshow (0x004DC8E0).
+  - [ ] Tooltips (GuiEngine2 0x18802970/0x18802A40, timer event 0x15).
+  - [ ] GfxEngine: the rest of the GUI-only mode (InitEngine 0x18C05220,
+        ShowFrame 0x18C0F850) replacing the stand-in set-up.
+  - [ ] Reconstruction-rate gate (docs/plan.md) and the Phase 3 milestone.
 - [x] Free game: the players' start numbers on the preview (m3.4.1):
       Gfx file 7 as type 6 (.gil/.dil/.jil from gfx.lib), GetJobImage
       0x00586730; the x87 chop rounding for the scale.
