@@ -184,9 +184,14 @@ Next (m3.4 and on):
       FixCursor/ClipCursor.
 - [ ] GfxEngine reconstruction for the GUI-only mode (InitEngine,
       CreateGuiSurface, RenderFrame, ...) replacing the stand-in.
-- [ ] Button sounds (0x005723D0, SoundEngine), tooltips (GuiEngine2
-      SetTooltip 0x18802970, shown after 700 ms over a control via the
-      timer event 0x15).
+- [x] Button sounds (0x005723D0 -> CSoundManager -> ISoundEngine ->
+      Miles samples with IMA ADPCM) and the right menu music
+      (SoundTracks.cfg MENU/STARTMENU); heard on the PowerBook.
+- [ ] Tooltips (GuiEngine2 SetTooltip 0x18802970, shown after 700 ms over
+      a control via the timer event 0x15).
+- [ ] Sound: the full variant table 0x005F47A0 (from the user's exe at
+      bundle time), per-sound volumes by name, the engine's playlists
+      (several titles, fades), EOS events, sound settings.
 - [ ] CGameSettings: the difficulty 0x007B8DF8 and SaveGameSettings
       (0x004BF870, GameSettings.cfg).
 - [ ] States behind the menus (stand-ins return to the main menu):

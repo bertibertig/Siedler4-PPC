@@ -4667,12 +4667,12 @@ S4_Main.exe,0x004F3310,,?CGameType.cpp..class:CBBObject,unknown,gap
 S4_Main.exe,0x004F3320,,?CGameType.cpp..class:CBBObject,unknown,gap
 S4_Main.exe,0x004F3350,,?CGameType.cpp..class:CBBObject,unknown,gap
 S4_Main.exe,0x004F3360,,?CGameType.cpp..class:CBBObject,unknown,gap
-S4_Main.exe,0x004F3380,,BBObject.cpp?,unknown,class=CBBObject callers
+S4_Main.exe,0x004F3380,CSoundManager::CSoundManager,Main/SoundManager.cpp,reconstructed,in part | class=CBBObject callers
 S4_Main.exe,0x004F3410,,?class:CBBObject..Main/SoundManager.cpp,unknown,gap
-S4_Main.exe,0x004F35B0,,?class:CBBObject..Main/SoundManager.cpp,unknown,gap
+S4_Main.exe,0x004F35B0,CSoundManager::Volume,Main/SoundManager.cpp,reconstructed,gap
 S4_Main.exe,0x004F35F0,,?class:CBBObject..Main/SoundManager.cpp,unknown,gap
-S4_Main.exe,0x004F3640,,?class:CBBObject..Main/SoundManager.cpp,unknown,gap
-S4_Main.exe,0x004F3680,,Main/SoundManager.cpp,unknown,path
+S4_Main.exe,0x004F3640,CSoundManager::PlaySoundFX,Main/SoundManager.cpp,reconstructed,gap
+S4_Main.exe,0x004F3680,CSoundManager::Play,Main/SoundManager.cpp,reconstructed,variant table subset | path
 S4_Main.exe,0x004F37A0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F37D0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F3840,,Main/SoundManager.cpp,unknown,range
@@ -4685,8 +4685,8 @@ S4_Main.exe,0x004F4106,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F41BA,Catch@004f41ba,,library,region
 S4_Main.exe,0x004F41C9,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F437C,,Main/SoundManager.cpp,unknown,range
-S4_Main.exe,0x004F43D0,,Main/SoundManager.cpp,unknown,range
-S4_Main.exe,0x004F4450,,Main/SoundManager.cpp,unknown,range
+S4_Main.exe,0x004F43D0,CSoundManager::PlayMusic,Main/SoundManager.cpp,named,stand-in: first title looped | range
+S4_Main.exe,0x004F4450,CSoundManager::StopMusic,Main/SoundManager.cpp,reconstructed,range
 S4_Main.exe,0x004F4470,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F44D0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F44F0,,Main/SoundManager.cpp,unknown,range
@@ -6639,7 +6639,7 @@ S4_Main.exe,0x00572360,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572370,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005723A0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005723B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x005723D0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x005723D0,PlayGuiSound,Main/SoundManager.cpp,reconstructed,gap
 S4_Main.exe,0x00572410,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572420,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572450,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -12343,14 +12343,14 @@ SoundEngine.dll,0x190016D2,,SoundSystem.cpp?,unknown,class=CSoundSystem ctor
 SoundEngine.dll,0x19001705,,?class:CSoundSystem..class:ISoundEngine,unknown,gap
 SoundEngine.dll,0x19001750,,?class:CSoundSystem..class:ISoundEngine,unknown,gap
 SoundEngine.dll,0x1900175C,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
-SoundEngine.dll,0x19001778,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
+SoundEngine.dll,0x19001778,ISoundEngine::Init,SoundEngine.cpp,reconstructed,in part | class=ISoundEngine callers
 SoundEngine.dll,0x190017FB,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
 SoundEngine.dll,0x190018B6,,SoundEngine.cpp?,unknown,class=ISoundEngine range
-SoundEngine.dll,0x190018D6,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
+SoundEngine.dll,0x190018D6,ISoundEngine::FindFreeSlot,SoundEngine.cpp,reconstructed,class=ISoundEngine callers
 SoundEngine.dll,0x19001933,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
 SoundEngine.dll,0x190019C6,,SoundEngine.cpp?,unknown,class=ISoundEngine range
 SoundEngine.dll,0x19001ACF,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
-SoundEngine.dll,0x19001B9E,,SoundEngine.cpp?,unknown,class=ISoundEngine callers
+SoundEngine.dll,0x19001B9E,ISoundEngine::PlaySoundFromMemory,SoundEngine.cpp,reconstructed,EOS event open | class=ISoundEngine callers
 SoundEngine.dll,0x19001C7D,,SoundEngine.cpp?,unknown,class=ISoundEngine range
 SoundEngine.dll,0x19001CFD,,SoundEngine.cpp?,unknown,class=ISoundEngine range
 SoundEngine.dll,0x19001D56,,SoundEngine.cpp?,unknown,class=ISoundEngine callers

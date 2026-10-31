@@ -32,6 +32,8 @@
 #define STREAM_FRAMES 4096          /* stereo frames per buffer (~93 ms at 44.1 kHz) */
 #define INPUT_BYTES (16 * 1024)
 #define MILES_CALLBACK_TAG 0x53344D53 /* 'S4MS' */
+#define SAMPLE_CALLBACK_TAG 0x53345300 /* 'S4S\0' + sample number */
+#define MAX_SAMPLES 32
 
 struct S4MilesDriver {
     int open;
@@ -64,16 +66,28 @@ struct S4MilesStream {
 #endif
 };
 
+/* A sample plays a whole decoded sound from memory (16-bit, the file's
+   channels and rate); on the Mac through its own Sound Manager channel,
+   created when it first plays. */
 struct S4MilesSample {
     int used;
     S32 volume, pan, rate;
     U32 status;
     AILSAMPLECB callback;
+    short *pcm;                     /* host byte order */
+    long frames;
+    int channels, fileRate;
+    unsigned long endTick;          /* host: when it has been heard */
+#ifdef macintosh
+    SndChannelPtr channel;
+    ExtSoundHeader header;
+    volatile int playing;
+#endif
 };
 
 static struct S4MilesDriver gDriver;
 static struct S4MilesStream gStreams[MAX_STREAMS];
-static struct S4MilesSample gSamples[32];
+static struct S4MilesSample gSamples[MAX_SAMPLES];
 #ifndef macintosh
 static FILE *gDump;
 #endif
@@ -200,6 +214,10 @@ static SndCallBackUPP gCallbackUPP;
 static pascal void ChannelCallback(SndChannelPtr channel, SndCommand *command)
 {
     (void)channel;
+    if ((command->param2 & ~0xFFL) == SAMPLE_CALLBACK_TAG && (command->param2 & 0xFF) < MAX_SAMPLES) {
+        gSamples[command->param2 & 0xFF].playing = 0;
+        return;
+    }
     if ((command->param2 & ~0xFFL) == (MILES_CALLBACK_TAG & ~0xFFL) && command->param1 >= 0 &&
         command->param1 < MAX_STREAMS && (command->param2 & 0xFF) < STREAM_BUFFERS)
         gStreams[command->param1].busy[command->param2 & 0xFF] = 0;
@@ -596,40 +614,341 @@ void S4MilesShutdown(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* Samples: logged stand-ins until SoundEngine is reconstructed        */
+/* Samples: whole sounds from memory (SoundEngine's PlaySoundFromMemory) */
+
+/* IMA ADPCM (WAVE format 0x11, the game's Snd/0.snd sounds). */
+static const short kImaStep[89] = {
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
+    73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408,
+    449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
+    2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630,
+    9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+    32767};
+static const signed char kImaIndex[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+
+static int ImaNibble(int nibble, int *predictor, int *index)
+{
+    int step = kImaStep[*index], diff = step >> 3;
+
+    if (nibble & 4)
+        diff += step;
+    if (nibble & 2)
+        diff += step >> 1;
+    if (nibble & 1)
+        diff += step >> 2;
+    *predictor += (nibble & 8) ? -diff : diff;
+    if (*predictor > 32767)
+        *predictor = 32767;
+    else if (*predictor < -32768)
+        *predictor = -32768;
+    *index += kImaIndex[nibble & 7];
+    if (*index < 0)
+        *index = 0;
+    else if (*index > 88)
+        *index = 88;
+    return *predictor;
+}
+
+/* Mono or stereo IMA ADPCM blocks: per channel a 4-byte header
+   (predictor, step index), then 4-byte groups per channel, low nibble
+   first. */
+static long DecodeIma(const unsigned char *data, long size, int channels, int align, short *out,
+                      long maxFrames)
+{
+    long frames = 0;
+
+    while (size >= 4L * channels && frames < maxFrames) {
+        int predictor[2], index[2], channel;
+        long block = size < align ? size : align, at = 4L * channels;
+
+        for (channel = 0; channel < channels; ++channel) {
+            predictor[channel] = (short)S4ReadLE16(data + 4 * channel);
+            index[channel] = data[4 * channel + 2] > 88 ? 88 : data[4 * channel + 2];
+            out[frames * channels + channel] = (short)predictor[channel];
+        }
+        ++frames;
+        while (at + 4L * channels <= block) {
+            for (channel = 0; channel < channels; ++channel) {
+                int i;
+
+                for (i = 0; i < 8; ++i) {
+                    int nibble = (data[at + channel * 4 + i / 2] >> ((i & 1) * 4)) & 15;
+                    long frame = frames + i;
+
+                    if (frame < maxFrames)
+                        out[frame * channels + channel] =
+                            (short)ImaNibble(nibble, &predictor[channel], &index[channel]);
+                }
+            }
+            frames += 8;
+            at += 4L * channels;
+        }
+        if (frames > maxFrames)
+            frames = maxFrames;
+        data += block;
+        size -= block;
+    }
+    return frames;
+}
+
+/* A RIFF WAVE image: 8/16-bit PCM or IMA ADPCM into sample->pcm. */
+static int LoadWaveImage(struct S4MilesSample *sample, const unsigned char *image, long size)
+{
+    const unsigned char *fmt = NULL, *data = NULL;
+    long position = 12, dataSize = 0, fmtSize = 0;
+    int tag, channels, bits, align;
+    long frames, i;
+
+    if (size < 12 || memcmp(image, "RIFF", 4) || memcmp(image + 8, "WAVE", 4))
+        return 0;
+    while (position + 8 <= size) {
+        long chunk = (long)LE32(image + position + 4);
+
+        if (!memcmp(image + position, "fmt ", 4)) {
+            fmt = image + position + 8;
+            fmtSize = chunk;
+        } else if (!memcmp(image + position, "data", 4)) {
+            data = image + position + 8;
+            dataSize = chunk;
+            if (position + 8 + dataSize > size)
+                dataSize = size - position - 8;
+            break;
+        }
+        position += 8 + ((chunk + 1) & ~1L);
+    }
+    if (fmt == NULL || fmtSize < 16 || data == NULL)
+        return 0;
+    tag = S4ReadLE16(fmt);
+    channels = S4ReadLE16(fmt + 2);
+    align = S4ReadLE16(fmt + 12);
+    bits = S4ReadLE16(fmt + 14);
+    if (channels < 1 || channels > 2)
+        return 0;
+    if (tag == 0x11 && bits == 4 && align > 4 * channels) {
+        long perBlock = (align - 4L * channels) * 2 / channels + 1;
+
+        frames = (dataSize + align - 1) / align * perBlock;
+    } else if (tag == 1 && (bits == 8 || bits == 16)) {
+        frames = dataSize / (channels * bits / 8);
+    } else {
+        S4Log("miles: sample format 0x%x/%d bits not supported", tag, bits);
+        return 0;
+    }
+    free(sample->pcm);
+    sample->pcm = (short *)malloc((size_t)frames * channels * sizeof(short));
+    if (sample->pcm == NULL)
+        return 0;
+    if (tag == 0x11) {
+        frames = DecodeIma(data, dataSize, channels, align, sample->pcm, frames);
+    } else if (bits == 16) {
+        for (i = 0; i < frames * channels; ++i)
+            sample->pcm[i] = (short)S4ReadLE16(data + 2 * i);
+    } else {
+        for (i = 0; i < frames * channels; ++i)
+            sample->pcm[i] = (short)((data[i] - 128) << 8);
+    }
+    sample->frames = frames;
+    sample->channels = channels;
+    sample->fileRate = sample->rate = (int)LE32(fmt + 4);
+    return frames > 0;
+}
+
+#ifdef macintosh
+static void SampleCommand(struct S4MilesSample *sample, short cmd, long param2)
+{
+    SndCommand command;
+
+    command.cmd = cmd;
+    command.param1 = 0;
+    command.param2 = param2;
+    SndDoImmediate(sample->channel, &command);
+}
+
+static void SampleVolume(struct S4MilesSample *sample)
+{
+    long left = sample->volume * 0x100L / 127, right = left;
+
+    if (sample->pan > 64)
+        left = left * (127 - sample->pan) / 63;
+    else if (sample->pan < 64)
+        right = right * sample->pan / 64;
+    if (sample->channel)
+        SampleCommand(sample, volumeCmd, (right << 16) | left);
+}
+
+static void SampleSilence(struct S4MilesSample *sample)
+{
+    if (sample->channel && sample->playing) {
+        SampleCommand(sample, flushCmd, 0);
+        SampleCommand(sample, quietCmd, 0);
+    }
+    sample->playing = 0;
+}
+#endif
 
 HSAMPLE AIL_allocate_sample_handle(HDIGDRIVER driver)
 {
     int index;
 
     (void)driver;
-    for (index = 0; index < (int)(sizeof(gSamples) / sizeof(gSamples[0])); ++index) {
+    for (index = 0; index < MAX_SAMPLES; ++index) {
         if (!gSamples[index].used) {
             memset(&gSamples[index], 0, sizeof(gSamples[index]));
             gSamples[index].used = 1;
             gSamples[index].status = SMP_DONE;
+            gSamples[index].volume = 127;
+            gSamples[index].pan = 64;
             return &gSamples[index];
         }
     }
     return NULL;
 }
 
-void AIL_release_sample_handle(HSAMPLE sample) { if (sample) sample->used = 0; }
-void AIL_init_sample(HSAMPLE sample) { if (sample) sample->status = SMP_DONE; }
+void AIL_release_sample_handle(HSAMPLE sample)
+{
+    if (sample == NULL)
+        return;
+#ifdef macintosh
+    SampleSilence(sample);
+    if (sample->channel)
+        SndDisposeChannel(sample->channel, true);
+    sample->channel = NULL;
+#endif
+    free(sample->pcm);
+    sample->pcm = NULL;
+    sample->used = 0;
+}
+
+void AIL_init_sample(HSAMPLE sample)
+{
+    if (sample == NULL)
+        return;
+    AIL_end_sample(sample);
+    sample->volume = 127;
+    sample->pan = 64;
+    sample->callback = NULL;
+}
+
+/* Only ".wav" images (the game's sounds); 0 when the format is unknown. */
 S32 AIL_set_named_sample_file(HSAMPLE sample, const char *fileTypeSuffix, const void *fileImage,
                               S32 fileSize, S32 block)
 {
-    (void)sample; (void)fileTypeSuffix; (void)fileImage; (void)fileSize; (void)block;
-    return 1;
+    (void)block;
+    if (sample == NULL || fileImage == NULL || fileTypeSuffix == NULL || _stricmp(fileTypeSuffix, ".wav") != 0)
+        return 0;
+    AIL_end_sample(sample);
+    return LoadWaveImage(sample, (const unsigned char *)fileImage, fileSize);
 }
+
 void AIL_set_sample_type(HSAMPLE sample, S32 format, U32 flags) { (void)sample; (void)format; (void)flags; }
-void AIL_start_sample(HSAMPLE sample) { if (sample) sample->status = SMP_DONE; }
-void AIL_stop_sample(HSAMPLE sample) { if (sample) sample->status = SMP_STOPPED; }
-void AIL_resume_sample(HSAMPLE sample) { (void)sample; }
-void AIL_end_sample(HSAMPLE sample) { if (sample) sample->status = SMP_DONE; }
-U32 AIL_sample_status(HSAMPLE sample) { return sample ? sample->status : SMP_FREE; }
-void AIL_set_sample_volume(HSAMPLE sample, S32 volume) { if (sample) sample->volume = volume; }
-void AIL_set_sample_pan(HSAMPLE sample, S32 pan) { if (sample) sample->pan = pan; }
+
+void AIL_start_sample(HSAMPLE sample)
+{
+    if (sample == NULL || sample->pcm == NULL || sample->frames <= 0 || sample->rate <= 0)
+        return;
+#ifdef macintosh
+    {
+        SndCommand command;
+
+        if (sample->channel == NULL) {
+            if (!gCallbackUPP)
+                gCallbackUPP = NewSndCallBackUPP(ChannelCallback);
+            if (SndNewChannel(&sample->channel, sampledSynth, initStereo, gCallbackUPP) != noErr) {
+                S4LogAlways("miles: SndNewChannel for a sample failed");
+                sample->channel = NULL;
+                sample->status = SMP_DONE;
+                return;
+            }
+        }
+        SampleSilence(sample);
+        SampleVolume(sample);
+        memset(&sample->header, 0, sizeof(sample->header));
+        sample->header.samplePtr = (Ptr)sample->pcm;
+        sample->header.numChannels = (unsigned long)sample->channels;
+        sample->header.sampleRate = (UnsignedFixed)((unsigned long)sample->rate << 16);
+        sample->header.encode = extSH;
+        sample->header.baseFrequency = kMiddleC;
+        sample->header.numFrames = (unsigned long)sample->frames;
+        sample->header.sampleSize = 16;
+        sample->playing = 1;
+        command.cmd = bufferCmd;
+        command.param1 = 0;
+        command.param2 = (long)&sample->header;
+        SndDoCommand(sample->channel, &command, true);
+        command.cmd = callBackCmd;
+        command.param1 = 0;
+        command.param2 = SAMPLE_CALLBACK_TAG | (long)(sample - gSamples);
+        SndDoCommand(sample->channel, &command, true);
+    }
+#else
+    sample->endTick = GetTickCount() + (unsigned long)((unsigned long long)sample->frames * 1000 / (unsigned)sample->rate);
+#endif
+    sample->status = SMP_PLAYING;
+}
+
+void AIL_stop_sample(HSAMPLE sample)
+{
+    if (sample == NULL || sample->status != SMP_PLAYING)
+        return;
+#ifdef macintosh
+    SampleSilence(sample);
+#endif
+    sample->status = SMP_STOPPED;
+}
+
+void AIL_resume_sample(HSAMPLE sample)
+{
+    if (sample != NULL && sample->status == SMP_STOPPED)
+        AIL_start_sample(sample);
+}
+
+void AIL_end_sample(HSAMPLE sample)
+{
+    if (sample == NULL)
+        return;
+#ifdef macintosh
+    SampleSilence(sample);
+#endif
+    sample->status = SMP_DONE;
+}
+
+/* A playing sample is done once its sound has been heard (the Sound
+   Manager's callBackCmd; real time on the host). Not yet: the EOS
+   callback (SoundEngine registers it only for some sounds). */
+U32 AIL_sample_status(HSAMPLE sample)
+{
+    if (sample == NULL)
+        return SMP_FREE;
+#ifdef macintosh
+    if (sample->status == SMP_PLAYING && !sample->playing)
+        sample->status = SMP_DONE;
+#else
+    if (sample->status == SMP_PLAYING && (long)(GetTickCount() - sample->endTick) >= 0)
+        sample->status = SMP_DONE;
+#endif
+    return sample->status;
+}
+
+void AIL_set_sample_volume(HSAMPLE sample, S32 volume)
+{
+    if (sample == NULL)
+        return;
+    sample->volume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+#ifdef macintosh
+    SampleVolume(sample);
+#endif
+}
+
+void AIL_set_sample_pan(HSAMPLE sample, S32 pan)
+{
+    if (sample == NULL)
+        return;
+    sample->pan = pan < 0 ? 0 : pan > 127 ? 127 : pan;
+#ifdef macintosh
+    SampleVolume(sample);
+#endif
+}
+
 S32 AIL_sample_playback_rate(HSAMPLE sample) { return sample ? sample->rate : 0; }
 void AIL_set_sample_playback_rate(HSAMPLE sample, S32 rate) { if (sample) sample->rate = rate; }
 AILSAMPLECB AIL_register_EOS_callback(HSAMPLE sample, AILSAMPLECB callback)

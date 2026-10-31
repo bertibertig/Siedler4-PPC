@@ -45,6 +45,13 @@ extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign mission
 // Main/CampaignProgress.cpp
 int GetCampaignProgress(int campaign);                 // 0x004E9470
 
+// Main/SoundManager.cpp
+bool InitSound();                                      // 0x004EC7B0 in part
+void ShutdownSound();
+void PlayGuiSound(int sound);                          // 0x005723D0: 0/1 press, 2 click
+void StartMenuMusic();                                 // CStateMainMenu (0x004D505F)
+void SoundEnginePerform();                             // ISoundEngine::Perform
+
 // Main/Framework.cpp
 bool CreateEventEngine();                              // 0x00583170
 
@@ -77,9 +84,6 @@ bool StartGameStates();            // 0x004EADF0
 bool RunGameStateStep();           // 0x004EAB90: one pass of the state loop
 void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
-void PlayGuiSound(int sound);      // 0x005723D0: 0/1 press, 2 click
-void StartMenuMusic();             // CStateMainMenu: Snd\Romans*.mp3 (0x00A32A20)
-void SoundEnginePerform();         // ISoundEngine::Perform (0x00A32A14)
 void SaveGameSettings();           // 0x004BF870
 
 #endif

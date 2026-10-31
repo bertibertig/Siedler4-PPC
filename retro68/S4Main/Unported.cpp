@@ -36,8 +36,6 @@ CGfxManager *g_pGfxManager;
 
 namespace {
 
-HDIGDRIVER gSoundDriver;
-HSTREAM gMusic;
 IEvn_Handle *gStateEventHandle;     // 0x007B8EC8
 
 void StandIn(const char *what)
@@ -92,48 +90,6 @@ CGameState *CreateStateSlideshow(int argument)
 {
     S4Log("unported: CStateSlideshow 0x004DC8E0(%d) (stand-in: the game ends)", argument);
     return NULL;
-}
-
-// 0x005723D0: the GUI's button sounds (SoundEngine, Phase 6).
-void PlayGuiSound(int sound)
-{
-    static bool logged;
-
-    if (!logged) {
-        logged = true;
-        S4Log("unported: GUI sound %d 0x005723D0 (logged once)", sound);
-    }
-}
-
-// CStateMainMenu's menu music (0x00A32A20, a random Snd\Romans*.mp3): the
-// Phase 1 test music through the Miles layer.
-void StartMenuMusic()
-{
-    static const char *const kTitles[] = {"Snd\\romans_settle_01.MP3", "Snd\\Trojans_settle_01.mp3"};
-    unsigned int index;
-
-    if (gMusic != NULL)
-        return;
-    StandIn("menu music 0x004F43D0");
-    AIL_startup();
-    if (AIL_waveOutOpen(&gSoundDriver, NULL, -1, NULL) != 0)
-        return;
-    for (index = 0; index < sizeof(kTitles) / sizeof(kTitles[0]) && gMusic == NULL; ++index)
-        gMusic = AIL_open_stream(gSoundDriver, kTitles[index], 0);
-    if (gMusic) {
-        AIL_set_stream_volume(gMusic, 100);
-        AIL_start_stream(gMusic);
-        BBSupportTracePrint(1, "Test music started");
-    }
-}
-
-// ISoundEngine::Perform (the state loop, 0x00A32A14): here the music loops.
-void SoundEnginePerform()
-{
-    if (gMusic && AIL_stream_status(gMusic) == SMP_DONE) {
-        AIL_set_stream_position(gMusic, 0);
-        AIL_start_stream(gMusic);
-    }
 }
 
 // 0x004BF870: GameSettings.cfg is written (CGameSettings, Phase 3).
@@ -215,6 +171,7 @@ bool StartGameStates()
         S4LogAlways("main menu: GUI graphics Gfx\\0.gfx not loaded");
     gStateEventHandle = CreateGameStateEventHandle();
     g_pEventEngine->RegisterHandle(gStateEventHandle);
+    InitSound();
     RequestGameState(CreateStateMainMenu, 0);
     BBSupportTracePrintF(1, "Main menu");
     return true;
@@ -224,9 +181,7 @@ void ShutdownGameStates()
 {
     StandIn("ShutdownGameStates 0x004EB4C0");
     ShutdownGameStateLoop();
-    if (gMusic)
-        AIL_close_stream(gMusic);
-    gMusic = NULL;
+    ShutdownSound();
     if (g_pGfxEngine)
         g_pGfxEngine->Shutdown();
     delete g_pGuiEngine;

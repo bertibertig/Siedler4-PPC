@@ -398,3 +398,25 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   (0x18C08920) only shortens the source at the bottom, so the shift
   happens elsewhere in the GUI-only path; the stand-in moves layers that
   reach past the bottom up (open until GfxEngine is reconstructed).
+
+## Menu music and GUI sounds (2026-10-31)
+
+- CSoundManager (Main\SoundManager.cpp, global 0x00A32A20) plays music by
+  group (0 ROMAN, 1 VIKING, 2 MAYA, 3 DARK, 4 TROJAN, 5 MENU) and kind
+  (SETTLE, FIGHT, SEA, DARK, STARTMENU, CREDITS) from the sections
+  "<GROUP>SOUNDTRACKS_<KIND>" of game.lib Config\SoundTracks.cfg. The
+  main menu plays (5, 4) = [MENUSOUNDTRACKS_STARTMENU]
+  snd/romans_fight_02.mp3 when Snd\Romans*.mp3 exists (the "Romans"
+  search is only the check that the music is installed).
+- GUI sounds (0x005723D0) 0-5 are sound ids 6, 7, 11, 10, 76, 78;
+  PlaySoundFX picks a variant (MSVC rand() % count + first, table
+  0x005F47A0) = an entry of the sound bank Snd\0.snd, indexed by 0.sil
+  (u32 offsets from 0x14; entry = u32 type 1, u32 size, a RIFF WAVE,
+  IMA ADPCM 22,050 Hz mono). Volume = master * sound * per-sound
+  (SOUND_VOLUMES, default 100) * percent / 1e6, 0..127. Verified: the
+  click in s4ref's audio correlates with bank entries 55/59 (0.67).
+- ISoundEngine::Init("", 22050, stereo, 16 bit, 28 sounds, 4 streams);
+  PlaySoundFromMemory takes the first sample handle that is free, done
+  or stopped and plays the ".wav" image through Miles.
+- PowerBook: music and button sounds audible and correct (user,
+  2026-10-31).

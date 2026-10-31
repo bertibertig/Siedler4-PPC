@@ -46,12 +46,14 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateCampaign3X3.cpp
     S4Main/Main/States/StateCampaignDark.cpp
     S4Main/Main/CampaignProgress.cpp
+    S4Main/Main/SoundManager.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp
     BaseLib/ConfigManager/ConfigFile.cpp
     Engines/BB_Support/BBSupport.cpp
     Engines/EventEngine/EventEngine.cpp
+    Engines/SoundEngine/SoundEngine.cpp
     Engines/GuiEngine2/GuiEngine.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp
