@@ -452,19 +452,20 @@ void MA_GetNumberOfSetups(int *setups)
 }
 
 void MA_GetPlayerData(int player, int setup, int *tribe, int *x, int *y, const char **name,
-                      const char **setupName, int *first, int *open, int *second)
+                      const char **setupName, int *kind, int *open, int *team)
 {
     if (!gOpen || player <= 0 || player > gSetups.players || setup < 0 || setup >= gSetups.setups) {
-        *second = *open = *first = *y = *x = *tribe = 0;
+        *team = *open = *kind = *y = *x = *tribe = 0;
         *name = *setupName = kEmpty;
         return;
     }
     *tribe = gSetups.player[player - 1].tribe;
     *x = gSetups.player[player - 1].x;
     *y = gSetups.player[player - 1].y;
-    *first = gSetups.slot[setup][player - 1][0];
-    *open = gSetups.slot[setup][player - 1][1] == 0xFF;
-    *second = gSetups.slot[setup][player - 1][1];
+    // 0x19C02D50 reads the pair's second byte, 0x19C02D70 the first.
+    *kind = gSetups.slot[setup][player - 1][1];
+    *open = gSetups.slot[setup][player - 1][0] == 0xFF;
+    *team = gSetups.slot[setup][player - 1][0];
     *name = gSetups.player[player - 1].name;
     *setupName = gSetups.setupName[setup];
 }

@@ -420,3 +420,54 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   or stopped and plays the ".wav" image through Miles.
 - PowerBook: music and button sounds audible and correct (user,
   2026-10-31).
+
+## Free game map selection (2026-10-31, m3.4)
+
+- CStateLobbyMapSettings (factory 0x004D18F0, argument: lobby) opens
+  dialog 0x12 (3 in the lobby) with callback 0x0053DC40, deletes and
+  recreates the settings object 0x007B65C0 (CGameSettings, 0x4C4 bytes,
+  source file CGameType.cpp by its trace strings), names the game with
+  text 0x315 ("%s Spiel"; "%s's Game" when the text is "dummy") and the
+  player name 0x007B8D00 (at most 31 characters), then scans
+  `Map\<Singleplayer|Multiplayer|User>\*.MAP` with the CRT's
+  _findfirst/_findnext. Each file goes through LoadMap (0x004EE590,
+  host address 127.0.0.1, no preview); kept are maps that are neither
+  campaign nor editor maps, need no missing product (MA_GetMapProperty
+  1/2, flag bits 6/8/9 against CExtraCD 0x007B8B50/54) and are playable
+  alone (+0x309; in the lobby: two players or more, +0x308).
+- MapAccess player slots: the setup's two bytes per player are (team,
+  kind); MA_GetPlayerData's eighth argument is the kind (second byte,
+  0x19C02D50), the tenth the team (first byte, 0x19C02D70), the ninth
+  "team byte is 0xFF". A map is playable alone when it has one player,
+  flag bit 1 with an editable map without bit 2, or no player after the
+  first whose kind is neither 0 nor 2. Teams = highest team + 1.
+- After the players (0x004EFC34): one team, or adjustable players in a
+  single player game of a non-campaign map, enables mode 5 ("allein",
+  +0x312); without conflict or cooperation the map's mode becomes 5
+  (flag bit 7 or argument 8: conflict instead). Himalaya (1 player)
+  shows the tick in the list's second mode column for this.
+- List: 7 rows, scroll position 0x00A15884; the fill loop compares the
+  row, not the index, with the map count. Rows: name, " %d " size,
+  players ("1-n" when adjustable), three mode ticks; the selected row
+  in font template 2 (red). Sorting (0x004D3720) is a bubble sort over
+  the comparator 0x004D3780: column 0 _stricmp, 1 size, 2 players
+  (small first), 3/4 flags (set first), ties go to the next column
+  cyclically (6 tries), the direction flips the result's bits. The
+  selection stays an index: after sorting, the red row is the map now
+  at that index while the preview stays the old one (as in the
+  original).
+- Preview (0x004CF690) into owner image 0x9BF: 160 rows, source pixel
+  (int(c * w * 0.00625f), int(r * h * 0.00625f)), each row shifted right
+  by (0xA0 - r) / 2: a parallelogram. In 565 mode the original converts
+  with ((c & 0x3DE0) << 1) | (c & 0xF). The start numbers are the first
+  images of jobs 0x34+player of Gfx file 7 (CGfxManager 0x00586730;
+  index files .jil/.dil/.gil in gfx.lib), scaled by 160.0f / size.
+- GfxEngine GetGfxMode (0x18C05E00): 1 = RGB555, 2 = RGB565.
+- GuiEngine2: LockOwnerImage restores the dialog background under a
+  type 9 control and returns its top left pixel (one lock at a time,
+  0x1880B040); EraseOwnerImage only restores. Type 0x11 buttons click
+  on press and again on every timer event (0x15, every 100 ms) once
+  300 ms are over. Edit fields (types 5, 0x14) keep a text slot from
+  OpenDialog, draw from the scroll character +0x22 and as asterisks
+  with flag 0x80; SetEditProperties: maximum length (at most 0x73) and
+  flags. EnableEventInput(false) lets only the timer event through.

@@ -337,3 +337,8 @@ int IGfxEngine::GetOutputHeight()
 {
     return gHeight;
 }
+
+int IGfxEngine::GetGfxMode()
+{
+    return S4DDrawIsRGB555() ? 1 : 2;
+}

@@ -85,5 +85,6 @@ bool RunGameStateStep();           // 0x004EAB90: one pass of the state loop
 void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
 void SaveGameSettings();           // 0x004BF870
+const char *GetPlayerName();      // 0x004BDAE0 (stand-in)
 
 #endif

@@ -3,7 +3,8 @@
 Current phase: **3 — Front end** (docs/plan.md); **m3.1 reached** 2026-10-31
 (single player screen through the state loop, `docs/milestones/m3.1`); **m3.2**:
 the mouse pointer (`docs/milestones/m3.2`); **m3.3**: campaign selection
-(`docs/milestones/m3.3`). Phase 2 done 2026-10-31
+(`docs/milestones/m3.3`); **m3.4**: free game map selection
+(`docs/milestones/m3.4`). Phase 2 done 2026-10-31
 (milestones m2.1-m2.3). Before that: Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
@@ -168,24 +169,27 @@ Done (m3.3, 2026-10-31):
       progress from MiscData2.cfg; GuiEngine2 EnableControl, grey image
       form and dimmed text. PowerBook 100 % vs. s4ref outside the texts.
 
-Next (m3.4 and on):
-- [ ] m3.4 Free game: CStateLobbyMapSettings (factory 0x004D18F0, ctor
-      0x004D1950, vtable 0x005D9640: dtor 0x004D1D70, Update 0x004D2620,
-      OnEvent 0x004D2690; Init 0x004D1DF0, map list 0x004D2530). Dialog
-      0x12 (single player; 3 in the lobby) of the start screens, callback
-      0x0053DC40 (event 0 -> 0x0053D8F0 + 0x0053D690; tables 0x0053EC18,
-      0x0053EC48, 0x0053F11C). Creates the game settings object
-      (0x004ED920, 0x4C4 bytes, global 0x007B65C0). Controls: 7 map
-      buttons 0x971-0x977 with size/player/flag columns (texts 0x978-,
-      0x982-, images 0x995-0x9A9), list arrows type 0x11 (0x97F/0x980),
-      folder tabs 0x9AB-0x9B0 (Map\Singleplayer, Multiplayer, User, ...),
-      filter radios 0x991-0x993/0x9CB (group 8), spin buttons
-      0x989/0x98A, 0x98D/0x98E, 0x9B7-0x9BC, game name edit field 0x994
-      (type 0x14), back 0x96F, start 0x981. Needs: MapAccess subset
-      (MA_OpenMapFile, MA_GetMapData, MA_GetNumberOfPlayers,
-      MA_GetPreviewMapRawData, ...; container/cipher in re/formats/map.md),
-      the minimap preview as owner image, GuiEngine2 type 0x11 presses and
-      edit fields (s4ref: .s4ref-out/m3/freegame.png).
+Done (m3.4, 2026-10-31):
+- [x] CStateLobbyMapSettings (dialog 0x12): Map\<folder>\*.MAP through
+      MapAccess and CGameSettings::LoadMap (CGameType.cpp), filters,
+      sorting, selection, players/teams/resources/mode/setup, the preview
+      as owner image; GuiEngine2 owner images, SetFontTemplate,
+      SetEditProperties, EnableEventInput, repeat buttons (type 0x11),
+      edit field text; CRT _findfirst. MapAccess slot bytes fixed (kind =
+      second byte, team = first).
+
+Next (m3.5 and on):
+- [ ] Free game: the players' start numbers on the preview (job images
+      0x34+ of Gfx file 7, CGfxManager 0x00586730; file 7 is loaded at
+      start as type 6 from gfx.lib .jil/.dil/.gil, palette index open).
+- [ ] Free game: start (event 0x40 -> network host, full LoadMap,
+      CStateLobbyGameSettings 0x004CD040), random map 0x1B69
+      (CStateMDRandomMapParameters 0x004DAB20), the lobby variant
+      (dialog 3), edit field input (game name, event 2), mouse wheel and
+      double click (callback events 0xA/0xB) from GuiEngine2.
+- [ ] Player name 0x007B8D00 from GameSettings.cfg (0x004E8765); the
+      stand-in GetPlayerName returns "Siedler".
+- [ ] Map\Multiplayer and Map\User folders: tested on the host only.
 - [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
 - [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
       and writing the progress (0x004E9640); oracle-test the cipher.
@@ -209,14 +213,14 @@ Next (m3.4 and on):
 - [ ] CGameSettings: the difficulty 0x007B8DF8 and SaveGameSettings
       (0x004BF870, GameSettings.cfg).
 - [ ] States behind the menus (stand-ins return to the main menu):
-      CStateCampaignDark, CStateCampaign3X3, CStateLobbyMapSettings,
       CStateLoadType, CStateTutorial, CStateCredits, CStateSlideshow
       ("Beenden"), the multiplayer dialog 0x14; main menu modes 1-17.
 - [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
       Print screenshot) and window events.
 - [ ] Front-end states (docs/plan.md Phase 3), each against s4ref.
-- [ ] GuiEngine2: shade tables (0x188072D0), sliders, edit fields, list
-      boxes, tooltips (disabled forms done in m3.3).
+- [ ] GuiEngine2: shade tables (0x188072D0), sliders, edit field input,
+      list boxes, tooltips, double click/wheel (disabled forms done in
+      m3.3, owner images and repeat buttons in m3.4).
 - [ ] ConfigFile: symbolic `<NAME>` values (0x00597DC0), saving
       (GameSettings.cfg), GetInt/GetString for the settings screens.
 - [ ] Glyphs: compare the rasterisation with real Windows Arial (a Windows

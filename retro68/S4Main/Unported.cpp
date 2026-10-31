@@ -79,9 +79,27 @@ CGameState *CreateStateVideo(int argument)
     return UnportedState("CStateVideo 0x004DDE70", argument);
 }
 
-CGameState *CreateStateLobbyMapSettings(int argument)
+CGameState *CreateStateLobbyConnect(int argument)
 {
-    return UnportedState("CStateLobbyMapSettings 0x004D18F0", argument);
+    return UnportedState("CStateLobbyConnect 0x004CBEF0", argument);
+}
+
+// The free game's start (the map selection's event 0x40).
+CGameState *CreateStateLobbyGameSettings(int argument)
+{
+    return UnportedState("CStateLobbyGameSettings 0x004CD040", argument);
+}
+
+CGameState *CreateStateMDRandomMapParameters(int argument)
+{
+    return UnportedState("CStateMDRandomMapParameters 0x004DAB20", argument);
+}
+
+// 0x004BDAE0: the player's name (0x007B8D00), read from GameSettings.cfg
+// (0x004E8765) with the other settings, which are not loaded yet.
+const char *GetPlayerName()
+{
+    return "Siedler";
 }
 
 // 0x004DC8E0: "Beenden" shows the closing slideshow, then the game ends;

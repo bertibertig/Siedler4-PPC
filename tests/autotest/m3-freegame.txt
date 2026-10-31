@@ -1,0 +1,31 @@
+# Milestone m3.4: the free game's map selection (CStateLobbyMapSettings,
+# dialog 0x12): Map\Singleplayer read through MapAccess, the list sorted
+# by name with the first map selected (red), its preview with the start
+# positions, players/teams/resources/mode. Main menu -> Einzelspieler ->
+# Freies Spiel; then BadSurprise selected, sorted by size, Escape back to
+# the single player screen.
+# Reference: s4ref, same clicks: .s4ref-out/m3/freegame*.png.
+timeout 120
+wait 3000
+click 630 220
+wait 1500
+click 550 420
+wait 3000
+move 790 590
+wait 500
+shot m34-freegame
+click 250 188
+wait 1500
+move 790 590
+wait 500
+shot m34-select
+click 420 115
+wait 1500
+move 790 590
+wait 500
+shot m34-sort
+key Escape
+wait 1500
+move 790 590
+wait 500
+shot m34-back

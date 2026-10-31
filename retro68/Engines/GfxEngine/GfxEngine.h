@@ -41,6 +41,8 @@ public:
     bool RenderFrame(bool, bool);
     bool ShowFrame();
     bool IsGuiMode();
+    // 0x18C05E00: 1 for RGB555, 2 for RGB565 (0x18C39024).
+    int GetGfxMode();
     // The mouse pointer: one of 36 Windows cursors (0x18C0F9A0, 0x18C0FA30,
     // 0x18C0FA50); the port draws it in software (Platform/cursor.c).
     void SetCursorShape(bool visible, int shape);

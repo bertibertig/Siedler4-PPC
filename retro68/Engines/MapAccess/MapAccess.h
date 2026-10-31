@@ -22,10 +22,10 @@ void MA_CloseMapFile();                                                // 0x19C0
 void MA_GetNumberOfPlayers(int *players);                              // 0x19C01E80
 void MA_GetNumberOfSetups(int *setups);                                // 0x19C01EA0
 // Player 1-8 of a setup: tribe, start x, start y, name, the setup's
-// name, and the setup's two bytes for the player (the second 0xFF: the
-// slot is open).
+// name, and the setup's two bytes for the player: kind the second byte,
+// team the first (open: the first is 0xFF).
 void MA_GetPlayerData(int player, int setup, int *tribe, int *x, int *y, const char **name,
-                      const char **setupName, int *first, int *open, int *second);  // 0x19C01ED0
+                      const char **setupName, int *kind, int *open, int *team);  // 0x19C01ED0
 void MA_GetMapData(int *size, int *kind, int *flags, int *value, int *empty);  // 0x19C02090
 // The preview: edge x edge 16-bit pixels.
 void MA_GetPreviewMapRawData(int *width, int *height, const unsigned short **pixels);  // 0x19C02130

@@ -87,6 +87,18 @@ void CGfxManager::GetUserLogoImage(SGfxGuiImage *out, int id)
     out->palette = m_paletteIndex[1][at];
 }
 
+void CGfxManager::GetJobImage(SGfxGuiImage *out, unsigned int id)
+{
+    static bool logged;
+
+    if (!logged) {
+        logged = true;
+        S4Log("unported: CGfxManager 0x00586730 (job images of Gfx file 7, logged once)");
+    }
+    out->image = NULL;
+    out->palette = NULL;
+}
+
 // 0x00583F40. Types 0-8 and 10 (settlers, buildings, landscape, ...)
 // follow with the game screens.
 bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)

@@ -474,6 +474,15 @@ LPSTR GetCommandLineA(void);
    (Set/GetCurrentDirectoryA). */
 char *_getcwd(char *buffer, int size);
 int _chdir(const char *path);
+struct _finddata_t {
+    unsigned attrib;
+    long time_create, time_access, time_write;
+    unsigned long size;
+    char name[260];
+};
+long _findfirst(const char *pattern, struct _finddata_t *info);
+int _findnext(long handle, struct _finddata_t *info);
+int _findclose(long handle);
 /* File mappings (win32_mapping.c): read-only views read into memory. */
 #define PAGE_READONLY 0x02
 #define FILE_MAP_WRITE 0x0002

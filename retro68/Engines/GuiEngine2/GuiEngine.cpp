@@ -34,6 +34,10 @@ char gText[kTextSlots][kTextSize];     // 0x1880B7C4
 bool gTextUsed[kTextSlots];            // 0x18811A74
 HFONT gFont[kFontTemplates];           // 0x18811B2C
 int gRightToLeft;                      // 0x18811BD4: Hebrew
+unsigned char *gRepeat;                // 0x18811B18: repeat button held down
+DWORD gRepeatTime;                     // 0x18811B1C: when it starts repeating
+bool gInputDisabled;                   // 0x18811B28: EnableEventInput(false)
+int gLockedLayer = -1;                 // 0x1880B040: LockOwnerImage's surface
 
 // Dialog header fields (u16 each).
 enum { kLayer, kX, kY, kWidth, kHeight, kBackground, kControls, kFlags };
@@ -43,7 +47,8 @@ enum {
     kCtrlX = 0x00, kCtrlY = 0x02, kCtrlWidth = 0x04, kCtrlHeight = 0x06, kCtrlImage = 0x08,
     kCtrlId = 0x0A, kCtrlImage2 = 0x0E, kCtrlType = 0x18, kCtrlTextSlot = 0x19,
     kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlGroup = 0x1C, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
-    kCtrlAlign = 0x20, kCtrlRedraw = 0x23, kControlSize = 0x24,
+    kCtrlEditMax = 0x0C, kCtrlEditFlags = 0x0D, kCtrlAlign = 0x20, kCtrlEditScroll = 0x22,
+    kCtrlRedraw = 0x23, kControlSize = 0x24,
 };
 // Control flags (+0x1B).
 enum { kPressed = 1, kHighlight = 2, kDisabled = 4, kHidden = 8 };  // 2: the mouse is over it
@@ -312,8 +317,22 @@ bool DrawControlText(HDC dc, unsigned char *control)
     if (slot < 0 || gText[slot][0] == 0 || !gTextUsed[slot])
         return false;
     text = gText[slot];
-    if (type == 5 || type == 0x14)
-        S4Log("unported: GuiEngine2 edit field text");
+    // Edit fields: from the first character shown (+0x22), as asterisks
+    // with flag 0x80 (_mbsninc, _mbsnset; single-byte texts here).
+    char hidden[kTextSize];
+
+    if (type == 5 || type == 0x14) {
+        size_t skip = control[kCtrlEditScroll];
+
+        text += strlen(text) < skip ? strlen(text) : skip;
+        if (control[kCtrlEditFlags] & 0x80) {
+            size_t length = strlen(text);
+
+            memset(hidden, '*', length);
+            hidden[length] = 0;
+            text = hidden;
+        }
+    }
     if (font > 0x12)
         font = 0;
     style = &kFontTemplate[font];
@@ -621,6 +640,11 @@ bool TrackMouse(int x, int y)
     if (gHover != NULL && (gHover != hit || hit == NULL)) {
         changed |= SetControlFlag(gHover, kHighlight, false);
         gHover = NULL;
+        // A repeat button the mouse leaves is released (0x18805CEB).
+        if (gRepeat != NULL) {
+            changed |= SetControlFlag(gRepeat, kPressed, false);
+            gRepeat = NULL;
+        }
     }
     if (hit != NULL && hit != gHover && (gCaptured == NULL || hit == gCaptured)) {
         changed |= SetControlFlag(hit, kHighlight, true);
@@ -677,6 +701,8 @@ bool GuiEngine2_EventProc(SEventStruct &event)
 
     if (!Ready())
         return false;
+    if (gInputDisabled && event.type != 0x15)
+        return false;
     if (event.flags & 8)
         keys = 0x10001;
     if (event.flags & 4)
@@ -710,7 +736,19 @@ bool GuiEngine2_EventProc(SEventStruct &event)
             case 2: case 3:                // radio buttons
                 changed |= SelectRadio(gHover);
                 break;
-            case 7: case 8: case 0x11: case 0x12:
+            case 0x11: {                   // repeat button: a click now, more after 300 ms
+                GuiDialogCallback callback;
+
+                if (!(gHover[kCtrlFlags] & kPressed))
+                    changed |= SetControlFlag(gHover, kPressed, true);
+                gRepeat = gHover;
+                gRepeatTime = timeGetTime() + 300;
+                callback = CallbackOf(gHover);
+                if (callback)
+                    callback(3, EventValue(gHover), keys);
+                break;
+            }
+            case 7: case 8: case 0x12:
                 S4Log("unported: GuiEngine2 press on control type %d", gHover[kCtrlType]);
                 break;
             }
@@ -721,6 +759,10 @@ bool GuiEngine2_EventProc(SEventStruct &event)
             break;
         used = true;
         gCaptured = NULL;
+        if (gRepeat != NULL) {
+            changed |= SetControlFlag(gRepeat, kPressed, false);
+            gRepeat = NULL;
+        }
         if (gHover != NULL && IsButton(gHover[kCtrlType]) && (gHover[kCtrlFlags] & kPressed)) {
             unsigned char *button = gHover;
 
@@ -733,6 +775,16 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         changed |= TrackMouse(x, y);
         break;
     }
+    // The timer (every 100 ms): a held repeat button clicks again once its
+    // first 300 ms are over. Not yet: the tooltip timing.
+    case 0x15:
+        if (gRepeat != NULL && timeGetTime() > gRepeatTime) {
+            GuiDialogCallback callback = CallbackOf(gRepeat);
+
+            if (callback)
+                callback(3, EventValue(gRepeat), keys);
+        }
+        break;
     default:
         return false;
     }
@@ -802,9 +854,13 @@ bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
         unsigned char *control = Control(data, (int)i);
 
         control[kCtrlFlags] &= ~kPressed & 0xFF;
+        // An edit field keeps a text slot while the dialog is open.
         if ((control[kCtrlType] == 5 || control[kCtrlType] == 0x14) &&
-            (signed char)control[kCtrlTextSlot] < 0)
-            S4Log("unported: GuiEngine2 edit field set-up");
+            (signed char)control[kCtrlTextSlot] < 0) {
+            if (!SetText(dialog, (int)CtrlField(control, kCtrlId), ""))
+                return false;
+            gText[(signed char)control[kCtrlTextSlot]][0] = 0;
+        }
     }
     rect.left = (int)Field(data, kX);
     rect.top = (int)Field(data, kY);
@@ -953,6 +1009,8 @@ bool IGuiEngine::CloseDialog(int dialog)
         gHover = NULL;
     if (gCaptured != NULL && (int)Field(DialogData(gCaptured[kCtrlDialog]), kLayer) == layer)
         gCaptured = NULL;
+    if (gRepeat != NULL && (int)Field(DialogData(gRepeat[kCtrlDialog]), kLayer) == layer)
+        gRepeat = NULL;
     // Not yet: the tooltip of the layer is hidden (0x18807F20).
     gOpenDialog[layer] = 0;
     gCallback[layer] = NULL;
@@ -1049,4 +1107,120 @@ bool IGuiEngine::EnableControl(int dialog, int id, bool enable)
     if (control == NULL)
         return false;
     return SetControlFlag(control, kDisabled, !enable);
+}
+
+// 0x188029B0
+bool IGuiEngine::SetFontTemplate(int dialog, int id, int font)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL || font >= kFontTemplates)
+        return false;
+    if (control[kCtrlFont] == font)
+        return true;
+    control[kCtrlFont] = (unsigned char)font;
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
+    return true;
+}
+
+// 0x18803870
+bool IGuiEngine::SetEditProperties(int dialog, int id, unsigned char maxLength, unsigned char flags)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL || (control[kCtrlType] != 5 && control[kCtrlType] != 0x14))
+        return false;
+    control[kCtrlEditMax] = maxLength < 0x73 ? maxLength : 0x73;
+    control[kCtrlEditFlags] = flags;
+    return true;
+}
+
+// 0x188079D0
+void IGuiEngine::EnableEventInput(bool enable)
+{
+    gInputDisabled = !enable;
+}
+
+namespace {
+
+// The dialog background under an owner-drawn control, written into the
+// dialog's surface (LockOwnerImage, EraseOwnerImage).
+bool RestoreOwnerBackground(unsigned char *dialog, unsigned char *control, unsigned short *pixels,
+                            unsigned int pitch)
+{
+    SGfxGuiImage image;
+    unsigned short palette[256];
+
+    gGfxManager->GetGuiImage(&image, Field(dialog, kBackground));
+    if (image.image == NULL || image.palette == NULL)
+        return false;
+    NativePalette(image.palette, palette);
+    GuiBlitPalettized(image.image + 12, (int)Field(dialog, kWidth), (int)CtrlField(control, kCtrlX),
+                      (int)CtrlField(control, kCtrlY), (int)CtrlField(control, kCtrlWidth),
+                      (int)CtrlField(control, kCtrlHeight), pixels, (int)pitch,
+                      (int)CtrlField(control, kCtrlX), (int)CtrlField(control, kCtrlY), palette);
+    return true;
+}
+
+}  // namespace
+
+// 0x18802E20
+bool IGuiEngine::LockOwnerImage(int dialog, int id, RECT &rect, unsigned short *&pixels,
+                                unsigned int &pitch)
+{
+    unsigned char *control;
+
+    pixels = NULL;
+    pitch = 0;
+    rect.left = rect.top = rect.right = rect.bottom = 0;
+    if ((control = FindControl(dialog, id)) == NULL || control[kCtrlType] != 9 || gLockedLayer >= 0)
+        return false;
+    unsigned char *data = DialogData(dialog);
+    SGfxGuiImage image;
+
+    gGfxManager->GetGuiImage(&image, Field(data, kBackground));
+    if (image.image == NULL || image.palette == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data!");
+        return false;
+    }
+    if ((pixels = gGfx->BeginWriteToSurface((int)Field(data, kLayer), pitch)) == NULL)
+        return false;
+    gLockedLayer = (int)Field(data, kLayer);
+    RestoreOwnerBackground(data, control, pixels, pitch);
+    pixels += (pitch / 2) * CtrlField(control, kCtrlY) + CtrlField(control, kCtrlX);
+    return true;
+}
+
+// 0x18802FD0
+bool IGuiEngine::UnlockOwnerImage(int dialog, int id)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL || control[kCtrlType] != 9 || gLockedLayer < 0)
+        return false;
+    gLockedLayer = -1;
+    gGfx->EndWriteToSurface((int)Field(DialogData(dialog), kLayer));
+    return true;
+}
+
+// 0x18803070
+bool IGuiEngine::EraseOwnerImage(int dialog, int id)
+{
+    unsigned char *control = FindControl(dialog, id);
+    unsigned short *pixels;
+    unsigned int pitch;
+
+    if (control == NULL || control[kCtrlType] != 9 || gLockedLayer >= 0)
+        return false;
+    unsigned char *data = DialogData(dialog);
+
+    if ((pixels = gGfx->BeginWriteToSurface((int)Field(data, kLayer), pitch)) == NULL)
+        return false;
+    bool done = RestoreOwnerBackground(data, control, pixels, pitch);
+
+    gGfx->EndWriteToSurface((int)Field(data, kLayer));
+    if (!done)
+        BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data!");
+    return done;
 }

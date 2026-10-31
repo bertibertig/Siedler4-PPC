@@ -1466,6 +1466,42 @@ int _chdir(const char *path)
     return SetCurrentDirectoryA(path) ? 0 : -1;
 }
 
+/* MSVC runtime directory search (io.h) on FindFirstFileA; the times are
+   not needed by the game and stay 0. */
+static void FillFindDataCrt(const WIN32_FIND_DATAA *data, struct _finddata_t *info)
+{
+    memset(info, 0, sizeof(*info));
+    info->attrib = data->dwFileAttributes;
+    info->size = data->nFileSizeLow;
+    memcpy(info->name, data->cFileName, sizeof(info->name) - 1);
+}
+
+long _findfirst(const char *pattern, struct _finddata_t *info)
+{
+    WIN32_FIND_DATAA data;
+    HANDLE find = FindFirstFileA(pattern, &data);
+
+    if (find == INVALID_HANDLE_VALUE)
+        return -1;
+    FillFindDataCrt(&data, info);
+    return (long)find;
+}
+
+int _findnext(long handle, struct _finddata_t *info)
+{
+    WIN32_FIND_DATAA data;
+
+    if (!FindNextFileA((HANDLE)handle, &data))
+        return -1;
+    FillFindDataCrt(&data, info);
+    return 0;
+}
+
+int _findclose(long handle)
+{
+    return FindClose((HANDLE)handle) ? 0 : -1;
+}
+
 HANDLE CreateMutexA(LPSECURITY_ATTRIBUTES attributes, BOOL initialOwner, LPCSTR name)
 {
     (void)attributes;

@@ -12,6 +12,7 @@
 #ifndef GUIENGINE_H
 #define GUIENGINE_H
 
+#include "win32.h"
 #include "EventEngine/EventEngine.h"
 
 class IGfxEngine;
@@ -40,6 +41,19 @@ public:
     bool ResetRadioGroup(int dialog, int id);                  // 0x188034F0
     bool SetTooltip(const char *text);                         // 0x18802970
     bool SetTooltipExt(const char *text);                      // 0x18802A40
+    bool SetFontTemplate(int dialog, int id, int font);        // 0x188029B0
+    // 0x18803870: an edit field's maximum length (at most 0x73) and flags
+    // (0x80: shown as asterisks).
+    bool SetEditProperties(int dialog, int id, unsigned char maxLength, unsigned char flags);
+    // 0x188079D0: while disabled only the timer event reaches the engine.
+    void EnableEventInput(bool enable);
+    // An owner-drawn control (type 9): Lock restores the dialog background
+    // under it and returns its top left pixel in the dialog's surface (one
+    // at a time); Unlock ends the write; Erase restores the background.
+    bool LockOwnerImage(int dialog, int id, RECT &rect, unsigned short *&pixels,
+                        unsigned int &pitch);                  // 0x18802E20
+    bool UnlockOwnerImage(int dialog, int id);                 // 0x18802FD0
+    bool EraseOwnerImage(int dialog, int id);                  // 0x18803070
 };
 
 unsigned int GetGuiInterfaceVersion();                         // 0x78

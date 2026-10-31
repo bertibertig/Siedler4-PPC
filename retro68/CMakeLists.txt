@@ -45,6 +45,8 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateLocalType.cpp
     S4Main/Main/States/StateCampaign3X3.cpp
     S4Main/Main/States/StateCampaignDark.cpp
+    S4Main/Main/States/StateLobbyMapSettings.cpp
+    S4Main/CGameType.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
     BaseLib/Unpacker.cpp

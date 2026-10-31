@@ -26,6 +26,12 @@ public:
     // logos), every second index entry.
     virtual void GetUserLogoImage(SGfxGuiImage *out, int id);
 
+    // 0x00586730: the first image of job id (id < 0x60, else 0) of the
+    // file in slot 0x006662A8 (7, loaded at start as type 6 from
+    // gfx.lib: .jil/.dil/.gil), and its palette. Not reconstructed yet
+    // (the game graphics files, Phase 4): no image.
+    void GetJobImage(SGfxGuiImage *out, unsigned int id);
+
     // 0x00583F40: loads file number file as the given type (9 = the GUI
     // file); mapped keeps the data file as a file mapping.
     bool EnableGfxFile(int file, int type, bool mapped);

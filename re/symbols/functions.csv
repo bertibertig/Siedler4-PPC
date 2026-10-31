@@ -3712,7 +3712,7 @@ S4_Main.exe,0x004BCFF0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing ctor
 S4_Main.exe,0x004BD2E0,,GameState.cpp?,unknown,class=CGameState ctor
 S4_Main.exe,0x004BD2F0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing vtable
 S4_Main.exe,0x004BD310,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
-S4_Main.exe,0x004BDAE0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing range
+S4_Main.exe,0x004BDAE0,GetPlayerName,Unported.cpp,stand-in,0x007B8D00
 S4_Main.exe,0x004BDCA0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
 S4_Main.exe,0x004BDF40,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
 S4_Main.exe,0x004BE090,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
@@ -3987,7 +3987,7 @@ S4_Main.exe,0x004CF330,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGam
 S4_Main.exe,0x004CF370,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004CF410,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004CF540,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
-S4_Main.exe,0x004CF690,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
+S4_Main.exe,0x004CF690,DrawPreview,Main/States/StateLobbyMapSettings.cpp,partial,start numbers need 0x00586730
 S4_Main.exe,0x004CF910,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004D0550,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004D0670,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
@@ -4014,21 +4014,22 @@ S4_Main.exe,0x004D17A0,,?class:CStateLobbyLoadMP..class:CStateLobbyMapSettings,u
 S4_Main.exe,0x004D1840,,?class:CStateLobbyLoadMP..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x004D1890,,?class:CStateLobbyLoadMP..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x004D18B0,,?class:CStateLobbyLoadMP..class:CStateLobbyMapSettings,unknown,gap
-S4_Main.exe,0x004D18F0,,?class:CStateLobbyLoadMP..class:CStateLobbyMapSettings,unknown,gap
-S4_Main.exe,0x004D1950,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings ctor
+S4_Main.exe,0x004D18F0,CreateStateLobbyMapSettings,Main/States/StateLobbyMapSettings.cpp,reconstructed,factory
+S4_Main.exe,0x004D1950,CStateLobbyMapSettings::CStateLobbyMapSettings,Main/States/StateLobbyMapSettings.cpp,reconstructed,network object 0xA32A38 not yet
 S4_Main.exe,0x004D1D70,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings vtable
-S4_Main.exe,0x004D1D90,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
-S4_Main.exe,0x004D1DF0,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
-S4_Main.exe,0x004D2530,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
+S4_Main.exe,0x004D1D90,CStateLobbyMapSettings::~CStateLobbyMapSettings,Main/States/StateLobbyMapSettings.cpp,reconstructed,
+S4_Main.exe,0x004D1DF0,CStateLobbyMapSettings::ScanMaps,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x004D2530,CStateLobbyMapSettings::FreeMaps,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x004D2580,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
-S4_Main.exe,0x004D2690,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings vtable
+S4_Main.exe,0x004D2620,CStateLobbyMapSettings::Update,Main/States/StateLobbyMapSettings.cpp,reconstructed,
+S4_Main.exe,0x004D2690,CStateLobbyMapSettings::OnEvent,Main/States/StateLobbyMapSettings.cpp,reconstructed,start/random map/lobby stand-ins
 S4_Main.exe,0x004D3160,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
 S4_Main.exe,0x004D3170,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
-S4_Main.exe,0x004D3190,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings calls
-S4_Main.exe,0x004D31C0,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings calls
-S4_Main.exe,0x004D3710,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings calls
-S4_Main.exe,0x004D3720,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings calls
-S4_Main.exe,0x004D3780,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings calls
+S4_Main.exe,0x004D3190,CStateLobbyMapSettings::OpenDialog,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x004D31C0,CStateLobbyMapSettings::Select,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x004D3710,CStateLobbyMapSettings::Refresh,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x004D3720,CStateLobbyMapSettings::Sort,Main/States/StateLobbyMapSettings.cpp,reconstructed,bubble sort
+S4_Main.exe,0x004D3780,CStateLobbyMapSettings::Compare,Main/States/StateLobbyMapSettings.cpp,reconstructed,
 S4_Main.exe,0x004D39A0,,?class:CStateLobbyMapSettings..class:CStateLobbyMultiplayerType,unknown,gap
 S4_Main.exe,0x004D39B0,,?class:CStateLobbyMapSettings..class:CStateLobbyMultiplayerType,unknown,gap
 S4_Main.exe,0x004D39E0,,?class:CStateLobbyMapSettings..class:CStateLobbyMultiplayerType,unknown,gap
@@ -4551,12 +4552,12 @@ S4_Main.exe,0x004ED8B0,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004ED8C0,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004ED8F0,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004ED900,,?class:CBBObject..CGameType.cpp,unknown,gap
-S4_Main.exe,0x004ED920,,?class:CBBObject..CGameType.cpp,unknown,gap
-S4_Main.exe,0x004EDAB0,,?class:CBBObject..CGameType.cpp,unknown,gap
+S4_Main.exe,0x004ED920,CGameSettings::CGameSettings,CGameType.cpp,partial,class name inferred
+S4_Main.exe,0x004EDAB0,CGameSettings::Reset,CGameType.cpp,partial,map fields
 S4_Main.exe,0x004EDF10,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004EE140,,CGameType.cpp,unknown,trace
 S4_Main.exe,0x004EE380,,CGameType.cpp,unknown,range
-S4_Main.exe,0x004EE590,,CGameType.cpp,unknown,trace
+S4_Main.exe,0x004EE590,CGameSettings::LoadMap,CGameType.cpp,partial,map file part; no save games, texts, player names
 S4_Main.exe,0x004EFDD0,,?CGameType.cpp..GameHost.cpp,unknown,gap
 S4_Main.exe,0x004EFDF0,,?CGameType.cpp..GameHost.cpp,unknown,gap
 S4_Main.exe,0x004EFF30,,?CGameType.cpp..GameHost.cpp,unknown,gap
@@ -6185,11 +6186,11 @@ S4_Main.exe,0x0053CEA0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSett
 S4_Main.exe,0x0053CEB0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEE0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEF0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
-S4_Main.exe,0x0053CF10,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings callers
-S4_Main.exe,0x0053CF90,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings callers
-S4_Main.exe,0x0053D5F0,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings range
-S4_Main.exe,0x0053D690,,StateLobbyMapSettings.cpp?,unknown,class=CStateLobbyMapSettings callers
-S4_Main.exe,0x0053D8F0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0053CF10,ShowCounts,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x0053CF90,FillList,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x0053D5F0,RowClicked,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x0053D690,ShowPanel,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x0053D8F0,InitDialog,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x0053ED40,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053ED50,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053ED80,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -7003,7 +7004,7 @@ S4_Main.exe,0x00586540,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005865A0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586600,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005866B0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586730,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00586730,CGfxManager::GetJobImage,GfxManager.cpp,stand-in,Gfx file 7 jobs, Phase 4
 S4_Main.exe,0x00586770,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586810,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586860,,GfxManager.cpp,unknown,range
@@ -11892,7 +11893,7 @@ GfxEngine.dll,0x18C05CD0,RebuildRenderEnvironment,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DB0,BlitFrameToDIB,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DD0,IsInitialized,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DF0,IsGuiMode,?start..end,unknown,gap
-GfxEngine.dll,0x18C05E00,GetGfxMode,?start..end,unknown,gap
+GfxEngine.dll,0x18C05E00,GetGfxMode,GfxEngine.cpp,stand-in,1 RGB555, 2 RGB565
 GfxEngine.dll,0x18C05E10,GetOutputWidth,?start..end,unknown,gap
 GfxEngine.dll,0x18C05E20,GetOutputHeight,?start..end,unknown,gap
 GfxEngine.dll,0x18C05E30,GetClosestMapPoint,?start..end,unknown,gap
@@ -12109,7 +12110,7 @@ GuiEngine2.dll,0x188026C0,IGuiEngine::SetText,GuiEngine2/GuiEngine.cpp,reconstru
 GuiEngine2.dll,0x188028D0,operator=,?start..end,unknown,gap
 GuiEngine2.dll,0x188028E0,IGuiEngine::GetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802970,SetTooltip,GuiEngine.cpp,named,logged stand-in | gap
-GuiEngine2.dll,0x188029B0,SetFontTemplate,?start..end,unknown,gap
+GuiEngine2.dll,0x188029B0,SetFontTemplate,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18802A40,SetTooltipExt,GuiEngine.cpp,named,logged stand-in | gap
 GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,unknown,gap
 GuiEngine2.dll,0x18802B30,SetTooltipID,?start..end,unknown,gap
@@ -12117,9 +12118,9 @@ GuiEngine2.dll,0x18802BC0,EnableControl,GuiEngine.cpp,reconstructed,status callb
 GuiEngine2.dll,0x18802C80,IGuiEngine::SetControlVisibility,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18802D00,SetUserLogoImage,?start..end,unknown,gap
 GuiEngine2.dll,0x18802D80,IGuiEngine::SetImages,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x18802E20,LockOwnerImage,?start..end,unknown,gap
-GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,?start..end,unknown,gap
-GuiEngine2.dll,0x18803070,EraseOwnerImage,?start..end,unknown,gap
+GuiEngine2.dll,0x18802E20,LockOwnerImage,GuiEngine.cpp,reconstructed,
+GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,GuiEngine.cpp,reconstructed,
+GuiEngine2.dll,0x18803070,EraseOwnerImage,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x188031E0,SetSliderPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x18803320,GetSliderPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus open | gap
@@ -12128,7 +12129,7 @@ GuiEngine2.dll,0x188035B0,GetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x188036B0,MoveDialog,?start..end,unknown,gap
 GuiEngine2.dll,0x18803710,GetWrapPosition,?start..end,unknown,gap
-GuiEngine2.dll,0x18803870,SetEditProperties,?start..end,unknown,gap
+GuiEngine2.dll,0x18803870,SetEditProperties,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803920,SetDlgToIgnore,?start..end,unknown,gap
 GuiEngine2.dll,0x18803980,,?start..end,unknown,gap
 GuiEngine2.dll,0x18803990,,?start..end,unknown,gap
@@ -12169,7 +12170,7 @@ GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructe
 GuiEngine2.dll,0x18807840,GetGuiInterfaceVersion,?start..end,unknown,gap
 GuiEngine2.dll,0x18807850,IGuiEngine::RenderGui,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18807860,CloseDialog,GuiEngine.cpp,reconstructed,tooltip hide open | gap
-GuiEngine2.dll,0x188079D0,EnableEventInput,?start..end,unknown,gap
+GuiEngine2.dll,0x188079D0,EnableEventInput,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x188079F0,EnableShortcuts,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A10,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A20,,?start..end,unknown,gap
@@ -14444,4 +14445,5 @@ S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry se
 S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
 S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,reconstructed,
 S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
+S4_Main.exe,0x0053DC40,MapSettingsCallback,Main/States/StateLobbyMapSettings.cpp,reconstructed,event 2 text input untested
 S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open
