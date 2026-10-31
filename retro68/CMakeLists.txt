@@ -34,16 +34,20 @@ set(S4_PLATFORM_SOURCES
 # one file per original source file.
 set(S4_GAME_SOURCES
     S4Main/Main/WinMain.cpp
+    S4Main/Main/Framework.cpp
     S4Main/Main/GameStateHandler.cpp
+    S4Main/Main/GameStateEventHandle.cpp
     S4Main/GfxManager.cpp
     S4Main/StringEngineEx.cpp
     S4Main/ExtraCD.cpp
     S4Main/Main/States/StateMainMenu.cpp
+    S4Main/Main/States/StateLocalType.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp
     BaseLib/ConfigManager/ConfigFile.cpp
     Engines/BB_Support/BBSupport.cpp
+    Engines/EventEngine/EventEngine.cpp
     Engines/GuiEngine2/GuiEngine.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp

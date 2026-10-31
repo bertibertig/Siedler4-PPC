@@ -32,8 +32,28 @@ void ChangeToDataDirectory();                          // 0x00583500
 bool GetExeVersion(LPCSTR path, DWORD *ms, DWORD *ls); // 0x00583710
 void FormatBuildDate(char *text, unsigned int size, void *module); // 0x00583650
 
+// The engines (the original keeps pointers to its engine objects).
+class IGfxEngine;
+class IGuiEngine;
+class CGfxManager;
+extern IGfxEngine *g_pGfxEngine;   // 0x00A32A08
+extern IGuiEngine *g_pGuiEngine;   // 0x00A32A0C: NULL until the main menu creates it
+extern CGfxManager *g_pGfxManager; // 0x00A32A1C
+extern int g_nDifficulty;          // 0x007B8DF8: single player difficulty (GameSettings)
+
+// Main/Framework.cpp
+bool CreateEventEngine();                              // 0x00583170
+
 // Main/States/StateMainMenu.cpp
 bool MainMenuCallback(int event, int control, int value);  // 0x00540420
+extern unsigned char *g_pStartScreensGuiSet;           // 0x007B875C
+
+// Main/GameStateHandler.cpp
+void ShutdownGameStateLoop();                          // 0x004EB4C0 in part
+
+// Main/GameStateEventHandle.cpp
+class IEvn_Handle;
+IEvn_Handle *CreateGameStateEventHandle();             // 0x004E9F00
 
 // Main/GameStateHandler.cpp
 bool OpenGameLibs();                                   // 0x004EC100
@@ -53,5 +73,9 @@ bool StartGameStates();            // 0x004EADF0
 bool RunGameStateStep();           // 0x004EAB90: one pass of the state loop
 void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
+void PlayGuiSound(int sound);      // 0x005723D0: 0/1 press, 2 click
+void StartMenuMusic();             // CStateMainMenu: Snd\Romans*.mp3 (0x00A32A20)
+void SoundEnginePerform();         // ISoundEngine::Perform (0x00A32A14)
+void SaveGameSettings();           // 0x004BF870
 
 #endif

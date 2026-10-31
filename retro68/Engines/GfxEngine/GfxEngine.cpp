@@ -31,6 +31,7 @@ IDirectDrawSurface7 *gBack;
 SGuiLayer gLayer[kLayers];
 int gWidth, gHeight;
 bool gChanged;
+bool gRendered;                        // RenderFrame drew, ShowFrame flips
 
 SGuiLayer *Layer(int layer)
 {
@@ -202,15 +203,30 @@ bool IGfxEngine::EndWriteToSurface(int layer)
     return gui->surface->Unlock(NULL) == DD_OK;
 }
 
-// Unchanged pictures are presented again five times a second (autotest
-// shots wait for a picture shown), without copying the layers.
+// RenderFrame puts the visible layers on the back buffer when something
+// changed; ShowFrame flips. Unchanged pictures are presented again five
+// times a second (autotest shots wait for a picture shown), without
+// copying the layers.
 bool IGfxEngine::RenderFrame(bool, bool)
+{
+    if (gBack == NULL || !gChanged)
+        return true;
+    for (int i = 0; i < kLayers; ++i)
+        if (gLayer[i].surface && gLayer[i].visible)
+            gBack->BltFast((DWORD)gLayer[i].rect.left, (DWORD)gLayer[i].rect.top, gLayer[i].surface,
+                           NULL, DDBLTFAST_WAIT);
+    gChanged = false;
+    gRendered = true;
+    return true;
+}
+
+bool IGfxEngine::ShowFrame()
 {
     static DWORD lastPresent;
 
-    if (gBack == NULL)
+    if (gPrimary == NULL)
         return true;
-    if (!gChanged) {
+    if (!gRendered) {
         if (GetTickCount() - lastPresent >= 200) {
             DDSURFACEDESC2 desc;
 
@@ -223,12 +239,20 @@ bool IGfxEngine::RenderFrame(bool, bool)
         return true;
     }
     lastPresent = GetTickCount();
-    for (int i = 0; i < kLayers; ++i)
-        if (gLayer[i].surface && gLayer[i].visible)
-            gBack->BltFast((DWORD)gLayer[i].rect.left, (DWORD)gLayer[i].rect.top, gLayer[i].surface,
-                           NULL, DDBLTFAST_WAIT);
-    gChanged = false;
+    gRendered = false;
     return gPrimary->Flip(NULL, DDFLIP_WAIT) == DD_OK;
+}
+
+bool IGfxEngine::IsGuiMode()
+{
+    return gPrimary != NULL;
+}
+
+// The Windows cursor of the given shape (GfxEngine.dll's RT_CURSOR
+// resources); the port's software pointer comes with milestone m3.2.
+void IGfxEngine::SetCursorShape(bool, int shape)
+{
+    S4Log("unported: IGfxEngine::SetCursorShape(%d) (mouse pointer, m3.2)", shape);
 }
 
 int IGfxEngine::GetOutputWidth()

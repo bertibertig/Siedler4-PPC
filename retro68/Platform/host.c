@@ -9,11 +9,16 @@
  *                    is closed after S4_HOST_SECONDS, or at
  * S4_HOST_SHOT_AT  this many seconds
  * S4_HOST_ESCAPE_AT  Escape is pressed (and released 0.2 s later)
+ * S4_HOST_SCRIPT   input script, one command per line ('#' comments):
+ *                    wait <ms>, move <x> <y>, click <x> <y> (game picture
+ *                    coordinates), key <Escape|Return|Space|letter>,
+ *                    shot <file.bmp>; the window closes at its end
  */
 
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "win32.h"
@@ -89,6 +94,76 @@ static void WriteShot(const char *path)
     S4Log("host: primary surface %ux%u written to %s", width, height, path);
 }
 
+/* S4_HOST_SCRIPT: the subset of the autotest commands (s4_autotest.c)
+   the host needs to walk through the menus. */
+static FILE *gScript;
+static DWORD gScriptWait;
+static LONG gMouseX, gMouseY;
+static UINT gKeyUp;
+static DWORD gKeyUpAt;
+
+static void CursorPos(LONG *x, LONG *y)
+{
+    *x = gMouseX;
+    *y = gMouseY;
+}
+
+static LPARAM MouseLParam(void)
+{
+    return (LPARAM)((gMouseY << 16) | (gMouseX & 0xffff));
+}
+
+static void WriteShot(const char *path);
+
+static void ScriptStep(void)
+{
+    char line[160], command[16], argument[128];
+    int x, y;
+
+    if (gKeyUp && GetTickCount() >= gKeyUpAt) {
+        S4SetKeyState((int)gKeyUp, 0);
+        S4PostInput(WM_KEYUP, gKeyUp, 0xC0000001);
+        gKeyUp = 0;
+    }
+    while (gScript != NULL && GetTickCount() >= gScriptWait && S4MainWindow()) {
+        if (!fgets(line, sizeof(line), gScript)) {
+            fclose(gScript);
+            gScript = NULL;
+            S4Log("host script: end, closing the window");
+            PostMessageA(S4MainWindow(), WM_CLOSE, 0, 0);
+            return;
+        }
+        if (line[0] == '#' || sscanf(line, "%15s %127[^\n]", command, argument) < 1)
+            continue;
+        S4Log("host script: %s", strtok(line, "\n"));
+        if (strcmp(command, "wait") == 0) {
+            gScriptWait = GetTickCount() + (DWORD)atoi(argument);
+        } else if (strcmp(command, "move") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+            gMouseX = x;
+            gMouseY = y;
+            S4PostInput(WM_MOUSEMOVE, 0, MouseLParam());
+        } else if (strcmp(command, "click") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+            gMouseX = x;
+            gMouseY = y;
+            S4PostInput(WM_MOUSEMOVE, 0, MouseLParam());
+            S4PostInput(WM_LBUTTONDOWN, MK_LBUTTON, MouseLParam());
+            S4PostInput(WM_LBUTTONUP, 0, MouseLParam());
+        } else if (strcmp(command, "key") == 0) {
+            UINT key = strcmp(argument, "Escape") == 0 ? VK_ESCAPE : strcmp(argument, "Return") == 0 ? VK_RETURN
+                     : strcmp(argument, "Space") == 0 ? VK_SPACE : (UINT)(unsigned char)argument[0];
+
+            S4SetKeyState((int)key, 1);
+            S4PostInput(WM_KEYDOWN, key, 0x00000001);
+            gKeyUp = key;
+            gKeyUpAt = GetTickCount() + 150;
+        } else if (strcmp(command, "shot") == 0) {
+            WriteShot(argument);
+        } else {
+            S4Log("host script: unknown command %s", command);
+        }
+    }
+}
+
 static double EnvSeconds(const char *name)
 {
     const char *value = getenv(name);
@@ -101,6 +176,7 @@ static void PumpEvents(BOOL wait)
     double now = (GetTickCount() - gStartTick) / 1000.0;
     double shotAt = EnvSeconds("S4_HOST_SHOT_AT"), escapeAt = EnvSeconds("S4_HOST_ESCAPE_AT");
 
+    ScriptStep();
     if (shotAt >= 0 && !shotDone && now >= shotAt && getenv("S4_HOST_SHOT")) {
         WriteShot(getenv("S4_HOST_SHOT"));
         shotDone = 1;
@@ -136,6 +212,9 @@ int S4PlatformInitialize(void)
     if (seconds && *seconds)
         gRunMilliseconds = (DWORD)(atof(seconds) * 1000.0);
     gpS4PumpEvents = PumpEvents;
+    gpS4GetCursorPos = CursorPos;
+    if (getenv("S4_HOST_SCRIPT") && (gScript = fopen(getenv("S4_HOST_SCRIPT"), "r")) == NULL)
+        S4LogAlways("host: script %s not found", getenv("S4_HOST_SCRIPT"));
     S4Log("S4 host build startup (root %s)", getenv("S4_ROOT") ? getenv("S4_ROOT") : ".");
     return 1;
 }

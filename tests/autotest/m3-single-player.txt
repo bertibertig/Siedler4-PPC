@@ -1,0 +1,34 @@
+# Milestone m3.1: the state loop, EventEngine and the single player
+# screen (CStateLocalType, dialog 7 of Menu\GUISetStartscreens.dat).
+# Main menu -> "Einzelspieler" -> difficulty "hard" -> back (button) ->
+# "Einzelspieler" -> back (Escape) -> main menu. Same steps in s4ref
+# (S4REF_RES=800x600): .s4ref-out/m3/{localtype,hard,back,escape}.png;
+# set the reference's difficulty back to easy afterwards.
+timeout 120
+wait 3000
+shot m3-menu
+click 630 220
+wait 1500
+move 400 300
+wait 500
+shot m3-localtype
+click 594 312
+wait 500
+move 400 300
+wait 500
+shot m3-hard
+click 503 312
+wait 500
+click 533 548
+wait 1500
+move 400 300
+wait 500
+shot m3-back
+click 630 220
+wait 1500
+key Escape
+wait 1500
+move 400 300
+wait 500
+shot m3-escape
+quit

@@ -3696,6 +3696,9 @@ S4_Main.exe,0x004BC980,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC990,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC9C0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC9D0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
+S4_Main.exe,0x004BCA10,CGameState::Update,Main/GameState.h,reconstructed,returns false
+S4_Main.exe,0x004BCA20,CGameState::OnEvent,Main/GameState.h,reconstructed,returns false
+S4_Main.exe,0x004BCA30,CGameState::~CGameState,Main/GameState.h,reconstructed,
 S4_Main.exe,0x004BCA60,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BCA70,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BCAA0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
@@ -3713,7 +3716,7 @@ S4_Main.exe,0x004BDAE0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing rang
 S4_Main.exe,0x004BDCA0,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
 S4_Main.exe,0x004BDF40,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
 S4_Main.exe,0x004BE090,,StateAOBriefing.cpp?,unknown,class=CStateAOBriefing calls
-S4_Main.exe,0x004BE800,,?class:CStateAOBriefing..class:CStateAOCampaignBonus,unknown,gap
+S4_Main.exe,0x004BE800,StateQueue::insert,Main/GameStateHandler.cpp,reconstructed,std::list insert (RequestGameState) | gap
 S4_Main.exe,0x004BE870,,?class:CStateAOBriefing..class:CStateAOCampaignBonus,unknown,gap
 S4_Main.exe,0x004BE880,,?class:CStateAOBriefing..class:CStateAOCampaignBonus,unknown,gap
 S4_Main.exe,0x004BE8B0,,?class:CStateAOBriefing..class:CStateAOCampaignBonus,unknown,gap
@@ -4040,28 +4043,31 @@ S4_Main.exe,0x004D44F0,,?class:CStateLobbyMultiplayerType..class:CStateLocalType
 S4_Main.exe,0x004D4500,,?class:CStateLobbyMultiplayerType..class:CStateLocalType,unknown,gap
 S4_Main.exe,0x004D4530,,?class:CStateLobbyMultiplayerType..class:CStateLocalType,unknown,gap
 S4_Main.exe,0x004D4540,,?class:CStateLobbyMultiplayerType..class:CStateLocalType,unknown,gap
-S4_Main.exe,0x004D4560,,?class:CStateLobbyMultiplayerType..class:CStateLocalType,unknown,gap
-S4_Main.exe,0x004D45C0,,StateLocalType.cpp?,unknown,class=CStateLocalType ctor
+S4_Main.exe,0x004D4560,CreateStateLocalType,Main/States/StateLocalType.cpp?,reconstructed,factory | gap
+S4_Main.exe,0x004D45C0,CStateLocalType::CStateLocalType,Main/States/StateLocalType.cpp?,reconstructed,class=CStateLocalType ctor
 S4_Main.exe,0x004D4630,,StateLocalType.cpp?,unknown,class=CStateLocalType vtable
-S4_Main.exe,0x004D4650,,StateLocalType.cpp?,unknown,class=CStateLocalType calls
-S4_Main.exe,0x004D49A0,,StateLocalType.cpp?,unknown,class=CStateLocalType calls
+S4_Main.exe,0x004D4650,CStateLocalType::~CStateLocalType,Main/States/StateLocalType.cpp?,reconstructed,CloseDialog(7) | class=CStateLocalType calls
+S4_Main.exe,0x004D46A0,CStateLocalType::OnEvent,Main/States/StateLocalType.cpp?,reconstructed,"events 0x60-0x63, Escape"
+S4_Main.exe,0x004D4930,CStateLocalType::Update,Main/States/StateLocalType.cpp?,reconstructed,30 ms frame
+S4_Main.exe,0x004D49A0,CStateLocalType::Init,Main/States/StateLocalType.cpp?,reconstructed,OpenDialog(7) | class=CStateLocalType calls
 S4_Main.exe,0x004D49D0,,?class:CStateLocalType..class:CFile,unknown,gap
 S4_Main.exe,0x004D49E0,,?class:CStateLocalType..class:CFile,unknown,gap
 S4_Main.exe,0x004D4A10,,?class:CStateLocalType..class:CFile,unknown,gap
 S4_Main.exe,0x004D4A20,,?class:CStateLocalType..class:CFile,unknown,gap
-S4_Main.exe,0x004D4A40,,?class:CStateLocalType..class:CFile,unknown,gap
-S4_Main.exe,0x004D4AA0,,?class:CStateLocalType..class:CFile,unknown,gap
+S4_Main.exe,0x004D4A40,CreateStateMainMenu,Main/States/StateMainMenu.cpp?,reconstructed,factory | gap
+S4_Main.exe,0x004D4AA0,CStateMainMenu::CStateMainMenu,Main/States/StateMainMenu.cpp?,reconstructed,mode 0 only; modes 1-17 (after a game) open | gap
 S4_Main.exe,0x004D4D9E,Catch@004d4d9e,,library,region
 S4_Main.exe,0x004D4DDD,,File.cpp?,unknown,class=CFile ctor
-S4_Main.exe,0x004D5150,,?class:CFile..class:CGameStateEventHandle,unknown,gap
+S4_Main.exe,0x004D5150,CStateMainMenu::~CStateMainMenu,Main/States/StateMainMenu.cpp?,reconstructed,CloseDialog(0) | gap
+S4_Main.exe,0x004D51A0,CStateMainMenu::OnEvent,Main/States/StateMainMenu.cpp?,reconstructed,"multiplayer, manual/tips, products, install check logged"
 S4_Main.exe,0x004D56C0,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle callers
 S4_Main.exe,0x004D5800,,?class:CGameStateEventHandle..class:CStateMainMenu,unknown,gap
-S4_Main.exe,0x004D5940,,StateMainMenu.cpp?,unknown,class=CStateMainMenu vtable
-S4_Main.exe,0x004D59C0,CStateMainMenu::Init,Main/States/StateMainMenu.cpp?,named,"loads GUISetStartscreens.dat, dialog 0 | gap"
+S4_Main.exe,0x004D5940,CStateMainMenu::Update,Main/States/StateMainMenu.cpp?,reconstructed,30 ms frame | class=CStateMainMenu vtable
+S4_Main.exe,0x004D59C0,CStateMainMenu::Init,Main/States/StateMainMenu.cpp?,reconstructed,"loads GUISetStartscreens.dat, dialog 0 | loads GUISetStartscreens.dat, dialog 0 | gap"
 S4_Main.exe,0x004D5C50,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D5FC3,Catch@004d5fc3,,library,region
 S4_Main.exe,0x004D5FE1,Catch@004d5fe1,,library,region
-S4_Main.exe,0x004D6050,CStateMainMenu::InitGui,Main/States/StateMainMenu.cpp?,named,"IGuiEngine::Init dialog 0, callback 0x00540420 | gap"
+S4_Main.exe,0x004D6050,InitGuiEngine,Main/States/StateMainMenu.cpp?,reconstructed,"IGuiEngine::Init dialog 0; Resize open | IGuiEngine::Init dialog 0, callback 0x00540420 | gap"
 S4_Main.exe,0x004D61A0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D61B0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
 S4_Main.exe,0x004D61E0,,?class:CStateMainMenu..class:CStateMD2Briefing,unknown,gap
@@ -4501,9 +4507,9 @@ S4_Main.exe,0x004E9D70,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,
 S4_Main.exe,0x004E9D80,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9DC0,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9EA0,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
-S4_Main.exe,0x004E9F00,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle ctor
+S4_Main.exe,0x004E9F00,CGameStateEventHandle::CGameStateEventHandle,Main/GameStateEventHandle.cpp?,reconstructed,class=CGameStateEventHandle ctor
 S4_Main.exe,0x004E9F10,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle vtable
-S4_Main.exe,0x004E9F30,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle vtable
+S4_Main.exe,0x004E9F30,CGameStateEventHandle::OnEvent,Main/GameStateEventHandle.cpp?,reconstructed,hotkeys/window events logged stand-ins | class=CGameStateEventHandle vtable
 S4_Main.exe,0x004E9FA7,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle range
 S4_Main.exe,0x004EA48E,Catch@004ea48e,,library,region
 S4_Main.exe,0x004EA506,caseD_0,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle range
@@ -4516,7 +4522,7 @@ S4_Main.exe,0x004EAAA0,,?class:CGameStateEventHandle..class:CBBObject,unknown,ga
 S4_Main.exe,0x004EAAD0,,?class:CGameStateEventHandle..class:CBBObject,unknown,gap
 S4_Main.exe,0x004EAB60,,?class:CGameStateEventHandle..class:CBBObject,unknown,gap
 S4_Main.exe,0x004EAB70,,?class:CGameStateEventHandle..class:CBBObject,unknown,gap
-S4_Main.exe,0x004EAB90,,BBObject.cpp?,unknown,class=CBBObject callers
+S4_Main.exe,0x004EAB90,RunGameStateStep,Main/GameStateHandler.cpp,reconstructed,state loop pass; IsGfxEngineRebuilded resize open | class=CBBObject callers
 S4_Main.exe,0x004EADF0,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004EB4C0,,?class:CBBObject..GameStateHandler.cpp,unknown,gap
 S4_Main.exe,0x004EB620,,GameStateHandler.cpp,unknown,trace
@@ -6170,7 +6176,7 @@ S4_Main.exe,0x0053C9C0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSett
 S4_Main.exe,0x0053C9D0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CA00,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CA10,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
-S4_Main.exe,0x0053CA30,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
+S4_Main.exe,0x0053CA30,LocalTypeInit,Main/States/StateLocalType.cpp?,reconstructed,"dialog 7 texts, difficulty radio | gap"
 S4_Main.exe,0x0053CEA0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEB0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEE0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
@@ -6934,7 +6940,7 @@ S4_Main.exe,0x00582F4E,Catch@00582f4e,,library,region
 S4_Main.exe,0x00583007,Catch@00583007,,library,region
 S4_Main.exe,0x00583060,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x00583090,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x00583170,,EventEngine.cpp?,unknown,class=IEventEngine ctor
+S4_Main.exe,0x00583170,CreateEventEngine,Main/Framework.cpp?,reconstructed,class=IEventEngine ctor
 S4_Main.exe,0x00583230,,EventEngine.cpp?,unknown,class=IEventEngine vtable
 S4_Main.exe,0x00583250,,?class:IEventEngine..class:CBBObject,unknown,gap
 S4_Main.exe,0x00583280,,BBObject.cpp?,unknown,class=CBBObject callers
@@ -12098,9 +12104,9 @@ GuiEngine2.dll,0x18802510,,?start..end,unknown,gap
 GuiEngine2.dll,0x188026C0,IGuiEngine::SetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188028D0,operator=,?start..end,unknown,gap
 GuiEngine2.dll,0x188028E0,IGuiEngine::GetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x18802970,SetTooltip,?start..end,unknown,gap
+GuiEngine2.dll,0x18802970,SetTooltip,GuiEngine.cpp,named,logged stand-in | gap
 GuiEngine2.dll,0x188029B0,SetFontTemplate,?start..end,unknown,gap
-GuiEngine2.dll,0x18802A40,SetTooltipExt,?start..end,unknown,gap
+GuiEngine2.dll,0x18802A40,SetTooltipExt,GuiEngine.cpp,named,logged stand-in | gap
 GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,unknown,gap
 GuiEngine2.dll,0x18802B30,SetTooltipID,?start..end,unknown,gap
 GuiEngine2.dll,0x18802BC0,EnableControl,?start..end,unknown,gap
@@ -12112,8 +12118,8 @@ GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,?start..end,unknown,gap
 GuiEngine2.dll,0x18803070,EraseOwnerImage,?start..end,unknown,gap
 GuiEngine2.dll,0x188031E0,SetSliderPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x18803320,GetSliderPosition,?start..end,unknown,gap
-GuiEngine2.dll,0x188033A0,SelectControl,?start..end,unknown,gap
-GuiEngine2.dll,0x188034F0,ResetRadioGroup,?start..end,unknown,gap
+GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus open | gap
+GuiEngine2.dll,0x188034F0,ResetRadioGroup,GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188035B0,GetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x188036B0,MoveDialog,?start..end,unknown,gap
@@ -12133,7 +12139,7 @@ GuiEngine2.dll,0x18805FF0,HitTest,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188061E0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806260,OnDialog,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18806380,SetControlFlag,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x18806500,,?start..end,unknown,gap
+GuiEngine2.dll,0x18806500,SelectRadio,GuiEngine.cpp,reconstructed,radio types 2/3 | gap
 GuiEngine2.dll,0x18806600,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806720,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806800,,?start..end,unknown,gap
@@ -12158,7 +12164,7 @@ GuiEngine2.dll,0x18807470,,?start..end,unknown,gap
 GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructed,19 fonts; shade tables open | gap
 GuiEngine2.dll,0x18807840,GetGuiInterfaceVersion,?start..end,unknown,gap
 GuiEngine2.dll,0x18807850,IGuiEngine::RenderGui,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
-GuiEngine2.dll,0x18807860,CloseDialog,?start..end,unknown,gap
+GuiEngine2.dll,0x18807860,CloseDialog,GuiEngine.cpp,reconstructed,tooltip hide open | gap
 GuiEngine2.dll,0x188079D0,EnableEventInput,?start..end,unknown,gap
 GuiEngine2.dll,0x188079F0,EnableShortcuts,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A10,,?start..end,unknown,gap
@@ -12189,42 +12195,43 @@ GuiEngine2.dll,0x1880877D,entry,?start..end,unknown,gap
 GuiEngine2.dll,0x1880881A,,,library,region
 GuiEngine2.dll,0x18808826,,,library,region
 GuiEngine2.dll,0x18808832,,?start..end,unknown,gap
-EventEngine.dll,0x18401000,GetEvnInterfaceVersion,?start..class:IEventEngine,unknown,gap
+EventEngine.dll,0x18401000,GetEvnInterfaceVersion,EventEngine.cpp,reconstructed,gap
 EventEngine.dll,0x18401004,Load,?start..class:IEventEngine,unknown,gap
 EventEngine.dll,0x18401007,Save,?start..class:IEventEngine,unknown,gap
-EventEngine.dll,0x184011E4,IEventEngine,EventEngine.cpp?,unknown,class=IEventEngine ctor
-EventEngine.dll,0x1840120C,~IEventEngine,EventEngine.cpp?,unknown,class=IEventEngine ctor
-EventEngine.dll,0x1840125D,GetEventFunction,?class:IEventEngine..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401265,SendAMessage,?class:IEventEngine..class:CEvn_Event,unknown,gap
+EventEngine.dll,0x1840100A,EventWindowProc,EventEngine.cpp,reconstructed,GetEventFunction
+EventEngine.dll,0x184011E4,IEventEngine,EventEngine.cpp,reconstructed,class=IEventEngine ctor
+EventEngine.dll,0x1840120C,~IEventEngine,EventEngine.cpp,reconstructed,class=IEventEngine ctor
+EventEngine.dll,0x1840125D,GetEventFunction,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401265,SendAMessage,EventEngine.cpp,reconstructed,gap
 EventEngine.dll,0x18401275,SendRawLogicEvent,?class:IEventEngine..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401300,SendRawWindowEvent,?class:IEventEngine..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401380,SendRawEvent,Evn_Event.cpp?,unknown,class=CEvn_Event ctor
-EventEngine.dll,0x1840142C,OnEvent,Evn_Window.cpp?,unknown,class=CEvn_Window ctor
-EventEngine.dll,0x184014E8,RegisterHandle,?class:CEvn_Window..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401559,UnRegisterHandle,?class:CEvn_Window..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x1840159E,DispatchSystemMessages,?class:CEvn_Window..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401600,SetOSParam,?class:CEvn_Window..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x1840160E,SetGuiEventProc,?class:CEvn_Window..class:CEvn_Event,unknown,gap
+EventEngine.dll,0x18401300,SendRawWindowEvent,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401380,SendRawEvent,EventEngine.cpp,reconstructed,class=CEvn_Event ctor
+EventEngine.dll,0x1840142C,OnEvent,EventEngine.cpp,reconstructed,class=CEvn_Window ctor
+EventEngine.dll,0x184014E8,RegisterHandle,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401559,UnRegisterHandle,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x1840159E,DispatchSystemMessages,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401600,SetOSParam,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x1840160E,SetGuiEventProc,EventEngine.cpp,reconstructed,gap
 EventEngine.dll,0x18401626,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x18401631,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x18401652,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x1840165D,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x18401674,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x184016AC,,?class:CEvn_Window..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x184016EE,~CEvn_Event,Evn_Event.cpp?,unknown,class=CEvn_Event ctor
+EventEngine.dll,0x184016EE,~CEvn_Event,EventEngine.cpp,reconstructed,class=CEvn_Event ctor
 EventEngine.dll,0x184016F5,CEvn_Event,Evn_Event.cpp?,unknown,class=CEvn_Event range
 EventEngine.dll,0x18401738,operator=,Evn_Event.cpp?,unknown,class=CEvn_Event range
-EventEngine.dll,0x1840176F,`default_constructor_closure',Evn_Event.cpp?,unknown,class=CEvn_Event ctor
-EventEngine.dll,0x18401804,SetOSParam1,?class:CEvn_Event..class:IEventEngine,unknown,gap
-EventEngine.dll,0x18401812,LockEventEngine,?class:CEvn_Event..class:IEventEngine,unknown,gap
-EventEngine.dll,0x18401820,SetTickPointer,?class:CEvn_Event..class:IEventEngine,unknown,gap
-EventEngine.dll,0x1840182E,GetCurrentTickCounter,?class:CEvn_Event..class:IEventEngine,unknown,gap
-EventEngine.dll,0x18401842,IsEventEngineLocked,?class:CEvn_Event..class:IEventEngine,unknown,gap
+EventEngine.dll,0x1840176F,CEvn_Event,EventEngine.cpp,reconstructed,class=CEvn_Event ctor
+EventEngine.dll,0x18401804,SetOSParam1,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401812,LockEventEngine,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401820,SetTickPointer,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x1840182E,GetCurrentTickCounter,EventEngine.cpp,reconstructed,gap
+EventEngine.dll,0x18401842,IsEventEngineLocked,EventEngine.cpp,reconstructed,gap
 EventEngine.dll,0x1840184C,IEventEngine,EventEngine.cpp?,unknown,class=IEventEngine ctor
 EventEngine.dll,0x18401897,operator=,?class:IEventEngine..class:CEvn_Event,unknown,gap
 EventEngine.dll,0x184018DC,,?class:IEventEngine..class:CEvn_Event,unknown,gap
-EventEngine.dll,0x18401943,CEvn_Event,Evn_Event.cpp?,unknown,class=CEvn_Event ctor
-EventEngine.dll,0x18401986,CEvn_Window,?class:CEvn_Event..class:CEvn_Window,unknown,gap
+EventEngine.dll,0x18401943,CEvn_Event,EventEngine.cpp,reconstructed,class=CEvn_Event ctor
+EventEngine.dll,0x18401986,CEvn_Window,EventEngine.cpp,reconstructed,gap
 EventEngine.dll,0x184019D3,CEvn_Window,?class:CEvn_Event..class:CEvn_Window,unknown,gap
 EventEngine.dll,0x18401A1C,,Evn_Window.cpp?,unknown,class=CEvn_Window vtable
 EventEngine.dll,0x18401A38,,Evn_Event.cpp?,unknown,class=CEvn_Event ctor
@@ -14429,4 +14436,5 @@ S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry sem
 S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,event 0 only; 1/3/8 open
+S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
+S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open

@@ -315,3 +315,42 @@ so shapes match it closely but not real Windows' rasteriser exactly.
 - The autotest's `move`/`click` now take game picture coordinates; they
   were window coordinates, which differ when the 800x600 picture is scaled
   to the 1024x768 LCD.
+
+## State loop, EventEngine, single player screen (2026-10-31, m3.1)
+
+- EventEngine.dll (interface version 5, 4.7 KB code) is the window
+  procedure (`GetEventFunction`, 0x1840100A) plus a dispatcher: Windows
+  messages become events (2 move, 3 size, 4 destroy, 5 mouse move, 7/8
+  left down/up, 9/10 right, 0xB key down, 0xC sys key, 0xD char, 0xE
+  wheel, 0x14 key up, 0x16 activate, 0x6E kill focus, 0x75 close; key
+  events carry 0x10 alt / 8 control / 4 shift in lParam). `OnEvent` gives
+  every event to GuiEngine2_EventProc first, then to the registered
+  handles in order until one returns true. CEvn_Event: +4 type, +8
+  wParam, +0xC lParam, +0x10 tick, +0x14 flag.
+- The game's only handle is CGameStateEventHandle (0x004E9F30): global
+  hotkeys (F1/Ctrl+F1, '?', Print), window events, 0x6C quit; everything
+  else goes to the current state's `OnEvent` (vtable slot 2).
+- The state loop (0x004EAB90): every 100 ms event 0x15 with the cursor
+  position (GuiEngine2's tooltip timer); a requested change (flag
+  0x007B93DC) deletes the current state and calls the next factory from
+  a std::list of {factory, argument} (0x007B93C8) with the event engine
+  locked; an empty queue or a NULL state ends the game. Then
+  DispatchSystemMessages, the quit flag, ISoundEngine::Perform and the
+  state's `Update` (slot 1; false ends the game).
+- Front-end states draw the GUI themselves every 30 ms in `Update`
+  (RenderGui, RenderFrame, ShowFrame). A dialog callback turns a click
+  into an event (`SendAMessage`), the state's `OnEvent` queues the next
+  state. Main menu actions: 0x2B CStateLocalType, 0x2D CStateSlideshow(1)
+  ("Beenden": the closing slideshow, then the game ends), 0x2E
+  CStateLoadType(1), 0x2F CStateTutorial(1), 0x31 CStateCredits(1),
+  0x2C multiplayer dialog 0x14 inside the main menu state.
+- CStateLocalType = dialog 7: events 0x60 Dark Tribe (CStateCampaignDark),
+  0x61 campaigns (CStateCampaign3X3), 0x62 free game
+  (CStateLobbyMapSettings), 0x63 back (main menu; also Escape as char
+  0x1B). The difficulty radio group (controls 0x96D/0x96E, group 5) is a
+  copy (0x007B874C) of the setting 0x007B8DF8, saved (0x004BF870) when
+  the screen is left.
+- GuiEngine2: control type 1 check box (toggles on press), 2/3 radio
+  buttons (group byte +0x1C; chosen on press, 0x18806500), 0/0xD/0x13
+  buttons (click on release). CloseDialog hides the layer and frees the
+  dialog's text slots.

@@ -1,6 +1,7 @@
 # Todo
 
-Current phase: **3 — Front end** (docs/plan.md). Phase 2 done 2026-10-31
+Current phase: **3 — Front end** (docs/plan.md); **m3.1 reached** 2026-10-31
+(single player screen through the state loop, `docs/milestones/m3.1`). Phase 2 done 2026-10-31
 (milestones m2.1-m2.3). Before that: Phase 1 done
 2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
 2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
@@ -141,8 +142,20 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
 
 **Phase 2 done 2026-10-31.** Moved on:
 
-## Phase 3 (next)
+## Phase 3 (current)
 
+Done (m3.1, 2026-10-31):
+- [x] EventEngine.dll reconstructed (window procedure, dispatch to GUI
+      and handles), replacing the window procedure stand-in.
+- [x] State loop with the state queue (0x004EAB90), CGameStateEventHandle,
+      CStateMainMenu as a state (click -> event -> next state).
+- [x] CStateLocalType (single player, dialog 7), difficulty radio group,
+      back button and Escape; PowerBook 100 % vs. s4ref outside the titles.
+- [x] GuiEngine2 CloseDialog, SelectControl, ResetRadioGroup, radio and
+      check box presses.
+- [x] Host build: `S4_HOST_SCRIPT` input scripts (move/click/key/shot).
+
+Next (m3.2 and on):
 - [ ] Mouse pointer: GfxEngine shows 32x32 Windows cursors (36 RT_CURSOR
       resources in GfxEngine.dll, SetCursorShape); Mac OS 9 cursors are
       16x16, so a software pointer in the present path, its images
@@ -150,10 +163,17 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
       S4Fonts.dat). Measure its cost on the PowerBook (dirty rectangles).
 - [ ] GfxEngine reconstruction for the GUI-only mode (InitEngine,
       CreateGuiSurface, RenderFrame, ...) replacing the stand-in.
-- [ ] EventEngine reconstruction (message pump to events) replacing the
-      window procedure stand-in.
-- [ ] CStateMainMenu click handling (event 3 -> IEventEngine::SendAMessage
-      -> states), button sound (event 1, 0x005723D0), tooltips (event 8/9).
+- [ ] Button sounds (0x005723D0, SoundEngine), tooltips (GuiEngine2
+      SetTooltip 0x18802970, shown after 700 ms over a control via the
+      timer event 0x15).
+- [ ] CGameSettings: the difficulty 0x007B8DF8 and SaveGameSettings
+      (0x004BF870, GameSettings.cfg).
+- [ ] States behind the menus (stand-ins return to the main menu):
+      CStateCampaignDark, CStateCampaign3X3, CStateLobbyMapSettings,
+      CStateLoadType, CStateTutorial, CStateCredits, CStateSlideshow
+      ("Beenden"), the multiplayer dialog 0x14; main menu modes 1-17.
+- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
+      Print screenshot) and window events.
 - [ ] Front-end states (docs/plan.md Phase 3), each against s4ref.
 - [ ] GuiEngine2: disabled image forms (0x18801BD0, 0x18801DA0), shade
       tables (0x188072D0), sliders, edit fields, list boxes, tooltips.
@@ -166,7 +186,6 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
       the oracle.
 - [ ] Game settings/config parser (`Config/GameSettings.cfg`,
       `MiscData1.cfg` Language) instead of the fixed `g_nLanguage`.
-- [ ] Mouse cursor and EventEngine input to the dialog callback.
 - [ ] GuiBlitPalettized oracle test against 0x18802150.
 - [ ] Cam Link capture of the menu (device was busy on 2026-10-30).
 - [ ] Upload the full bundle to the PowerBook (only game.lib, gfx.lib,

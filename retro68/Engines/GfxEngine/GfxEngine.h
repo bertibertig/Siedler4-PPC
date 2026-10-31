@@ -37,8 +37,11 @@ public:
     // A GDI DC on the layer for text output.
     bool GetGuiSurfaceDC(int layer, HDC *dc);
     bool ReleaseGuiSurfaceDC(int layer, HDC dc);
-    // Puts the visible GUI layers on the back buffer and flips.
+    // Puts the visible GUI layers on the back buffer; ShowFrame flips.
     bool RenderFrame(bool, bool);
+    bool ShowFrame();
+    bool IsGuiMode();
+    void SetCursorShape(bool, int shape);
     int GetOutputWidth();
     int GetOutputHeight();
 };

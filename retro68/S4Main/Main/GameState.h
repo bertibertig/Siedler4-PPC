@@ -1,0 +1,43 @@
+// S4_Main.exe: the game's states (CGameState and its 40 subclasses, RTTI)
+// and the state queue of CGameStateHandler (Main\GameStateHandler.cpp).
+// A state is created by its factory function, which the state loop calls
+// when a change was requested; the previous state is deleted first.
+#ifndef GAMESTATE_H
+#define GAMESTATE_H
+
+#include "EventEngine/EventEngine.h"
+
+// vtable 0x005D816C: deleting destructor, Update (once per pass of the
+// state loop; false ends the game), OnEvent (events the global handle
+// passes on; true when taken).
+class CGameState {
+public:
+    virtual ~CGameState() {}                              // 0x004BCA30
+    virtual bool Update() { return false; }               // 0x004BCA10
+    virtual bool OnEvent(CEvn_Event &event) { return false; }  // 0x004BCA20
+};
+
+// A state's factory: new CStateX(argument), NULL when it failed.
+typedef CGameState *(*GameStateFactory)(int argument);
+
+// The state loop's request queue (std::list at 0x007B93C8) and its
+// "change pending" flag (0x007B93DC). The original inlines
+// list::push_back and the flag at every call site.
+void RequestGameState(GameStateFactory factory, int argument);
+
+extern IEventEngine *g_pEventEngine;   // 0x00A32A10
+extern CGameState *g_pGameState;       // 0x007B93D4: the current state
+extern bool g_bQuitGame;               // 0x007B93DD: event 0x6C
+
+// The factories (each next to its state; stand-ins in Unported.cpp).
+CGameState *CreateStateMainMenu(int mode);       // 0x004D4A40
+CGameState *CreateStateLocalType(int argument);  // 0x004D4560
+CGameState *CreateStateSlideshow(int argument);  // 0x004DC8E0 (stand-in)
+CGameState *CreateStateLoadType(int argument);   // 0x004CB930 (stand-in)
+CGameState *CreateStateTutorial(int argument);   // 0x004DD060 (stand-in)
+CGameState *CreateStateCredits(int argument);    // 0x004C3270 (stand-in)
+CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0 (stand-in)
+CGameState *CreateStateCampaign3X3(int argument);      // 0x004C2A10 (stand-in)
+CGameState *CreateStateLobbyMapSettings(int argument); // 0x004D18F0 (stand-in)
+
+#endif

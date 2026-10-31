@@ -42,7 +42,7 @@ enum { kLayer, kX, kY, kWidth, kHeight, kBackground, kControls, kFlags };
 enum {
     kCtrlX = 0x00, kCtrlY = 0x02, kCtrlWidth = 0x04, kCtrlHeight = 0x06, kCtrlImage = 0x08,
     kCtrlId = 0x0A, kCtrlImage2 = 0x0E, kCtrlType = 0x18, kCtrlTextSlot = 0x19,
-    kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
+    kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlGroup = 0x1C, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
     kCtrlAlign = 0x20, kCtrlRedraw = 0x23, kControlSize = 0x24,
 };
 // Control flags (+0x1B).
@@ -609,6 +609,36 @@ bool TrackMouse(int x, int y)
     return changed;
 }
 
+// 0x18806500: a radio button (types 2 and 3) is chosen: the others of its
+// group (+0x1C) in the dialog are released, it is pressed and the dialog
+// hears a click. Choosing a pressed one does nothing for type 2 and
+// releases it for type 3.
+bool SelectRadio(unsigned char *control)
+{
+    GuiDialogCallback callback = CallbackOf(control);
+
+    if (control[kCtrlFlags] & kPressed) {
+        if (control[kCtrlType] == 2)
+            return false;
+        callback(3, (int)CtrlField(control, kCtrlId) + (control[kCtrlFlags] & 0xFE) * 0x10000, 0);
+        return SetControlFlag(control, kPressed, false);
+    }
+    unsigned char *dialog = DialogData(control[kCtrlDialog]);
+
+    for (int i = 0; i < (int)Field(dialog, kControls); ++i) {
+        unsigned char *other = Control(dialog, i);
+
+        if ((other[kCtrlType] == 2 || other[kCtrlType] == 3) && (other[kCtrlFlags] & kPressed) &&
+            other[kCtrlGroup] == control[kCtrlGroup] && other != control)
+            SetControlFlag(other, kPressed, false);
+    }
+    bool changed = SetControlFlag(control, kPressed, true);
+
+    callback = CallbackOf(control);
+    callback(3, (int)CtrlField(control, kCtrlId) + (control[kCtrlFlags] | kPressed) * 0x10000, 0);
+    return changed;
+}
+
 }  // namespace
 
 // GuiEngine2.dll 0x18804B60 GuiEngine2_EventProc, for the mouse events the
@@ -635,14 +665,30 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         if (!OnDialog(x, y))
             return false;
         used = true;
+        // Not yet: sliders (the part before this switch in the original).
         if (gHover != NULL) {
-            if (IsButton(gHover[kCtrlType])) {
+            switch (gHover[kCtrlType]) {
+            case 0: case 0xD: case 0x13:   // buttons: pressed until released
                 if (!(gHover[kCtrlFlags] & kPressed)) {
                     changed |= SetControlFlag(gHover, kPressed, true);
                     gCaptured = gHover;
                 }
-            } else {
+                break;
+            case 1: {                      // check box: toggles at once
+                GuiDialogCallback callback;
+
+                changed |= SetControlFlag(gHover, kPressed, !(gHover[kCtrlFlags] & kPressed));
+                callback = CallbackOf(gHover);
+                if (callback)
+                    callback(3, EventValue(gHover), keys);
+                break;
+            }
+            case 2: case 3:                // radio buttons
+                changed |= SelectRadio(gHover);
+                break;
+            case 7: case 8: case 0x11: case 0x12:
                 S4Log("unported: GuiEngine2 press on control type %d", gHover[kCtrlType]);
+                break;
             }
         }
         break;
@@ -847,5 +893,125 @@ bool IGuiEngine::SetImages(int dialog, int id, int image, int pressedImage)
     S4WriteLE16(control + kCtrlImage2, (unsigned short)pressedImage);
     gRedraw = true;
     control[kCtrlRedraw] = 1;
+    return true;
+}
+
+// 0x18807860: the dialog's layer is hidden, its texts freed, and the
+// engine forgets any control of that layer it was tracking.
+bool IGuiEngine::CloseDialog(int dialog)
+{
+    unsigned char *data;
+    int layer, slot;
+
+    if (!Ready() || dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
+        return false;
+    for (slot = 0; slot < kLayers; ++slot)
+        if (gOpenDialog[slot] == dialog + 1)
+            break;
+    if (slot == kLayers)
+        return false;
+    data = DialogData(dialog);
+    layer = (int)Field(data, kLayer);
+    gGfx->SetVisibilityOfGuiSurface(layer, false);
+    for (unsigned int i = 0; i < Field(data, kControls); ++i) {
+        unsigned char *control = Control(data, (int)i);
+        int text = (signed char)control[kCtrlTextSlot];
+
+        if (text >= 0) {
+            gText[text][0] = 0;
+            gTextUsed[text] = false;
+        }
+        control[kCtrlTextSlot] = 0xFF;
+    }
+    // The tracked controls (edit focus 0x18811B14, 0x18811B18, hover,
+    // captured) are dropped when they are on this layer.
+    if (gHover != NULL && (int)Field(DialogData(gHover[kCtrlDialog]), kLayer) == layer)
+        gHover = NULL;
+    if (gCaptured != NULL && (int)Field(DialogData(gCaptured[kCtrlDialog]), kLayer) == layer)
+        gCaptured = NULL;
+    // Not yet: the tooltip of the layer is hidden (0x18807F20).
+    gOpenDialog[layer] = 0;
+    gCallback[layer] = NULL;
+    return true;
+}
+
+// 0x188033A0: a control is chosen or released as if clicked (radio
+// buttons, check boxes, buttons, edit fields).
+bool IGuiEngine::SelectControl(int dialog, int id, bool select)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    bool pressed = (control[kCtrlFlags] & kPressed) != 0;
+
+    if (pressed == select)
+        return true;
+    switch (control[kCtrlType]) {
+    case 2:
+        if (select)
+            SelectRadio(control);
+        break;
+    case 3:
+        SelectRadio(control);
+        break;
+    case 1:
+        SetControlFlag(control, kPressed, select);
+        break;
+    case 0: case 0xD:
+        if (select) {
+            GuiDialogCallback callback = CallbackOf(control);
+
+            if (callback)
+                callback(3, EventValue(control), 0);
+        }
+        break;
+    case 5: case 0x14:
+        if (select)
+            S4Log("unported: GuiEngine2 edit field focus (0x18806F30)");
+        break;
+    }
+    return true;
+}
+
+// 0x188034F0: every pressed control of the control's group is released.
+bool IGuiEngine::ResetRadioGroup(int dialog, int id)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    unsigned char *data = DialogData(control[kCtrlDialog]);
+
+    for (int i = 0; i < (int)Field(data, kControls); ++i) {
+        unsigned char *other = Control(data, i);
+
+        if ((other[kCtrlFlags] & kPressed) && other[kCtrlGroup] == control[kCtrlGroup])
+            SetControlFlag(other, kPressed, false);
+    }
+    return true;
+}
+
+// 0x18802970, 0x18802A40: the tooltip box (drawn after 700 ms over a
+// control); not reconstructed yet.
+bool IGuiEngine::SetTooltip(const char *text)
+{
+    static bool logged;
+
+    if (!logged && text != NULL && text[0] != 0) {
+        logged = true;
+        S4Log("unported: GuiEngine2 SetTooltip 0x18802970 (logged once)");
+    }
+    return true;
+}
+
+bool IGuiEngine::SetTooltipExt(const char *text)
+{
+    static bool logged;
+
+    if (!logged && text != NULL && text[0] != 0) {
+        logged = true;
+        S4Log("unported: GuiEngine2 SetTooltipExt 0x18802A40 (logged once)");
+    }
     return true;
 }

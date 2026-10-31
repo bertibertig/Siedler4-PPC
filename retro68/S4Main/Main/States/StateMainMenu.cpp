@@ -1,9 +1,11 @@
-// S4_Main.exe: CStateMainMenu (Main\States\StateMainMenu.cpp, inferred),
-// reconstructed in part: the main menu dialog's callback and its set-up
-// (button texts by product, version, copyright, logo). The state object
-// itself (0x004D59C0, 0x004D6050) is still a stand-in in Unported.cpp.
+// S4_Main.exe: CStateMainMenu (Main\States\StateMainMenu.cpp, vtable
+// 0x005D9904), reconstructed in part: the state (start-up, frame, events),
+// the main menu dialog's callback and its set-up (button texts by
+// product, version, copyright, logo). The states behind most buttons are
+// still stand-ins (S4Main/Unported.cpp).
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "win32.h"
@@ -12,6 +14,9 @@
 #include "ExtraCD.h"
 #include "StringEngineEx.h"
 #include "GuiEngine2/GuiEngine.h"
+#include "GfxEngine/GfxEngine.h"
+#include "BaseLib/FileEx.h"
+#include "Main/GameState.h"
 
 namespace {
 
@@ -137,7 +142,7 @@ int SelectVariant()
 }  // namespace
 
 // 0x0053F1D0: the main menu dialog is opened.
-void MainMenuInit(IGuiEngine *gui)
+static void MainMenuInit(IGuiEngine *gui)
 {
     char line[64];
     int slot;
@@ -160,34 +165,201 @@ void MainMenuInit(IGuiEngine *gui)
 }
 
 // 0x00540420: the main menu's dialog callback (event, control | flags <<
-// 16, value). Event 3 (a click) sends the button's state through the event
-// engine (IEventEngine::SendAMessage) in the original; until the front-end
-// states exist (Phase 3) the port only ends the game on "Beenden". Not yet:
-// 1 (button sound, 0x005723D0), 8 (tooltips).
+// 16, value). A click sends the button's action as an event to the
+// state (CStateMainMenu::OnEvent).
 bool MainMenuCallback(int event, int control, int value)
 {
-    extern IGuiEngine g_GuiEngine;
+    int slot;
 
+    if (g_pEventEngine == NULL)
+        return false;
     switch (event) {
     case 0:
-        MainMenuInit(&g_GuiEngine);
-        break;
-    case 3:
-        for (int slot = 0; slot < kSlots; ++slot)
-            if (kSlotControl[slot] == (control & 0xFFFF)) {
-                int action = gButtons[slot][gVariant].action;
-
-                S4Log("main menu: button 0x%x, action 0x%x", control & 0xFFFF, action);
-                if (action == kQuit)
-                    PostQuitMessage(0);
-                else
-                    S4Log("unported: front-end state 0x%x (Phase 3)", action);
-            }
+        MainMenuInit(g_pGuiEngine);
         break;
     case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3:
+        PlayGuiSound(2);
+        // The original switches over the control ids; each case reads the
+        // slot of kSlotControl.
+        for (slot = 0; slot < kSlots; ++slot)
+            if (kSlotControl[slot] == (control & 0xFFFF)) {
+                CEvn_Event click((unsigned int)gButtons[slot][gVariant].action, 0, 0, 0);
+
+                g_pEventEngine->SendAMessage(click);
+            }
+        break;
     case 8:
-        S4Log("unported: main menu event %d, control 0x%x", event, control & 0xFFFF);
+        g_pGuiEngine->SetTooltip(value == -1 ? "" : g_pStringEngine->GetString(value));
         break;
     }
     return true;
+}
+
+// ---------------------------------------------------------------------
+// The state.
+
+unsigned char *g_pStartScreensGuiSet;
+
+namespace {
+
+class CStateMainMenu : public CGameState {
+public:
+    explicit CStateMainMenu(int mode);
+    ~CStateMainMenu();
+    bool Update();
+    bool OnEvent(CEvn_Event &event);
+
+private:
+    void Init();
+
+    int m_nMode;                       // +0x04: where the menu was entered from
+    bool m_bQuit;                      // +0x08
+    int m_nCheckKeys;                  // +0x0C: Ctrl+Shift+B, B, C
+};
+
+DWORD gLastFrame;                      // 0x007B8758
+
+// 0x004D6050: the GUI engine with the main menu dialog.
+bool InitGuiEngine(unsigned char *guiSet)
+{
+    if (g_pGuiEngine != NULL)
+        return false;
+    if (GetGuiInterfaceVersion() != 0x78) {
+        MessageBoxA(g_hMainWindow, "Wrong version of GUI engine!", "Error:", MB_ICONWARNING);
+        return false;
+    }
+    g_pGuiEngine = new IGuiEngine;
+    g_pGuiEngine->Init(g_pGfxEngine, g_pGfxManager, guiSet, 0, MainMenuCallback, g_nLanguage);
+    // Not yet: IGuiEngine::Resize to the window's client rectangle.
+    return true;
+}
+
+}  // namespace
+
+// 0x004D4AA0. Mode 0 is the main menu itself; the others come back from a
+// game or a campaign and go straight on to the state they name (not yet).
+CStateMainMenu::CStateMainMenu(int mode)
+{
+    m_nCheckKeys = 0;
+    m_nMode = mode;
+    if (g_pGfxEngine == NULL || !g_pGfxEngine->IsGuiMode())
+        S4Log("unported: switch GfxEngine to GUI mode (0x004ECC90)");
+    Init();
+    g_pGfxEngine->SetCursorShape(true, 0);
+    if (mode != 0)
+        S4Log("unported: main menu mode %d (state after a game)", mode);
+    // The menu music: a random Snd\Romans*.mp3 through the sound manager.
+    StartMenuMusic();
+    m_bQuit = false;
+}
+
+// 0x004D5150
+CStateMainMenu::~CStateMainMenu()
+{
+    g_pGuiEngine->CloseDialog(0);
+}
+
+// 0x004D59C0: the start screens' GUI set (once), then dialog 0.
+void CStateMainMenu::Init()
+{
+    if (g_pStartScreensGuiSet == NULL) {
+        unsigned int size;
+
+        g_pStartScreensGuiSet = FileExLoad("Menu\\GUISetStartscreens.dat", &size);
+    }
+    if (g_pGuiEngine == NULL) {
+        if (g_pStartScreensGuiSet == NULL || !InitGuiEngine(g_pStartScreensGuiSet)) {
+            MessageBoxA(g_hMainWindow,
+                        "Error initializing User Interface!\nFehler beim Erstellen des User Interfaces!",
+                        "S4", MB_ICONWARNING);
+            exit(0);
+        }
+    } else {
+        g_pGuiEngine->OpenDialog(0, MainMenuCallback);
+    }
+}
+
+// 0x004D5940: the GUI is drawn and shown at most every 30 ms.
+bool CStateMainMenu::Update()
+{
+    static bool started;
+
+    if (m_nMode == 0) {
+        if (!started) {
+            started = true;
+            gLastFrame = timeGetTime();
+        }
+        if (gLastFrame + 30 < timeGetTime()) {
+            gLastFrame = timeGetTime();
+            g_pGuiEngine->RenderGui();
+            g_pGfxEngine->RenderFrame(false, false);
+            g_pGfxEngine->ShowFrame();
+        }
+    }
+    return !m_bQuit;
+}
+
+// 0x004D51A0: the buttons' actions (the dialog callback sends them).
+bool CStateMainMenu::OnEvent(CEvn_Event &event)
+{
+    unsigned int type = event.m_event.type;
+
+    switch (type) {
+    // Ctrl+Shift+B, B, C: the installation check.
+    case kEvnChar: {
+        bool both = (event.m_event.position & 0xC) == 0xC;
+
+        if (m_nCheckKeys < 2) {
+            if (event.m_event.flags == 2 && both)
+                m_nCheckKeys++;
+            else
+                m_nCheckKeys = 0;
+        }
+        if (event.m_event.flags == 3 && m_nCheckKeys == 2 && both)
+            S4Log("unported: installation check (0x00653B1C)");
+        return true;
+    }
+    case kSingle:
+        RequestGameState(CreateStateLocalType, 0);
+        return true;
+    case kMulti:
+        S4Log("unported: main menu multiplayer (dialog 0x14, 0x0053EF70)");
+        return true;
+    case kQuit:
+        RequestGameState(CreateStateSlideshow, 1);
+        return false;
+    case kLoad:
+        RequestGameState(CreateStateLoadType, 1);
+        return true;
+    case kTutorial:
+        RequestGameState(CreateStateTutorial, 1);
+        return true;
+    case kCredits:
+        RequestGameState(CreateStateCredits, 1);
+        return true;
+    case kManual:
+    case kTips:
+        S4Log("unported: main menu %s (0x004D5800)", type == kManual ? "manual" : "tips");
+        return true;
+    case 0x72:
+        g_pGuiEngine->CloseDialog(0x14);
+        Init();
+        return true;
+    case kMissionCD:
+    case kAddOn:
+    case kNewWorld:
+    case kCampaigns:
+        S4Log("unported: main menu product 0x%x", type);
+        return true;
+    }
+    return false;
+}
+
+// 0x004D4A40
+CGameState *CreateStateMainMenu(int mode)
+{
+    return new CStateMainMenu(mode);
 }

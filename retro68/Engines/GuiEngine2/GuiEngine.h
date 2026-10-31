@@ -12,17 +12,10 @@
 #ifndef GUIENGINE_H
 #define GUIENGINE_H
 
+#include "EventEngine/EventEngine.h"
+
 class IGfxEngine;
 class CGfxManager;
-
-// EventEngine's event (the part GuiEngine2 reads): type (5 mouse move,
-// 7/8 left button down/up, ...), key flags (4 shift, 8 control), the
-// mouse position x | y << 16 in screen coordinates.
-struct SEventStruct {
-    int type;
-    int flags;
-    unsigned int position;
-};
 
 bool GuiEngine2_EventProc(SEventStruct &event);
 
@@ -36,11 +29,16 @@ public:
     bool Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, int dialog,
               GuiDialogCallback callback, int language);
     bool OpenDialog(int dialog, GuiDialogCallback callback);  // 0x188039F0
+    bool CloseDialog(int dialog);                              // 0x18807860
     bool RenderGui();                                          // 0x18807850
     bool SetText(int dialog, int id, const char *text);        // 0x188026C0
     const char *GetText(int dialog, int id);                   // 0x188028E0
     bool SetControlVisibility(int dialog, int id, bool visible);  // 0x18802C80
     bool SetImages(int dialog, int id, int image, int pressedImage);  // 0x18802D80
+    bool SelectControl(int dialog, int id, bool select);       // 0x188033A0
+    bool ResetRadioGroup(int dialog, int id);                  // 0x188034F0
+    bool SetTooltip(const char *text);                         // 0x18802970
+    bool SetTooltipExt(const char *text);                      // 0x18802A40
 };
 
 unsigned int GetGuiInterfaceVersion();                         // 0x78
