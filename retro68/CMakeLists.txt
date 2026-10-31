@@ -54,6 +54,7 @@ set(S4_GAME_SOURCES
     Engines/BB_Support/BBSupport.cpp
     Engines/EventEngine/EventEngine.cpp
     Engines/SoundEngine/SoundEngine.cpp
+    Engines/MapAccess/MapAccess.cpp
     Engines/GuiEngine2/GuiEngine.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp
