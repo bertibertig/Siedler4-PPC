@@ -4,8 +4,9 @@
 |---|---|
 | ![s4ref](s4ref-freegame-800.png) | ![PowerBook](powerbook-freegame.png) |
 
-Sorted by size on the PowerBook (the selection stays at its index, as in
-the original): ![sorted](powerbook-sorted.png)
+BadSurprise with its four start numbers, and the list sorted by size
+(the selection stays at its index, as in the original), on the
+PowerBook: ![BadSurprise](powerbook-badsurprise.png) ![sorted](powerbook-sorted.png)
 
 Comparisons (Windows | PowerBook | differences):
 ![free game](compare-freegame-side.png)
@@ -17,10 +18,10 @@ Comparisons (Windows | PowerBook | differences):
   Einzelspieler -> Freies Spiel -> BadSurprise -> sort by size ->
   Escape back to the single player screen. s4ref ran the same clicks.
 - compare_screens against s4ref (game name field left out: "steamuser"
-  vs. the port's stand-in name): 97.66 % (list), 97.80 % (sorted),
-  99.74 % (back) of all pixels; **100 %** outside the text controls and
-  the preview. The preview terrain matches pixel for pixel; the players'
-  start numbers on it are still missing. Host build: identical pictures.
+  vs. the port's stand-in name): 97.66 % (list), 97.81 % (sorted),
+  99.74 % (back) of all pixels; **100 %** outside the text controls,
+  the preview with its start numbers included (m3.4.1). Host build:
+  identical pictures.
 - New: CStateLobbyMapSettings (dialog 0x12) with its callback, the map
   scan of `Map\Singleplayer` (folders Multiplayer/User on the host only)
   through MapAccess and CGameSettings::LoadMap, filters, sorting (bubble
@@ -30,6 +31,9 @@ Comparisons (Windows | PowerBook | differences):
   SetEditProperties, EnableEventInput, repeat buttons (type 0x11), edit
   field text; CRT `_findfirst`. MapAccess fix: a player's kind and team
   bytes were swapped.
-- Not yet: the start numbers on the preview (job images of Gfx file 7),
-  starting the game (CStateLobbyGameSettings), random maps, the lobby
+- m3.4.1 (same day): the start numbers, the first images of jobs
+  0x34+ of Gfx file 7 (gfx.lib .jil/.dil/.gil, CGfxManager 0x00586730),
+  placed with the game's x87 set-up (24-bit precision, rounding toward
+  zero: 160 / 960 is 0.16666666f). The PowerBook needs `Gfx/7.gfx`.
+- Not yet: starting the game (CStateLobbyGameSettings), random maps, the lobby
   variant, typing the game name, the player name from GameSettings.cfg.

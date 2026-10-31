@@ -179,9 +179,13 @@ Done (m3.4, 2026-10-31):
       second byte, team = first).
 
 Next (m3.5 and on):
-- [ ] Free game: the players' start numbers on the preview (job images
-      0x34+ of Gfx file 7, CGfxManager 0x00586730; file 7 is loaded at
-      start as type 6 from gfx.lib .jil/.dil/.gil, palette index open).
+- [x] Free game: the players' start numbers on the preview (m3.4.1):
+      Gfx file 7 as type 6 (.gil/.dil/.jil from gfx.lib), GetJobImage
+      0x00586730; the x87 chop rounding for the scale.
+- [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
+      palette; check how 0x00585980 handles the missing file.
+- [ ] CGfxManager: the shadow index (.sil, 0x00585270) and the other
+      files 0x00583D80 enables at start (with the game, Phase 4).
 - [ ] Free game: start (event 0x40 -> network host, full LoadMap,
       CStateLobbyGameSettings 0x004CD040), random map 0x1B69
       (CStateMDRandomMapParameters 0x004DAB20), the lobby variant

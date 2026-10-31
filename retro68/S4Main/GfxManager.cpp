@@ -44,6 +44,10 @@ CGfxManager::CGfxManager()
     memset(m_imageCount, 0, sizeof(m_imageCount));
     memset(m_paletteIndex, 0, sizeof(m_paletteIndex));
     memset(m_paletteCount, 0, sizeof(m_paletteCount));
+    memset(m_jobIndex, 0, sizeof(m_jobIndex));
+    memset(m_jobIndexSize, 0, sizeof(m_jobIndexSize));
+    memset(m_directionIndex, 0, sizeof(m_directionIndex));
+    memset(m_directionIndexSize, 0, sizeof(m_directionIndexSize));
 }
 
 CGfxManager::~CGfxManager()
@@ -53,6 +57,8 @@ CGfxManager::~CGfxManager()
         CloseDataFile(m_palettes[i]);
         delete[] m_imageIndex[i];
         delete[] m_paletteIndex[i];
+        delete[] m_jobIndex[i];
+        delete[] m_directionIndex[i];
     }
 }
 
@@ -87,16 +93,38 @@ void CGfxManager::GetUserLogoImage(SGfxGuiImage *out, int id)
     out->palette = m_paletteIndex[1][at];
 }
 
+// The original resolves three relocated pointers (job -> direction ->
+// image). The port follows the offsets: an index entry 0 stands for the
+// first entry (+0x14), as RelocateIndex has it.
 void CGfxManager::GetJobImage(SGfxGuiImage *out, unsigned int id)
 {
-    static bool logged;
+    const int file = 7;                // 0x006662A8
+    unsigned int job, direction, image;
 
-    if (!logged) {
-        logged = true;
-        S4Log("unported: CGfxManager 0x00586730 (job images of Gfx file 7, logged once)");
-    }
     out->image = NULL;
     out->palette = NULL;
+    if (id >= 0x60)
+        id = 0;
+    if (m_jobIndex[file] == NULL || m_directionIndex[file] == NULL || m_imageIndex[file] == NULL ||
+        0x14 + id * 4 + 4 > m_jobIndexSize[file])
+        return;
+    job = S4ReadLE32(m_jobIndex[file] + 0x14 + id * 4);
+    if (job == 0)
+        job = 0x14;
+    if (job + 4 > m_directionIndexSize[file])
+        return;
+    direction = S4ReadLE32(m_directionIndex[file] + job);
+    if (direction < 0x14 || (direction - 0x14) / 4 >= m_imageCount[file])
+        direction = 0x14;
+    image = (direction - 0x14) / 4;
+    out->image = m_imageIndex[file][image];
+    // Port: Gfx file 7 has no palette index (.pi2) in the data; its images
+    // use the first palette of 7.p25/.p26 (0x14), which gives the white
+    // numbers of the reference.
+    if (m_paletteIndex[file] != NULL && id < m_paletteCount[file])
+        out->palette = m_paletteIndex[file][id];
+    else if (m_palettes[file].data != NULL && m_palettes[file].size >= 0x14 + 0x200)
+        out->palette = m_palettes[file].data + 0x14;
 }
 
 // 0x00583F40. Types 0-8 and 10 (settlers, buildings, landscape, ...)
@@ -112,6 +140,16 @@ bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)
             !LoadPaletteIndex(file, true))
             return false;
         m_nGuiFile = file;
+        return true;
+    // Settlers, objects (0x00583F6E): images, directions, jobs, the shadow
+    // index (.sil, not yet) and the palettes. Port: a missing palette index
+    // is not fatal (Gfx file 7 has none).
+    case 0: case 1: case 3: case 4: case 5: case 6: case 7:
+        if (!LoadGfx(file, mapped) || !LoadImageIndex(file) || !LoadDirectionIndex(file) ||
+            !LoadJobIndex(file) || !LoadPalettes(file, mapped, false))
+            return false;
+        if (!LoadPaletteIndex(file, false))
+            S4Log("CGfxManager: no palette index for Gfx file %d", file);
         return true;
     case 10:
         return LoadGfx(file, mapped);
@@ -221,5 +259,41 @@ bool CGfxManager::LoadPaletteIndex(int file, bool gui)
     delete[] m_paletteIndex[file];
     m_paletteIndex[file] = RelocateIndex(index, size, m_palettes[file].data, &m_paletteCount[file]);
     delete[] index;
+    return true;
+}
+
+namespace {
+
+unsigned char *LoadIndexFile(const char *format, int file, unsigned int *size)
+{
+    char path[260];
+
+    sprintf(path, format, kGfxPath, file);
+    return FileExLoad(path, size);
+}
+
+}  // namespace
+
+// 0x00584C90
+bool CGfxManager::LoadDirectionIndex(int file)
+{
+    unsigned char *index = LoadIndexFile("%s\\%d.dil", file, &m_directionIndexSize[file]);
+
+    if (index == NULL)
+        return false;
+    delete[] m_directionIndex[file];
+    m_directionIndex[file] = index;
+    return true;
+}
+
+// 0x00584F80
+bool CGfxManager::LoadJobIndex(int file)
+{
+    unsigned char *index = LoadIndexFile("%s\\%d.jil", file, &m_jobIndexSize[file]);
+
+    if (index == NULL)
+        return false;
+    delete[] m_jobIndex[file];
+    m_jobIndex[file] = index;
     return true;
 }

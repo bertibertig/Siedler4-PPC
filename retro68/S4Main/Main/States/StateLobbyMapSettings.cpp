@@ -16,6 +16,7 @@
 #include "S4Main.h"
 #include "ExtraCD.h"
 #include "CGameType.h"
+#include "X87.h"
 #include "GfxManager.h"
 #include "StringEngineEx.h"
 #include "GuiEngine2/GuiEngine.h"
@@ -438,17 +439,19 @@ void DrawPreview(const unsigned short *preview, unsigned short *pixels, unsigned
                  int width, int height)
 {
     bool rgb555 = g_pGfxEngine->GetGfxMode() == 1;
-    // x87: the products stay in extended precision, exact in double here.
-    double stepX = (double)width * (double)0.00625f, stepY = (double)height * (double)0.00625f;
+    // x87 (S4Main/X87.h): the int times float products are exact before
+    // the truncation; only the scale's quotient is cut toward zero (160 /
+    // 960 gives 0.16666666f, so a start at y 768 lands on row 127).
+    float stepX = (float)width * 0.00625f, stepY = (float)height * 0.00625f;
     int row, shift;
 
     for (row = 3, shift = 0x9D; shift > 3; ++row, --shift) {
-        const unsigned short *source = preview + (int)((double)row * stepY) * width;
+        const unsigned short *source = preview + (int)((float)row * stepY) * width;
         unsigned short *target = (unsigned short *)((unsigned char *)pixels + (pitch * row) / 2 * 2) +
                                  shift / 2;
 
         for (int column = 3; column < 0x9D; ++column) {
-            unsigned short color = source[(int)((double)column * stepX)];
+            unsigned short color = source[(int)((float)column * stepX)];
 
             // The original's 555 to 565 conversion (it loses bit 4 of
             // green and red's lowest bit).
@@ -457,13 +460,12 @@ void DrawPreview(const unsigned short *preview, unsigned short *pixels, unsigned
             target[column] = color;
         }
     }
-    // x87: the float scale times the integer in extended precision.
-    float scale = 160.0f / (float)g_pGameSettings->m_nSize;
+    float scale = X87Chop(160.0 / (double)g_pGameSettings->m_nSize);
     int players = g_pGameSettings->m_nPlayers;
 
     for (int player = 0; player < players && player < kSettingsPlayers; ++player) {
-        int y = (int)((double)g_pGameSettings->m_nStartY[player] * (double)scale);
-        int x = (int)((double)g_pGameSettings->m_nStartX[player] * (double)scale) + (0xA0 - y) / 2;
+        int y = (int)((float)g_pGameSettings->m_nStartY[player] * scale);
+        int x = (int)((float)g_pGameSettings->m_nStartX[player] * scale) + (0xA0 - y) / 2;
         SGfxGuiImage image;
 
         g_pGfxManager->GetJobImage(&image, (unsigned int)(0x34 + player));

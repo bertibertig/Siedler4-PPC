@@ -1,6 +1,7 @@
 // CGfxManager (S4_MAIN\GfxManager.cpp): the game's graphics files
 // (Gfx\N.gfx with their index and palette files). Reconstructed so far:
-// the GUI file (type 9, Gfx\0.gfx) the GUI engine draws its dialogs from.
+// the GUI file (type 9, Gfx\0.gfx) the GUI engine draws its dialogs from,
+// and the job images of Gfx file 7 (type 6) the free game's preview uses.
 #ifndef S4MAIN_GFXMANAGER_H
 #define S4MAIN_GFXMANAGER_H
 
@@ -27,9 +28,8 @@ public:
     virtual void GetUserLogoImage(SGfxGuiImage *out, int id);
 
     // 0x00586730: the first image of job id (id < 0x60, else 0) of the
-    // file in slot 0x006662A8 (7, loaded at start as type 6 from
-    // gfx.lib: .jil/.dil/.gil), and its palette. Not reconstructed yet
-    // (the game graphics files, Phase 4): no image.
+    // file in slot 0x006662A8 (7: the minimap's player numbers), and its
+    // palette.
     void GetJobImage(SGfxGuiImage *out, unsigned int id);
 
     // 0x00583F40: loads file number file as the given type (9 = the GUI
@@ -54,6 +54,8 @@ private:
     bool LoadImageIndex(int file);                           // 0x00584990 (.gil)
     bool LoadPalettes(int file, bool mapped, bool gui);      // 0x00585530
     bool LoadPaletteIndex(int file, bool gui);               // 0x00585980 (.pil/.pi2)
+    bool LoadDirectionIndex(int file);                       // 0x00584C90 (.dil)
+    bool LoadJobIndex(int file);                             // 0x00584F80 (.jil)
 
     SDataFile m_gfx[kFiles];
     SDataFile m_palettes[kFiles];
@@ -61,6 +63,12 @@ private:
     unsigned int m_imageCount[kFiles];             // +0x350 + file * 8
     const unsigned char **m_paletteIndex[kFiles];  // +0x2A4 + file * 4
     unsigned int m_paletteCount[kFiles];
+    // The job and direction indexes as file offsets (each entry points
+    // into the next index: job -> direction -> image).
+    unsigned char *m_jobIndex[kFiles];             // +0x5EC + file * 8
+    unsigned int m_jobIndexSize[kFiles];
+    unsigned char *m_directionIndex[kFiles];       // +0x46C + file * 8 (inferred)
+    unsigned int m_directionIndexSize[kFiles];
     int m_nGuiFile;                                // +0xC90
 };
 

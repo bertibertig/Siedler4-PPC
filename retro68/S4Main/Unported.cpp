@@ -187,6 +187,10 @@ bool StartGameStates()
     g_pGfxManager->m_b565 = S4DDrawIsRGB555() == 0;
     if (!g_pGfxManager->EnableGfxFile(0, 9, true))
         S4LogAlways("main menu: GUI graphics Gfx\\0.gfx not loaded");
+    // Of the files 0x00583D80 enables at start only Gfx file 7 (type 6,
+    // the preview's player numbers) so far; the others come with the game.
+    if (!g_pGfxManager->EnableGfxFile(7, 6, true))
+        S4LogAlways("free game: Gfx\\7.gfx not loaded (no player numbers)");
     gStateEventHandle = CreateGameStateEventHandle();
     g_pEventEngine->RegisterHandle(gStateEventHandle);
     InitSound();

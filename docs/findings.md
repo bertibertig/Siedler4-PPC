@@ -471,3 +471,23 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   OpenDialog, draw from the scroll character +0x22 and as asterisks
   with flag 0x80; SetEditProperties: maximum length (at most 0x73) and
   flags. EnableEventInput(false) lets only the timer event through.
+
+### Start numbers and the game's x87 set-up (m3.4.1)
+
+- CGfxManager 0x00586730 reads the job index of the file in slot
+  0x006662A8 (constant 7): job id (< 0x60) -> .jil entry -> .dil entry
+  -> .gil entry -> image; the palette from the palette index (+0x2A4).
+  Gfx file 7 (23 KB, the minimap's player numbers 1-8 as jobs
+  0x34-0x3B, 5-7 x 9 pixels, colour 0xFE white) is enabled at start by
+  0x00583D80 as type 6; its .gil/.dil/.jil/.p2x are only in gfx.lib and
+  there is no .pi2: the port uses the first palette of 7.p25/.p26.
+- Type 6 (and the other object types, 0x00583F6E) loads .gfx, .gil,
+  .dil (0x00584C90), .jil (0x00584F80), .sil (0x00585270), palettes and
+  .pi2.
+- WinMain's `_controlfp(0xA031F, 0x30F031F)` sets the x87 to 24-bit
+  precision **and rounding toward zero** (_RC_CHOP). Float results are
+  cut, not rounded: 160.0f / 960 is 0.16666666f, and a start at y 768
+  gives preview row 127, not 128. `S4Main/X87.h` X87Chop reproduces it;
+  int times float products are exact in double, so only quotients need
+  it. Earlier reconstructions with float quotients should be checked
+  against this.

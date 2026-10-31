@@ -3987,7 +3987,7 @@ S4_Main.exe,0x004CF330,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGam
 S4_Main.exe,0x004CF370,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004CF410,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004CF540,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
-S4_Main.exe,0x004CF690,DrawPreview,Main/States/StateLobbyMapSettings.cpp,partial,start numbers need 0x00586730
+S4_Main.exe,0x004CF690,DrawPreview,Main/States/StateLobbyMapSettings.cpp,reconstructed,x87 chop for the scale
 S4_Main.exe,0x004CF910,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004D0550,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004D0670,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
@@ -6976,8 +6976,8 @@ S4_Main.exe,0x00583F40,CGfxManager::EnableGfxFile,GfxManager.cpp,reconstructed,t
 S4_Main.exe,0x005840F0,CGfxManager::LoadGfx,GfxManager.cpp,reconstructed,range
 S4_Main.exe,0x005844A0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00584990,CGfxManager::LoadImageIndex,GfxManager.cpp,reconstructed,.gil | range
-S4_Main.exe,0x00584C90,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00584F80,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00584C90,CGfxManager::LoadDirectionIndex,GfxManager.cpp,reconstructed,.dil
+S4_Main.exe,0x00584F80,CGfxManager::LoadJobIndex,GfxManager.cpp,reconstructed,.jil
 S4_Main.exe,0x00585270,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585530,CGfxManager::LoadPalettes,GfxManager.cpp,reconstructed,GUI .pa5/.pa6; 4444 .p24 open | range
 S4_Main.exe,0x005856B1,Catch@005856b1,,library,region
@@ -7004,7 +7004,7 @@ S4_Main.exe,0x00586540,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005865A0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586600,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005866B0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586730,CGfxManager::GetJobImage,GfxManager.cpp,stand-in,Gfx file 7 jobs, Phase 4
+S4_Main.exe,0x00586730,CGfxManager::GetJobImage,GfxManager.cpp,reconstructed,file 7 has no .pi2: first palette
 S4_Main.exe,0x00586770,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586810,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586860,,GfxManager.cpp,unknown,range

@@ -21,3 +21,4 @@ repository is ever made public.
 | [m3.2](m3.2/) | 2026-10-31 | Mouse pointer: the original's Windows cursors from GfxEngine.dll drawn in software (0.43 ms per move) | [m3.2](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m3.2) |
 | [m3.3](m3.3/) | 2026-10-31 | Campaign selection (three tribes, Dark Tribe) with locked missions; 100 % vs. s4ref outside the texts | [m3.3](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m3.3) |
 | [m3.4](m3.4/) | 2026-10-31 | Free game map selection: map list via MapAccess, sorting, preview; 100 % vs. s4ref outside texts and preview | [m3.4](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m3.4) |
+| [m3.4.1](m3.4/) | 2026-10-31 | Free game preview with the players' start numbers (Gfx file 7 jobs, x87 chop rounding); 100 % vs. s4ref outside the texts | [m3.4.1](https://github.com/bertibertig/Siedler4-PPC/releases/tag/m3.4.1) |
