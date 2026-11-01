@@ -1,0 +1,44 @@
+// S4_Main.exe: CSettlerMgr (MapObjects\Settler\SettlerMgr.cpp), the
+// settlers of the map (Settler.h).
+
+#include "win32.h"
+#include "s4_platform.h"
+#include "MapObjects/Settler/Settler.h"
+#include "BB_Support/BBSupport.h"
+
+namespace {
+
+int gSettlers;                         // +0x18: at most 0x7FFF
+
+}  // namespace
+
+// 0x004551D0. Not yet: the role (0x00455E70 / 0x00449C20), the player's
+// settler counts (0x00455740, 0x00455860).
+int AddSettler(int x, int y, int player, int type)
+{
+    if (gSettlers >= 0x7FFF)
+        return 0;
+    ++gSettlers;
+    int id = GetFreeSlot();
+    if (id <= 0)
+        return 0;
+    new CSettler(x, y, type, player, id);
+    return id;
+}
+
+// 0x00457220
+void LoadSettlers(const unsigned char *chunk, unsigned int size)
+{
+    gSettlers = 0;
+    for (unsigned int at = 0; chunk != NULL && at + 6 <= size; at += 6) {
+        int x = S4ReadLE16(chunk + at), y = S4ReadLE16(chunk + at + 2);
+        int type = chunk[at + 4], player = chunk[at + 5];
+
+        if (x >= g_nMapSize || y >= g_nMapSize)
+            continue;
+        if (type >= 200)
+            S4Log("unported: vehicle %d of player %d at (%d, %d) (0x0046BD00)", type - 200, player, x, y);
+        else if (type < 0x43)
+            AddSettler(x, y, player, type);
+    }
+}

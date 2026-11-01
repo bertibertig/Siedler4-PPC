@@ -824,6 +824,19 @@ void LandscapeView(SLandscapeView &view)
     view.row = gRow;
     view.width = gWidth;
     view.height = gHeight;
+    view.fracX = gFracX;
+    view.fracY = gFracY;
+    view.guiWidth = gGuiWidth;
+    view.fogRow = gFogRow;
+    view.fog = gFog;
+    view.triangleF = gTriangleF;
+    view.rowHeight = gRowHeight;
+}
+
+// The object pass reads the table at 0x18C793DC: light class 8.
+unsigned int LandscapeObjectLight(int fog, unsigned char light)
+{
+    return gLight[((fog * 16 + 8) * 8 + (light & 7)) * 8 + (light >> 3 & 7)][0] & 0xFF;
 }
 
 // 0x18C06910 / 0x18C06760

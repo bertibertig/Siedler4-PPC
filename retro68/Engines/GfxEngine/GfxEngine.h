@@ -26,6 +26,44 @@ struct T_GFX_MAP_ELEMENT {
 // textures; 555) -> the landscape texture file after its 0x14-byte header.
 typedef void *(*GfxReloadCallback)(int request, bool high, bool rgb555);
 
+// What the game's object callback returns for an entity (S4_Main.exe fills
+// one static 0x2D0-byte buffer, 0x00732C98; the engine reads the fields
+// below). The image and palette point into the Gfx files as they are on
+// disk; the engine clears image after drawing it.
+struct SGfxObjectPart {                // an image drawn at an offset
+    const unsigned char *image;        // +0x00
+    const unsigned char *palette;      // +0x04
+    int x, y;                          // +0x08, +0x0C: from the building's place
+};
+
+struct SGfxObjectInfo {
+    const unsigned char *image;        // +0x00
+    const unsigned char *palette;      // +0x04: 16-bit colours, little-endian
+    unsigned char icon[3];             // +0x14-0x16 (not drawn yet)
+    // the buildings (0x18C17350)
+    int flagX, flagY;                  // +0x18, +0x1C: the flag pole from the building's place
+    const unsigned char *parts[10];    // +0x20-0x44: the patches, same place and palette
+    const unsigned char *banner;       // +0x48: the player's banner at the pole
+    const unsigned char *bannerPalette;  // +0x4C
+    const unsigned char *flag;         // +0x50: the pole
+    const unsigned char *flagPalette;  // +0x54
+    const unsigned char *image2;       // +0x58: drawn under the building (not used by the game yet)
+    unsigned short building;           // +0x5C: construction progress, 0 finished
+    SGfxObjectPart heads[6];           // +0x68
+    SGfxObjectPart settlers[0x15];     // +0xC8: settler images (byte header), player colours
+    SGfxObjectPart extras[10];         // +0x218
+    unsigned char kind;                // +0x2C8: 1 settler, 8 building, 0x10/0x20 objects
+    unsigned char visible;             // +0x2CA
+    unsigned char colour;              // +0x2CB: the player colour
+    unsigned char progress;            // +0x2CC: the way to the next tile, 0-255
+    unsigned char direction;           // +0x2CD: 0-5 (the tile it comes from), 0xFF none
+};
+
+// SetObjectLayerAccess's function (__fastcall in the original): an entity
+// id from the layers -> its picture, or NULL (0x00476D00 in the game; the
+// engine passes -1 as the second argument).
+typedef SGfxObjectInfo *(*GfxObjectCallback)(unsigned int id, int);
+
 class IGfxEngine {
 public:
     // GfxEngine.dll 0x18C06B60 ConvertRgbToHicol (static): 8-bit channels to
@@ -76,6 +114,11 @@ public:
     // 0x18C06910: the screen position of tile (x, y) at the current
     // scroll; 3 when it is on the screen, 0 outside the map or the screen.
     static int GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &screenY);
+    // 0x18C05090: the object layers, one u16 entity id per tile: the
+    // moving ones (settlers, animals) and the fixed ones (objects,
+    // buildings, piles).
+    void SetObjectLayerAccess(GfxObjectCallback callback, const unsigned short *moving,
+                              const unsigned short *fixed);
     // Port: the landscape's area of the screen (left of it the GUI) and
     // switching the software landscape on before the first frame
     // (InitEngine's game mode, 0x18C05220, is not reconstructed yet).

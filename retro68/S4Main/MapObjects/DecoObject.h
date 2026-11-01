@@ -1,0 +1,86 @@
+// S4_Main.exe: the landscape objects (trees, stones and the other
+// decoration of the map's chunk 6). IDecoObject (constructor 0x0040D640)
+// is their base; CDecoObject, CTree and CStone (class names from RTTI,
+// file names inferred) the kinds Tutorial 1 has. CLandscapeObjectMgr
+// (the object 0x00682A38; class name inferred) places them: most map
+// objects share one entity per animation frame (a pool per type), so the
+// map's thousands of objects cost a few hundred entities.
+//
+// Not yet: CPlant (0x004119F0), CMushroom (0x004113B0), the types 0xD8
+// and 0xD9 (0x00412100, 0x00410B70), growing trees (the timer
+// 0x00470C70), loading saved games (the constructors from a save).
+#ifndef S4MAIN_MAPOBJECTS_DECOOBJECT_H
+#define S4MAIN_MAPOBJECTS_DECOOBJECT_H
+
+#include "MapObjects/MapObjectMgr.h"
+
+class IDecoObject : public IEntity {
+public:
+    // 0x0040D640: pooled objects have no position of their own.
+    IDecoObject(int x, int y, int type, int id, bool pooled);
+
+    unsigned char m_nFrame;            // +0x24
+    unsigned short m_nJob;             // +0x26
+    unsigned int m_nLastTick;          // +0x2C
+    bool m_bPooled;                    // +0x34, +0x44
+    unsigned char m_nState;            // +0x48
+    unsigned char m_nStage;            // +0x49
+    unsigned char m_nFrames;           // +0x4A
+    unsigned short m_nShortTick;       // +0x4C (CDecoObject)
+
+protected:
+    // the picture of m_nJob/frame, direction 1-based
+    SGfxObjectInfo *Picture(unsigned int frame, int direction, unsigned char kind);
+};
+
+// vtable 0x005C25A4
+class CDecoObject : public IDecoObject {
+public:
+    // 0x0040DA30: the pool's index-th entity starts at frame index;
+    // pingPong (ObjectInfo.xml) runs the animation back and forth.
+    CDecoObject(int x, int y, int type, int id, int index, bool pingPong);
+    SGfxObjectInfo *GetGfxInfo();      // 0x0040DD80
+};
+
+// vtable 0x005C2E44 (Tree.cpp)
+class CTree : public IDecoObject {
+public:
+    CTree(int x, int y, int type, int id, int stage);   // 0x00412B40
+    SGfxObjectInfo *GetGfxInfo();      // 0x00412F20
+};
+
+// vtable 0x005C2CF4 (Stone.cpp)
+class CStone : public IDecoObject {
+public:
+    CStone(int x, int y, int type, int stage, int id);  // 0x00412690
+    SGfxObjectInfo *GetGfxInfo();      // 0x004129A0
+
+    unsigned char m_nSize;             // +0x21: what is left, 0 gone
+};
+
+// The object 0x00682A38.
+class CLandscapeObjectMgr {
+public:
+    CLandscapeObjectMgr();
+    // 0x004100E0: the pingPong flags of GameData\ObjectInfo.xml.
+    void LoadObjectInfo();
+    // 0x0040EFD0 / 0x0040E9A0: an object of type at (x, y); pooled
+    // shares the type's entities. Returns its id.
+    int PlaceObject(int x, int y, int type, int stage, bool pooled);
+    // 0x00402790, the object part: map chunk 6 (4 bytes per tile: the
+    // object type, ..., the tile's object flags).
+    void LoadMap(const unsigned char *chunk, unsigned int size, int edge);
+
+private:
+    struct SPool {                     // +0x20 + type * 0x84
+        signed char max, cycle, count;
+        int ids[0x20];                 // +0x24 + (type * 0x21 + i) * 4
+    };
+    SPool m_pool[0x100];
+    int m_stones[0x0D];                // +0x1358 + type * 4 (types 0x7C-0x88)
+    bool m_pingPong[0x100];            // +0x9633 + type * 8
+};
+
+extern CLandscapeObjectMgr g_landscapeObjects;
+
+#endif

@@ -16,8 +16,22 @@ struct SLandscapeView {
     int scrollX, scrollY;              // tiles
     int triangle, row;                 // 16.16 pixels
     int width, height;                 // the output
+    // for the objects (Objects.cpp)
+    int fracX, fracY;                  // pixels
+    int guiWidth;
+    int fogRow, fog;
+    float triangleF;
+    const unsigned char *rowHeight;    // the highest tile per row
 };
 void LandscapeView(SLandscapeView &view);
+// The brightness the objects on a tile get (the light table's diffuse
+// part at light class 0): fog 0 or the fog level, the tile's light byte.
+unsigned int LandscapeObjectLight(int fog, unsigned char light);
+
+// Objects.cpp
+bool ObjectsOn();
+// Draws the objects over the landscape in a 16-bit screen buffer.
+void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, bool rgb555);
 
 // MiniMap.cpp
 void MiniMapSetMap(int size);

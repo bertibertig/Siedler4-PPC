@@ -87,6 +87,14 @@ set(S4_GAME_SOURCES
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
+    S4Main/MapObjects/MapObjectMgr.cpp
+    S4Main/MapObjects/DecoObject.cpp
+    S4Main/MapObjects/Tree.cpp
+    S4Main/MapObjects/Stone.cpp
+    S4Main/MapObjects/Building/Building.cpp
+    S4Main/MapObjects/Settler/Settler.cpp
+    S4Main/MapObjects/Settler/SettlerMgr.cpp
+    S4Main/MapObjects/Pile/Pile.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp
@@ -100,6 +108,7 @@ set(S4_GAME_SOURCES
     Engines/GfxEngine/GfxEngine.cpp
     Engines/GfxEngine/Landscape.cpp
     Engines/GfxEngine/MiniMap.cpp
+    Engines/GfxEngine/Objects.cpp
     # Stand-ins for what is not reconstructed yet.
     S4Main/Unported.cpp
 )

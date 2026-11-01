@@ -306,7 +306,7 @@ S4_Main.exe,0x0040D5D0,,?class:CUserLogoChunk..class:IDecoObject,unknown,gap
 S4_Main.exe,0x0040D5E0,,?class:CUserLogoChunk..class:IDecoObject,unknown,gap
 S4_Main.exe,0x0040D610,,?class:CUserLogoChunk..class:IDecoObject,unknown,gap
 S4_Main.exe,0x0040D620,,?class:CUserLogoChunk..class:IDecoObject,unknown,gap
-S4_Main.exe,0x0040D640,,DecoObject.cpp?,unknown,class=IDecoObject ctor
+S4_Main.exe,0x0040D640,IDecoObject::IDecoObject,MapObjects/DecoObject.cpp,reconstructed,
 S4_Main.exe,0x0040D750,,DecoObject.cpp?,unknown,class=IDecoObject vtable
 S4_Main.exe,0x0040D770,,DecoObject.cpp?,unknown,class=IDecoObject ctor
 S4_Main.exe,0x0040D800,,?class:IDecoObject..class:IAnimatedEntity,unknown,gap
@@ -315,7 +315,7 @@ S4_Main.exe,0x0040D8F0,,AnimatedEntity.cpp?,unknown,class=IAnimatedEntity vtable
 S4_Main.exe,0x0040D910,,?class:IAnimatedEntity..class:IDecoObject,unknown,gap
 S4_Main.exe,0x0040D9A0,,DecoObject.cpp?,unknown,class=IDecoObject vtable
 S4_Main.exe,0x0040DA00,,?class:IDecoObject..class:CDecoObject,unknown,gap
-S4_Main.exe,0x0040DA30,,DecoObject.cpp?,unknown,class=CDecoObject ctor
+S4_Main.exe,0x0040DA30,CDecoObject::CDecoObject,MapObjects/DecoObject.cpp,reconstructed,
 S4_Main.exe,0x0040DB40,,DecoObject.cpp?,unknown,class=CDecoObject vtable
 S4_Main.exe,0x0040DB60,,DecoObject.cpp?,unknown,class=CDecoObject ctor
 S4_Main.exe,0x0040DB70,,DecoObject.cpp?,unknown,class=CDecoObject range
@@ -349,11 +349,11 @@ S4_Main.exe,0x0040EAE0,,?class:CS4InvalidMapException..class:CEntityEvent,unknow
 S4_Main.exe,0x0040EB20,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0040ECA0,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0040EE20,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x0040EFD0,,?class:CEntityEvent..class:CStateGame,unknown,gap
+S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; CPlant/CMushroom/0xD8/0xD9 missing
 S4_Main.exe,0x0040FC10,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x0040FC80,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x0040FCC0,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004100E0,,?class:CStateGame..class:CDarkTribe,unknown,gap
+S4_Main.exe,0x004100E0,CLandscapeObjectMgr::LoadObjectInfo,MapObjects/DecoObject.cpp,partial,pingPong only
 S4_Main.exe,0x0041055A,Catch@0041055a,,library,region
 S4_Main.exe,0x00410590,,?class:CStateGame..class:CDarkTribe,unknown,gap
 S4_Main.exe,0x004105D0,,,library,region
@@ -420,7 +420,7 @@ S4_Main.exe,0x00412620,,?class:CShadowHerb..class:CStone,unknown,gap
 S4_Main.exe,0x00412630,,?class:CShadowHerb..class:CStone,unknown,gap
 S4_Main.exe,0x00412660,,?class:CShadowHerb..class:CStone,unknown,gap
 S4_Main.exe,0x00412670,,?class:CShadowHerb..class:CStone,unknown,gap
-S4_Main.exe,0x00412690,,Stone.cpp?,unknown,class=CStone ctor
+S4_Main.exe,0x00412690,CStone::CStone,MapObjects/Stone.cpp,reconstructed,
 S4_Main.exe,0x00412740,,Stone.cpp?,unknown,class=CStone vtable
 S4_Main.exe,0x00412760,,Stone.cpp?,unknown,class=CStone ctor
 S4_Main.exe,0x004127E0,,Stone.cpp?,unknown,class=CStone ctor
@@ -428,12 +428,12 @@ S4_Main.exe,0x00412840,,Stone.cpp?,unknown,class=CStone range
 S4_Main.exe,0x004128C0,,Stone.cpp?,unknown,class=CStone vtable
 S4_Main.exe,0x004128F0,,Stone.cpp?,unknown,class=CStone range
 S4_Main.exe,0x00412960,,Stone.cpp?,unknown,class=CStone range
-S4_Main.exe,0x004129A0,,Stone.cpp?,unknown,class=CStone vtable
+S4_Main.exe,0x004129A0,CStone::GetGfxInfo,MapObjects/Stone.cpp,reconstructed,
 S4_Main.exe,0x00412AD0,,?class:CStone..class:CTree,unknown,gap
 S4_Main.exe,0x00412AE0,,?class:CStone..class:CTree,unknown,gap
 S4_Main.exe,0x00412B10,,?class:CStone..class:CTree,unknown,gap
 S4_Main.exe,0x00412B20,,?class:CStone..class:CTree,unknown,gap
-S4_Main.exe,0x00412B40,,Tree.cpp?,unknown,class=CTree ctor
+S4_Main.exe,0x00412B40,CTree::CTree,MapObjects/Tree.cpp,reconstructed,
 S4_Main.exe,0x00412C40,,Tree.cpp?,unknown,class=CTree vtable
 S4_Main.exe,0x00412C60,,Tree.cpp?,unknown,class=CTree ctor
 S4_Main.exe,0x00412C70,,Tree.cpp?,unknown,class=CTree ctor
@@ -605,7 +605,7 @@ S4_Main.exe,0x00419A60,,?class:CDeliverPileRole..class:CPile,unknown,gap
 S4_Main.exe,0x00419A70,,?class:CDeliverPileRole..class:CPile,unknown,gap
 S4_Main.exe,0x00419AA0,,?class:CDeliverPileRole..class:CPile,unknown,gap
 S4_Main.exe,0x00419AB0,,?class:CDeliverPileRole..class:CPile,unknown,gap
-S4_Main.exe,0x00419AD0,,?class:CDeliverPileRole..class:CPile,unknown,gap
+S4_Main.exe,0x00419AD0,CPile::CPile,MapObjects/Pile/Pile.cpp,partial,
 S4_Main.exe,0x00419C50,,Pile.cpp?,unknown,class=CPile vtable
 S4_Main.exe,0x00419C70,,Pile.cpp?,unknown,class=CPile range
 S4_Main.exe,0x00419D10,,Pile.cpp?,unknown,class=CPile vtable
@@ -615,7 +615,7 @@ S4_Main.exe,0x0041A080,,?class:CPile..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0041A0F0,,?class:CPile..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0041A130,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x0041A220,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x0041A230,,Pile.cpp?,unknown,class=CPile vtable
+S4_Main.exe,0x0041A230,CPile::GetGfxInfo,MapObjects/Pile/Pile.cpp,reconstructed,
 S4_Main.exe,0x0041A2A0,,?class:CPile..class:CThiefRole,unknown,gap
 S4_Main.exe,0x0041A320,,?class:CPile..class:CThiefRole,unknown,gap
 S4_Main.exe,0x0041A400,,?class:CPile..class:CThiefRole,unknown,gap
@@ -655,7 +655,7 @@ S4_Main.exe,0x0041AE73,Catch@0041ae73,,library,region
 S4_Main.exe,0x0041AE7C,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x0041AF30,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
 S4_Main.exe,0x0041B1C0,,Logic.cpp?,unknown,class=CLogic callers
-S4_Main.exe,0x0041B1D0,,?class:CLogic..MapObjects/Pile/PileMgr.cpp,unknown,gap
+S4_Main.exe,0x0041B1D0,AddPile,MapObjects/Pile/Pile.cpp,partial,
 S4_Main.exe,0x0041B2D0,,MapObjects/Pile/PileMgr.cpp,unknown,path
 S4_Main.exe,0x0041B460,,ProductionPileRole.cpp?,unknown,class=CProductionPileRole vtable
 S4_Main.exe,0x0041B480,,PileRole.cpp?,unknown,class=IPileRole ctor
@@ -666,7 +666,7 @@ S4_Main.exe,0x0041B5E0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B620,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B630,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B6F0,,PileRole.cpp?,unknown,class=IPileRole range
-S4_Main.exe,0x0041B940,,PileRole.cpp?,unknown,class=IPileRole range
+S4_Main.exe,0x0041B940,LoadPiles,MapObjects/Pile/Pile.cpp,reconstructed,
 S4_Main.exe,0x0041B9D0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BA20,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BA50,,PileRole.cpp?,unknown,class=IPileRole range
@@ -772,7 +772,7 @@ S4_Main.exe,0x0041EB40,,?class:CBigTempleRole..class:CBuilding,unknown,gap
 S4_Main.exe,0x0041EB50,,?class:CBigTempleRole..class:CBuilding,unknown,gap
 S4_Main.exe,0x0041EB80,,?class:CBigTempleRole..class:CBuilding,unknown,gap
 S4_Main.exe,0x0041EB90,,?class:CBigTempleRole..class:CBuilding,unknown,gap
-S4_Main.exe,0x0041EBB0,,?class:CBigTempleRole..class:CBuilding,unknown,gap
+S4_Main.exe,0x0041EBB0,CBuilding::CBuilding,MapObjects/Building/Building.cpp,partial,name from trace; layer write inferred
 S4_Main.exe,0x0041EDD0,,?class:CBigTempleRole..class:CBuilding,unknown,gap
 S4_Main.exe,0x0041EDF0,,Building.cpp?,unknown,class=CBuilding vtable
 S4_Main.exe,0x0041EE10,,Building.cpp?,unknown,class=CBuilding range
@@ -841,10 +841,10 @@ S4_Main.exe,0x00424303,Catch@00424303,,library,region
 S4_Main.exe,0x00424316,Catch@00424316,,library,region
 S4_Main.exe,0x00424329,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00424360,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
-S4_Main.exe,0x00424750,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
+S4_Main.exe,0x00424750,CBuildingMgr::AddBuilding,MapObjects/Building/Building.cpp,partial,"class inferred; no Manakopter hall, no ground marks"
 S4_Main.exe,0x00424940,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
 S4_Main.exe,0x00424A40,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
-S4_Main.exe,0x00424AF0,,MapObjects/Building/BuildingMgr.cpp,unknown,path
+S4_Main.exe,0x00424AF0,CBuildingMgr::CreateRole,MapObjects/Building/Building.cpp,partial,military role only
 S4_Main.exe,0x004252A0,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole vtable
 S4_Main.exe,0x004252C0,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00425390,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
@@ -879,7 +879,7 @@ S4_Main.exe,0x00426150,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x004261D0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426250,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x004262C0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x004262E0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x004262E0,IsMilitaryBuilding,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x00426310,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426340,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426370,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -893,8 +893,8 @@ S4_Main.exe,0x00426950,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426970,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426990,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AB0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426AD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426C20,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426AD0,CBuildingMgr::LoadBuildings,MapObjects/Building/Building.cpp,reconstructed,
+S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,partial,"no free-tile search, no stock check"
 S4_Main.exe,0x00426D90,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00427610,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00427DD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -1073,7 +1073,7 @@ S4_Main.exe,0x00432710,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x004329F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00432AE0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00432C00,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00432CA0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
+S4_Main.exe,0x00432CA0,CMilitaryBuildingRole::GetGfxInfo,MapObjects/Building/Building.cpp,partial,"no heads, door, vtable+0x10"
 S4_Main.exe,0x00433000,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433070,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433120,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
@@ -1636,7 +1636,7 @@ S4_Main.exe,0x00453110,,?class:ISelectableSettlerRole..class:CSettler,unknown,ga
 S4_Main.exe,0x00453120,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
 S4_Main.exe,0x00453150,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
 S4_Main.exe,0x00453160,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
-S4_Main.exe,0x00453180,,Settler.cpp?,unknown,class=CSettler ctor
+S4_Main.exe,0x00453180,CSettler::CSettler,MapObjects/Settler/Settler.cpp,partial,no role
 S4_Main.exe,0x004533C0,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x00453470,,Settler.cpp?,unknown,class=CSettler vtable
 S4_Main.exe,0x00453490,,Settler.cpp?,unknown,class=CSettler ctor
@@ -1652,7 +1652,7 @@ S4_Main.exe,0x00453C50,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x00453FB0,,Settler.cpp?,unknown,class=CSettler vtable
 S4_Main.exe,0x00454010,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x00454040,,Settler.cpp?,unknown,class=CSettler range
-S4_Main.exe,0x004544B0,,Settler.cpp?,unknown,class=CSettler range
+S4_Main.exe,0x004544B0,CSettler::GetInsideGfxInfo,MapObjects/Settler/Settler.cpp,partial,name inferred; no 0x00458CE0
 S4_Main.exe,0x00454510,,Settler.cpp?,unknown,class=CSettler vtable
 S4_Main.exe,0x00454550,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x00454590,,Settler.cpp?,unknown,class=CSettler range
@@ -1678,7 +1678,7 @@ S4_Main.exe,0x00454FE2,Catch@00454fe2,,library,region
 S4_Main.exe,0x00455060,,std.cpp?,unknown,class=std::strstreambuf ctor
 S4_Main.exe,0x00455160,,std.cpp?,unknown,class=std::strstreambuf vtable
 S4_Main.exe,0x004551B0,,?class:std::strstreambuf..class:CBigTempleRole,unknown,gap
-S4_Main.exe,0x004551D0,,?class:std::strstreambuf..class:CBigTempleRole,unknown,gap
+S4_Main.exe,0x004551D0,CSettlerMgr::AddSettler,MapObjects/Settler/SettlerMgr.cpp,partial,"no role, no counts"
 S4_Main.exe,0x00455370,,BigTempleRole.cpp?,unknown,class=CBigTempleRole callers
 S4_Main.exe,0x00455420,,DoorRole.cpp?,unknown,class=CDoorRole ctor
 S4_Main.exe,0x00455550,,?class:CDoorRole..class:CSettler,unknown,gap
@@ -1697,7 +1697,7 @@ S4_Main.exe,0x00455E70,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
 S4_Main.exe,0x004563B0,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
 S4_Main.exe,0x00456610,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x004571D7,Catch@004571d7,,library,region
-S4_Main.exe,0x00457220,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
+S4_Main.exe,0x00457220,CSettlerMgr::LoadSettlers,MapObjects/Settler/SettlerMgr.cpp,partial,no vehicles
 S4_Main.exe,0x004572E0,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457620,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457800,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
@@ -2282,7 +2282,7 @@ S4_Main.exe,0x00472450,,?class:CEntityEvent..class:IEntity,unknown,gap
 S4_Main.exe,0x00472460,,?class:CEntityEvent..class:IEntity,unknown,gap
 S4_Main.exe,0x00472490,,?class:CEntityEvent..class:IEntity,unknown,gap
 S4_Main.exe,0x004724A0,,?class:CEntityEvent..class:IEntity,unknown,gap
-S4_Main.exe,0x004724C0,,Entity.cpp?,unknown,class=IEntity ctor
+S4_Main.exe,0x004724C0,IEntity::IEntity,MapObjects/MapObjectMgr.cpp,partial,fields the pictures need
 S4_Main.exe,0x00472550,,Entity.cpp?,unknown,class=IEntity vtable
 S4_Main.exe,0x00472570,,Entity.cpp?,unknown,class=IEntity ctor
 S4_Main.exe,0x00472610,,Entity.cpp?,unknown,class=IEntity range
@@ -2339,7 +2339,7 @@ S4_Main.exe,0x00475610,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00475A37,Catch@00475a37,,library,region
 S4_Main.exe,0x00475A50,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
 S4_Main.exe,0x00475ECB,Catch@00475ecb,,library,region
-S4_Main.exe,0x00475F50,,?class:CS4InvalidMapException..class:IEntity,unknown,gap
+S4_Main.exe,0x00475F50,CMapObjectMgr::GetFreeSlot,MapObjects/MapObjectMgr.cpp,reconstructed,name from trace
 S4_Main.exe,0x00475FE0,,Entity.cpp?,unknown,class=IEntity callers
 S4_Main.exe,0x00476030,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
 S4_Main.exe,0x00476070,,?class:CMilitaryBuildingRole..class:CStateGame,unknown,gap
@@ -7018,11 +7018,11 @@ S4_Main.exe,0x00585980,CGfxManager::LoadPaletteIndex,GfxManager.cpp,reconstructe
 S4_Main.exe,0x00585C80,,GfxManager.cpp,unknown,trace
 S4_Main.exe,0x00585E30,CGfxManager::GetGuiImage,GfxManager.cpp,reconstructed,vtable +0
 S4_Main.exe,0x00585E80,CGfxManager::GetUserLogoImage,GfxManager.cpp,reconstructed,vtable +4
-S4_Main.exe,0x00585EB0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00585F20,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00585EB0,CGfxManager::GetSettlerImage,GfxManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x00585F20,CGfxManager::GetSettlerFrame,GfxManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x00585FA0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00585FC0,,GfxManager.cpp,unknown,trace
-S4_Main.exe,0x00586030,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00585FC0,CGfxManager::GetSettlerFirstJob,GfxManager.cpp,reconstructed,name from trace
+S4_Main.exe,0x00586030,CGfxManager::GetObjectJob,GfxManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x00586050,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586070,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586090,,GfxManager.cpp,unknown,range
@@ -7031,10 +7031,10 @@ S4_Main.exe,0x005860E0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586100,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586120,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586140,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586160,,GfxManager.cpp,unknown,trace
-S4_Main.exe,0x00586370,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x005864E0,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586540,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00586160,CGfxManager::GetJobFrameCount,GfxManager.cpp,reconstructed,name from trace
+S4_Main.exe,0x00586370,CGfxManager::GetBuildingImage,GfxManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x005864E0,CGfxManager::GetObjectImage,GfxManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x00586540,CGfxManager::GetPileImage,GfxManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x005865A0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586600,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005866B0,,GfxManager.cpp,unknown,range
@@ -12068,19 +12068,19 @@ GfxEngine.dll,0x18C11990,MiniMapScale,MiniMap.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C119D0,MiniMapFrameSize,MiniMap.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C11A40,MiniMapCallbackMarks,,unported,name inferred
 GfxEngine.dll,0x18C11B10,MiniMapNextPhase,MiniMap.cpp,reconstructed,name inferred
-GfxEngine.dll,0x18C11BB0,,?start..end,unknown,gap
+GfxEngine.dll,0x18C11BB0,ObjectPass,Engines/GfxEngine/Objects.cpp,partial,"software path; no kinds 2/4/0x80, waves"
 GfxEngine.dll,0x18C15C70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C15CA0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C15CD0,RenderResource,?start..end,unknown,gap
 GfxEngine.dll,0x18C15EF0,RenderObject,?start..end,unknown,gap
-GfxEngine.dll,0x18C160A0,,?start..end,unknown,gap
+GfxEngine.dll,0x18C160A0,DrawSettler,Engines/GfxEngine/Objects.cpp,partial,no icons
 GfxEngine.dll,0x18C16B70,,?start..end,unknown,gap
-GfxEngine.dll,0x18C17350,,?start..end,unknown,gap
-GfxEngine.dll,0x18C1D060,,?start..end,unknown,gap
+GfxEngine.dll,0x18C17350,DrawBuilding,Engines/GfxEngine/Objects.cpp,partial,"finished buildings; no sites, no later list"
+GfxEngine.dll,0x18C1D060,DrawObject,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C1E790,,?start..end,unknown,gap
 GfxEngine.dll,0x18C1EF70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22550,,?start..end,unknown,gap
-GfxEngine.dll,0x18C22D10,,?start..end,unknown,gap
+GfxEngine.dll,0x18C22D10,BuildPlayerColours,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,?start..end,unknown,gap
 GfxEngine.dll,0x18C22F30,,?start..end,unknown,gap
 GfxEngine.dll,0x18C230F0,RenderLandscape,Landscape.cpp,reconstructed,full redraw only; delta scroll open
@@ -14471,3 +14471,9 @@ S4_BBGCClient.dll,0x1A408AA0,Unwind@1a408aa0,,library,region
 S4_BBGCClient.dll,0x1A408AC0,Unwind@1a408ac0,,library,region
 S4_BBGCClient.dll,0x1A408AE0,Unwind@1a408ae0,,library,region
 S4_BBGCClient.dll,0x1A408B00,Unwind@1a408b00,,library,region
+S4_Main.exe,0x00476D00,GetEntityGfxInfo,MapObjects/MapObjectMgr.cpp,reconstructed,name inferred; GfxEngine object callback
+S4_Main.exe,0x0040DD80,CDecoObject::GetGfxInfo,MapObjects/DecoObject.cpp,reconstructed,ping-pong animation
+S4_Main.exe,0x00412F20,CTree::GetGfxInfo,MapObjects/Tree.cpp,reconstructed,
+S4_Main.exe,0x004540A0,CSettler::GetGfxInfo,MapObjects/Settler/Settler.cpp,partial,common branch
+S4_Main.exe,0x0041F8E0,CBuilding::GetGfxInfo,MapObjects/Building/Building.cpp,reconstructed,
+S4_Main.exe,0x00432790,CMilitaryBuildingRole::Enter,MapObjects/Building/Building.cpp,partial,0x004329F0 inferred from s4ref

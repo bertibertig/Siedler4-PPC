@@ -11,6 +11,8 @@
 #include "GfxManager.h"
 #include "BB_Support/BBSupport.h"
 #include "BaseLib/FileEx.h"
+#include "ExeData.h"
+#include "GfxEngine/GfxEngine.h"
 
 namespace {
 
@@ -48,6 +50,10 @@ CGfxManager::CGfxManager()
     memset(m_jobIndexSize, 0, sizeof(m_jobIndexSize));
     memset(m_directionIndex, 0, sizeof(m_directionIndex));
     memset(m_directionIndexSize, 0, sizeof(m_directionIndexSize));
+    memset(m_typeIndex, 0, sizeof(m_typeIndex));
+    memset(m_typeIndexSize, 0, sizeof(m_typeIndexSize));
+    memset(m_pendingType, -1, sizeof(m_pendingType));
+    memset(m_bMissingReported, 0, sizeof(m_bMissingReported));
 }
 
 CGfxManager::~CGfxManager()
@@ -59,6 +65,7 @@ CGfxManager::~CGfxManager()
         delete[] m_paletteIndex[i];
         delete[] m_jobIndex[i];
         delete[] m_directionIndex[i];
+        delete[] m_typeIndex[i];
     }
 }
 
@@ -127,13 +134,13 @@ void CGfxManager::GetJobImage(SGfxGuiImage *out, unsigned int id)
         out->palette = m_palettes[file].data + 0x14;
 }
 
-// 0x00583F40. Types 0-8 and 10 (settlers, buildings, landscape, ...)
-// follow with the game screens.
+// 0x00583F40
 bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)
 {
     BBSupportTracePrintF(2, "GfxManager.cpp: Enabling GfxFile %d", file);
     if (file < 0 || file >= kFiles)
         return false;
+    m_pendingType[file] = -1;
     switch (type) {
     case 9:
         if (!LoadGfx(file, mapped) || !LoadImageIndex(file) || !LoadPalettes(file, mapped, true) ||
@@ -141,22 +148,312 @@ bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)
             return false;
         m_nGuiFile = file;
         return true;
-    // Settlers, objects (0x00583F6E): images, directions, jobs, the shadow
-    // index (.sil, not yet) and the palettes. Port: a missing palette index
-    // is not fatal (Gfx file 7 has none).
-    case 0: case 1: case 3: case 4: case 5: case 6: case 7:
+    // Settlers, objects (0x00583F6E): images, directions, jobs, the type
+    // index (.sil; not type 2) and the palettes. Port: a missing palette
+    // index is not fatal (Gfx file 7 has none).
+    case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7:
         if (!LoadGfx(file, mapped) || !LoadImageIndex(file) || !LoadDirectionIndex(file) ||
-            !LoadJobIndex(file) || !LoadPalettes(file, mapped, false))
+            !LoadJobIndex(file) || (type != 2 && !LoadTypeIndex(file)) ||
+            !LoadPalettes(file, mapped, false))
             return false;
         if (!LoadPaletteIndex(file, false))
             S4Log("CGfxManager: no palette index for Gfx file %d", file);
         return true;
+    case 8:
+        return LoadGfx(file, mapped) && LoadImageIndex(file);
     case 10:
         return LoadGfx(file, mapped);
     default:
         S4Log("unported: CGfxManager::EnableGfxFile type %d (file %d)", type, file);
         return false;
     }
+}
+
+// 0x00583D80. Not yet: file 0x19 (0x00A329F5), the 4444 palettes of
+// file 4 (IGfxEngine::Use4444Palettes) and file 0x24/0x25 (+0xCA4,
+// +0xCA5); the landscape textures (0x00587BE0) come with GfxEngine's
+// reload callback.
+bool CGfxManager::EnableGameFiles()
+{
+    static const signed char kGameFiles[][2] = {
+        {0x14, 0}, {0x16, 0}, {0x15, 0}, {0x17, 0}, {0x18, 0},
+        {10, 1}, {12, 1}, {11, 1}, {13, 1}, {14, 1},
+        {3, 2}, {5, 3}, {7, 6}, {8, 5}, {6, 7},
+        {0x1E, 4}, {0x20, 4}, {0x1F, 4}, {0x22, 4},
+    };
+
+    for (unsigned int i = 0; i < sizeof(kGameFiles) / sizeof(kGameFiles[0]); ++i) {
+        int file = kGameFiles[i][0];
+
+        if (m_gfx[file].data == NULL || m_typeIndex[file] == NULL)
+            m_pendingType[file] = kGameFiles[i][1];
+    }
+    return true;
+}
+
+bool CGfxManager::Ready(int file)
+{
+    if (file < 0 || file >= kFiles)
+        return false;
+    if (m_pendingType[file] >= 0) {
+        DWORD start = timeGetTime();
+        int type = m_pendingType[file];
+
+        if (!EnableGfxFile(file, type, true))
+            BBSupportTracePrintF(3, "GfxManager.cpp: Gfx file %d not loaded", file);
+        BBSupportTracePrintF(1, "GfxManager.cpp: Gfx file %d loaded (%lu ms)", file,
+                             (unsigned long)(timeGetTime() - start));
+    }
+    return m_jobIndex[file] != NULL && m_directionIndex[file] != NULL && m_imageIndex[file] != NULL;
+}
+
+namespace {
+
+// An index entry: 0 stands for the first entry (0x14), as in RelocateIndex.
+unsigned int Entry(const unsigned char *index, unsigned int size, unsigned int at)
+{
+    unsigned int value;
+
+    if (index == NULL || at + 4 > size)
+        return 0x14;
+    value = S4ReadLE32(index + at);
+    return value ? value : 0x14;
+}
+
+}  // namespace
+
+unsigned int CGfxManager::DirectionEntry(int file, unsigned int job, unsigned int direction)
+{
+    unsigned int at = Entry(m_jobIndex[file], m_jobIndexSize[file], 0x14 + job * 4) + direction * 4;
+
+    return Entry(m_directionIndex[file], m_directionIndexSize[file], at);
+}
+
+const unsigned char *CGfxManager::Image(int file, unsigned int entry, unsigned int frame)
+{
+    unsigned int image = (entry - 0x14) / 4 + frame;
+
+    if (m_imageIndex[file] == NULL || image >= m_imageCount[file])
+        return NULL;
+    return m_imageIndex[file][image];
+}
+
+const unsigned char *CGfxManager::JobPalette(int file, unsigned int job)
+{
+    if (m_paletteIndex[file] == NULL || job >= m_paletteCount[file])
+        return NULL;
+    return m_paletteIndex[file][job];
+}
+
+// 0x00586030
+int CGfxManager::GetObjectJob(int type)
+{
+    const int file = 5;
+
+    if (!Ready(file) || m_typeIndex[file] == NULL || 0x18 + (unsigned int)type * 4 > m_typeIndexSize[file])
+        return 0;
+    return (int)((Entry(m_typeIndex[file], m_typeIndexSize[file], 0x14 + type * 4) - 0x14) >> 2);
+}
+
+// 0x00585FC0
+int CGfxManager::GetSettlerFirstJob(int tribe, int type)
+{
+    int file = tribe + 0x14;
+
+    if (!Ready(file) || m_typeIndex[file] == NULL) {
+        if (!m_bMissingReported[file]) {
+            BBSupportTracePrintF(2, "GfxManager.cpp: !!! GetSettlerFirstJob() for unloaded gfx %d file called !!",
+                                 file);
+            m_bMissingReported[file] = true;
+        }
+        return 1;
+    }
+    unsigned int job = (Entry(m_typeIndex[file], m_typeIndexSize[file], 0x14 + type * 4) - 0x14) >> 2;
+    if (Entry(m_jobIndex[file], m_jobIndexSize[file], 0x14 + job * 4) == 0x14)
+        return 0;
+    return (int)job;
+}
+
+// 0x00586160. The original follows the relocated pointers; the port the
+// offsets they come from (an empty job or direction is the first entry).
+unsigned int CGfxManager::GetJobFrameCount(int file, unsigned int job, unsigned int direction)
+{
+    if (file == m_nGuiFile || file < 0 || file >= kFiles)
+        return 1;
+    if (!Ready(file)) {
+        if (!m_bMissingReported[file]) {
+            BBSupportTracePrintF(2, "GfxManager.cpp: !!! GetJobFrameCount() for unloaded gfx %d file called !!",
+                                 file);
+            m_bMissingReported[file] = true;
+        }
+        return 1;
+    }
+    const unsigned char *jobs = m_jobIndex[file], *directions = m_directionIndex[file];
+    unsigned int jobsSize = m_jobIndexSize[file], directionsSize = m_directionIndexSize[file];
+    if (file > 9 && file < 0x14) {
+        // one direction entry per job
+        unsigned int count = directionsSize >= 0x14 ? (directionsSize - 0x14) / 4 : 0;
+        if (job >= count) {
+            BBSupportTracePrintF(2, "GfxManager: Invalid Job %d for GfxFile %d (Dir %d)", job, file, direction);
+            job = 0;
+        }
+        unsigned int first = Entry(directions, directionsSize, 0x14 + job * 4);
+        for (unsigned int next = job + 1; next < count; ++next) {
+            unsigned int value = Entry(directions, directionsSize, 0x14 + next * 4);
+            if (value != 0x14)
+                return (value - first) >> 2;
+        }
+        return m_imageCount[file] - ((first - 0x14) >> 2);
+    }
+    unsigned int jobCount = jobsSize >= 0x14 ? (jobsSize - 0x14) / 4 : 0;
+    if (job >= jobCount) {
+        BBSupportTracePrintF(2, "GfxManager: Invalid Job %d for GfxFile %d (Dir %d)", job, file, direction);
+        job = 0;
+    }
+    unsigned int firstJob = Entry(jobs, jobsSize, 0x14), firstDirection = Entry(directions, directionsSize, 0x14);
+    unsigned int current = Entry(jobs, jobsSize, 0x14 + job * 4);
+    if (current == firstJob)
+        return 1;
+    unsigned int at = current + direction * 4;
+    unsigned int start = Entry(directions, directionsSize, at);
+    if (start == firstDirection)
+        return 1;
+    unsigned int directionsPerJob = 1, size;
+    const unsigned char *table = GetExeTable("gfxdirections", &size);
+    if (table != NULL && (unsigned int)file * 4 + 4 <= size && S4ReadLE32(table + file * 4) != 0)
+        directionsPerJob = S4ReadLE32(table + file * 4);
+    int k = (int)direction;
+    unsigned int value;
+    do {
+        ++k;
+        if (k == (int)directionsPerJob) {
+            if (++job >= jobCount)
+                return m_imageCount[file] - ((start - 0x14) >> 2);
+            k = 0;
+        }
+        unsigned int jobEntry = Entry(jobs, jobsSize, 0x14 + job * 4);
+        if (jobEntry == firstJob) {
+            k = -1;
+            if (++job >= jobCount)
+                return m_imageCount[file] - ((start - 0x14) >> 2);
+        } else {
+            at = jobEntry + (unsigned int)k * 4;
+        }
+        value = Entry(directions, directionsSize, at);
+    } while (value == firstDirection || value == start);
+    unsigned int count = (value - start) >> 2;
+    return count != 0 ? count : 1;
+}
+
+// 0x005864E0
+void CGfxManager::GetObjectImage(SGfxGuiImage *out, unsigned int job, unsigned int frame, int direction)
+{
+    const int file = 5;                // 0x0066629C
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (job >= 0x228)
+        job = 0;
+    if (!Ready(file))
+        return;
+    if (frame >= GetJobFrameCount(file, job, 0))
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)(direction - 1)), frame);
+    out->palette = JobPalette(file, job);
+}
+
+// 0x00586540
+void CGfxManager::GetPileImage(SGfxGuiImage *out, int good, int count, unsigned int frame)
+{
+    const int file = 3;                // 0x006662A0
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (!Ready(file))
+        return;
+    // 0x005860E0
+    if (frame >= GetJobFrameCount(file, (unsigned int)good, 0))
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, (unsigned int)good, (unsigned int)(count - 1) & 0xF), frame);
+    out->palette = JobPalette(file, (unsigned int)good);
+}
+
+// 0x00585EB0
+void CGfxManager::GetSettlerImage(SGfxGuiImage *out, int tribe, unsigned int job, unsigned int frame,
+                                  int direction)
+{
+    int file = tribe + 0x14;
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (job >= 0x16F)
+        job = 0;
+    if (!Ready(file))
+        return;
+    // 0x00585FA0: the frames of direction 2
+    if (frame >= GetJobFrameCount(file, job, 2))
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)direction), frame);
+    out->palette = JobPalette(file, job);
+}
+
+// 0x00585F20
+void CGfxManager::GetSettlerFrame(SGfxGuiImage *out, int tribe, unsigned int job, unsigned int frame,
+                                  int direction)
+{
+    int file = tribe + 0x14;
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (job >= 0x16F) {
+        BBSupportTracePrintF(2, "GfxManager: Invalid Job %d for Settler (Tribe %d, Frame %d, Dir %d)", job, tribe,
+                             frame, direction);
+        job = 0;
+    }
+    if (!Ready(file))
+        return;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)direction), frame);
+    out->palette = JobPalette(file, job);
+}
+
+// 0x00586370
+void CGfxManager::GetBuildingImage(SGfxObjectInfo *info, int tribe, unsigned int type, unsigned int parts,
+                                   unsigned int *patches)
+{
+    int file = tribe + 10;
+
+    if (!Ready(file))
+        return;
+    unsigned int jobs = m_jobIndexSize[file] >= 0x14 ? (m_jobIndexSize[file] - 0x14) / 4 : 0;
+    unsigned int directions = m_directionIndexSize[file] >= 0x14 ? (m_directionIndexSize[file] - 0x14) / 4 : 0;
+    if (type >= jobs)
+        type = 0;
+    if ((parts & 1) != 0 && (parts & 2) != 0) {
+        info->image = Image(file, DirectionEntry(file, type, 1), 0);
+        info->image2 = Image(file, DirectionEntry(file, type, 0), 0);
+    } else if ((parts & 1) != 0) {
+        info->image = Image(file, DirectionEntry(file, type, 1), 0);
+    } else if ((parts & 2) != 0) {
+        info->image = Image(file, DirectionEntry(file, type, 0), 0);
+    }
+    if (patches != NULL) {
+        for (int i = 0; i < 10; ++i) {
+            unsigned int *patch = patches + i * 2;
+
+            if (patch[0] == 0)
+                continue;
+            if (patch[0] >= directions)
+                patch[0] = 0;
+            // 0x00586140
+            if (patch[1] >= GetJobFrameCount(file, patch[0], 0))
+                patch[1] = 0;
+            info->parts[i] = Image(file, Entry(m_directionIndex[file], m_directionIndexSize[file],
+                                               0x14 + patch[0] * 4), patch[1]);
+        }
+    }
+    if ((parts & 8) != 0)
+        info->parts[5] = Image(file, DirectionEntry(file, type, 2), 0);
+    info->palette = JobPalette(file, type);
 }
 
 extern CGfxManager *g_pGfxManager;
@@ -311,6 +608,18 @@ bool CGfxManager::LoadDirectionIndex(int file)
         return false;
     delete[] m_directionIndex[file];
     m_directionIndex[file] = index;
+    return true;
+}
+
+// 0x00585270
+bool CGfxManager::LoadTypeIndex(int file)
+{
+    unsigned char *index = LoadIndexFile("%s\\%d.sil", file, &m_typeIndexSize[file]);
+
+    if (index == NULL)
+        return false;
+    delete[] m_typeIndex[file];
+    m_typeIndex[file] = index;
     return true;
 }
 

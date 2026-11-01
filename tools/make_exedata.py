@@ -35,6 +35,12 @@ TABLES = [
     ("campaignbrief", 0x00651C58, 0x150),
     # The missions' pictures (0x005FD844): image ids, 12 per campaign.
     ("campaignimages", 0x005FD844, 5 * 12 * 4),
+    # CGfxManager's directions per job of each Gfx file (0x00586160).
+    ("gfxdirections", 0x00604A30, 42 * 4),
+    # The settler types' classes (0x00454A30 copies them to 0x0072E0B4 and
+    # 0x0072E0FC): {type, class, second class, 0} until type 0; class 2
+    # soldiers take a tower's ground places, 3 its top ones (0x00432790).
+    ("settlerclasses", 0x005C9120, 31 * 4),
 ]
 
 # Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):
@@ -48,6 +54,9 @@ GFX_TABLES = [
     ("gfx.index", 0x18C33868, 256),
     # per light class the brightness of the light table (0x18C27ED0)
     ("gfx.bright", 0x18C33BF0, 16),
+    # the players' default colours, 9 x {r, g, b} as u32 (constructor
+    # 0x18C11B90 copies them to 0x18C739EC)
+    ("gfx.players", 0x18C337C0, 27 * 4),
 ]
 
 # The text names (0x005EABD0, used by 0x004F3230): {u32 id, char *name}
@@ -57,6 +66,10 @@ TEXT_NAMES = (0x005EABD0, 0x005EE7C4)
 # All text names (0x005CC9D8, searched by the scripts' Tutorial.ShowText
 # 0x00484B90): the same format, 0xEFC entries, id = index.
 SCRIPT_TEXT_NAMES = (0x005CC9D8, 0x005D41B8)
+
+# The game's define names (EFFECT_, ..., OBJECT_, ...: the XML files name
+# their entries by them; the lookup behind 0x005994E0): the same format.
+DEFINE_NAMES = (0x005DC724, 0x005DF40C)
 
 
 def main():
@@ -75,10 +88,14 @@ def main():
         if len(data) != size:
             sys.exit(f"table {name} outside the image")
         tables.append((name, data))
-    for name, (start, stop) in (("textnames", TEXT_NAMES), ("scripttexts", SCRIPT_TEXT_NAMES)):
+    for name, (start, stop) in (("textnames", TEXT_NAMES), ("scripttexts", SCRIPT_TEXT_NAMES),
+                                  ("defines", DEFINE_NAMES)):
         names = bytearray()
         for at in range(start, stop, 8):
             text_id, pointer = struct.unpack_from("<II", image, at - base)
+            if name == "defines":
+                # {char *name, u32 value}
+                pointer, text_id = text_id, pointer
             end = image.index(b"\0", pointer - base)
             names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
         tables.append((name, bytes(names)))

@@ -754,3 +754,36 @@ AllGreen, Start).
   embolden the regular face. The port draws Liberation Bold (real
   Arial Bold metrics) and so breaks the first line one word earlier than
   s4ref. Not copied: this is a Wine font substitution, not the game.
+
+## Map objects, settlers and buildings (2026-11-01, Phase 4)
+
+- Two id layers per tile: moving 0x00681E08 (settlers, animals and
+  buildings), fixed 0x006829A4 (trees, stones, deco, piles); flags
+  0x00681E0C. GfxEngine gets them with SetObjectLayerAccess and asks
+  each entity for its picture through 0x00476D00 (entity vtable +0x14,
+  shared buffer 0x00732C98, 0x2D0 bytes).
+- Object pass FUN_18C11BB0: rows from scrollY - 7, the fixed object then
+  the moving one per tile; light = light class 8 of the landscape table.
+  Kinds: 1 settler (0x18C160A0, interpolated toward the neighbour by
+  direction/progress), 8 building (0x18C17350), 0x10/0x20 objects
+  (0x18C1D060), 0x80 animals (not yet).
+- Creation order (ids in s4ref, Tutorial 1): chunk 6 objects (pooled per
+  type: one entity per animation frame), chunk 8 buildings (the tower
+  380, its own settler 381 type 0x45 hidden, soldiers 382-384), chunk 7
+  settlers 385-408, chunk 9 piles 409-416, animals 417+.
+- Buildings: CBuilding (0x0041EBB0) holds a role (0x00424AF0 by the
+  building table's kind +0x1DD; 10 = CMilitaryBuildingRole, RTTI). The
+  role fills the picture (0x00432CA0): CGfxManager 0x00586370 gives the
+  building (file 10 + tribe, job = type, direction 1; direction 0 is the
+  site, 2 the front) and the patches (buildingInfo.xml `<patch>` slot /
+  job: direction entries of the same file, e.g. FRONTWALL, DOOR); the
+  soldiers inside (0x004544B0) at the places of `<settler>` (bowmen,
+  class 3 of the table 0x005C9120, on top; swordsmen, class 2, below);
+  the flag object 0x21D-0x21F at `<miniflag>` with the player's banner
+  (GUI file 1). The drawer's order: building, patches 0-3, (4 later),
+  extra parts +0x218, settlers +0xC8, patches 5-9, flag, heads +0x68.
+- The define table 0x005DC724 is {char *name, u32 value} (make_exedata
+  read it the other way round until now: every define lookup, also the
+  objects' pingPong flags, returned 0).
+- Building data and soldier places come from GameData\buildingInfo.xml
+  (game.lib); jobs are define - 1, building types define - 1.

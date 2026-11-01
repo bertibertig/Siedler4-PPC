@@ -1,0 +1,451 @@
+// S4_Main.exe: CBuilding, CMilitaryBuildingRole and the map's buildings
+// (Building.h; file names inferred).
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "win32.h"
+#include "s4_platform.h"
+#include "ExeData.h"
+#include "GfxManager.h"
+#include "MapObjects/Building/Building.h"
+#include "MapObjects/Settler/Settler.h"
+#include "BaseLib/FileEx.h"
+#include "BB_Support/BBSupport.h"
+
+extern CGfxManager *g_pGfxManager;
+
+namespace {
+
+enum { kTribes = 5, kTypes = 0x53, kMilitary = 10 };
+
+SBuildingInfo gInfo[kTribes][kTypes];  // 0x0068CFB0
+int gBuildings;                        // +0x18: at most 4000
+bool gRoleReported;
+
+// 0x004262E0: the military buildings (role 10 or 15). It looks at tribe
+// 0's table whatever the building's tribe.
+bool IsMilitary(int type)
+{
+    if (type < 0 || type >= kTypes)
+        return false;
+    return gInfo[0][type].kind == kMilitary || gInfo[0][type].kind == 15;
+}
+
+// 0x00426310 / 0x00426340: the types shown as 0x20 / 0x1F.
+bool IsType20(int type)
+{
+    return (type >= 0x34 && type <= 0x39) || (type >= 0x4E && type <= 0x4F);
+}
+
+bool IsType1F(int type)
+{
+    return (type >= 0x3A && type <= 0x3F) || (type >= 0x4C && type <= 0x4D);
+}
+
+// The class of a settler type (S4ExeData.dat "settlerclasses", 0x00454A30):
+// 2 a soldier for the ground places, 3 one for the top places.
+int SettlerClass(int type)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("settlerclasses", &size);
+
+    for (unsigned int at = 0; table != NULL && at + 4 <= size && table[at] != 0; at += 4) {
+        if (table[at] == type)
+            return table[at + 1];
+    }
+    return 0;
+}
+
+// The XML scanner: the text of the first <tag> in [from, to), or NULL.
+const char *FindTag(const char *from, const char *to, const char *tag)
+{
+    size_t length = strlen(tag);
+
+    for (const char *at = from; at + length + 2 <= to; ++at) {
+        if (at[0] == '<' && memcmp(at + 1, tag, length) == 0 && at[length + 1] == '>')
+            return at + length + 2;
+    }
+    return NULL;
+}
+
+int TagInt(const char *from, const char *to, const char *tag, int fallback)
+{
+    const char *text = FindTag(from, to, tag);
+
+    return text != NULL ? atoi(text) : fallback;
+}
+
+// The end of the element whose text starts at from: its closing tag.
+const char *TagEnd(const char *from, const char *to, const char *tag)
+{
+    size_t length = strlen(tag);
+
+    for (const char *at = from; at + length + 3 <= to; ++at) {
+        if (at[0] == '<' && at[1] == '/' && memcmp(at + 2, tag, length) == 0 && at[length + 2] == '>')
+            return at;
+    }
+    return to;
+}
+
+// The x/yOffset pair of the element tag.
+void TagOffset(const char *from, const char *to, const char *tag, int *x, int *y)
+{
+    const char *text = FindTag(from, to, tag);
+
+    if (text == NULL)
+        return;
+    const char *end = TagEnd(text, to, tag);
+    *x = TagInt(text, end, "xOffset", 0);
+    *y = TagInt(text, end, "yOffset", 0);
+}
+
+// The define of the text up to the next '<' (a job name).
+int TagDefine(const char *text, const char *to)
+{
+    const char *end = text;
+
+    while (end < to && *end != '<')
+        ++end;
+    return GetDefine(text, (size_t)(end - text));
+}
+
+void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
+{
+    int x, y;
+
+    memset(&info, 0, sizeof(info));
+    info.known = true;
+    x = y = 0;
+    TagOffset(from, to, "flag", &x, &y);
+    info.flagX = (signed char)x;
+    info.flagY = (signed char)y;
+    x = y = 0;
+    TagOffset(from, to, "door", &x, &y);
+    info.doorX = (signed char)x;
+    info.doorY = (signed char)y;
+    TagOffset(from, to, "miniflag", &info.miniflagX, &info.miniflagY);
+    const char *kind = FindTag(from, to, "kind");
+    if (kind != NULL && strncmp(kind, "HOUSE_KIND_MILITARY<", 20) == 0)
+        info.kind = kMilitary;
+    for (const char *at = from; (at = FindTag(at, to, "settler")) != NULL;) {
+        const char *end = TagEnd(at, to, "settler");
+        if (info.placeCount < 8) {
+            SBuildingInfo::SPlace &place = info.places[info.placeCount++];
+            const char *top = FindTag(at, end, "top");
+            place.x = TagInt(at, end, "xOffset", 0);
+            place.y = TagInt(at, end, "yOffset", 0);
+            place.direction = (unsigned char)TagInt(at, end, "direction", 0);
+            place.top = top != NULL && strncmp(top, "true", 4) == 0;
+        }
+        at = end;
+    }
+    for (const char *at = from; (at = FindTag(at, to, "patch")) != NULL;) {
+        const char *end = TagEnd(at, to, "patch");
+        const char *type = FindTag(at, end, "type"), *job = FindTag(at, end, "job");
+        if (info.patchCount < 10 && type != NULL && job != NULL && strncmp(type, "PERMANENT<", 10) == 0) {
+            SBuildingInfo::SPatch &patch = info.patches[info.patchCount++];
+            patch.slot = TagInt(at, end, "slot", 0);
+            // the jobs' defines are 1-based, the files' entries 0-based
+            patch.job = TagDefine(job, end) - 1;
+        }
+        at = end;
+    }
+}
+
+}  // namespace
+
+const SBuildingInfo *GetBuildingInfo(int tribe, int type)
+{
+    if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes || !gInfo[tribe][type].known)
+        return NULL;
+    return &gInfo[tribe][type];
+}
+
+// The original reads the whole file with BaseLib's XML reader into the
+// table 0x0068CFB0; the port scans for the fields it uses. The races'
+// tribe numbers (Roman 0, Viking 1, Maya 2, Dark 3, Trojan 4) are
+// inferred; buildings are stored by their define - 1 (the map's types).
+void LoadBuildingInfo()
+{
+    static const char *const kRaces[kTribes] = {"RACE_ROMAN", "RACE_VIKING", "RACE_MAYA", "RACE_DARK",
+                                                "RACE_TROJAN"};
+    unsigned int size;
+    unsigned char *data = FileExLoad("GameData\\buildingInfo.xml", &size);
+
+    memset(gInfo, 0, sizeof(gInfo));
+    if (data == NULL) {
+        BBSupportTracePrintF(3, "buildingInfo.xml not found");
+        return;
+    }
+    // the scanner needs the text NUL-terminated
+    char *copy = new char[size + 1];
+    memcpy(copy, data, size);
+    copy[size] = 0;
+    delete[] data;
+    const char *text = copy, *end = text + size;
+    int known = 0;
+    static const char kRace[] = "<race id=\"", kBuilding[] = "<building id=\"";
+    const char *race = text;
+    while ((race = strstr(race, kRace)) != NULL && race < end) {
+        const char *name = race + sizeof(kRace) - 1;
+        const char *raceEnd = strstr(name, kRace);
+        int tribe = -1;
+        if (raceEnd == NULL || raceEnd > end)
+            raceEnd = end;
+        for (int i = 0; i < kTribes; ++i) {
+            size_t length = strlen(kRaces[i]);
+            if (strncmp(name, kRaces[i], length) == 0 && name[length] == '"')
+                tribe = i;
+        }
+        for (const char *building = name; tribe >= 0;) {
+            building = strstr(building, kBuilding);
+            if (building == NULL || building >= raceEnd)
+                break;
+            const char *id = building + sizeof(kBuilding) - 1;
+            const char *quote = strchr(id, '"');
+            if (quote == NULL)
+                break;
+            const char *close = TagEnd(quote, raceEnd, "building");
+            int type = GetDefine(id, (size_t)(quote - id)) - 1;
+            if (type >= 0 && type < kTypes) {
+                ParseBuilding(gInfo[tribe][type], quote, close);
+                ++known;
+            }
+            building = close;
+        }
+        race = raceEnd;
+    }
+    delete[] copy;
+    BBSupportTracePrintF(1, "buildingInfo.xml: %d buildings (%u bytes)", known, size);
+}
+
+// 0x0041EBB0. Port: the original sets the building's id into the moving
+// layer elsewhere (not identified; s4ref has the tower's id at its place).
+CBuilding::CBuilding(int x, int y, int type, int player, int id, IBuildingRole *role)
+    : IEntity(id), m_nOwner(0), m_nBuildingType((unsigned char)type), m_nFlagPosition(0), m_nDoorPosition(0),
+      m_pRole(role)
+{
+    m_nPosition = (unsigned int)(y << 16 | x);
+    m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
+    const SBuildingInfo *info = GetBuildingInfo(m_nOwner & 0xF, type);
+    if (info != NULL) {
+        m_nDoorPosition = (unsigned int)((y + info->doorY) << 16) + (unsigned int)(x + info->doorX);
+        m_nFlagPosition = (unsigned int)((y + info->flagY) << 16) + (unsigned int)(x + info->flagX);
+    }
+    m_nType = (unsigned short)(IsType20(type) ? 0x20 : IsType1F(type) ? 0x1F : type);
+    m_nKind = 8;
+    m_nFlags |= 0x1100;
+    if (IsMilitary(m_nType))
+        m_nFlags |= 0xC;
+    g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
+    if (m_pRole != NULL)
+        m_pRole->Init(this);
+}
+
+CBuilding::~CBuilding()
+{
+    delete m_pRole;
+}
+
+// 0x0041F8E0
+SGfxObjectInfo *CBuilding::GetGfxInfo()
+{
+    if (m_pRole == NULL)
+        return NULL;
+    g_gfxInfo.image2 = NULL;
+    g_gfxInfo.building = 0;
+    m_pRole->GetGfxInfo(this, &g_gfxInfo);
+    g_gfxInfo.kind = m_nKind;
+    g_gfxInfo.visible = Shown();
+    g_gfxInfo.icon[2] = (m_nFlags & 0x200) != 0 ? 0x1C : 0;
+    return &g_gfxInfo;
+}
+
+CMilitaryBuildingRole::CMilitaryBuildingRole()
+    : m_bFlag(false), m_nInhabitant(0), m_pInfo(NULL)
+{
+    memset(m_patches, 0, sizeof(m_patches));
+    memset(m_soldiers, 0, sizeof(m_soldiers));
+}
+
+// vtable +0x18, the part the port has: the PERMANENT patches, and the
+// building's own settler (s4ref, Tutorial 1: the id after the tower's,
+// settler type 0x45 at the door, not in the layer and not shown; how the
+// original makes it is not identified yet).
+void CMilitaryBuildingRole::Init(CBuilding *building)
+{
+    int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
+
+    m_pInfo = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    if (m_pInfo != NULL) {
+        for (int i = 0; i < m_pInfo->patchCount; ++i) {
+            const SBuildingInfo::SPatch &patch = m_pInfo->patches[i];
+            if (patch.slot >= 0 && patch.slot < 10 && patch.job > 0)
+                m_patches[patch.slot][0] = (unsigned int)patch.job;
+        }
+    }
+    if (x >= g_nMapSize || y >= g_nMapSize)
+        return;
+    unsigned short below = g_pMovingLayer[y * g_nMapSize + x];
+    int id = AddSettler(x, y, building->m_nOwner >> 4, 0x45);
+    g_pMovingLayer[y * g_nMapSize + x] = below;
+    IEntity *settler = GetEntity((unsigned int)id);
+    if (settler == NULL)
+        return;
+    settler->m_nFlags = (settler->m_nFlags & ~0x100u) | 0x10000;
+    m_nInhabitant = (unsigned short)id;
+}
+
+// 0x00432790, a soldier taking its place: class 2 the first free ground
+// place, class 3 the first free top one. Port: 0x004329F0 is not read
+// yet; the place and its direction are what s4ref shows, and the flag
+// goes up with the first soldier.
+bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
+{
+    CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
+
+    if (settler == NULL || m_pInfo == NULL)
+        return false;
+    int settlerClass = SettlerClass(settler->m_nType);
+    if (settlerClass != 2 && settlerClass != 3)
+        return true;
+    for (int i = 0; i < m_pInfo->placeCount && i < 8; ++i) {
+        const SBuildingInfo::SPlace &place = m_pInfo->places[i];
+        if (place.top != (settlerClass == 3) || m_soldiers[i] != 0)
+            continue;
+        m_soldiers[i] = (unsigned short)id;
+        settler->m_fInsideX = (float)place.x;
+        settler->m_fInsideY = (float)place.y;
+        settler->m_nDirection = place.direction;
+        break;
+    }
+    settler->m_nPosition = building->m_nPosition;
+    settler->m_nFlags &= 0xFFFCFFDF;
+    m_bFlag = true;
+    return true;
+}
+
+// 0x00432CA0. Not yet: the update before (vtable +0x10, 0x00432F40), the
+// door (+0x150), the heads (+0x190, 0x00586770).
+void CMilitaryBuildingRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
+{
+    int tribe = building->m_nOwner & 0xF, player = building->m_nOwner >> 4;
+
+    g_pGfxManager->GetBuildingImage(info, tribe, building->m_nType, 9, &m_patches[0][0]);
+    info->colour = (unsigned char)PlayerColour(player);
+    for (int i = 0; i < 8 && m_pInfo != NULL && i < m_pInfo->placeCount; ++i) {
+        unsigned short id = m_soldiers[i];
+        if (id == 0 || id == m_nInhabitant)
+            continue;
+        CSettler *settler = static_cast<CSettler *>(GetEntity(id));
+        if (settler != NULL)
+            settler->GetInsideGfxInfo(&info->settlers[i]);
+    }
+    if (!m_bFlag)
+        return;
+    int job;
+    switch (tribe) {
+    case 0:
+        job = 0x21D;
+        break;
+    case 1:
+        job = 0x21F;
+        break;
+    case 2:
+    case 4:
+        job = 0x21E;
+        break;
+    default:
+        info->flag = info->flagPalette = NULL;
+        info->banner = info->bannerPalette = NULL;
+        return;
+    }
+    SGfxGuiImage image;
+    g_pGfxManager->GetObjectImage(&image, (unsigned int)job, 0, 1);
+    info->flag = image.image;
+    info->flagPalette = image.palette;
+    g_pGfxManager->GetUserLogoImage(&image, player);
+    info->banner = image.image;
+    info->bannerPalette = image.palette;
+    info->flagX = m_pInfo != NULL ? m_pInfo->miniflagX : 0;
+    info->flagY = m_pInfo != NULL ? m_pInfo->miniflagY : 0;
+}
+
+// 0x00424750 for a new finished building (the original's last argument:
+// from a save, 0 here). Not yet: the Manakopter hall (type 0x50).
+int AddBuilding(int x, int y, int player, int type)
+{
+    if (gBuildings >= 4000)
+        return 0;
+    ++gBuildings;
+    int tribe = PlayerTribe(player);
+    const SBuildingInfo *info = GetBuildingInfo(tribe, type);
+    IBuildingRole *role = NULL;
+    // 0x00424AF0
+    if (info != NULL && info->kind == kMilitary) {
+        role = new CMilitaryBuildingRole();
+    } else if (!gRoleReported) {
+        gRoleReported = true;
+        S4Log("unported: building role %d of type 0x%X (0x00424AF0)", info != NULL ? info->kind : -1, type);
+    }
+    int id = GetFreeSlot();
+    if (id <= 0) {
+        delete role;
+        return 0;
+    }
+    CBuilding *building = new CBuilding(x, y, type, player, id, role);
+    building->m_nFlags |= 0x10000;
+    return id;
+}
+
+namespace {
+
+// 0x00426C20: a soldier of kind (settler type kind + 0x1D) into the
+// building. Port: the original looks for a free tile around the flag
+// (the table 0x0066E6EC) to make the settler on; the port makes it on
+// the flag's tile and gives the tile back.
+void AddSoldier(int buildingId, int kind)
+{
+    CBuilding *building = static_cast<CBuilding *>(GetEntity((unsigned int)buildingId));
+
+    if (building == NULL || building->m_pRole == NULL)
+        return;
+    int x = (int)(building->m_nFlagPosition & 0xFFFF), y = (int)(building->m_nFlagPosition >> 16);
+    if (x >= g_nMapSize || y >= g_nMapSize)
+        return;
+    unsigned short below = g_pMovingLayer[y * g_nMapSize + x];
+    int id = AddSettler(x, y, building->m_nOwner >> 4, kind + 0x1D);
+    g_pMovingLayer[y * g_nMapSize + x] = below;
+    IEntity *settler = GetEntity((unsigned int)id);
+    if (settler == NULL)
+        return;
+    settler->m_nFlags = (settler->m_nFlags & ~0x2000u) | 0x8000;
+    building->m_pRole->Enter(building, id);
+}
+
+}  // namespace
+
+// 0x00426AD0
+void LoadBuildings(const unsigned char *chunk, unsigned int size)
+{
+    gBuildings = 0;
+    gRoleReported = false;
+    for (unsigned int at = 0; chunk != NULL && at + 0x14 <= size; at += 0x14) {
+        const unsigned char *record = chunk + at;
+        int type = record[4];
+
+        if (type == 0)
+            continue;
+        int id = AddBuilding(S4ReadLE16(record), S4ReadLE16(record + 2), record[5], type);
+        if (id == 0)
+            continue;
+        IEntity *building = GetEntity((unsigned int)id);
+        if (!IsMilitary(building->m_nType) || record[6] == 0)
+            continue;
+        for (int kind = 0; kind < 9; ++kind) {
+            for (int i = 0; i < record[7 + kind]; ++i)
+                AddSoldier(id, kind);
+        }
+    }
+}

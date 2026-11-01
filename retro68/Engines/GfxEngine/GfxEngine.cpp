@@ -479,12 +479,33 @@ bool IGfxEngine::RenderFrame(bool, bool)
         gDirtyCount = 0;
         AddDirty(screen);
     }
+    // The objects move every frame: the whole picture is composed again
+    // (the original draws everything every frame).
+    bool objects = gBack != NULL && gLandscape != NULL && ObjectsOn();
+    if (objects) {
+        RECT screen = {0, 0, gWidth, gHeight};
+
+        gDirtyCount = 0;
+        AddDirty(screen);
+    }
     if (gBack != NULL)
         UpdateMiniMap();
     if (gBack == NULL || gDirtyCount == 0)
         return true;
+    if (objects) {
+        DDSURFACEDESC2 desc;
+
+        gBack->Blt(&gDirty[0], gLandscape, &gDirty[0], 0, NULL);
+        memset(&desc, 0, sizeof(desc));
+        desc.dwSize = sizeof(desc);
+        if (gBack->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK) {
+            ObjectsRender((unsigned short *)desc.lpSurface, (int)desc.lPitch, gWidth, gHeight,
+                          S4DDrawIsRGB555());
+            gBack->Unlock(NULL);
+        }
+    }
     for (int d = 0; d < gDirtyCount; ++d) {
-        if (gLandscape != NULL)
+        if (gLandscape != NULL && !objects)
             gBack->Blt(&gDirty[d], gLandscape, &gDirty[d], 0, NULL);
         // The minimap over the landscape, under the GUI (0x18C05AB9; the
         // layers follow in 0x18C08560).

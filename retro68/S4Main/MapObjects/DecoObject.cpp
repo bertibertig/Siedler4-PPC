@@ -1,0 +1,237 @@
+// S4_Main.exe: IDecoObject, CDecoObject and CLandscapeObjectMgr
+// (DecoObject.h; file name inferred).
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "win32.h"
+#include "s4_platform.h"
+#include "ExeData.h"
+#include "GfxManager.h"
+#include "MapObjects/DecoObject.h"
+#include "BaseLib/FileEx.h"
+#include "BB_Support/BBSupport.h"
+
+extern CGfxManager *g_pGfxManager;
+
+CLandscapeObjectMgr g_landscapeObjects;
+
+// 0x0040D640
+IDecoObject::IDecoObject(int x, int y, int type, int id, bool pooled)
+    : IEntity(id), m_nFrame(0), m_nJob(0), m_nLastTick(0), m_bPooled(pooled), m_nState(0),
+      m_nStage(0), m_nFrames(0), m_nShortTick(0)
+{
+    m_nType = (unsigned short)type;
+    m_nFlags |= 0x100;
+    m_nKind = 0x20;
+    m_nPosition = pooled ? 0 : (unsigned int)(y << 16 | x);
+    g_pFixedLayer[y * g_nMapSize + x] = (unsigned short)id;
+}
+
+SGfxObjectInfo *IDecoObject::Picture(unsigned int frame, int direction, unsigned char kind)
+{
+    SGfxGuiImage image;
+
+    g_pGfxManager->GetObjectImage(&image, m_nJob, frame, direction);
+    g_gfxInfo.image = image.image;
+    g_gfxInfo.palette = image.palette;
+    g_gfxInfo.kind = kind;
+    g_gfxInfo.icon[2] = 0;
+    g_gfxInfo.visible = Shown();
+    return &g_gfxInfo;
+}
+
+// 0x0040DA30
+CDecoObject::CDecoObject(int x, int y, int type, int id, int index, bool pingPong)
+    : IDecoObject(x, y, type, id, true)
+{
+    m_nJob = (unsigned short)g_pGfxManager->GetObjectJob(type);
+    m_nState = 1;
+    m_nStage = pingPong ? 0 : 1;
+    m_nFrames = (unsigned char)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0);
+    m_nFrame = (unsigned char)(index % (m_nFrames ? m_nFrames : 1));
+    m_nShortTick = (unsigned short)g_gameLogic.tick;
+}
+
+// 0x0040DD80: one frame per tick, back and forth for the pingPong
+// objects (m_nStage 1).
+SGfxObjectInfo *CDecoObject::GetGfxInfo()
+{
+    unsigned int tick = g_gameLogic.tick;
+    unsigned int passed = (tick & 0xFFFF) - m_nShortTick;
+
+    m_nShortTick = (unsigned short)tick;
+    if (passed != 0 && m_nFrames > 1) {
+        if (m_nStage == 1) {
+            if (m_nState == 0) {
+                m_nFrame = m_nFrame < passed ? 0 : (unsigned char)(m_nFrame - passed);
+                if (m_nFrame == 0)
+                    m_nState = 1;
+            } else {
+                m_nFrame = (unsigned char)((m_nFrame + passed) % m_nFrames);
+                if (m_nFrame == m_nFrames - 1)
+                    m_nState = 0;
+            }
+        } else {
+            m_nFrame = (unsigned char)((m_nFrame + passed) % m_nFrames);
+        }
+    }
+    return Picture(m_nFrame, 1, m_nType == 0x7B ? 0x10 : m_nKind);
+}
+
+CLandscapeObjectMgr::CLandscapeObjectMgr()
+{
+    memset(m_pool, 0, sizeof(m_pool));
+    memset(m_stones, 0, sizeof(m_stones));
+    memset(m_pingPong, 0, sizeof(m_pingPong));
+}
+
+// 0x004100E0. The original reads the whole file with BaseLib's XML
+// reader (blocking, building, repellent, animType, layer, pingPong per
+// object); the port scans for what it uses so far: an object's pingPong,
+// stored by its define value - 1 (the map's object types).
+void CLandscapeObjectMgr::LoadObjectInfo()
+{
+    unsigned int size;
+    unsigned char *data = FileExLoad("GameData\\ObjectInfo.xml", &size);
+
+    memset(m_pingPong, 0, sizeof(m_pingPong));
+    if (data == NULL) {
+        BBSupportTracePrintF(3, "ObjectInfo.xml not found");
+        return;
+    }
+    const char *text = (const char *)data, *end = text + size;
+    const char *object = text;
+    while ((object = (const char *)memchr(object, '<', (size_t)(end - object))) != NULL) {
+        static const char kObject[] = "<object id=\"";
+        if ((size_t)(end - object) < sizeof(kObject) || memcmp(object, kObject, sizeof(kObject) - 1) != 0) {
+            ++object;
+            continue;
+        }
+        const char *name = object + sizeof(kObject) - 1;
+        const char *quote = (const char *)memchr(name, '"', (size_t)(end - name));
+        if (quote == NULL)
+            break;
+        const char *close = quote;
+        static const char kClose[] = "</object>";
+        while (close < end && ((size_t)(end - close) < sizeof(kClose) - 1 ||
+                               memcmp(close, kClose, sizeof(kClose) - 1) != 0))
+            ++close;
+        int id = GetDefine(name, (size_t)(quote - name));
+        static const char kPingPong[] = "<pingPong>";
+        for (const char *at = quote; at + sizeof(kPingPong) <= close; ++at) {
+            if (memcmp(at, kPingPong, sizeof(kPingPong) - 1) == 0) {
+                if (id > 0 && id < 0x123)
+                    m_pingPong[(id - 1) & 0xFF] = atoi(at + sizeof(kPingPong) - 1) != 0;
+                break;
+            }
+        }
+        object = close;
+    }
+    delete[] data;
+}
+
+// 0x0040EFD0 for a new object (the original's last two arguments: an id
+// given and a save to load from, both 0 here).
+int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool pooled)
+{
+    int id = GetFreeSlot();
+    int tile = y * g_nMapSize + x;
+
+    if (id < 0)
+        return id;
+    if (type >= 1 && type <= 0x16) {
+        // trees
+        if (!pooled) {
+            new CTree(x, y, type, id, 0);
+            return id;
+        }
+        SPool &pool = m_pool[type];
+        if (pool.count == 0)
+            pool.max = (signed char)g_pGfxManager->GetJobFrameCount(5, g_pGfxManager->GetObjectJob(type) + 3, 0);
+        if (pool.count < pool.max) {
+            new CTree(x, y, type, id, 3);
+            pool.ids[(int)pool.count] = id;
+            ++pool.count;
+        } else {
+            if (++pool.cycle >= pool.max)
+                pool.cycle = 0;
+            g_pFixedLayer[tile] = (unsigned short)pool.ids[(int)pool.cycle];
+        }
+        g_pObjectFlags[tile] = 0x71;
+        return id;
+    }
+    switch (type) {
+    case 0x29:
+    case 0xFD: {
+        SPool &pool = m_pool[type];
+        if (pool.count == 0)
+            pool.max = 0xF;
+        int &shared = pool.ids[(stage - 1) & 0x1F];
+        if (shared == 0) {
+            new CStone(x, y, type, stage, id);
+            shared = id;
+            ++pool.count;
+        } else {
+            g_pFixedLayer[tile] = (unsigned short)shared;
+        }
+        if (type != 0xFD)
+            g_pObjectFlags[tile] = (unsigned char)(stage | 0x60);
+        return id;
+    }
+    case 0x7C: case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81: case 0x82:
+    case 0x83: case 0x84: case 0x85: case 0x86: case 0x87: case 0x88: {
+        // stones of a given size
+        int &shared = m_stones[type - 0x7C];
+        if (shared == 0) {
+            new CStone(x, y, 0x29, type - 0x7B, id);
+            shared = id;
+        } else {
+            g_pFixedLayer[tile] = (unsigned short)shared;
+        }
+        g_pObjectFlags[tile] = (unsigned char)((type - 0x7B) | 0x60);
+        return id;
+    }
+    case 0xA2: case 0xD1: case 0xD2: case 0xD3: case 0xFF:
+    case 0xD4: case 0xD5: case 0xD6:
+    case 0xD8: case 0xD9:
+        S4Log("unported: map object type 0x%X at (%d, %d) (0x0040EFD0)", type, x, y);
+        return id;
+    default: {
+        SPool &pool = m_pool[type & 0xFF];
+        if (pool.count == 0)
+            pool.max = (signed char)g_pGfxManager->GetJobFrameCount(5, g_pGfxManager->GetObjectJob(type), 0);
+        if (pool.count < pool.max) {
+            new CDecoObject(x, y, type, id, pool.count, m_pingPong[type & 0xFF]);
+            pool.ids[(int)pool.count] = id;
+            ++pool.count;
+            return id;
+        }
+        if (pool.max - 1 <= pool.cycle)
+            pool.cycle = 0;
+        if (pool.max > 1)
+            ++pool.cycle;
+        g_pFixedLayer[tile] = (unsigned short)pool.ids[(int)pool.cycle];
+        return id;
+    }
+    }
+}
+
+// 0x00402790, the objects: row by row; types 0, 0xD1-0xD3 and 0xA2 are
+// not placed here (0x0040292C), byte 3 is the tile's flags.
+void CLandscapeObjectMgr::LoadMap(const unsigned char *chunk, unsigned int size, int edge)
+{
+    if (chunk == NULL || size < (unsigned int)(edge * edge * 4))
+        return;
+    for (int y = 0; y < edge; ++y) {
+        for (int x = 0; x < edge; ++x) {
+            const unsigned char *tile = chunk + (y * edge + x) * 4;
+            int type = tile[0];
+
+            if (type != 0 && type != 0xD1 && type != 0xD2 && type != 0xA2 && type != 0xD3)
+                PlaceObject(x, y, type, 0, true);
+            if (tile[3] != 0)
+                g_pObjectFlags[y * edge + x] = tile[3];
+        }
+    }
+}

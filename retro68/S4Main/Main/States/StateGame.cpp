@@ -22,13 +22,21 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
+#include "MapObjects/MapObjectMgr.h"
+#include "MapObjects/DecoObject.h"
+#include "MapObjects/Building/Building.h"
+#include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Pile/Pile.h"
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
 
 namespace {
 
-enum { kChunkLandscape = 0xD, kChunkScript = 0x10 };
+enum {
+    kChunkObjects = 6, kChunkSettlers = 7, kChunkBuildings = 8, kChunkPiles = 9,
+    kChunkLandscape = 0xD, kChunkScript = 0x10,
+};
 
 // Port: the GUI left of the landscape (GfxEngine 0x18C39028 in s4ref; the
 // game's view rectangle 0x004CA9F0 starts at 0xD2) and the triangle size
@@ -205,6 +213,42 @@ bool LoadLandscape(const std::string &path)
     return true;
 }
 
+// The map's entities: 0x00402790's object part (chunk 6), then (in the
+// order of the ids s4ref gives them) the buildings (chunk 8),
+// the settlers (chunk 7) and the piles (chunk 9).
+void LoadMapObjects(const std::string &path)
+{
+    static const int kChunks[] = {kChunkObjects, kChunkBuildings, kChunkSettlers, kChunkPiles};
+    DWORD start = timeGetTime();
+
+    g_pGfxManager->EnableGameFiles();
+    MapObjectsInit(gLandscapeSize);
+    g_landscapeObjects = CLandscapeObjectMgr();
+    g_landscapeObjects.LoadObjectInfo();
+    LoadBuildingInfo();
+    for (unsigned int i = 0; i < sizeof(kChunks) / sizeof(kChunks[0]); ++i) {
+        unsigned int size;
+        unsigned char *data = MapFileLoadChunk(path.c_str(), kChunks[i], &size);
+
+        if (data == NULL) {
+            S4Log("game: no chunk %d in %s", kChunks[i], path.c_str());
+            continue;
+        }
+        if (kChunks[i] == kChunkObjects)
+            g_landscapeObjects.LoadMap(data, size, gLandscapeSize);
+        else if (kChunks[i] == kChunkBuildings)
+            LoadBuildings(data, size);
+        else if (kChunks[i] == kChunkSettlers)
+            LoadSettlers(data, size);
+        else
+            LoadPiles(data, size);
+        delete[] data;
+    }
+    S4Log("unported: animals");
+    g_pGfxEngine->SetObjectLayerAccess(GetEntityGfxInfo, g_pMovingLayer, g_pFixedLayer);
+    BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));
+}
+
 CStateGame::CStateGame() : m_bRunning(false)
 {
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
@@ -218,6 +262,7 @@ CStateGame::CStateGame() : m_bRunning(false)
     g_pGfxEngine->EnableMiniMap(true, 15, 8, g_hMainWindow);
     // 0x004C64B0
     g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
+    LoadMapObjects(g_pGameSettings->m_mapPath);
     gCamera.mapWidth = gLandscapeSize;
     gCamera.margin = 0;
     gCamera.x = gCamera.y = 0;
@@ -240,6 +285,8 @@ CStateGame::~CStateGame()
     if (m_bRunning)
         ShutdownGameGui();
     g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
+    g_pGfxEngine->SetObjectLayerAccess(NULL, NULL, NULL);
+    MapObjectsShutdown();
     g_pGfxEngine->ShutdownLandscape();
     g_pGfxEngine->SetGfxLayerAccess(0, NULL);
     delete[] (unsigned char *)gLandscape;
@@ -257,7 +304,8 @@ bool CStateGame::Update()
         // Port: one script tick per frame until the game's tick loop
         // (0x004E512F) is reconstructed.
         if (g_pScriptManager != NULL)
-            g_pScriptManager->Tick(gTick++);
+            g_pScriptManager->Tick(gTick);
+        g_gameLogic.tick = ++gTick;
         g_pGuiEngine->RenderGui();
         g_pGfxEngine->RenderFrame(false, false);
         g_pGfxEngine->ShowFrame();

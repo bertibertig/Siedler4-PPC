@@ -363,11 +363,30 @@ S4ExeData.dat). Script start 52 ms on the PowerBook (lua_alloc.c).
 - [ ] Build page answer from the game logic (event 0x1AC: the local
       player's numbers; a stand-in sets 0); the other pages and tribes of
       0x0056DB80 (dialog 3's callback, opened with 0x00563831).
-- [ ] Objects/trees/settlers (object layer, GfxEngine 0x18C25610), the
-      tutorial's Lua script, input.
+Map objects (2026-11-01): chunk 6 objects (trees, stones, deco, pooled
+per type), chunk 8 buildings (CBuilding with CMilitaryBuildingRole:
+the tower with its front wall, door, three soldiers and the flag),
+chunk 7 settlers and chunk 9 piles, drawn by GfxEngine's object pass
+(Objects.cpp: 0x18C11BB0, 0x18C1D060, 0x18C160A0, 0x18C17350). Same
+places and pictures as s4ref on the host and the PowerBook (PowerBook =
+host 96.8 %, the rest animation frames; milestone m4.1). About 350 ms
+per frame on the PowerBook (debug build, full composition).
+
+- [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
+      tick 0x5E9): settler directions and tree frames differ until then.
+- [ ] Settler roles (walking, working, carried goods), animals (kind
+      0x80, CLandAnimal), waves, border stones, settler icons, the
+      object pass's later list.
+- [ ] Buildings: other roles (0x00424AF0), sites/construction, ground
+      marks (0x0041F570), door (+0x150), soldier heads (0x00586770),
+      free-tile search for new soldiers (0x0066E6EC), 0x004329F0; the
+      banner over the tower shows white instead of the player's emblem.
+- [ ] Performance: the whole screen is composed every frame since the
+      objects (measure with s4-profile, delta update for the landscape).
+- [ ] The tutorial's Lua script API, input.
 - [ ] Hardware renderer (D3D7 landscape) on the PowerBook.
-- [ ] tools/s4ref-peek (mingw ReadProcessMemory dumper used for the
-      runtime tables): kept outside the repo so far; decide.
+- [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and
+      peekm.c for the runtime tables): in the repo, our own code.
 
 ## Later phases (from Phase 0 findings)
 
