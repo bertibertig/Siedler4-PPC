@@ -81,6 +81,10 @@ public:
     // (InitEngine's game mode, 0x18C05220, is not reconstructed yet).
     bool InitLandscape(int guiWidth);
     void ShutdownLandscape();
+
+    // The minimap (MiniMap.cpp): 240 x 160 at (x, y) on the screen.
+    bool EnableMiniMap(bool on, int x, int y, HWND window);         // 0x18C06AA0
+    void ForceMiniMapRefresh();                                      // 0x18C06C00
 };
 
 #endif

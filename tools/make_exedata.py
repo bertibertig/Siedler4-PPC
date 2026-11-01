@@ -84,6 +84,8 @@ def main():
     for name, address, size in GFX_TABLES:
         tables.append((name, gfx_image[address - gfx_base:address - gfx_base + size]))
     tables.append(("gfx.transition", gfx_ctor.transition_table(gfx)))
+    # terrain type -> minimap {r, g, b} (constructor 0x18C11320)
+    tables.append(("gfx.minimap", gfx_ctor.minimap_colours(gfx)))
     out[8:10] = struct.pack("<H", len(tables))
     for name, data in tables:
         out += name.encode().ljust(16, b"\0") + struct.pack("<I", len(data)) + data

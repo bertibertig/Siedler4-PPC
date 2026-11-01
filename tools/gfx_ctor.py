@@ -1,4 +1,6 @@
-"""The landscape transition table of GfxEngine.dll (for make_exedata.py).
+"""Tables GfxEngine.dll's static constructors build (for make_exedata.py).
+
+The landscape transition table:
 
 The GfxEngine's static constructor 0x18C27ED0 fills a 39 x 39 table of
 {u8 uv row, u8 uv column, u8 texture page, u8 parity mask} at object
@@ -8,6 +10,10 @@ sequence on the user's own DLL with a minimal interpreter of the integer
 instructions it uses (mov, movzx, lea, add, sub, and, or, xor, shl, shr,
 sar, imul) and stops at the first instruction outside that set, which is
 where the light table loop begins. Anything unexpected is an error.
+
+The minimap colours: the constructor 0x18C11320 of the minimap object
+(0x18C665C8, made by 0x18C10910) stores 256 x {u8 r, g, b} at +0x200 byte
+by byte (types it leaves out stay 0) before it packs them into 16 bits.
 """
 
 import struct
@@ -18,6 +24,13 @@ OBJECT = 0x18C76B98
 TABLE, TABLE_SIZE = 0x80, 0x5F1 * 4
 ESP, ESI = 4, 6
 STACK = 0x7FFF0000
+EAX, ECX = 0, 1
+
+MINIMAP_CTOR = 0x18C11320
+MINIMAP_STORES = 0x18C11326    # after push ebx/esi/edi
+MINIMAP_STOP = 0x18C1169A      # mov ecx,eax: the 16-bit packing loop
+MINIMAP_OBJECT = 0x18C665C8
+MINIMAP_TABLE = 0x200
 
 
 class Unsupported(Exception):
@@ -32,10 +45,34 @@ def transition_table(pe):
     # mov ecx,0x5F1; xor eax,eax; lea edi,[esi+0x80]; xor edx,edx; rep stos
     if code[:6] != bytes.fromhex("83ec50535556") or image[STORES - base - 2:STORES - base] != b"\xf3\xab":
         raise ValueError("GfxEngine.dll: unexpected landscape table constructor")
-    table = bytearray(TABLE_SIZE)
+    table, pc, stores = _replay(image, base, STORES, None, OBJECT, TABLE, TABLE_SIZE, ESI)
+    if pc != 0x18C2B7B1 or stores < 400:
+        raise ValueError(f"GfxEngine.dll: the landscape table constructor stopped after {stores} stores at {pc:#x}")
+    return table
+
+
+def minimap_colours(pe):
+    base = pe.OPTIONAL_HEADER.ImageBase
+    image = pe.get_memory_mapped_image()
+    # sub esp,8; push ebx/esi/edi; mov eax,ecx ... mov ecx,eax; mov edi,0x100
+    if (image[MINIMAP_CTOR - base:MINIMAP_STORES - base] != bytes.fromhex("83ec08535657")
+            or image[MINIMAP_STOP - base:MINIMAP_STOP - base + 7] != bytes.fromhex("8bc8bf00010000")):
+        raise ValueError("GfxEngine.dll: unexpected minimap colour constructor")
+    table, pc, stores = _replay(image, base, MINIMAP_STORES, MINIMAP_STOP, MINIMAP_OBJECT, MINIMAP_TABLE,
+                                0x300, ECX)
+    if pc != MINIMAP_STOP or stores < 100:
+        raise ValueError(f"GfxEngine.dll: the minimap colour constructor stopped after {stores} stores at {pc:#x}")
+    return table
+
+
+def _replay(image, base, start, stop, obj, table_off, table_size, this):
+    """Runs the byte stores from start (to stop or the first unsupported
+    instruction) with `this` holding obj; returns (table, pc, stores).
+    16-bit stores into obj outside the table are skipped."""
+    table = bytearray(table_size)
     regs = [0] * 8
-    regs[ESI], regs[ESP] = OBJECT, STACK
-    pc = STORES
+    regs[this], regs[ESP] = obj, STACK
+    pc = start
     stores = 0
     stack = {}
 
@@ -87,7 +124,7 @@ def transition_table(pe):
             return get8(operand[1]) if size == 1 else regs[operand[1]]
         if STACK - 0x1000 <= operand < STACK + 0x1000:
             return stack.get(operand, 0) & (0xFF if size == 1 else 0xFFFFFFFF)
-        if OBJECT <= operand < OBJECT + 0x10000:
+        if obj <= operand < obj + 0x10000:
             raise Unsupported(f"read of {operand:#x}")
         return u8(operand) if size == 1 else u32(operand)
 
@@ -102,8 +139,10 @@ def transition_table(pe):
         if STACK - 0x1000 <= operand < STACK + 0x1000:
             stack[operand] = value     # the light loop's counters
             return
-        offset = operand - OBJECT - TABLE
-        if size != 1 or not 0 <= offset < TABLE_SIZE:
+        offset = operand - obj - table_off
+        if size == 2 and obj <= operand < obj + table_off:
+            return                     # the packed 16-bit colours
+        if size != 1 or not 0 <= offset < table_size:
             raise Unsupported(f"store to {operand:#x}")
         table[offset] = value & 0xFF
         stores += 1
@@ -112,7 +151,7 @@ def transition_table(pe):
         mask = 0xFF if size == 1 else 0xFFFFFFFF
         return {0: a + b, 1: a | b, 4: a & b, 5: a - b, 6: a ^ b}[kind] & mask
 
-    while True:
+    while pc != stop:
         op = u8(pc)
         if op in (0x88, 0x89, 0x8A, 0x8B):
             size = 1 if op in (0x88, 0x8A) else 4
@@ -123,6 +162,9 @@ def transition_table(pe):
                 set8(reg, load(operand, 1))
             else:
                 regs[reg] = load(operand, 4)
+        elif op == 0x66 and u8(pc + 1) == 0x89:
+            reg, operand, pc = modrm(pc + 2)
+            store(operand, 2, regs[reg] & 0xFFFF)
         elif op == 0x8D:
             reg, operand, pc = modrm(pc + 1)
             regs[reg] = operand
@@ -215,6 +257,4 @@ def transition_table(pe):
             regs[reg] = (load(operand, 4) * value) & 0xFFFFFFFF
         else:
             break
-    if pc != 0x18C2B7B1 or stores < 400:
-        raise ValueError(f"GfxEngine.dll: the landscape table constructor stopped after {stores} stores at {pc:#x}")
-    return bytes(table)
+    return bytes(table), pc, stores

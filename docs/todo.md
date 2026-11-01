@@ -326,8 +326,20 @@ s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
       stand-in); the rest of 0x00402790 (object layer, flags arrays).
 - [ ] Fog rows (0x18C3A510/0x18CA11F4 origin), add-on textures (file 0x29),
       gfx.class at run time (does the game change 0x18C33A8C?).
-- [ ] Objects/trees/settlers (object layer), game GUI (left panel,
-      minimap), the tutorial's Lua script and text window, input.
+Game GUI (2026-11-01): the tribe's GUI set and Gfx file 9, dialogs 0,
+0x42, 9 and 3 open; the minimap (GfxEngine MiniMap.cpp: terrain colours
+from the constructor 0x18C11320, view frame) matches s4ref in 99.4 % of
+its samples on the host (the rest: the game's colour callback).
+
+- [ ] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
+      0x00402F90, player colours 0x18C739E0) once objects and
+      territories exist.
+- [ ] Build menu: the per-building counters (table 0x793FB4, labels
+      0x176-0x189) and the greyed buttons/tabs of the tutorial.
+- [ ] Text window (dialog 0x42): position (s4ref y about 500), see-through
+      background, the tutorial's texts (Lua).
+- [ ] Objects/trees/settlers (object layer, GfxEngine 0x18C25610), the
+      tutorial's Lua script, input.
 - [ ] Hardware renderer (D3D7 landscape) on the PowerBook.
 - [ ] tools/s4ref-peek (mingw ReadProcessMemory dumper used for the
       runtime tables): kept outside the repo so far; decide.

@@ -23,6 +23,7 @@
 #include "Main/GameState.h"
 
 extern CGfxManager *g_pGfxManager;
+extern HWND g_hMainWindow;
 
 namespace {
 
@@ -170,6 +171,8 @@ CStateGame::CStateGame() : m_bRunning(false)
     g_pGfxEngine->SetReloadCallback(CGfxManager::ReloadLandscape);
     if (!g_pGfxEngine->InitLandscape(kGuiWidth))
         return;
+    // 0x004EC21A: the minimap in the GUI's top left corner.
+    g_pGfxEngine->EnableMiniMap(true, 15, 8, g_hMainWindow);
     // 0x004C64B0
     g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
     gCamera.mapWidth = gLandscapeSize;
@@ -190,6 +193,7 @@ CStateGame::~CStateGame()
 {
     if (m_bRunning)
         ShutdownGameGui();
+    g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
     g_pGfxEngine->ShutdownLandscape();
     g_pGfxEngine->SetGfxLayerAccess(0, NULL);
     delete[] (unsigned char *)gLandscape;

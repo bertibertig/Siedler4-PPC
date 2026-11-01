@@ -25,6 +25,7 @@
 #include "ExeData.h"
 #include "GfxEngine/GfxEngine.h"
 #include "GfxEngine/Landscape.h"
+#include "X87.h"
 #include "BB_Support/BBSupport.h"
 
 namespace {
@@ -306,13 +307,14 @@ void ReadCorner(int index, bool valid, int fog, SCorner &corner)
 {
     if (valid && index >= 0 && index < gMapSize * gMapSize) {
         const T_GFX_MAP_ELEMENT &tile = gMap[index];
-        float height = (float)tile.height * gTriangleF;
+        // The game's x87 (S4Main/X87.h): float steps cut, fistp toward zero.
+        float height = X87Chop((double)tile.height * gTriangleF);
         int lightClass = (tile.flags & 0x80) ? 0 : (tile.flags & 0x0F);
         const unsigned int *light = gLight[((fog * 16 + lightClass) * 8 + (tile.light & 7)) * 8 +
                                            (tile.light >> 3 & 7)];
 
-        height = height * kHeightScale;
-        corner.height = RoundNear(height * kHeightUnit);
+        height = X87Chop((double)height * kHeightScale);
+        corner.height = (int)((double)height * kHeightUnit);
         corner.diffuse = light[0];
         corner.specular = light[1];
         corner.cls = gClass[tile.type];
@@ -751,7 +753,7 @@ void IGfxEngine::SetReloadCallback(GfxReloadCallback callback)
     gReload = callback;
 }
 
-// 0x18C05020 (the minimap's scale, 0x18C11990/0x18C11A40, and the object
+// 0x18C05020 (the minimap's callback marks 0x18C11A40 and the object
 // layer's copy 0x18C02050 are not reconstructed yet).
 void IGfxEngine::SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements)
 {
@@ -770,6 +772,7 @@ void IGfxEngine::SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements)
         gRowHeight[row] = highest;
     }
     gFogRow = size;
+    MiniMapSetMap(size);
 }
 
 void IGfxEngine::SetCameraMode(int mode)
@@ -782,8 +785,7 @@ void IGfxEngine::SetCameraMode(int mode)
     gRedraw = true;
 }
 
-// The minimap and object layer's dependants (0x18C119D0, 0x18C11720,
-// 0x18C06D30) are not reconstructed yet.
+// The object layer's dependant 0x18C06D30 is not reconstructed yet.
 void IGfxEngine::SetTriangleSize(int size)
 {
     if (size != gTriangle && size > 0x1FFFF && size < 0xBE0001) {
@@ -791,6 +793,7 @@ void IGfxEngine::SetTriangleSize(int size)
         gTriangle = size;
         SetCameraMode(-1);
         gRedraw = true;
+        MiniMapViewChanged();
     }
 }
 
@@ -805,6 +808,19 @@ void IGfxEngine::SetScrollOffsets(int x, int y)
     gScrollY = scrollY;
     gFracX = fracX;
     gFracY = fracY;
+    MiniMapViewChanged();
+}
+
+void LandscapeView(SLandscapeView &view)
+{
+    view.map = gMap;
+    view.size = gMapSize;
+    view.scrollX = gScrollX;
+    view.scrollY = gScrollY;
+    view.triangle = gTriangle;
+    view.row = gRow;
+    view.width = gWidth;
+    view.height = gHeight;
 }
 
 // 0x18C06910 / 0x18C06760
@@ -818,14 +834,14 @@ int IGfxEngine::GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &sc
         bool even = (y & 1) == 0;
         int sy = gRow * -8 + gFracY * -0x10000;
         int sx = (((gGuiWidth - (gTriangle * 0x1E >> 16)) - (gTriangle >> 16)) - gFracX) * 0x10000;
-        float height = (float)gMap[gMapSize * y + x].height * gTriangleF;
+        float height = X87Chop((double)gMap[gMapSize * y + x].height * gTriangleF);
 
         sy = ((y - gScrollY) + 7) * gRow + sy;
         if (even)
             sx -= gTriangle / 2;
         sx += ((((x - y / 2) - gScrollX) - (even ? 0 : 1)) + 0x1E) * gTriangle;
-        height = height * kHeightScale;
-        sy += RoundNear(height * -kHeightUnit);
+        height = X87Chop((double)height * kHeightScale);
+        sy += (int)((double)height * -kHeightUnit);
         screenX = sx >> 16;
         screenY = sy >> 16;
     }

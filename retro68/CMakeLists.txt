@@ -71,6 +71,7 @@ set(S4_GAME_SOURCES
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp
     Engines/GfxEngine/Landscape.cpp
+    Engines/GfxEngine/MiniMap.cpp
     # Stand-ins for what is not reconstructed yet.
     S4Main/Unported.cpp
 )

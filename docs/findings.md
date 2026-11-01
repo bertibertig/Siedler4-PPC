@@ -643,3 +643,28 @@ AllGreen, Start).
   light become 16. Out of the map: black, class 7.
 - Rasterizer 0x18C2E8CB: per pixel texel x diffuse (pmulhw of both <<7)
   + specular <<6, >>6, saturated, packed to 555/565.
+
+## Minimap (2026-11-01, Phase 4)
+
+- S4_Main 0x004EC21A: `EnableMiniMap(true, 15, 8, hwnd)`. GfxEngine keeps
+  a 240 x 160 surface (+0x108) with 160 x 160 samples, row r starting at
+  x = 80 - r / 2, and a frame surface (+0x10C). RenderFrame blits both
+  through the colour key after the landscape and before the GUI layers
+  (0x18C08560), so the GUI's border covers the minimap's first column.
+- Sample (column c, row r): tile `trunc(trunc(r * s + 0.5) * size + c * s
+  + 0.5)` with s = size / 160 (0x18C39F9C). Colour: the type's {r, g, b}
+  (constructor 0x18C11320 of the object 0x18C665C8, table at +0x200; types
+  it leaves out are black), plus `(flags & 0xF) * 8 - 0x40`; flag 0x40
+  greys (`(r + g + 2b) / 4`); fog bits `(light & 0x38) >> 3`: 7 black (9),
+  1-6 halve; clamp 9..255; 565/555 by `trunc(v * 31/255)` and
+  `trunc(g * 63/255)`.
+- The GfxEngine's `_controlfp(0x300, 0x300)` only raises the precision:
+  the game's rounding toward zero (WinMain) stays, so every fistp in the
+  minimap truncates (with rounding to nearest every colour is one step too
+  bright). The rasterizer 0x18C2E8CB instead loads its own control word
+  (0x18C2FE1C: 24-bit precision, round to nearest).
+- Each frame 0x18C10920 redraws every 8th sample from a phase that 0x18C11B10
+  moves by 11 (fog changes); 0x18C10C90 asks the game's colour callback
+  (0x00402DD0: settlers/buildings by player, territory) for the same
+  samples. SetScrollOffsets/SetTriangleSize redraw the frame (0x18C119D0,
+  0x18C11720).

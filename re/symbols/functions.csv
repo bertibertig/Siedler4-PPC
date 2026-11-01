@@ -11915,11 +11915,11 @@ GfxEngine.dll,0x18C06910,IGfxEngine::GetScreenOffsetsByMapIndices,Landscape.cpp,
 GfxEngine.dll,0x18C06980,GetScreenOffsetsByMapIndices,?start..end,unknown,gap
 GfxEngine.dll,0x18C069F0,SetPlayerColor,?start..end,unknown,gap
 GfxEngine.dll,0x18C06A60,GetPlayerColor,?start..end,unknown,gap
-GfxEngine.dll,0x18C06AA0,EnableMiniMap,?start..end,unknown,gap
+GfxEngine.dll,0x18C06AA0,EnableMiniMap,MiniMap.cpp,reconstructed,software renderer; window unused
 GfxEngine.dll,0x18C06B30,IsGfxEngineRebuilded,?start..end,unknown,gap
 GfxEngine.dll,0x18C06B50,SetMiniMapColorCallback,?start..end,unknown,gap
 GfxEngine.dll,0x18C06B60,ConvertRgbToHicol,?start..end,unknown,gap
-GfxEngine.dll,0x18C06C00,ForceMiniMapRefresh,?start..end,unknown,gap
+GfxEngine.dll,0x18C06C00,ForceMiniMapRefresh,MiniMap.cpp,reconstructed,
 GfxEngine.dll,0x18C06C10,UpdateWorldPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C06C90,UpdateWorldPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C06D00,SetIconCallbacks,?start..end,unknown,gap
@@ -12033,14 +12033,14 @@ GfxEngine.dll,0x18C104E0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C10520,,?start..end,unknown,gap
 GfxEngine.dll,0x18C10720,SolidColorFillGuiSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C10800,SolidColorFillGuiSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C10920,,?start..end,unknown,gap
-GfxEngine.dll,0x18C10C90,,?start..end,unknown,gap
-GfxEngine.dll,0x18C10EC0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C11720,,?start..end,unknown,gap
-GfxEngine.dll,0x18C11990,,?start..end,unknown,gap
-GfxEngine.dll,0x18C119D0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C11A40,,?start..end,unknown,gap
-GfxEngine.dll,0x18C11B10,,?start..end,unknown,gap
+GfxEngine.dll,0x18C10920,MiniMapDrawPart,MiniMap.cpp,reconstructed,name inferred; every 8th sample per frame
+GfxEngine.dll,0x18C10C90,MiniMapDrawCallbacks,MiniMap.cpp,unported,name inferred; game colour callback overlay
+GfxEngine.dll,0x18C10EC0,MiniMapDrawAll,MiniMap.cpp,partial,name inferred; colour/owner callback overlay open
+GfxEngine.dll,0x18C11720,MiniMapDrawFrame,MiniMap.cpp,reconstructed,name inferred
+GfxEngine.dll,0x18C11990,MiniMapScale,MiniMap.cpp,reconstructed,name inferred
+GfxEngine.dll,0x18C119D0,MiniMapFrameSize,MiniMap.cpp,reconstructed,name inferred
+GfxEngine.dll,0x18C11A40,MiniMapCallbackMarks,,unported,name inferred
+GfxEngine.dll,0x18C11B10,MiniMapNextPhase,MiniMap.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C11BB0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C15C70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C15CA0,,?start..end,unknown,gap
@@ -14460,3 +14460,4 @@ S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,r
 S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
 S4_Main.exe,0x0053DC40,MapSettingsCallback,Main/States/StateLobbyMapSettings.cpp,reconstructed,event 2 text input untested
 S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open
+GfxEngine.dll,0x18C11320,CMiniMapColours::ctor,tools/gfx_ctor.py,reconstructed,name inferred; table via S4ExeData.dat gfx.minimap

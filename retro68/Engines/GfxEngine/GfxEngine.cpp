@@ -41,6 +41,8 @@ IDirectDraw7 *gDirectDraw;
 IDirectDrawSurface7 *gPrimary;
 IDirectDrawSurface7 *gBack;
 IDirectDrawSurface7 *gLandscape;       // port: the landscape picture (Landscape.cpp)
+IDirectDrawSurface7 *gMiniMap;         // +0x108: the minimap (MiniMap.cpp)
+IDirectDrawSurface7 *gMiniFrame;       // +0x10C: its frame of the visible part
 SGuiLayer gLayer[kLayers];
 int gWidth, gHeight;
 // The screen areas changed since the last RenderFrame, and the ones it
@@ -193,6 +195,11 @@ void IGfxEngine::Shutdown()
     if (gLandscape)
         gLandscape->Release();
     gLandscape = NULL;
+    if (gMiniMap)
+        gMiniMap->Release();
+    if (gMiniFrame)
+        gMiniFrame->Release();
+    gMiniMap = gMiniFrame = NULL;
     if (gBack)
         gBack->Release();
     if (gPrimary)
@@ -382,6 +389,62 @@ bool IGfxEngine::EndWriteToSurface(int layer)
     return gui->surface->Unlock(NULL) == DD_OK;
 }
 
+namespace {
+
+// Port: the minimap's two surfaces, cleared to their colour key 0 (the
+// original keys them with 0x18C38FC0 as the GUI layers; no minimap pixel
+// is 0 either).
+IDirectDrawSurface7 *MiniMapSurface()
+{
+    DDSURFACEDESC2 desc;
+    DDCOLORKEY key;
+    IDirectDrawSurface7 *surface;
+
+    memset(&desc, 0, sizeof(desc));
+    desc.dwSize = sizeof(desc);
+    desc.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
+    desc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN | DDSCAPS_SYSTEMMEMORY;
+    desc.dwWidth = 240;
+    desc.dwHeight = 160;
+    if (gDirectDraw->CreateSurface(&desc, &surface, NULL) != DD_OK)
+        return NULL;
+    key.dwColorSpaceLowValue = key.dwColorSpaceHighValue = 0;
+    surface->SetColorKey(DDCKEY_SRCBLT, &key);
+    return surface;
+}
+
+// RenderFrame's minimap part: draws what changed (0x18C05A0A-0x18C05A9E)
+// and marks its area.
+void UpdateMiniMap()
+{
+    DDSURFACEDESC2 map, frame;
+    RECT rect;
+
+    if (!MiniMapRect(rect))
+        return;
+    if (gMiniMap == NULL && (gMiniMap = MiniMapSurface()) == NULL)
+        return;
+    if (gMiniFrame == NULL && (gMiniFrame = MiniMapSurface()) == NULL)
+        return;
+    memset(&map, 0, sizeof(map));
+    map.dwSize = sizeof(map);
+    frame = map;
+    if (gMiniMap->Lock(NULL, &map, DDLOCK_WAIT, NULL) != DD_OK)
+        return;
+    if (gMiniFrame->Lock(NULL, &frame, DDLOCK_WAIT, NULL) != DD_OK) {
+        gMiniMap->Unlock(NULL);
+        return;
+    }
+    bool changed = MiniMapUpdate((unsigned short *)map.lpSurface, (int)map.lPitch,
+                                 (unsigned short *)frame.lpSurface, (int)frame.lPitch, S4DDrawIsRGB555());
+    gMiniFrame->Unlock(NULL);
+    gMiniMap->Unlock(NULL);
+    if (changed)
+        AddDirty(rect);
+}
+
+}  // namespace
+
 // RenderFrame composes the changed screen areas on the back buffer, each
 // from the layers that reach into it (0x18C08560: layer 0 to 13, clipped,
 // through the colour key); ShowFrame copies them to the primary surface,
@@ -416,11 +479,23 @@ bool IGfxEngine::RenderFrame(bool, bool)
         gDirtyCount = 0;
         AddDirty(screen);
     }
+    if (gBack != NULL)
+        UpdateMiniMap();
     if (gBack == NULL || gDirtyCount == 0)
         return true;
     for (int d = 0; d < gDirtyCount; ++d) {
         if (gLandscape != NULL)
             gBack->Blt(&gDirty[d], gLandscape, &gDirty[d], 0, NULL);
+        // The minimap over the landscape, under the GUI (0x18C05AB9; the
+        // layers follow in 0x18C08560).
+        RECT mini, cut;
+        if (gMiniMap != NULL && MiniMapRect(mini) && Intersect(mini, gDirty[d], cut)) {
+            RECT source = {cut.left - mini.left, cut.top - mini.top, cut.right - mini.left,
+                           cut.bottom - mini.top};
+
+            gBack->Blt(&cut, gMiniMap, &source, DDBLT_KEYSRC, NULL);
+            gBack->Blt(&cut, gMiniFrame, &source, DDBLT_KEYSRC, NULL);
+        }
         for (int i = 0; i < kLayers; ++i) {
             SGuiLayer *gui = &gLayer[i];
             RECT target, source;
