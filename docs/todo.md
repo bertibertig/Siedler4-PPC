@@ -336,7 +336,9 @@ its samples on the host (the rest: the game's colour callback).
       territories exist.
 Text window (dialog 0x42) at (0xD1, height - its height) with the
 see-through stipple, the build menu's basic page with its counters (0)
-match s4ref on the host.
+match s4ref on the host; PowerBook (555) = host in 99.99 % of the pixels
+(`tests/autotest/m4-tutorial1.txt`, 2026-11-01; the Mac needs Gfx\2.gh5
+and Gfx\9.gfx).
 
 - [ ] Lua 3.2.1 and the game's script API (Tutorial.ShowText,
       DisableExcept, PressButton, SetMarker, RWM, events TICK/SPACE/

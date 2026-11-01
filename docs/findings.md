@@ -692,3 +692,8 @@ AllGreen, Start).
   script: step 1 calls `Tutorial.RWM(1)`, `Tutorial.DisableExcept()` (all
   buttons grey) and `Tutorial.ShowText(key, 0/1)` with text keys such as
   TUT_01_001_R and TUT_01_SPACE_NEXT.
+- The landscape's reload callback gets the screen's 555 flag (0x18C39024
+  == 1) as its third argument; CGfxManager keeps it (0x00587BE0) and from
+  then on opens the 555 palettes (.p25, .pa5) and textures (2.gh5): on a
+  thousands-of-colours Mac screen the game GUI (Gfx file 9, .pa5) is only
+  right with it.

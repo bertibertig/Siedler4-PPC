@@ -22,6 +22,7 @@
 
 #include "win32.h"
 #include "s4_platform.h"
+#include "ddraw.h"
 #include "ExeData.h"
 #include "GfxEngine/GfxEngine.h"
 #include "GfxEngine/Landscape.h"
@@ -273,7 +274,9 @@ bool LoadPages()
 {
     const unsigned char *data;
 
-    if (gReload == NULL || (data = (const unsigned char *)gReload(1, true, false)) == NULL)
+    // The third argument: the screen is RGB555 (0x18C39024 == 1); the
+    // game's CGfxManager picks its palettes (.p25/.pa5) by it.
+    if (gReload == NULL || (data = (const unsigned char *)gReload(1, true, S4DDrawIsRGB555() != 0)) == NULL)
         return false;
     for (int guard = 0; guard < 16; ++guard) {
         unsigned int flags = S4ReadLE16(data), pages = data[3], size = S4ReadLE32(data + 4);
@@ -872,7 +875,7 @@ void IGfxEngine::ShutdownLandscape()
 {
     gOn = false;
     if (gReload)
-        gReload(0, true, false);
+        gReload(0, true, S4DDrawIsRGB555() != 0);
     for (int page = 0; page < kPages; ++page)
         gPagePixels[page] = gPalette[page] = NULL;
 }
