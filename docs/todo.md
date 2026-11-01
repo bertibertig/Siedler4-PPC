@@ -334,10 +334,17 @@ its samples on the host (the rest: the game's colour callback).
 - [ ] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
       0x00402F90, player colours 0x18C739E0) once objects and
       territories exist.
-- [ ] Build menu: the per-building counters (table 0x793FB4, labels
-      0x176-0x189) and the greyed buttons/tabs of the tutorial.
-- [ ] Text window (dialog 0x42): position (s4ref y about 500), see-through
-      background, the tutorial's texts (Lua).
+Text window (dialog 0x42) at (0xD1, height - its height) with the
+see-through stipple, the build menu's basic page with its counters (0)
+match s4ref on the host.
+
+- [ ] Lua 3.2.1 and the game's script API (Tutorial.ShowText,
+      DisableExcept, PressButton, SetMarker, RWM, events TICK/SPACE/
+      COMMAND): the tutorial's texts, the greyed buttons and the minimap
+      marker come from the map's script (chunk 0x10).
+- [ ] Build page answer from the game logic (event 0x1AC: the local
+      player's numbers; a stand-in sets 0); the other pages and tribes of
+      0x0056DB80 (dialog 3's callback, opened with 0x00563831).
 - [ ] Objects/trees/settlers (object layer, GfxEngine 0x18C25610), the
       tutorial's Lua script, input.
 - [ ] Hardware renderer (D3D7 landscape) on the PowerBook.

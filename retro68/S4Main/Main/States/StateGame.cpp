@@ -114,8 +114,15 @@ void InitGameGui()
     }
     S4Log("unported: GUI manager 0x0055F7A0 (opens the dialogs on event 0x272)");
     g_pGuiEngine->OpenDialog(0x42, TextWindowCallback);
+    // 0x00561430 (the GUI manager's layout): the text window at the
+    // bottom, right of the panel.
+    SGuiRect rect;
+    if (g_pGuiEngine->GetDialogRect(0x42, rect))
+        g_pGuiEngine->MoveDialog(0x42, 0xD1, (rect.top - rect.bottom) + g_pGfxEngine->GetOutputHeight() - 1);
     g_pGuiEngine->OpenDialog(9, BuildMenuCallback);
     g_pGuiEngine->OpenDialog(3, GameMainCallback);
+    // Port: the page the GUI manager starts with (s4ref: the basic page).
+    ShowBasicBuildPage();
 }
 
 // Port: back to the main menu, the start screens' GUI is made again

@@ -179,6 +179,49 @@ void NativePalette(const unsigned char *file, unsigned short *palette)
         palette[i] = S4ReadLE16(file + i * 2);
 }
 
+// 0x188023D0: every second pixel of the rectangle in one colour, the
+// first one where the memory address is even, alternating by row (the
+// see-through dialogs: flag 2).
+void Stipple(unsigned short *pixels, unsigned int pitch, int x, int y, int width, int height,
+             unsigned short colour)
+{
+    unsigned short *line = (unsigned short *)((unsigned char *)pixels + (pitch / 2) * y * 2) + x;
+    bool odd = ((unsigned long)line & 2) != 0;
+
+    for (int row = 0; row < height; ++row) {
+        unsigned short *out = line;
+        int count = width;
+
+        if (odd) {
+            ++out;
+            --count;
+        }
+        for (int i = 0; i < count; i += 2)
+            out[i] = colour;
+        odd = !odd;
+        line = (unsigned short *)((unsigned char *)line + pitch);
+    }
+}
+
+// 0x18802510: a control's background on a see-through dialog: the two
+// colours alternating from its own corner (width - 1 pixels per row, as
+// there).
+void Checker(unsigned short *pixels, unsigned int pitch, int x, int y, int width, int height,
+             unsigned short first, unsigned short second)
+{
+    unsigned short *line = (unsigned short *)((unsigned char *)pixels + (pitch / 2) * y * 2) + x;
+    unsigned short even = second, odd = first;
+
+    for (int row = 0; row < height; ++row) {
+        for (int i = 0; i < width - 1; ++i)
+            line[i] = (i & 1) ? odd : even;
+        unsigned short swap = even;
+        even = odd;
+        odd = swap;
+        line = (unsigned short *)((unsigned char *)line + pitch);
+    }
+}
+
 // 0x18806380: sets or clears a flag; a change marks the control for
 // drawing and tells the dialog's callback.
 bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
@@ -237,7 +280,7 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
     if (type != 7 && type != 8) {
         if (Field(dialog, kFlags) & 1) {
             if (Field(dialog, kFlags) & 2) {
-                S4Log("unported: GuiEngine2 0x18802510 (control on a plain dialog)");
+                Checker(pixels, pitch, x, y, w, h, 0, 0x1F);
             } else {
                 NativePalette(image.palette, palette);
                 palette[0] = palette[1] = 0x1F;
@@ -381,8 +424,8 @@ bool HasText(int type)
     return false;
 }
 
-// 0x18803C70: layer >= 0 redraws that layer's dialog completely (black,
-// background, every control); -1 (RenderGui) draws the controls marked
+// 0x18803C70: layer >= 0 redraws that layer's dialog completely (the
+// colour key, background or see-through stipple, every control); -1 (RenderGui) draws the controls marked
 // for drawing. Images go through the surface's pixels, texts through its
 // DC afterwards.
 void DrawDialogs(int layer)
@@ -400,9 +443,12 @@ void DrawDialogs(int layer)
         int i;
 
         if (slot == layer) {
-            gGfx->SolidColorFillGuiSurface(surfaceLayer, 0, 0, 0);
+            gGfx->SolidColorFillGuiSurface(surfaceLayer, 0, 0, 0xFF);
             if (Field(dialog, kFlags) & 2) {
-                S4Log("unported: GuiEngine2 0x188023D0 (dialog without background image)");
+                pixels = gGfx->BeginWriteToSurface(surfaceLayer, pitch);
+                if (pixels == NULL)
+                    return;
+                Stipple(pixels, pitch, 0, 0, (int)Field(dialog, kWidth), (int)Field(dialog, kHeight), 0);
             } else {
                 SGfxGuiImage image;
                 unsigned short palette[256];
@@ -1235,6 +1281,21 @@ bool IGuiEngine::EraseOwnerImage(int dialog, int id)
     if (!done)
         BBSupportTracePrintF(0, "GUI ENGINE: Can't get source data!");
     return done;
+}
+
+// 0x188035B0: the dialog's rectangle in the GUI set (right and bottom
+// inclusive).
+bool IGuiEngine::GetDialogRect(int dialog, SGuiRect &rect)
+{
+    if (!Ready() || dialog >= (int)S4ReadLE32(gGuiSet + 4) || dialog < 0)
+        return false;
+    const unsigned char *data = DialogData(dialog);
+
+    rect.left = (int)Field(data, kX);
+    rect.top = (int)Field(data, kY);
+    rect.right = (int)Field(data, kWidth) - 1 + rect.left;
+    rect.bottom = (int)Field(data, kHeight) - 1 + rect.top;
+    return true;
 }
 
 // 0x188036B0

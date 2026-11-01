@@ -668,3 +668,27 @@ AllGreen, Start).
   (0x00402DD0: settlers/buildings by player, territory) for the same
   samples. SetScrollOffsets/SetTriangleSize redraw the frame (0x18C119D0,
   0x18C11720).
+
+## Game GUI layout and the tutorial's text window (2026-11-01, Phase 4)
+
+- The GUI sets are laid out for 1024x768 (dialog 0x39 at y 763); the GUI
+  manager (0x00561430, called after each dialog change) moves dialogs
+  for the resolution: the text window 0x42 to (0xD1, height - (bottom -
+  top) - 1) from GetDialogRect (0x188035B0, right/bottom inclusive), so
+  y 502 at 800x600. `IGuiEngine::Resize` (0x18807450) only makes the
+  surfaces again.
+- GuiEngine2 fills a dialog's layer with blue 255 (0x001F, the colour key)
+  before drawing it (0x18803D17). Dialogs with flag 2 have no background
+  picture: 0x188023D0 sets every second pixel black (by memory address,
+  alternating per row), so the landscape shows through at half brightness;
+  controls on them restore their area with the black/key checker
+  0x18802510 (width - 1 pixels per row).
+- Dialog 3 (the build menu's category buttons) has the callback
+  0x0056DB80; control 0x218 fills the basic page (0x00793FAC = 0x1C,
+  types 3, 2, 4, 1, 0x28, 0x29, 0x2A, 0xE) and sends event 0x1AC with
+  the table to the logic, which fills each {count, extra}; 0x00554920
+  shows them ("%u", "+%u" visible when extra > 0).
+- The tutorial (Map chunk 0x10, Lua source) does its GUI through the
+  script: step 1 calls `Tutorial.RWM(1)`, `Tutorial.DisableExcept()` (all
+  buttons grey) and `Tutorial.ShowText(key, 0/1)` with text keys such as
+  TUT_01_001_R and TUT_01_SPACE_NEXT.

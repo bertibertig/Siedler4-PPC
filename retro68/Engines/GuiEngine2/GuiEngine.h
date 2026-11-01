@@ -23,6 +23,10 @@ bool GuiEngine2_EventProc(SEventStruct &event);
 // The game's callback per dialog (control id, event, value).
 typedef bool (*GuiDialogCallback)(int, int, int);
 
+struct SGuiRect {
+    int left, top, right, bottom;
+};
+
 class IGuiEngine {
 public:
     // 0x188075D0: guiSet stays the caller's (the engine writes control
@@ -31,6 +35,8 @@ public:
               GuiDialogCallback callback, int language);
     bool OpenDialog(int dialog, GuiDialogCallback callback);  // 0x188039F0
     bool CloseDialog(int dialog);                              // 0x18807860
+    // 0x188035B0: the dialog's rectangle (right and bottom inclusive).
+    bool GetDialogRect(int dialog, SGuiRect &rect);
     // 0x188036B0: the dialog's place (in the GUI set) and its layer's.
     bool MoveDialog(int dialog, int x, int y);
     // 0x18803710: how many characters of the control's text fit into its
