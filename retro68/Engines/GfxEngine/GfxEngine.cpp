@@ -15,6 +15,7 @@
 #include "ddraw.h"
 #include "s4_platform.h"
 #include "GfxEngine/GfxEngine.h"
+#include "GfxEngine/Landscape.h"
 #include "BB_Support/BBSupport.h"
 
 extern HWND g_hMainWindow;
@@ -39,6 +40,7 @@ struct SGuiLayer {
 IDirectDraw7 *gDirectDraw;
 IDirectDrawSurface7 *gPrimary;
 IDirectDrawSurface7 *gBack;
+IDirectDrawSurface7 *gLandscape;       // port: the landscape picture (Landscape.cpp)
 SGuiLayer gLayer[kLayers];
 int gWidth, gHeight;
 // The screen areas changed since the last RenderFrame, and the ones it
@@ -188,6 +190,9 @@ void IGfxEngine::Shutdown()
 {
     for (int i = 0; i < kLayers; ++i)
         DestroyGuiSurface(i);
+    if (gLandscape)
+        gLandscape->Release();
+    gLandscape = NULL;
     if (gBack)
         gBack->Release();
     if (gPrimary)
@@ -385,9 +390,37 @@ bool IGfxEngine::EndWriteToSurface(int layer)
 // composing.
 bool IGfxEngine::RenderFrame(bool, bool)
 {
+    // Port: the landscape has its own surface, drawn again only when it
+    // changed, under the GUI layers of every changed area.
+    if (gBack != NULL && LandscapeChanged()) {
+        DDSURFACEDESC2 desc;
+        RECT screen = {0, 0, gWidth, gHeight};
+
+        memset(&desc, 0, sizeof(desc));
+        desc.dwSize = sizeof(desc);
+        if (gLandscape == NULL) {
+            desc.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;
+            desc.ddsCaps.dwCaps = DDSCAPS_OFFSCREENPLAIN;
+            desc.dwWidth = gWidth;
+            desc.dwHeight = gHeight;
+            if (gDirectDraw->CreateSurface(&desc, &gLandscape, NULL) != DD_OK)
+                gLandscape = NULL;
+            memset(&desc, 0, sizeof(desc));
+            desc.dwSize = sizeof(desc);
+        }
+        if (gLandscape != NULL && gLandscape->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK) {
+            LandscapeRender((unsigned short *)desc.lpSurface, (int)desc.lPitch, gWidth, gHeight,
+                            S4DDrawIsRGB555());
+            gLandscape->Unlock(NULL);
+        }
+        gDirtyCount = 0;
+        AddDirty(screen);
+    }
     if (gBack == NULL || gDirtyCount == 0)
         return true;
     for (int d = 0; d < gDirtyCount; ++d) {
+        if (gLandscape != NULL)
+            gBack->Blt(&gDirty[d], gLandscape, &gDirty[d], 0, NULL);
         for (int i = 0; i < kLayers; ++i) {
             SGuiLayer *gui = &gLayer[i];
             RECT target, source;

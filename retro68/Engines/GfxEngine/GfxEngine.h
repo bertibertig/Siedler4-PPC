@@ -15,6 +15,17 @@ struct GFX_ENGINE_GUI_SURFACE_DESCRIPTION {
     bool keyed;
 };
 
+// A landscape tile as the game keeps it (the map's chunk 0xD as is):
+// height, terrain type, flags (0x40: the second texture set; bits 0-3 the
+// light class when bit 7 is clear) and the light indices (bits 0-2, 3-5).
+struct T_GFX_MAP_ELEMENT {
+    unsigned char height, type, flags, light;
+};
+
+// SetReloadCallback's function: (1 load, 0 release; high-quality
+// textures; 555) -> the landscape texture file after its 0x14-byte header.
+typedef void *(*GfxReloadCallback)(int request, bool high, bool rgb555);
+
 class IGfxEngine {
 public:
     // GfxEngine.dll 0x18C06B60 ConvertRgbToHicol (static): 8-bit channels to
@@ -55,6 +66,21 @@ public:
     bool IsCursorVisible();
     int GetOutputWidth();
     int GetOutputHeight();
+
+    // The landscape (Landscape.cpp; software renderer only so far).
+    void SetReloadCallback(GfxReloadCallback callback);              // 0x18C06E10
+    void SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements);   // 0x18C05020
+    void SetCameraMode(int mode);                                    // 0x18C05120
+    void SetTriangleSize(int size);                                  // 0x18C05160
+    void SetScrollOffsets(int x, int y);                             // 0x18C050B0
+    // 0x18C06910: the screen position of tile (x, y) at the current
+    // scroll; 3 when it is on the screen, 0 outside the map or the screen.
+    static int GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &screenY);
+    // Port: the landscape's area of the screen (left of it the GUI) and
+    // switching the software landscape on before the first frame
+    // (InitEngine's game mode, 0x18C05220, is not reconstructed yet).
+    bool InitLandscape(int guiWidth);
+    void ShutdownLandscape();
 };
 
 #endif

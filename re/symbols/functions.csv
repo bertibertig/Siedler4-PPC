@@ -37,7 +37,7 @@ S4_Main.exe,0x00401D60,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x00401E30,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
 S4_Main.exe,0x004022D0,,?class:CMilitaryBuildingRole..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x004025C0,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
-S4_Main.exe,0x00402790,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
+S4_Main.exe,0x00402790,LoadLandscape,Main/States/StateGame.cpp,reconstructed,landscape part only
 S4_Main.exe,0x00402970,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x004029C0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D10,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
@@ -3873,12 +3873,12 @@ S4_Main.exe,0x004C47E0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C47F0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4820,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4830,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
-S4_Main.exe,0x004C4850,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
+S4_Main.exe,0x004C4850,CreateStateGame,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004C48C0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C48E0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4910,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4930,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
-S4_Main.exe,0x004C4950,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
+S4_Main.exe,0x004C4950,CStateGame::CStateGame,Main/States/StateGame.cpp,reconstructed,landscape part only
 S4_Main.exe,0x004C4FB0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C50F0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C5230,,StateGame.cpp?,unknown,class=CStateGame vtable
@@ -3892,7 +3892,7 @@ S4_Main.exe,0x004C60E0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C6110,,StateGame.cpp?,unknown,class=CStateGame calls
 S4_Main.exe,0x004C6150,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004C6430,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
-S4_Main.exe,0x004C64B0,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
+S4_Main.exe,0x004C64B0,SetupGfxLayers,Main/States/StateGame.cpp,reconstructed,(in CStateGame) partial
 S4_Main.exe,0x004C6530,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C65C0,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C6690,,Main/States/StateGameII.cpp,unknown,callers
@@ -3913,11 +3913,11 @@ S4_Main.exe,0x004C75F0,,Main/States/StateGameII.cpp,unknown,class=CStateGame pat
 S4_Main.exe,0x004CA690,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
-S4_Main.exe,0x004CA8C0,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
+S4_Main.exe,0x004CA8C0,ApplyCamera,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004CA970,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
 S4_Main.exe,0x004CA9B0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004CA9F0,,?class:CStateGame..class:CGameStateEventHandle,unknown,gap
-S4_Main.exe,0x004CAA30,,?class:CStateGame..class:CGameStateEventHandle,unknown,gap
+S4_Main.exe,0x004CAA30,CentreCamera,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004CAAA0,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle callers
 S4_Main.exe,0x004CAAE0,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CAAF0,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
@@ -7023,9 +7023,9 @@ S4_Main.exe,0x00587362,Catch@00587362,,library,region
 S4_Main.exe,0x0058737A,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005873B0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00587400,,GfxManager.cpp,unknown,trace
-S4_Main.exe,0x00587BE0,,GfxManager.cpp,unknown,path
+S4_Main.exe,0x00587BE0,CGfxManager::ReloadLandscape,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00587D60,,GfxManager.cpp,unknown,calls
-S4_Main.exe,0x00587EA0,,?GfxManager.cpp..class:CFile,unknown,gap
+S4_Main.exe,0x00587EA0,CGfxManager::ReleaseGfxFile,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00588490,,?GfxManager.cpp..class:CFile,unknown,gap
 S4_Main.exe,0x005884A0,,?GfxManager.cpp..class:CFile,unknown,gap
 S4_Main.exe,0x005884D0,,?GfxManager.cpp..class:CFile,unknown,gap
@@ -11882,11 +11882,11 @@ GfxEngine.dll,0x18C04F00,,?start..end,unknown,gap
 GfxEngine.dll,0x18C04F20,,?start..end,unknown,gap
 GfxEngine.dll,0x18C04F80,IGfxEngine,?start..end,unknown,gap
 GfxEngine.dll,0x18C04FD0,~IGfxEngine,?start..end,unknown,gap
-GfxEngine.dll,0x18C05020,SetGfxLayerAccess,?start..end,unknown,gap
+GfxEngine.dll,0x18C05020,IGfxEngine::SetGfxLayerAccess,Landscape.cpp,reconstructed,minimap/object layer parts open
 GfxEngine.dll,0x18C05090,SetObjectLayerAccess,?start..end,unknown,gap
-GfxEngine.dll,0x18C050B0,SetScrollOffsets,?start..end,unknown,gap
-GfxEngine.dll,0x18C05120,SetCameraMode,?start..end,unknown,gap
-GfxEngine.dll,0x18C05160,SetTriangleSize,?start..end,unknown,gap
+GfxEngine.dll,0x18C050B0,IGfxEngine::SetScrollOffsets,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C05120,IGfxEngine::SetCameraMode,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C05160,IGfxEngine::SetTriangleSize,Landscape.cpp,reconstructed,dependants open
 GfxEngine.dll,0x18C05210,GetGfxInterfaceVersion,?start..end,unknown,gap
 GfxEngine.dll,0x18C05220,InitEngine,?start..end,unknown,gap
 GfxEngine.dll,0x18C053F0,SetWindowPosition,?start..end,unknown,gap
@@ -11906,9 +11906,9 @@ GfxEngine.dll,0x18C05E60,GetClosestMapPoint,?start..end,unknown,gap
 GfxEngine.dll,0x18C05E90,GetClosestMapPointOutsideMap,?start..end,unknown,gap
 GfxEngine.dll,0x18C05EC0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C064B0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C06760,,?start..end,unknown,gap
+GfxEngine.dll,0x18C06760,ScreenOffsetsOfTile,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C068F0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C06910,GetScreenOffsetsByMapIndices,?start..end,unknown,gap
+GfxEngine.dll,0x18C06910,IGfxEngine::GetScreenOffsetsByMapIndices,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C06980,GetScreenOffsetsByMapIndices,?start..end,unknown,gap
 GfxEngine.dll,0x18C069F0,SetPlayerColor,?start..end,unknown,gap
 GfxEngine.dll,0x18C06A60,GetPlayerColor,?start..end,unknown,gap
@@ -11926,7 +11926,7 @@ GfxEngine.dll,0x18C06D70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C06DB0,SetWidthOfLeftGuiBorder,?start..end,unknown,gap
 GfxEngine.dll,0x18C06DC0,DrawRectangle,?start..end,unknown,gap
 GfxEngine.dll,0x18C06DE0,PutAccessoryIcon,?start..end,unknown,gap
-GfxEngine.dll,0x18C06E10,SetReloadCallback,?start..end,unknown,gap
+GfxEngine.dll,0x18C06E10,IGfxEngine::SetReloadCallback,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C06E20,SetOwnerIDCallback,?start..end,unknown,gap
 GfxEngine.dll,0x18C06E30,SetTickCounterAdress,?start..end,unknown,gap
 GfxEngine.dll,0x18C06E40,SetIndexWave1,?start..end,unknown,gap
@@ -12012,7 +12012,7 @@ GfxEngine.dll,0x18C0F4E0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F500,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F520,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F5F0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C0F780,,?start..end,unknown,gap
+GfxEngine.dll,0x18C0F780,LoadPages,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C0F850,ShowFrame,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F9A0,SetCursorShape,GfxEngine.cpp,reconstructed,GfxEngine.cpp stand-in file; pointer drawn by Platform/cursor.c | Windows cursors; Phase 3 | gap
 GfxEngine.dll,0x18C0FA30,GetCursorShape,GfxEngine.cpp,reconstructed, | gap
@@ -12053,23 +12053,24 @@ GfxEngine.dll,0x18C22550,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22D10,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,?start..end,unknown,gap
 GfxEngine.dll,0x18C22F30,,?start..end,unknown,gap
-GfxEngine.dll,0x18C230F0,,?start..end,unknown,gap
+GfxEngine.dll,0x18C230F0,RenderLandscape,Landscape.cpp,reconstructed,full redraw only; delta scroll open
 GfxEngine.dll,0x18C25610,,?start..end,unknown,gap
 GfxEngine.dll,0x18C27750,,?start..end,unknown,gap
-GfxEngine.dll,0x18C27780,,?start..end,unknown,gap
+GfxEngine.dll,0x18C27780,BuildUv,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C27890,,?start..end,unknown,gap
-GfxEngine.dll,0x18C278C0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C27AE0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C27D30,,?start..end,unknown,gap
+GfxEngine.dll,0x18C278C0,PlainTriangleUpper,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C27AE0,PlainTriangleLower,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C27D30,BuildColours,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C27ED0,BuildLightTable,Landscape.cpp,reconstructed,transition table via tools/gfx_ctor.py
 GfxEngine.dll,0x18C2BA60,,?start..end,unknown,gap
-GfxEngine.dll,0x18C2BB80,,?start..end,unknown,gap
-GfxEngine.dll,0x18C2BE80,,?start..end,unknown,gap
-GfxEngine.dll,0x18C2C1F0,,?start..end,unknown,gap
+GfxEngine.dll,0x18C2BB80,CellCorners,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C2BE80,ThreeClasses,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C2C1F0,RowHeights,Landscape.cpp,reconstructed,(in SetGfxLayerAccess)
 GfxEngine.dll,0x18C2C240,,?start..end,unknown,gap
 GfxEngine.dll,0x18C2E810,,?start..end,unknown,gap
 GfxEngine.dll,0x18C2E88A,,?start..end,unknown,gap
 GfxEngine.dll,0x18C2E89A,,?start..end,unknown,gap
-GfxEngine.dll,0x18C2E8CB,,?start..end,unknown,gap
+GfxEngine.dll,0x18C2E8CB,Rasterize,Landscape.cpp,reconstructed,not pixel-exact (plane equations)
 GfxEngine.dll,0x18C2E90F,,?start..end,unknown,gap
 GfxEngine.dll,0x18C2EAA5,,?start..end,unknown,gap
 GfxEngine.dll,0x18C2EC94,,?start..end,unknown,gap

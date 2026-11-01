@@ -5,7 +5,7 @@ file is game data and never enters the repository). The port reads
 tables the original keeps in its executable from there instead of
 copying them into the source.
 
-    python3 -I tools/make_exedata.py S4_Main.exe OUT.dat
+    python3 -I tools/make_exedata.py S4_Main.exe GfxEngine.dll OUT.dat
 
 Only the GOG release V2.50.1516 is known; another exe is refused.
 
@@ -17,7 +17,11 @@ File format (little-endian):
 import struct
 import sys
 
+import os
 import pefile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves tools/ out
+import gfx_ctor  # noqa: E402
 
 # name, virtual address, size
 TABLES = [
@@ -32,13 +36,26 @@ TABLES = [
     ("campaignimages", 0x005FD844, 5 * 12 * 4),
 ]
 
+# Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):
+# name, virtual address, size.
+GFX_TABLES = [
+    # terrain type (tile byte 1) -> texture class
+    ("gfx.class", 0x18C33A8C, 256),
+    # texture class -> texture page of a single class triangle (-1: none)
+    ("gfx.page", 0x18C3398C, 256),
+    # texture class -> row/column of the transition table
+    ("gfx.index", 0x18C33868, 256),
+    # per light class the brightness of the light table (0x18C27ED0)
+    ("gfx.bright", 0x18C33BF0, 16),
+]
+
 # The text names (0x005EABD0, used by 0x004F3230): {u32 id, char *name}
 # up to 0x005EE7C4, stored as u32 id + NUL-terminated name each.
 TEXT_NAMES = (0x005EABD0, 0x005EE7C4)
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         sys.exit(__doc__)
     pe = pefile.PE(sys.argv[1])
     info = pe.VS_FIXEDFILEINFO[0]
@@ -59,12 +76,20 @@ def main():
         end = image.index(b"\0", pointer - base)
         names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
     tables.append(("textnames", bytes(names)))
+    gfx = pefile.PE(sys.argv[2])
+    gfx_base = gfx.OPTIONAL_HEADER.ImageBase
+    gfx_image = gfx.get_memory_mapped_image()
+    if gfx_base != 0x18C00000:
+        sys.exit(f"{sys.argv[2]}: not the GfxEngine.dll of V2.50.1516")
+    for name, address, size in GFX_TABLES:
+        tables.append((name, gfx_image[address - gfx_base:address - gfx_base + size]))
+    tables.append(("gfx.transition", gfx_ctor.transition_table(gfx)))
     out[8:10] = struct.pack("<H", len(tables))
     for name, data in tables:
         out += name.encode().ljust(16, b"\0") + struct.pack("<I", len(data)) + data
-    with open(sys.argv[2], "wb") as handle:
+    with open(sys.argv[3], "wb") as handle:
         handle.write(out)
-    print(f"{len(tables)} tables -> {sys.argv[2]}")
+    print(f"{len(tables)} tables -> {sys.argv[3]}")
 
 
 if __name__ == "__main__":

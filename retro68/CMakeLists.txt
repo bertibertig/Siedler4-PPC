@@ -53,6 +53,8 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateLoadType.cpp
     S4Main/Main/States/StateBriefing.cpp
     S4Main/Main/States/StateTutorial.cpp
+    S4Main/Main/States/StateGame.cpp
+    S4Main/MapFile.cpp
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
@@ -67,6 +69,7 @@ set(S4_GAME_SOURCES
     Engines/GuiEngine2/GuiEngine.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp
+    Engines/GfxEngine/Landscape.cpp
     # Stand-ins for what is not reconstructed yet.
     S4Main/Unported.cpp
 )
@@ -165,12 +168,14 @@ if(S4_INSTALL_DIR)
         VERBATIM
     )
     # Tables the original keeps in its executable, from the user's own
-    # S4_Main.exe (S4Main/ExeData.cpp).
+    # S4_Main.exe and GfxEngine.dll (S4Main/ExeData.cpp).
     add_custom_command(
         OUTPUT "${S4_BUNDLE_DIR}/S4ExeData.dat"
         COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py"
-                "${S4_INSTALL_DIR}/Exe/S4_Main.exe" "${S4_BUNDLE_DIR}/S4ExeData.dat"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py" "${S4_BUNDLE_STAMP}"
+                "${S4_INSTALL_DIR}/Exe/S4_Main.exe" "${S4_INSTALL_DIR}/Exe/GfxEngine.dll"
+                "${S4_BUNDLE_DIR}/S4ExeData.dat"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../tools/gfx_ctor.py" "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
     add_custom_target(S4PPC_BUNDLE ALL

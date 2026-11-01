@@ -159,6 +159,34 @@ bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)
     }
 }
 
+extern CGfxManager *g_pGfxManager;
+
+// The add-on's own textures (+0xCA6, file 0x29) are not used yet.
+void *CGfxManager::ReloadLandscape(int request, bool high, bool rgb555)
+{
+    CGfxManager *manager = g_pGfxManager;
+
+    if (manager == NULL)
+        return NULL;
+    manager->m_b565 = !rgb555;
+    manager->m_bHighTextures = high;
+    if (request == 1) {
+        if (!manager->EnableGfxFile(2, 10, true))
+            BBSupportTracePrintF(3, "GfxManager.cpp: landscape textures (Gfx file 2) not loaded");
+        if (manager->m_gfx[2].data == NULL)
+            return NULL;
+        return (void *)(manager->m_gfx[2].data + 0x14);
+    }
+    if (request == 0)
+        manager->ReleaseGfxFile(2);
+    return NULL;
+}
+
+void CGfxManager::ReleaseGfxFile(int file)
+{
+    CloseDataFile(m_gfx[file]);
+}
+
 // 0x00586FA0 (mapped: a read-only view) or 0x00586B10 (CGfxManager::
 // LoadFile: read whole). A file only in the archives (Gfx\0.pa5) is read
 // whole either way.

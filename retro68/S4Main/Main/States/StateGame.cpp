@@ -1,0 +1,188 @@
+// S4_Main.exe: CStateGame (0x238 bytes, constructor 0x004C4950; file name
+// inferred), the running game. Its constructor runs CGameRun::Init
+// (0x004E4710: the engines' game mode, the map, the objects, settlers, the
+// game GUI, the Lua script); so far only the landscape part is
+// reconstructed: the map's tiles (chunk 0xD, 0x00402790) go to GfxEngine
+// (0x004C64B0) and the camera (0x004CA8C0-0x004CAA30) is centred on the
+// local player's start position. No objects, settlers, GUI or game logic
+// yet (docs/todo.md, Phase 4).
+
+#include <string>
+
+#include "win32.h"
+#include "s4_platform.h"
+#include "S4Main.h"
+#include "CGameType.h"
+#include "GfxManager.h"
+#include "MapFile.h"
+#include "BB_Support/BBSupport.h"
+#include "GuiEngine2/GuiEngine.h"
+#include "GfxEngine/GfxEngine.h"
+#include "Main/GameState.h"
+
+extern CGfxManager *g_pGfxManager;
+
+namespace {
+
+enum { kChunkLandscape = 0xD };
+
+// Port: the GUI left of the landscape (GfxEngine 0x18C39028 in s4ref; the
+// game's view rectangle 0x004CA9F0 starts at 0xD2) and the triangle size
+// s4ref uses at the start of Tutorial 1 (the zoom setting, where the game
+// takes it from is not reconstructed yet).
+enum { kGuiWidth = 212, kTriangleSize = 0x17DC28 };
+
+T_GFX_MAP_ELEMENT *gLandscape;         // 0x006829A0
+int gLandscapeSize;                    // 0x006829A8
+
+// The camera (the object 0x004CA8C0 works on; class name unknown).
+struct SCamera {
+    int mapWidth;                      // +0x2C
+    int margin;                        // +0x30 (0 so far)
+    int x, y;                          // +0x34, +0x38: pixels
+    int triangle;                      // +0x3C: 16.16 pixels
+};
+SCamera gCamera;
+
+// 0x004CA8C0: kept on the map, then GfxEngine's scroll position (the
+// landscape starts a third of the screen to the left of the camera).
+void ApplyCamera(SCamera &camera)
+{
+    int triangle = camera.triangle >> 16, low = camera.margin * triangle;
+
+    if (camera.y < low)
+        camera.y = low;
+    else if (camera.y > camera.mapWidth * triangle / 2)
+        camera.y = camera.mapWidth * triangle / 2;
+    low -= camera.y;
+    if (camera.x < low)
+        camera.x = low;
+    else if (camera.x > camera.mapWidth * triangle - camera.y)
+        camera.x = camera.mapWidth * triangle - camera.y;
+    int width = g_pGfxEngine->GetOutputWidth(), height = g_pGfxEngine->GetOutputHeight();
+    g_pGfxEngine->SetTriangleSize(camera.triangle);
+    g_pGfxEngine->SetScrollOffsets(camera.x - width / 3, camera.y - height / 2);
+}
+
+// 0x004CAA30: the tile (x, y) to the middle of the screen.
+void CentreCamera(SCamera &camera, int x, int y)
+{
+    int screenX = 0, screenY = 0;
+
+    IGfxEngine::GetScreenOffsetsByMapIndices(x, y, screenX, screenY);
+    camera.x += screenX - g_pGfxEngine->GetOutputWidth() / 2;
+    camera.y += screenY - g_pGfxEngine->GetOutputHeight() / 2;
+    ApplyCamera(camera);
+}
+
+DWORD gLastFrame;
+
+class CStateGame : public CGameState {
+public:
+    CStateGame();                      // 0x004C4950
+    ~CStateGame();
+    bool Update();
+    bool OnEvent(CEvn_Event &event);
+
+private:
+    bool m_bRunning;
+};
+
+// 0x00402790, the landscape part: the tiles as the map has them.
+bool LoadLandscape(const std::string &path)
+{
+    unsigned int size;
+    unsigned char *data = MapFileLoadChunk(path.c_str(), kChunkLandscape, &size);
+    int edge = g_pGameSettings->m_nSize;
+
+    if (data == NULL || edge <= 0 || size < (unsigned int)(edge * edge * 4)) {
+        delete[] data;
+        S4LogAlways("game: no landscape (chunk 0xD) in %s", path.c_str());
+        return false;
+    }
+    delete[] (unsigned char *)gLandscape;
+    gLandscape = (T_GFX_MAP_ELEMENT *)data;
+    gLandscapeSize = edge;
+    return true;
+}
+
+CStateGame::CStateGame() : m_bRunning(false)
+{
+    S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
+    if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
+        return;
+    // 0x004EC900 / 0x004EC270: the reload callback and the engine.
+    g_pGfxEngine->SetReloadCallback(CGfxManager::ReloadLandscape);
+    if (!g_pGfxEngine->InitLandscape(kGuiWidth))
+        return;
+    // 0x004C64B0
+    g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
+    gCamera.mapWidth = gLandscapeSize;
+    gCamera.margin = 0;
+    gCamera.x = gCamera.y = 0;
+    gCamera.triangle = kTriangleSize;
+    g_pGfxEngine->SetCameraMode(1);
+    ApplyCamera(gCamera);
+    CentreCamera(gCamera, g_pGameSettings->m_nStartX[0], g_pGameSettings->m_nStartY[0]);
+    BBSupportTracePrintF(1, "game: start (%d, %d), camera %d %d", g_pGameSettings->m_nStartX[0],
+                         g_pGameSettings->m_nStartY[0], gCamera.x, gCamera.y);
+    g_pGfxEngine->SetCursorShape(true, 0);
+    g_pGuiEngine->EnableEventInput(true);
+    m_bRunning = true;
+}
+
+CStateGame::~CStateGame()
+{
+    g_pGfxEngine->ShutdownLandscape();
+    g_pGfxEngine->SetGfxLayerAccess(0, NULL);
+    delete[] (unsigned char *)gLandscape;
+    gLandscape = NULL;
+}
+
+bool CStateGame::Update()
+{
+    if (!m_bRunning) {
+        RequestGameState(CreateStateMainMenu, 0);
+        return true;
+    }
+    if (gLastFrame + 30 < timeGetTime()) {
+        gLastFrame = timeGetTime();
+        g_pGuiEngine->RenderGui();
+        g_pGfxEngine->RenderFrame(false, false);
+        g_pGfxEngine->ShowFrame();
+    }
+    return true;
+}
+
+// Port until the game's input is reconstructed: Escape leaves to the main
+// menu, the cursor keys scroll.
+bool CStateGame::OnEvent(CEvn_Event &event)
+{
+    switch (event.m_event.type) {
+    case kEvnChar:
+        if (event.m_event.flags == 0x1B) {
+            RequestGameState(CreateStateMainMenu, 0);
+            return true;
+        }
+        break;
+    case kEvnKeyDown:
+        switch (event.m_event.flags) {
+        case VK_LEFT: gCamera.x -= 32; break;
+        case VK_RIGHT: gCamera.x += 32; break;
+        case VK_UP: gCamera.y -= 32; break;
+        case VK_DOWN: gCamera.y += 32; break;
+        default: return false;
+        }
+        ApplyCamera(gCamera);
+        return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+// 0x004C4850
+CGameState *CreateStateGame(int)
+{
+    return new CStateGame;
+}

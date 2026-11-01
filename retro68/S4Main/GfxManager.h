@@ -36,6 +36,11 @@ public:
     // file); mapped keeps the data file as a file mapping.
     bool EnableGfxFile(int file, int type, bool mapped);
 
+    // 0x00587BE0, GfxEngine's reload callback: request 1 loads the
+    // landscape textures (Gfx file 2, as type 10) and returns them after
+    // their 0x14-byte header, 0 releases them.
+    static void *ReloadLandscape(int request, bool high, bool rgb555);
+
     bool m_b565;                   // +0xC8C: RGB565 screen (.pa6), else 555 (.pa5)
     bool m_bHighTextures;          // +0xC8D: .gh5/.gh6 landscape textures
 
@@ -70,6 +75,7 @@ private:
     unsigned char *m_directionIndex[kFiles];       // +0x46C + file * 8 (inferred)
     unsigned int m_directionIndexSize[kFiles];
     int m_nGuiFile;                                // +0xC90
+    void ReleaseGfxFile(int file);                 // 0x00587EA0
 };
 
 #endif

@@ -80,8 +80,10 @@ if [ ! -f "$BUNDLE/S4Cursors.dat" ] || [ "$ROOT/tools/make_cursors.py" -nt "$BUN
     python3 -I "$ROOT/tools/make_cursors.py" "$S4_INSTALL_DIR/Exe/GfxEngine.dll" "$BUNDLE/S4Cursors.dat" >/dev/null
 fi
 # Tables from the user's S4_Main.exe (S4Main/ExeData.cpp).
-if [ ! -f "$BUNDLE/S4ExeData.dat" ] || [ "$ROOT/tools/make_exedata.py" -nt "$BUNDLE/S4ExeData.dat" ]; then
-    python3 -I "$ROOT/tools/make_exedata.py" "$S4_INSTALL_DIR/Exe/S4_Main.exe" "$BUNDLE/S4ExeData.dat" >/dev/null
+if [ ! -f "$BUNDLE/S4ExeData.dat" ] || [ "$ROOT/tools/make_exedata.py" -nt "$BUNDLE/S4ExeData.dat" ] ||
+   [ "$ROOT/tools/gfx_ctor.py" -nt "$BUNDLE/S4ExeData.dat" ]; then
+    python3 -I "$ROOT/tools/make_exedata.py" "$S4_INSTALL_DIR/Exe/S4_Main.exe" \
+        "$S4_INSTALL_DIR/Exe/GfxEngine.dll" "$BUNDLE/S4ExeData.dat" >/dev/null
 fi
 
 if [ "$GDB" = 1 ]; then

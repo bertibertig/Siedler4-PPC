@@ -1,0 +1,10 @@
+# Phase 4: Tutorial 1 started from the tutorial list: the landscape around
+# the player's start (CStateGame, GfxEngine software landscape). Reference:
+# s4ref, same input: .s4ref-out/m4/t1-start.png.
+timeout 90
+wait 3000
+click 630 184
+wait 2000
+click 615 116
+wait 8000
+shot m4-tutorial1

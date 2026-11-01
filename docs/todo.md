@@ -226,7 +226,8 @@ Next (m3.5 and on):
               screen.
   - [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port
         18 (briefing description); decide against real Windows.
-  - [ ] Tutorial selection (CStateTutorial 0x004DD060).
+  - [x] Tutorial selection (CStateTutorial 0x004DD060), 2026-11-01:
+        PowerBook vs s4ref 97.7 % (glyph edges, line pitch, pointer).
   - [ ] Multiplayer menu (dialog 0x14 / 0x0053EF70, also the message
         dialog) as far as it works without a network (Phase 10).
   - [ ] "Beenden": CStateSlideshow (0x004DC8E0).
@@ -301,6 +302,35 @@ Next (m3.5 and on):
 - [ ] Cam Link capture of the menu (device was busy on 2026-10-30).
 - [ ] Upload the full bundle to the PowerBook (only game.lib, gfx.lib,
       Gfx/0.gfx and the Phase 1 files are there).
+
+## Phase 4 (pulled forward 2026-11-01: the tutorials in game)
+
+Done: Tutorial 1 starts from the tutorial list into CStateGame, which
+loads the map's landscape (chunk 0xD), centres the camera on the start
+position and draws the software landscape (GfxEngine Landscape.cpp:
+classes, transition cells, light table, textures from Gfx\2.gh6).
+PowerBook = host (99.98 %); camera, terrain patches and shading match
+s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
+6 % of the pixels are identical (no GUI/objects yet, texel phase).
+`tests/autotest/m4-tutorial1.txt`.
+
+- [ ] Rasterizer pixel-exact against 0x18C2E8CB (polygon clip, x87/MMX
+      fixed point, span rules): oracle test on single triangles; the
+      landscape left edge (port draws from ~x 165, s4ref from the GUI).
+- [ ] Delta scroll of FUN_18C230F0 (move the picture, draw the new rows)
+      and a PowerBook frame time for scrolling (s4-profile); now a full
+      redraw on every scroll change.
+- [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
+      (CGameRun::Init / zoom setting); the camera's +0x30 margin.
+- [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
+      stand-in); the rest of 0x00402790 (object layer, flags arrays).
+- [ ] Fog rows (0x18C3A510/0x18CA11F4 origin), add-on textures (file 0x29),
+      gfx.class at run time (does the game change 0x18C33A8C?).
+- [ ] Objects/trees/settlers (object layer), game GUI (left panel,
+      minimap), the tutorial's Lua script and text window, input.
+- [ ] Hardware renderer (D3D7 landscape) on the PowerBook.
+- [ ] tools/s4ref-peek (mingw ReadProcessMemory dumper used for the
+      runtime tables): kept outside the repo so far; decide.
 
 ## Later phases (from Phase 0 findings)
 

@@ -60,10 +60,6 @@ CGameState *CreateStateLoadGame(int argument)
 }
 
 // The game (after the briefing).
-CGameState *CreateStateGame(int argument)
-{
-    return UnportedState("CStateGame 0x004C4850", argument);
-}
 CGameState *CreateStateVideo(int argument)
 {
     return UnportedState("CStateVideo 0x004DDE70", argument);

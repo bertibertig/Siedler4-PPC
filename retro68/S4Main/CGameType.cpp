@@ -40,6 +40,7 @@ void CGameSettings::Reset()
     memset(m_bClosed, 0, sizeof(m_bClosed));
     memset(m_bHuman, 0, sizeof(m_bHuman));
     memset(m_bRandomTribe, 0, sizeof(m_bRandomTribe));
+    m_mapPath.erase();
     m_setupName.erase();
     m_description.erase();
     m_tips.erase();
@@ -140,6 +141,7 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
     Reset();
     m_bSingle = single;
     m_nHostAddress = hostAddress;
+    m_mapPath = path;
     MA_OpenMapFile(path.c_str(), &checksum, &error, preview);
     if (error != kMaOk) {
         // 0x004F69B0: the game's trace.

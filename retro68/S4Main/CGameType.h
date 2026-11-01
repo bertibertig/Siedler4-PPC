@@ -42,6 +42,7 @@ public:
     int m_nTribe[kSettingsPlayers];      // +0x17C: 5 = chosen by the player
     bool m_bSlotTaken[kSettingsPlayers]; // +0x1A0
     bool m_bClosed[kSettingsPlayers];    // +0x240: slot kind 2
+    std::string m_mapPath;             // the map file LoadMap read (offset not identified)
     std::string m_setupName;           // +0x2C4
     std::string m_description;         // +0x320: the briefing's text
     std::string m_tips;                // +0x330

@@ -44,7 +44,7 @@ CGameState *CreateStateCredits(int argument);    // 0x004C3270 (stand-in)
 CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0
 CGameState *CreateStateCampaign3X3(int argument);      // 0x004C2A10
 CGameState *CreateStateBriefing(int argument);   // 0x004C0EB0: mission << 16 | campaign
-CGameState *CreateStateGame(int argument);       // 0x004C4850 (stand-in)
+CGameState *CreateStateGame(int argument);       // 0x004C4850
 CGameState *CreateStateVideo(int argument);      // 0x004DDE70 (stand-in)
 CGameState *CreateStateLobbyMapSettings(int lobby);    // 0x004D18F0
 CGameState *CreateStateLobbyConnect(int argument);     // 0x004CBEF0 (stand-in, name inferred)

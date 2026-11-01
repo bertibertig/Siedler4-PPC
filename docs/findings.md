@@ -606,3 +606,40 @@ AllGreen, Start).
   GfxManager vtable +4.
 - Every change on the screen is a message to the game host, also in
   the single player game (todo.md).
+
+## Software landscape (2026-11-01, Phase 4)
+
+- Game side: CStateTutorial starts `Map\Tutorial\TutorialNN.map`
+  (CGameSettings, game kind 4) -> CStateGame (0x004C4950) -> CGameRun::Init
+  (0x004E4710, ~217 KB call tree). 0x00402790 copies chunk 0xD (4 bytes
+  per tile: height, terrain type, flags, light) unchanged into
+  0x006829A0, which 0x004C64B0 gives GfxEngine (`SetGfxLayerAccess`).
+  Camera 0x004CA8C0: clamp, `SetTriangleSize(cam+0x3C)`,
+  `SetScrollOffsets(cam.x - W/3, cam.y - H/2)`; 0x004CAA30 centres a tile.
+  Tutorial 1: start (111, 90), camera (1619, 1009) gives the scroll s4ref
+  has (tiles 56/59, fraction 13/4).
+- GfxEngine run-time state in s4ref (Tutorial 1, 800x600 software): triangle
+  0x17DC28 (row 0xBEE14, camera mode 1), map 256, GUI width 212, 565.
+- Textures: the reload callback 0x00587BE0 loads Gfx file 2 as type 10;
+  after the 0x14-byte header blocks {u16 flags, u8, u8 pages, u32 size};
+  flags 1: 44 hardware pages x 0x20000; flags bit 1 (size 0, rest of the
+  file): 44 x {256x256 colour indices, 256 x RGB}. Identical to s4ref's
+  memory at 0x18C983E4.
+- Tables: the static constructor 0x18C27ED0 builds the 39x39 transition
+  table {row, column, page, mask} (424 byte stores; `tools/gfx_ctor.py`
+  replays them, identical to s4ref memory) and the light table
+  [16 fog][16 light class][8][8] {diffuse, specular} at 0x18C783DC
+  (computed with round-to-nearest from colours also rounded to nearest:
+  all 32768 entries equal s4ref; the colours themselves are recomputed in
+  chop mode at software init, only the table uses them). Class tables
+  0x18C33A8C (type -> class), 0x18C3398C (class -> plain page),
+  0x18C33868 (class -> table index), 256 bytes each.
+- FUN_18C230F0 per row: tile A (x, r), B (x, r+1), C (x+1, r+1),
+  D (x+1, r); upper triangle C,B,A, lower D,C,A. One class: page
+  0x18C3398C[class] with u = column mod 8 / 8 (+1/16 on odd rows),
+  v = row mod 8 / 8, split where u passes 1.0. Two classes: transition
+  cell; three: 0x18C2BE80 (water/beach folding, grass/beach/water cells,
+  page +5). Flag 0x40 on any corner: pages +22. Classes 28/29 with dark
+  light become 16. Out of the map: black, class 7.
+- Rasterizer 0x18C2E8CB: per pixel texel x diffuse (pmulhw of both <<7)
+  + specular <<6, >>6, saturated, packed to 555/565.
