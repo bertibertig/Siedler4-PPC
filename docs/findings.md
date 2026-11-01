@@ -563,3 +563,46 @@ so shapes match it closely but not real Windows' rasteriser exactly.
 - s4ref (Wine) draws Arial cell height 18 with a line pitch of 17 (ascent
   14 + descent 3); the port's fonts use 18. Single-line texts never showed
   it; which one real Windows uses is open (todo: glyphs vs. real Arial).
+
+## Game settings before the start: scope (2026-11-01, Phase 3)
+
+CStateLobbyGameSettings (factory 0x004CD040, 0x805C bytes, ctor
+0x004CD0A0) opens dialog 0x13 (4 in the network lobby, global 0x007B76BC)
+with callback 0x0053A540. Reference: `.s4ref-out/m3/gs-2.png` (free game,
+AllGreen, Start).
+
+- Free game Start (map settings 0x004D2690 event 0x40): a new local
+  network engine (0x18 bytes, ctor 0x0057C6B0, global 0x00A32A38; +0xC
+  set for a real network, else the local player's address is 127.0.0.1),
+  its init 0x0057C730 creates the game host (0x4F0 bytes, 0x00573B00,
+  global 0x00A31BF8), then the full LoadMap 0x004EE590, the settings
+  fields and the state.
+- The settings object 0x007B65C0 holds per slot: +0x0A4 address, +0x1A0
+  free, +0x1AC ready state (6 = not ready), +0x134 colour, +0x158 logo,
+  +0x17C tribe (5 = random), +0x1D0 a number, +0x21C swap request,
+  +0x258 ping; +0x254 player count, +0x290 1 single / 2 network, +0x4A5
+  the local slot, +0x4A6 started from the free game.
+- The state keeps 8 rows of 0x838 bytes at +4 (global pointer
+  0x007B765C), the userflag file names (1000 strings at +0x41D0, count
+  +0x41C8) and per-row dirty bytes at +0x8054. Rows are filled from the
+  settings by 0x004CDB60.
+- Per row 11 controls (table 0x005FDD30, stride 0x2C, row r = first +
+  r): 0x86B number, 0x873 team image, 0x8D9 name, 0x87B tribe, 0x88E
+  colour, 0x8D1 logo, 0x896 number text, 0x89E ping, 0x8A6 ready light,
+  0x8AE slot kind (image pair and tooltip), 0x8B6 swap. Image tables:
+  team 0x005FDE90, colour 0x005FDEB0, tribe 0x005FDED4, ping 0x005FDEEC,
+  ready 0x005FDEFC, slot kind 0x005FDF18 (12 bytes: two images, tooltip).
+  Below the list the selected row's team/tribe/colour (0x88C, 0x883,
+  0x88D) with the arrow pairs 0x884-0x88B.
+- Player logos: the constructor disables Gfx file 1 (0x00587EA0), copies
+  Gfx\35.* (ten extensions .gfx .gil .p24-.p26 .p44-.p46 .pi2 .pi4) over
+  Gfx\1.* (0x004D0670), lets RTComp (interface 0x007B93E8: +0 working
+  path, +4 the 8 player colours, +8 compile, +0x10 PNG size and depth)
+  compile Logo\Current\HerFig_*.png into Logo\Current\1.* and copies them
+  to Gfx\1.* (0x004CF910). It then needs at least 8 20x20 24-bit PNGs
+  in Logo\ (0x004CD740) and enables Gfx file 1 as type 8 (gfx, gil,
+  palettes and palette index). GuiEngine2's SetUserLogoImage
+  (0x18802D00) marks a control +0x1E = 0xF6 and draws image id+1 from
+  GfxManager vtable +4.
+- Every change on the screen is a message to the game host, also in
+  the single player game (todo.md).

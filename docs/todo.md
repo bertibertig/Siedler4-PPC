@@ -189,11 +189,41 @@ Next (m3.5 and on):
   - [x] Mission briefing (CStateBriefing 0x004C0EB0) with CTextBox,
         GetWrapPosition, campaign tables from S4ExeData.dat, speech.
   - [ ] Game settings before the start (CStateLobbyGameSettings
-        0x004CD040, dialog 0x13 / 4 in the lobby, callback 0x0053A540):
-        8 player rows; needs the map script compile (RTComp, "Userflags",
-        0x004CD740), the player logos (Logo\Current\HerFig_%d.png) and
-        the network host object (0x0057C6B0) that the single player game
-        also uses. Scope it before starting.
+        0x004CD040, dialog 0x13 / 4 in the lobby, callback 0x0053A540).
+        Scope (2026-11-01, reference .s4ref-out/m3/gs-2.png):
+        - [ ] Free game Start (map settings event 0x40, 0x004D2690): the
+              local network engine (0x18 bytes, ctor 0x0057C6B0, init
+              0x0057C730, 0x0057D390; global 0x00A32A38), the full
+              LoadMap, the settings fields (+0x290 net mode, +0x2B4,
+              +0x4A5 local slot 0x004F1530, +0x218, team modulo, modes
+              3/5, +0x4A6).
+        - [ ] Player logos: Gfx file 1 type 8 (EnableGfxFile 0x00583F40),
+              disabled first (0x00587EA0); RTComp (DLL, interface
+              0x007B93E8: +0 working path, +4 player colours, +8 compile
+              to Gfx\1.*, +0x10 PNG info) compiles Logo\Current\HerFig_*;
+              the userflag scan 0x004CD740 needs 8 20x20 24-bit PNGs in
+              Logo\. First an RTComp stand-in (PNG header only, the
+              shipped Gfx\1.* used as is); the compiler itself with the
+              in-game flags.
+        - [ ] The state (0x004CD040-0x004D0F00, ~16 KB): constructor
+              0x004CD0A0, random tribes 0x004D0E10, rows 0x004CDB60,
+              0x004CF330, 0x004CEF90, 0x004CF540, OnEvent 0x004CE550 (the
+              callback's messages 0..0x1F), destructor 0x004CD690.
+        - [ ] The GUI side (0x00538E30-0x0053BD00, ~12 KB): callback
+              0x0053A540, init 0x0053A2C0, row drawing 0x005394C0, chat
+              scroll 0x00538EE0 (chat input 0x869 lobby only).
+        - [ ] The game host in local mode (Net/GameHost.cpp, global
+              0x00A31BF8, ctor 0x00573B00: a message state machine,
+              0x0059BA60 registers 68 transitions (state, next state,
+              message, handler slot), 0x0059BAB0 dispatches). Every
+              change on this screen goes through it, also in the single
+              player game: 0x0057D3B0 (message 0x41C, team/tribe/colour/
+              slot up or down), 0x0057D3F0 (0x420), 0x0057D390 (0x405
+              start, 0x419 leave, 0x41A chat, 0x41D), 0x0057D300 (0x403
+              refresh), 0x0057C730 init (0x3EF/0x3F0/0x3F4/0x3F8). Only
+              the handlers the local mode reaches are needed now; the
+              rest is Phase 10. Estimate: the largest piece of this
+              screen.
   - [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port
         18 (briefing description); decide against real Windows.
   - [ ] Tutorial selection (CStateTutorial 0x004DD060).
