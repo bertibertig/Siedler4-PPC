@@ -3890,7 +3890,7 @@ S4_Main.exe,0x004C54A0,,StateGame.cpp?,unknown,class=CStateGame vtable
 S4_Main.exe,0x004C5B90,,StateGame.cpp?,unknown,class=CStateGame calls
 S4_Main.exe,0x004C60E0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C6110,,StateGame.cpp?,unknown,class=CStateGame calls
-S4_Main.exe,0x004C6150,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
+S4_Main.exe,0x004C6150,InitGameGui,Main/States/StateGame.cpp,reconstructed,(GUI set part)
 S4_Main.exe,0x004C6430,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004C64B0,SetupGfxLayers,Main/States/StateGame.cpp,reconstructed,(in CStateGame) partial
 S4_Main.exe,0x004C6530,,Main/States/StateGameII.cpp,unknown,callers
@@ -3898,7 +3898,7 @@ S4_Main.exe,0x004C65C0,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C6690,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C66F0,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C6CE0,,Main/States/StateGameII.cpp,unknown,callers
-S4_Main.exe,0x004C6F10,,Main/States/StateGameII.cpp,unknown,range
+S4_Main.exe,0x004C6F10,InitGameGui,Main/States/StateGame.cpp,reconstructed,(GUI engine part)
 S4_Main.exe,0x004C70D0,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C7220,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C7230,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
@@ -6389,8 +6389,9 @@ S4_Main.exe,0x00554830,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x00554860,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00554870,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00554890,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x00554920,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x00554A50,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x00554920,UpdatePageButtons,Gui/GameGui.cpp,reconstructed,table 0x00793FB4 open
+S4_Main.exe,0x00554A50,UpdateCounters,Gui/GameGui.cpp,reconstructed,
+S4_Main.exe,0x00554B10,BuildMenuCallback,Gui/GameGui.cpp,reconstructed,events 0/6 only
 S4_Main.exe,0x00555BA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00555BB0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00555BE0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6515,6 +6516,7 @@ S4_Main.exe,0x005634B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005634D0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00563500,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00563580,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x00563590,GameMainCallback,Gui/GameGui.cpp,reconstructed,stand-in
 S4_Main.exe,0x005642F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00564300,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00564330,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -6604,6 +6606,7 @@ S4_Main.exe,0x0056D500,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D510,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D530,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D5F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x0056D630,TextWindowCallback,Gui/GameGui.cpp,reconstructed,stand-in
 S4_Main.exe,0x0056D930,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D940,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap

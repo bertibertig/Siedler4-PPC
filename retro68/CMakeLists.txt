@@ -55,6 +55,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateTutorial.cpp
     S4Main/Main/States/StateGame.cpp
     S4Main/MapFile.cpp
+    S4Main/Gui/GameGui.cpp
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp

@@ -15,6 +15,8 @@
 #include "CGameType.h"
 #include "GfxManager.h"
 #include "MapFile.h"
+#include "Gui/GameGui.h"
+#include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
@@ -77,6 +79,59 @@ void CentreCamera(SCamera &camera, int x, int y)
 
 DWORD gLastFrame;
 
+// The game GUI's dialogs open at the start (s4ref, Tutorial 1: layer 0
+// dialog 0, layer 1 dialog 0x42, layer 2 dialog 9, layer 6 dialog 3).
+
+// 0x004C6150: the GUI set of the local player's tribe, and 0x004C6F10: a
+// new GUI engine on it with dialog 0; the GUI manager (0x0055F7A0, event
+// 0x272) opens the others.
+void InitGameGui()
+{
+    unsigned int size;
+    int tribe = g_pGameSettings->m_nTribe[0];
+    const char *path = tribe == 1   ? "Menu\\GUISetVikings.DAT"
+                       : tribe == 2 ? "Menu\\GUISetMayas.DAT"
+                       : tribe == 4 ? "Menu\\GUISetTrojans.DAT"
+                                    : "Menu\\GUISetRomans.DAT";
+
+    delete[] g_pStartScreensGuiSet;
+    g_pStartScreensGuiSet = FileExLoad(path, &size);
+    delete g_pGuiEngine;
+    // The engine's switch to the game mode (0x004ECC90) makes new GUI
+    // surfaces: the front end's keep their sizes otherwise.
+    for (int layer = 0; layer < 14; ++layer)
+        g_pGfxEngine->DestroyGuiSurface(layer);
+    // 0x004EC900 with a game running: the game GUI's images are Gfx file 9.
+    if (!g_pGfxManager->EnableGfxFile(9, 9, true))
+        S4LogAlways("game: GUI graphics Gfx\\9.gfx not loaded");
+    g_pGuiEngine = new IGuiEngine;
+    if (g_pStartScreensGuiSet == NULL ||
+        !g_pGuiEngine->Init(g_pGfxEngine, g_pGfxManager, g_pStartScreensGuiSet, 0, GameMainCallback,
+                            g_nLanguage)) {
+        S4LogAlways("game: GUI set %s not loaded", path);
+        return;
+    }
+    S4Log("unported: GUI manager 0x0055F7A0 (opens the dialogs on event 0x272)");
+    g_pGuiEngine->OpenDialog(0x42, TextWindowCallback);
+    g_pGuiEngine->OpenDialog(9, BuildMenuCallback);
+    g_pGuiEngine->OpenDialog(3, GameMainCallback);
+}
+
+// Port: back to the main menu, the start screens' GUI is made again
+// (the original frees it in 0x004C6430 and the menu reloads it).
+void ShutdownGameGui()
+{
+    for (int dialog = 0; dialog < 0x50; ++dialog)
+        g_pGuiEngine->CloseDialog(dialog);
+    delete g_pGuiEngine;
+    g_pGuiEngine = NULL;
+    for (int layer = 0; layer < 14; ++layer)
+        g_pGfxEngine->DestroyGuiSurface(layer);
+    g_pGfxManager->EnableGfxFile(0, 9, true);
+    delete[] g_pStartScreensGuiSet;
+    g_pStartScreensGuiSet = NULL;
+}
+
 class CStateGame : public CGameState {
 public:
     CStateGame();                      // 0x004C4950
@@ -126,13 +181,15 @@ CStateGame::CStateGame() : m_bRunning(false)
     CentreCamera(gCamera, g_pGameSettings->m_nStartX[0], g_pGameSettings->m_nStartY[0]);
     BBSupportTracePrintF(1, "game: start (%d, %d), camera %d %d", g_pGameSettings->m_nStartX[0],
                          g_pGameSettings->m_nStartY[0], gCamera.x, gCamera.y);
+    InitGameGui();
     g_pGfxEngine->SetCursorShape(true, 0);
-    g_pGuiEngine->EnableEventInput(true);
     m_bRunning = true;
 }
 
 CStateGame::~CStateGame()
 {
+    if (m_bRunning)
+        ShutdownGameGui();
     g_pGfxEngine->ShutdownLandscape();
     g_pGfxEngine->SetGfxLayerAccess(0, NULL);
     delete[] (unsigned char *)gLandscape;
