@@ -10,4 +10,15 @@ bool TextWindowCallback(int event, int control, int value);  // 0x0056D630, dial
 // 0x0056DCC6: the build menu's basic page.
 void ShowBasicBuildPage();
 
+class CEvn_Event;
+// The GUI manager's events (so far 0x263, the tutorial window's texts).
+bool GameGuiOnEvent(CEvn_Event &event);
+
+// The tutorial's control lock (Tutorial.DisableExcept).
+void GuiLockInit();                    // 0x004BBE30
+void GuiLockReset();                   // 0x004BC6D0: nothing locked
+void GuiLockExcept();                  // 0x004BC700: all locked but a few
+void GuiLockAllow(int id);             // 0x004BC800
+void GuiLockRefresh();                 // 0x004BC020
+
 #endif

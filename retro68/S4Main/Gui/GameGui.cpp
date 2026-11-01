@@ -3,16 +3,20 @@
 // buildings' counters of the basic page and the three goods counters.
 
 #include <stdio.h>
+#include <string.h>
 
 #include "win32.h"
 #include "s4_platform.h"
 #include "S4Main.h"
 #include "GuiEngine2/GuiEngine.h"
 #include "Gui/GameGui.h"
+#include "StringEngineEx.h"
 
 namespace {
 
 enum { kBuildMenu = 9, kCtrlPageButton = 0x18A, kCtrlCounter = 0x18E, kButtons = 10 };
+// The tutorial window (GUI manager +0x38) and its two text lines.
+enum { kTextWindow = 0x42, kCtrlTextLine0 = 0x6AF, kCtrlTextLine1 = 0x6B0 };
 
 // 0x00793FA8: the build page the GUI asks the game logic about (event
 // 0x1AC) and the logic fills with the local player's numbers.
@@ -109,9 +113,124 @@ bool GameMainCallback(int, int, int)
     return true;
 }
 
-bool TextWindowCallback(int, int, int)
+// 0x0056D630. Not yet: the buttons (event 3), the hover texts (5, 6, 8,
+// 9) and the window's size switch (1).
+bool TextWindowCallback(int event, int, int)
 {
+    switch (event) {
+    case 0:
+        // 0x0056D530: the two lines' fonts; then event 0x276 to the
+        // script events (COMMAND 0x6AF), not reconstructed yet.
+        g_pGuiEngine->SetFontTemplate(kTextWindow, kCtrlTextLine0, 0xB);
+        g_pGuiEngine->SetFontTemplate(kTextWindow, kCtrlTextLine1, 0xE);
+        S4Log("unported: text window event 0x276 (0x004BC040)");
+        break;
+    }
     return true;
+}
+
+// The GUI manager's (0x0055F7A0) part for the tutorial window: event
+// 0x263 (Tutorial.ShowText), wParam the text id, lParam the line. Not yet:
+// opening the window when it is closed (event 0x269) and the sound
+// 0x005723D0(1).
+bool GameGuiOnEvent(CEvn_Event &event)
+{
+    switch (event.m_event.type) {
+    case 0x263:
+        if (g_pGuiEngine == NULL || g_pStringEngine == NULL)
+            return true;
+        g_pGuiEngine->SetText(kTextWindow, event.m_event.position == 0 ? kCtrlTextLine0 : kCtrlTextLine1,
+                              g_pStringEngine->GetString((int)event.m_event.flags));
+        return true;
+    }
+    return false;
+}
+
+// The tutorial's control lock (0x004BC6D0-0x004BC800, the status
+// callback 0x004BBF10; their class is the one taking the script events,
+// 0x004BC040, name unknown). A set bit locks a control (by id, 0xB8B
+// ids); dialogs and control types with their bit set are never locked.
+namespace {
+enum { kLockWords = 0x5D };
+unsigned int gEnabled[kLockWords];     // 0x007B3FA8: as the GUI has it
+unsigned int gLocked[kLockWords];      // 0x007B4120
+unsigned int gFreeDialogs[3];          // 0x007B4298
+unsigned int gFreeTypes;               // 0x007B42A4
+
+bool IsSet(const unsigned int *bits, unsigned int index, unsigned int words)
+{
+    return index >> 5 < words && (bits[index >> 5] & 1u << (index & 0x1F)) != 0;
+}
+
+void SetBit(unsigned int *bits, unsigned int index, unsigned int words, bool on)
+{
+    if (index >> 5 >= words)
+        return;
+    if (on)
+        bits[index >> 5] |= 1u << (index & 0x1F);
+    else
+        bits[index >> 5] &= ~(1u << (index & 0x1F));
+}
+
+// 0x004BBF10
+bool ControlStatus(int dialog, int id, int type, bool enabled, int reason)
+{
+    if ((reason & 6) == 0)
+        SetBit(gEnabled, (unsigned int)id, kLockWords, enabled);
+    if (IsSet(gFreeDialogs, (unsigned int)dialog, 3) || IsSet(&gFreeTypes, (unsigned int)type, 1))
+        return true;
+    return !IsSet(gLocked, (unsigned int)id, kLockWords);
+}
+}  // namespace
+
+// 0x004BBE30 (in part): the status callback, nothing locked.
+void GuiLockInit()
+{
+    memset(gEnabled, 0xFF, sizeof(gEnabled));
+    g_pGuiEngine->SetDlgToIgnore(0x24, true);
+    g_pGuiEngine->SetCtrlStatusCallback(ControlStatus);
+    GuiLockReset();
+}
+
+// 0x004BC6D0
+void GuiLockReset()
+{
+    memset(gLocked, 0, sizeof(gLocked));
+    memset(gFreeDialogs, 0, sizeof(gFreeDialogs));
+    gFreeTypes = 0;
+}
+
+// 0x004BC700: everything locked but the settings and chat dialogs
+// (0x24, 0x25, 0x39), the types 4, 6, 9, 0xE, 0xF (texts, ...) and
+// the controls 610-612, 930, 1021-1023, 1070-1072, 1711-1712 (options,
+// save, quit, the text window's buttons).
+void GuiLockExcept()
+{
+    gFreeDialogs[0] = gFreeDialogs[2] = 0;
+    gFreeTypes = 0;
+    memset(gLocked, 0xFF, sizeof(gLocked));
+    gFreeDialogs[1] = 0x2000030;
+    static const int kTypes[] = {4, 6, 9, 0xE, 0xF};
+    for (unsigned int i = 0; i < sizeof(kTypes) / sizeof(kTypes[0]); ++i)
+        SetBit(&gFreeTypes, (unsigned int)kTypes[i], 1, true);  // 0x004BC7D0 (types < 0x16)
+    gLocked[0x13] &= 0xFFFFFFE3;
+    gLocked[0x21] &= 0xFFFE3FFF;
+    gLocked[0x1D] &= 0xFFFFFFFB;
+    gLocked[0x1F] &= 0x1FFFFFFF;
+    gLocked[0x35] &= 0xFFFE7FFF;
+}
+
+// 0x004BC800
+void GuiLockAllow(int id)
+{
+    if ((unsigned int)id < 0xB8B)
+        SetBit(gLocked, (unsigned int)id, kLockWords, false);
+}
+
+// 0x004BC020: the GUI asks the status callback again.
+void GuiLockRefresh()
+{
+    g_pGuiEngine->Resize(-1, -1, -1, -1);
 }
 
 // 0x00554B10. Not yet: the clicks (event 3: building choice, pages).

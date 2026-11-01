@@ -22,6 +22,7 @@ import pefile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves tools/ out
 import gfx_ctor  # noqa: E402
+import lua_tables  # noqa: E402
 
 # name, virtual address, size
 TABLES = [
@@ -53,6 +54,10 @@ GFX_TABLES = [
 # up to 0x005EE7C4, stored as u32 id + NUL-terminated name each.
 TEXT_NAMES = (0x005EABD0, 0x005EE7C4)
 
+# All text names (0x005CC9D8, searched by the scripts' Tutorial.ShowText
+# 0x00484B90): the same format, 0xEFC entries, id = index.
+SCRIPT_TEXT_NAMES = (0x005CC9D8, 0x005D41B8)
+
 
 def main():
     if len(sys.argv) != 4:
@@ -70,12 +75,16 @@ def main():
         if len(data) != size:
             sys.exit(f"table {name} outside the image")
         tables.append((name, data))
-    names = bytearray()
-    for at in range(TEXT_NAMES[0], TEXT_NAMES[1], 8):
-        text_id, pointer = struct.unpack_from("<II", image, at - base)
-        end = image.index(b"\0", pointer - base)
-        names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
-    tables.append(("textnames", bytes(names)))
+    for name, (start, stop) in (("textnames", TEXT_NAMES), ("scripttexts", SCRIPT_TEXT_NAMES)):
+        names = bytearray()
+        for at in range(start, stop, 8):
+            text_id, pointer = struct.unpack_from("<II", image, at - base)
+            end = image.index(b"\0", pointer - base)
+            names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
+        tables.append((name, bytes(names)))
+    # the Lua tables of the map scripts (CGameScriptManager)
+    tables.append(("lua.consts", lua_tables.constants(pe)))
+    tables.append(("lua.funcs", lua_tables.functions(pe)))
     gfx = pefile.PE(sys.argv[2])
     gfx_base = gfx.OPTIONAL_HEADER.ImageBase
     gfx_image = gfx.get_memory_mapped_image()

@@ -30,6 +30,32 @@ set(S4_PLATFORM_SOURCES
     Platform/ddraw.cpp
     Platform/dsound.cpp
     Platform/miles.c
+    Platform/lua_alloc.c
+)
+# Lua 3.2.1 as released (lua.org, COPYRIGHT in its folder), the parts
+# S4_Main.exe links: the core, the builtin functions, strlib and iolib
+# (no mathlib, dblib or linit).
+set(S4_LUA_SOURCES
+    third_party/lua-3.2.1/src/lapi.c
+    third_party/lua-3.2.1/src/lauxlib.c
+    third_party/lua-3.2.1/src/lbuffer.c
+    third_party/lua-3.2.1/src/lbuiltin.c
+    third_party/lua-3.2.1/src/ldo.c
+    third_party/lua-3.2.1/src/lfunc.c
+    third_party/lua-3.2.1/src/lgc.c
+    third_party/lua-3.2.1/src/llex.c
+    third_party/lua-3.2.1/src/lmem.c
+    third_party/lua-3.2.1/src/lobject.c
+    third_party/lua-3.2.1/src/lparser.c
+    third_party/lua-3.2.1/src/lstate.c
+    third_party/lua-3.2.1/src/lstring.c
+    third_party/lua-3.2.1/src/ltable.c
+    third_party/lua-3.2.1/src/ltm.c
+    third_party/lua-3.2.1/src/lundump.c
+    third_party/lua-3.2.1/src/lvm.c
+    third_party/lua-3.2.1/src/lzio.c
+    third_party/lua-3.2.1/src/lib/lstrlib.c
+    third_party/lua-3.2.1/src/lib/liolib.c
 )
 # The reconstructed game (C++): S4_Main.exe and the Blue Byte engine DLLs,
 # one file per original source file.
@@ -56,6 +82,8 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateGame.cpp
     S4Main/MapFile.cpp
     S4Main/Gui/GameGui.cpp
+    S4Main/Script/GameScriptManager.cpp
+    S4Main/Script/ScriptTutorial.cpp
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp
@@ -83,7 +111,10 @@ set(S4_INCLUDE_OPTIONS
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/S4Main"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Engines"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Platform"
-    "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include")
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/include"
+    "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include"
+    # lapi.h (the script manager compares Lua objects)
+    "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src")
 set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-Wall;-Wextra;-Wno-unused-parameter")
 # The COM interfaces of DirectDraw and DirectSound are C++.
@@ -92,6 +123,12 @@ set_source_files_properties(Platform/ddraw.cpp Platform/dsound.cpp PROPERTIES
 # minimp3 (CC0) is compiled inside miles.c; its code mixes signed types.
 set_source_files_properties(Platform/miles.c PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-O3;-Wall;-Wno-unused-parameter;-Wno-sign-compare")
+set_source_files_properties(${S4_LUA_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/include;-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src;-std=gnu89;-O2;-w")
+# Lua's allocations go to Platform/lua_alloc.c (Retro68's malloc is a
+# NewPtr per block, too slow for Lua's many small blocks).
+set_source_files_properties(third_party/lua-3.2.1/src/lmem.c PROPERTIES
+    COMPILE_DEFINITIONS "malloc=S4LuaMalloc;realloc=S4LuaRealloc;free=S4LuaFree")
 # The game is MSVC 6 C++ (Latin-1 strings, 16-bit wchar_t, exceptions).
 set_source_files_properties(${S4_GAME_SOURCES} PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu++98;-fshort-wchar;-finput-charset=ISO-8859-1;-Wall;-Wno-unused-parameter;-Wno-stringop-truncation")
@@ -102,6 +139,7 @@ add_application(S4PPC
     Platform/s4_autotest.c
     Platform/s4_prof.c
     Platform/sdl2_gl_stub.c
+    ${S4_LUA_SOURCES}
     ${S4_GAME_SOURCES}
     Platform/s4_mac.r
     CREATOR SIED
@@ -177,7 +215,8 @@ if(S4_INSTALL_DIR)
                 "${S4_INSTALL_DIR}/Exe/S4_Main.exe" "${S4_INSTALL_DIR}/Exe/GfxEngine.dll"
                 "${S4_BUNDLE_DIR}/S4ExeData.dat"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/make_exedata.py"
-                "${CMAKE_CURRENT_SOURCE_DIR}/../tools/gfx_ctor.py" "${S4_BUNDLE_STAMP}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../tools/gfx_ctor.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../tools/lua_tables.py" "${S4_BUNDLE_STAMP}"
         VERBATIM
     )
     add_custom_target(S4PPC_BUNDLE ALL

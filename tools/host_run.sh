@@ -25,7 +25,9 @@ OUT="${S4_HOST_BUILD:-$ROOT/.host-out}"
 P="$ROOT/retro68"
 mkdir -p "$OUT/obj"
 
-INC=(-iquote "$P" -iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform" -idirafter "$P/Platform/win32-include")
+INC=(-iquote "$P" -iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform"
+     -iquote "$P/third_party/lua-3.2.1/include" -idirafter "$P/Platform/win32-include"
+     -idirafter "$P/third_party/lua-3.2.1/src")
 DEFS=(-DS4_LANGUAGE_GERMAN=1 -DS4_DEBUG_BUILD=1)
 CFLAGS=(-m32 -g -O0 -std=gnu99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter)
 CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wall -Wno-unused-parameter)
@@ -33,6 +35,7 @@ CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wal
 # Source lists from CMakeLists.txt.
 mapfile -t PLATFORM < <(sed -n '/^set(S4_PLATFORM_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
 mapfile -t GAME < <(sed -n '/^set(S4_GAME_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
+mapfile -t LUA < <(sed -n '/^set(S4_LUA_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
 
 OBJS=()
 compile() { # compiler flags-array-name source
@@ -48,6 +51,13 @@ for f in "${PLATFORM[@]}" Platform/host.c; do
         Platform/miles.c) compile gcc "$f" "${CFLAGS[@]}" -Wno-sign-compare ;;
         *.cpp) compile g++ "$f" "${CXXFLAGS[@]}" -Wextra ;;
         *) compile gcc "$f" "${CFLAGS[@]}" ;;
+    esac
+done
+for f in "${LUA[@]}"; do
+    case "$f" in
+        */lmem.c) compile gcc "$f" -m32 -g -O0 -std=gnu89 -w -iquote "$P/third_party/lua-3.2.1/src" \
+                      -Dmalloc=S4LuaMalloc -Drealloc=S4LuaRealloc -Dfree=S4LuaFree ;;
+        *) compile gcc "$f" -m32 -g -O0 -std=gnu89 -w -iquote "$P/third_party/lua-3.2.1/src" ;;
     esac
 done
 for f in "${GAME[@]}"; do compile g++ "$f" "${CXXFLAGS[@]}"; done
@@ -81,7 +91,8 @@ if [ ! -f "$BUNDLE/S4Cursors.dat" ] || [ "$ROOT/tools/make_cursors.py" -nt "$BUN
 fi
 # Tables from the user's S4_Main.exe (S4Main/ExeData.cpp).
 if [ ! -f "$BUNDLE/S4ExeData.dat" ] || [ "$ROOT/tools/make_exedata.py" -nt "$BUNDLE/S4ExeData.dat" ] ||
-   [ "$ROOT/tools/gfx_ctor.py" -nt "$BUNDLE/S4ExeData.dat" ]; then
+   [ "$ROOT/tools/gfx_ctor.py" -nt "$BUNDLE/S4ExeData.dat" ] ||
+   [ "$ROOT/tools/lua_tables.py" -nt "$BUNDLE/S4ExeData.dat" ]; then
     python3 -I "$ROOT/tools/make_exedata.py" "$S4_INSTALL_DIR/Exe/S4_Main.exe" \
         "$S4_INSTALL_DIR/Exe/GfxEngine.dll" "$BUNDLE/S4ExeData.dat" >/dev/null
 fi

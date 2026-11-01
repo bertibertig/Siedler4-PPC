@@ -2446,38 +2446,42 @@ S4_Main.exe,0x0047D580,,?class:CWarriorBehavior..class:CGameScriptManager,unknow
 S4_Main.exe,0x0047D5B0,,?class:CWarriorBehavior..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x0047D5C0,,?class:CWarriorBehavior..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x0047D5E0,,?class:CWarriorBehavior..class:CGameScriptManager,unknown,gap
-S4_Main.exe,0x0047D620,,?class:CWarriorBehavior..class:CGameScriptManager,unknown,gap
-S4_Main.exe,0x0047D690,,?class:CWarriorBehavior..class:CGameScriptManager,unknown,gap
+S4_Main.exe,0x0047D620,CScriptEventSlot::Add,Script/GameScriptManager.cpp,reconstructed,name inferred; RequestEvent
+S4_Main.exe,0x0047D690,CScriptEventSlot::Remove,Script/GameScriptManager.cpp,reconstructed,name inferred; UnrequestEvent
 S4_Main.exe,0x0047D6C0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager calls
 S4_Main.exe,0x0047D700,,GameScriptManager.cpp?,unknown,class=CGameScriptManager calls
-S4_Main.exe,0x0047D740,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047D740,CGameScriptManager::CGameScriptManager,Script/GameScriptManager.cpp,reconstructed,file name inferred; with 0x0047D7F0
 S4_Main.exe,0x0047D7B0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager vtable
 S4_Main.exe,0x0047D7D0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager ctor
-S4_Main.exe,0x0047D7F0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047D910,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047D7F0,CGameScriptManager::Init,Script/GameScriptManager.cpp,reconstructed,name inferred; Lua globals and tables
+S4_Main.exe,0x0047D910,CGameScriptManager::ClearEvents,Script/GameScriptManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x0047D940,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047D9A0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DA20,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DA40,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DAB0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DB10,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DB40,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047D9A0,CGameScriptManager::SetScript,Script/GameScriptManager.cpp,reconstructed,name inferred; in LoadScript
+S4_Main.exe,0x0047DA20,CGameScriptManager::RunScript,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047DA40,CGameScriptManager::CallRegisterFunctions,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047DAB0,CGameScriptManager::CallNewGame,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047DB10,CGameScriptManager::LoadScript,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047DB40,CGameScriptManager::StartGame,Script/GameScriptManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x0047DB80,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047DCD0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DD10,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DDF0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047DE90,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047DD10,CGameScriptManager::Tick,Script/GameScriptManager.cpp,partial,name inferred; victory callback +0x638 / 0x00485460 open
+S4_Main.exe,0x0047DDF0,CGameScriptManager::SendEvent,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047DE90,CGameScriptManager::SendEvent1,Script/GameScriptManager.cpp,reconstructed,name inferred; one number
 S4_Main.exe,0x0047DF60,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047E050,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047E160,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047E560,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047E2C0,request_event,Script/GameScriptManager.cpp,reconstructed,Lua
+S4_Main.exe,0x0047E350,request_events,Script/GameScriptManager.cpp,reconstructed,Lua
+S4_Main.exe,0x0047E410,unrequest_event,Script/GameScriptManager.cpp,reconstructed,Lua
+S4_Main.exe,0x0047E4A0,unrequest_events,Script/GameScriptManager.cpp,reconstructed,Lua
+S4_Main.exe,0x0047E560,_ERRORMESSAGE,Script/GameScriptManager.cpp,partial,Lua; message and call stack into the log
 S4_Main.exe,0x0047E8F0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047E980,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047EA20,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047EAF0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047EB70,,GameScriptManager.cpp?,unknown,class=CGameScriptManager vtable
 S4_Main.exe,0x0047EBE0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager vtable
-S4_Main.exe,0x0047EC40,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047EC40,LoadMapScript,Script/GameScriptManager.cpp,partial,name inferred; trim only (StateGame.cpp); $name$ files open
 S4_Main.exe,0x0047EF1A,Catch@0047ef1a,,library,region
 S4_Main.exe,0x0047EF22,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047EF90,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
@@ -2485,23 +2489,23 @@ S4_Main.exe,0x0047EFF0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x0047F000,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F030,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F040,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047F060,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047F060,OpenLua,Script/GameScriptManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x0047F0A0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F0C0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x0047F100,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x0047F120,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F2AF,Catch@0047f2af,,library,region
 S4_Main.exe,0x0047F2BE,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047F3C0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047F3F0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x0047F490,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x0047F4D0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x0047F540,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x0047F580,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
+S4_Main.exe,0x0047F3C0,RegisterLuaFunction,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047F3F0,SetLuaTableFunction,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047F490,RegisterLuaFunctions,Script/GameScriptManager.cpp,reconstructed,name inferred; list from S4ExeData lua.funcs
+S4_Main.exe,0x0047F4D0,SetLuaTableConstant,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047F540,RegisterLuaConstantList,Script/GameScriptManager.cpp,reconstructed,name inferred; S4ExeData lua.consts
+S4_Main.exe,0x0047F580,RegisterLuaEnum,Script/GameScriptManager.cpp,reconstructed,name inferred; S4ExeData lua.consts
 S4_Main.exe,0x0047F600,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
 S4_Main.exe,0x0047F630,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
-S4_Main.exe,0x0047F800,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
-S4_Main.exe,0x0047F840,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
+S4_Main.exe,0x0047F800,LuaObjectsEqual,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x0047F840,LuaArgCheck,Script/GameScriptManager.cpp,reconstructed,"name inferred; debug query, result unused"
 S4_Main.exe,0x0047F870,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
 S4_Main.exe,0x0047F900,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
 S4_Main.exe,0x0047FA00,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
@@ -2516,16 +2520,19 @@ S4_Main.exe,0x00481270,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter call
 S4_Main.exe,0x00481CF0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x00484670,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x004849F0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
-S4_Main.exe,0x00484B90,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
+S4_Main.exe,0x00484B90,FindScriptText,Script/ScriptTutorial.cpp,reconstructed,name inferred; S4ExeData scripttexts
 S4_Main.exe,0x00485090,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x004850B0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485230,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485460,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
+S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,unported,Lua; logging stand-in; object 0x0066063C vtable +0x28
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D00,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
+S4_Main.exe,0x00486F80,Tutorial.DisableExcept,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x00487440,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x004875F0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x00487750,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
+S4_Main.exe,0x004875F0,RegisterLuaConstants,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
+S4_Main.exe,0x00487750,RegisterLuaTables,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
 S4_Main.exe,0x00487860,,?class:CGameScriptManager..Script/ScriptFile.cpp,unknown,gap
 S4_Main.exe,0x00487870,,?class:CGameScriptManager..Script/ScriptFile.cpp,unknown,gap
 S4_Main.exe,0x004878A0,,?class:CGameScriptManager..Script/ScriptFile.cpp,unknown,gap
@@ -2538,11 +2545,12 @@ S4_Main.exe,0x00487BF0,,?class:CStdScriptFile..class:CScriptManager,unknown,gap
 S4_Main.exe,0x00487C00,,?class:CStdScriptFile..class:CScriptManager,unknown,gap
 S4_Main.exe,0x00487C30,,?class:CStdScriptFile..class:CScriptManager,unknown,gap
 S4_Main.exe,0x00487C40,,?class:CStdScriptFile..class:CScriptManager,unknown,gap
-S4_Main.exe,0x00487C60,,ScriptManager.cpp?,unknown,class=CScriptManager ctor
+S4_Main.exe,0x00487C60,CScriptFunctions::CScriptFunctions,Script/GameScriptManager.cpp,reconstructed,name inferred; merged into the manager
 S4_Main.exe,0x00487CB0,,ScriptManager.cpp?,unknown,class=CScriptManager vtable
 S4_Main.exe,0x00487CD0,,ScriptManager.cpp?,unknown,class=CScriptManager ctor
-S4_Main.exe,0x00487CF0,,?class:CScriptManager..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x00487D50,,?class:CScriptManager..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x00487CF0,CScriptFunctions::Find,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x00487D50,CScriptFunctions::Register,Script/GameScriptManager.cpp,reconstructed,name inferred
+S4_Main.exe,0x00487DE0,reg_func,Script/GameScriptManager.cpp,reconstructed,Lua
 S4_Main.exe,0x00487E00,,?class:CScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00487E10,,?class:CScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00487E40,,?class:CScriptManager..class:CEntityEvent,unknown,gap
@@ -3675,16 +3683,17 @@ S4_Main.exe,0x004BBDA0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDB0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDE0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDF0,,?class:CEntityEvent..class:CStateGame,unknown,gap
-S4_Main.exe,0x004BBE30,,?class:CEntityEvent..class:CStateGame,unknown,gap
+S4_Main.exe,0x004BBE30,GuiLockInit,Gui/GameGui.cpp,partial,name inferred; status callback part
+S4_Main.exe,0x004BBF10,ControlStatus,Gui/GameGui.cpp,reconstructed,name inferred; GUI status callback
 S4_Main.exe,0x004BBFD0,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004BC020,,?class:CStateGame..class:CTutorial,unknown,gap
+S4_Main.exe,0x004BC020,GuiLockRefresh,Gui/GameGui.cpp,reconstructed,name inferred
 S4_Main.exe,0x004BC040,,Tutorial.cpp?,unknown,class=CTutorial vtable
 S4_Main.exe,0x004BC580,,Tutorial.cpp?,unknown,class=CTutorial calls
 S4_Main.exe,0x004BC620,,Tutorial.cpp?,unknown,class=CTutorial calls
-S4_Main.exe,0x004BC6D0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
-S4_Main.exe,0x004BC700,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
-S4_Main.exe,0x004BC7D0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
-S4_Main.exe,0x004BC800,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
+S4_Main.exe,0x004BC6D0,GuiLockReset,Gui/GameGui.cpp,reconstructed,name inferred
+S4_Main.exe,0x004BC700,GuiLockExcept,Gui/GameGui.cpp,reconstructed,name inferred
+S4_Main.exe,0x004BC7D0,GuiLockAllowType,Gui/GameGui.cpp,reconstructed,name inferred; inline in GuiLockExcept
+S4_Main.exe,0x004BC800,GuiLockAllow,Gui/GameGui.cpp,reconstructed,name inferred
 S4_Main.exe,0x004BC840,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC880,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC8C0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
@@ -4368,9 +4377,13 @@ S4_Main.exe,0x004E40BC,,?class:CExtraCD..class:CMissionCD,unknown,gap
 S4_Main.exe,0x004E4150,AllFilesThere,ExtraCD.cpp?,reconstructed,gap
 S4_Main.exe,0x004E4180,,?class:CExtraCD..class:CMissionCD,unknown,gap
 S4_Main.exe,0x004E43D0,CExtraCD::IsAvailable,ExtraCD.cpp?,reconstructed,vtable +8 | gap
+S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4480,,MissionCD.cpp?,unknown,class=CMissionCD vtable
+S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4520,,AddOn.cpp?,unknown,class=CAddOn vtable
+S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E45A0,,MissionCD2.cpp?,unknown,class=CMissionCD2 vtable
+S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4640,,MissionCD3.cpp?,unknown,class=CMissionCD3 vtable
 S4_Main.exe,0x004E46A0,,?class:CMissionCD3..Main/LogicRingBuffer.h,unknown,gap
 S4_Main.exe,0x004E46B0,,?class:CMissionCD3..Main/LogicRingBuffer.h,unknown,gap
@@ -4713,6 +4726,7 @@ S4_Main.exe,0x004F5090,CStringEngineEx::Extract,StringEngineEx.cpp?,reconstructe
 S4_Main.exe,0x004F5250,CStringEngineEx::LoadFile,StringEngineEx.cpp?,reconstructed,class=CStringEngineEx calls
 S4_Main.exe,0x004F54E6,Catch@004f54e6,,library,region
 S4_Main.exe,0x004F5557,,StringEngineEx.cpp?,unknown,class=CStringEngineEx calls
+S4_Main.exe,0x004F5620,CStringEngineEx::GetString,StringEngineEx.cpp?,reconstructed,vtable +4
 S4_Main.exe,0x004F5650,CreateStringEngine,StringEngineEx.cpp?,reconstructed,class=CBBObject callers
 S4_Main.exe,0x004F56C0,,?class:CBBObject..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004F56D0,,?class:CBBObject..Main/States/StateGameII.cpp,unknown,gap
@@ -6123,6 +6137,7 @@ S4_Main.exe,0x00533B90,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00533BC0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00533BD0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00533BF0,Campaign3X3Init,Main/States/StateCampaign3X3.cpp?,reconstructed,gap
+S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
 S4_Main.exe,0x005343A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005343B0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005343E0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6130,19 +6145,24 @@ S4_Main.exe,0x005343F0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00534420,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534440,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534460,InitBriefing,Main/States/StateBriefing.cpp,reconstructed,
+S4_Main.exe,0x00534570,BriefingCallback,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x005349C0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005349D0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A00,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A10,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A40,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00534A90,PaperCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0x11
 S4_Main.exe,0x00534AE0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534AF0,NextPage,Main/States/StateCredits.cpp,reconstructed,credits
+S4_Main.exe,0x00534CB0,Tick,Main/States/StateCredits.cpp,reconstructed,credits scroll
+S4_Main.exe,0x00534DE0,BackgroundCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0xE
 S4_Main.exe,0x00534F40,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F80,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534F90,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534FB0,CampaignDarkInit,Main/States/StateCampaignDark.cpp?,reconstructed,gap
+S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,reconstructed,
 S4_Main.exe,0x00535990,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005359A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005359D0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6186,6 +6206,7 @@ S4_Main.exe,0x0053C9D0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSett
 S4_Main.exe,0x0053CA00,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CA10,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CA30,LocalTypeInit,Main/States/StateLocalType.cpp?,reconstructed,"dialog 7 texts, difficulty radio | gap"
+S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
 S4_Main.exe,0x0053CEA0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEB0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053CEE0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
@@ -6195,6 +6216,7 @@ S4_Main.exe,0x0053CF90,FillList,Main/States/StateLobbyMapSettings.cpp,reconstruc
 S4_Main.exe,0x0053D5F0,RowClicked,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x0053D690,ShowPanel,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x0053D8F0,InitDialog,Main/States/StateLobbyMapSettings.cpp,reconstructed,name inferred
+S4_Main.exe,0x0053DC40,MapSettingsCallback,Main/States/StateLobbyMapSettings.cpp,reconstructed,event 2 text input untested
 S4_Main.exe,0x0053ED40,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053ED50,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053ED80,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6207,6 +6229,7 @@ S4_Main.exe,0x0053F170,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0053F1A0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053F1B0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053F1D0,MainMenuInit,Main/States/StateMainMenu.cpp?,reconstructed,"button table, version, copyright, logo | gap"
+S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open
 S4_Main.exe,0x00540AA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00540AB0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00540AE0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6480,6 +6503,7 @@ S4_Main.exe,0x0055F780,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0055F7A0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
 S4_Main.exe,0x0055F7F0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler vtable
 S4_Main.exe,0x0055F810,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
+S4_Main.exe,0x00560554,GameGuiOnEvent,Gui/GameGui.cpp,partial,GUI manager 0x0055F7A0 case 0x263 only
 S4_Main.exe,0x00560940,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560960,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560AA0,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
@@ -6604,9 +6628,9 @@ S4_Main.exe,0x0056D4C0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D4D0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D500,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D510,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056D530,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x0056D530,TextWindowOpen,Gui/GameGui.cpp,partial,name inferred; fonts; event 0x276 open
 S4_Main.exe,0x0056D5F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056D630,TextWindowCallback,Gui/GameGui.cpp,reconstructed,stand-in
+S4_Main.exe,0x0056D630,TextWindowCallback,Gui/GameGui.cpp,partial,event 0 only
 S4_Main.exe,0x0056D930,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D940,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -6992,6 +7016,8 @@ S4_Main.exe,0x005856B1,Catch@005856b1,,library,region
 S4_Main.exe,0x005856BD,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585980,CGfxManager::LoadPaletteIndex,GfxManager.cpp,reconstructed,.pil/.pi2 | range
 S4_Main.exe,0x00585C80,,GfxManager.cpp,unknown,trace
+S4_Main.exe,0x00585E30,CGfxManager::GetGuiImage,GfxManager.cpp,reconstructed,vtable +0
+S4_Main.exe,0x00585E80,CGfxManager::GetUserLogoImage,GfxManager.cpp,reconstructed,vtable +4
 S4_Main.exe,0x00585EB0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585F20,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00585FA0,,GfxManager.cpp,unknown,range
@@ -12036,6 +12062,7 @@ GfxEngine.dll,0x18C10800,SolidColorFillGuiSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C10920,MiniMapDrawPart,MiniMap.cpp,reconstructed,name inferred; every 8th sample per frame
 GfxEngine.dll,0x18C10C90,MiniMapDrawCallbacks,MiniMap.cpp,unported,name inferred; game colour callback overlay
 GfxEngine.dll,0x18C10EC0,MiniMapDrawAll,MiniMap.cpp,partial,name inferred; colour/owner callback overlay open
+GfxEngine.dll,0x18C11320,CMiniMapColours::ctor,tools/gfx_ctor.py,reconstructed,name inferred; table via S4ExeData.dat gfx.minimap
 GfxEngine.dll,0x18C11720,MiniMapDrawFrame,MiniMap.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C11990,MiniMapScale,MiniMap.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C119D0,MiniMapFrameSize,MiniMap.cpp,reconstructed,name inferred
@@ -12139,7 +12166,7 @@ GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x188036B0,MoveDialog,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803710,GetWrapPosition,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803870,SetEditProperties,GuiEngine.cpp,reconstructed,
-GuiEngine2.dll,0x18803920,SetDlgToIgnore,?start..end,unknown,gap
+GuiEngine2.dll,0x18803920,SetDlgToIgnore,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803980,,?start..end,unknown,gap
 GuiEngine2.dll,0x18803990,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039C0,,?start..end,unknown,gap
@@ -12172,9 +12199,9 @@ GuiEngine2.dll,0x18807200,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807220,IGuiEngine,?start..end,unknown,gap
 GuiEngine2.dll,0x18807270,~IGuiEngine,?start..end,unknown,gap
 GuiEngine2.dll,0x188072D0,InitShadeTables,?start..end,unknown,gap
-GuiEngine2.dll,0x18807450,Resize,?start..end,unknown,gap
-GuiEngine2.dll,0x18807460,SetCtrlStatusCallback,?start..end,unknown,gap
-GuiEngine2.dll,0x18807470,,?start..end,unknown,gap
+GuiEngine2.dll,0x18807450,Resize,GuiEngine.cpp,partial,status re-evaluation only; sizes -1
+GuiEngine2.dll,0x18807460,SetCtrlStatusCallback,GuiEngine.cpp,reconstructed,
+GuiEngine2.dll,0x18807470,ResizeAll,GuiEngine.cpp,partial,name inferred; see Resize
 GuiEngine2.dll,0x188075D0,IGuiEngine::Init,GuiEngine2/GuiEngine.cpp,reconstructed,19 fonts; shade tables open | gap
 GuiEngine2.dll,0x18807840,GetGuiInterfaceVersion,?start..end,unknown,gap
 GuiEngine2.dll,0x18807850,IGuiEngine::RenderGui,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
@@ -14444,20 +14471,3 @@ S4_BBGCClient.dll,0x1A408AA0,Unwind@1a408aa0,,library,region
 S4_BBGCClient.dll,0x1A408AC0,Unwind@1a408ac0,,library,region
 S4_BBGCClient.dll,0x1A408AE0,Unwind@1a408ae0,,library,region
 S4_BBGCClient.dll,0x1A408B00,Unwind@1a408b00,,library,region
-S4_Main.exe,0x00585E30,CGfxManager::GetGuiImage,GfxManager.cpp,reconstructed,vtable +0
-S4_Main.exe,0x00585E80,CGfxManager::GetUserLogoImage,GfxManager.cpp,reconstructed,vtable +4
-S4_Main.exe,0x004F5620,CStringEngineEx::GetString,StringEngineEx.cpp?,reconstructed,vtable +4
-S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
-S4_Main.exe,0x00534570,BriefingCallback,Main/States/StateBriefing.cpp,reconstructed,
-S4_Main.exe,0x00534A90,PaperCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0x11
-S4_Main.exe,0x00534CB0,Tick,Main/States/StateCredits.cpp,reconstructed,credits scroll
-S4_Main.exe,0x00534DE0,BackgroundCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0xE
-S4_Main.exe,0x00535270,CampaignDarkCallback,Main/States/StateCampaignDark.cpp?,reconstructed,
-S4_Main.exe,0x0053CAD0,LocalTypeCallback,Main/States/StateLocalType.cpp?,reconstructed,dialog 7 callback
-S4_Main.exe,0x0053DC40,MapSettingsCallback,Main/States/StateLobbyMapSettings.cpp,reconstructed,event 2 text input untested
-S4_Main.exe,0x00540420,MainMenuCallback,Main/States/StateMainMenu.cpp?,reconstructed,events 0/1/3/8 | event 0 only; 1/3/8 open
-GfxEngine.dll,0x18C11320,CMiniMapColours::ctor,tools/gfx_ctor.py,reconstructed,name inferred; table via S4ExeData.dat gfx.minimap

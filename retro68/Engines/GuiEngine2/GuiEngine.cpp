@@ -38,6 +38,8 @@ unsigned char *gRepeat;                // 0x18811B18: repeat button held down
 DWORD gRepeatTime;                     // 0x18811B1C: when it starts repeating
 bool gInputDisabled;                   // 0x18811B28: EnableEventInput(false)
 int gLockedLayer = -1;                 // 0x1880B040: LockOwnerImage's surface
+GuiCtrlStatusCallback gStatus;         // 0x18811BD0: SetCtrlStatusCallback
+int gIgnoredDialog = -1;               // 0x1880B3BC: SetDlgToIgnore
 
 // Dialog header fields (u16 each).
 enum { kLayer, kX, kY, kWidth, kHeight, kBackground, kControls, kFlags };
@@ -254,6 +256,15 @@ bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
     else
         callback(1, value, 0);
     return true;
+}
+
+// The game's verdict on a control (reason 1: dialog opened, 3: about to
+// open, 4: Resize, 8: EnableControl); false disables it.
+void AskStatus(int dialog, unsigned char *control, bool enabled, int reason)
+{
+    bool on = gStatus(dialog, (int)CtrlField(control, kCtrlId), control[kCtrlType], enabled, reason);
+
+    SetControlFlag(control, kDisabled, !on);
 }
 
 // 0x188040E0: the background under the control, then its image (in its
@@ -885,11 +896,13 @@ bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, in
     memset(gTextUsed, 0, sizeof(gTextUsed));
     gGuiSet = (unsigned char *)guiSet;
     gRedraw = true;
+    gIgnoredDialog = -1;
     OpenDialog(dialog, callback);
     return true;
 }
 
-// 0x188039F0. Not yet: the game's status callback per control.
+// 0x188039F0: the status callback is asked about every control before
+// and after the dialog callback's open event (event 0).
 bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
 {
     GFX_ENGINE_GUI_SURFACE_DESCRIPTION rect;
@@ -913,6 +926,8 @@ bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
                 return false;
             gText[(signed char)control[kCtrlTextSlot]][0] = 0;
         }
+        if (gStatus != NULL && dialog != gIgnoredDialog)
+            AskStatus(dialog, control, (control[kCtrlFlags] & kDisabled) == 0, 3);
     }
     rect.left = (int)Field(data, kX);
     rect.top = (int)Field(data, kY);
@@ -924,6 +939,12 @@ bool IGuiEngine::OpenDialog(int dialog, GuiDialogCallback callback)
     gOpenDialog[layer] = dialog + 1;
     gCallback[layer] = callback;
     callback(0, 0, 0);
+    for (unsigned int i = 0; i < Field(data, kControls); ++i) {
+        unsigned char *control = Control(data, (int)i);
+
+        if (gStatus != NULL && dialog != gIgnoredDialog)
+            AskStatus(dialog, control, (control[kCtrlFlags] & kDisabled) == 0, 1);
+    }
     DrawDialogs(layer);
     return true;
 }
@@ -1164,7 +1185,50 @@ bool IGuiEngine::EnableControl(int dialog, int id, bool enable)
 
     if (control == NULL)
         return false;
+    if (gStatus != NULL)
+        enable = gStatus(dialog, id, control[kCtrlType], enable, 8);
     return SetControlFlag(control, kDisabled, !enable);
+}
+
+// 0x18807460
+void IGuiEngine::SetCtrlStatusCallback(GuiCtrlStatusCallback callback)
+{
+    gStatus = callback;
+}
+
+// 0x18803920: the dialog the status callback is not asked about while
+// it opens (false: none).
+void IGuiEngine::SetDlgToIgnore(int dialog, bool ignore)
+{
+    gIgnoredDialog = ignore ? dialog : -1;
+}
+
+// 0x18807450 / 0x18807470: lays the open dialogs out again and asks the
+// status callback about every control. Port: only the status part, the
+// sizes stay (-1); the DLL makes the dialogs' surfaces again and tells
+// each dialog's callback (event 0xB).
+void IGuiEngine::Resize(int width, int height, int bits, int flags)
+{
+    if (!Ready())
+        return;
+    if (width != -1 || height != -1 || bits != -1)
+        S4Log("unported: GuiEngine2 Resize to %d x %d x %d", width, height, bits);
+    for (int layer = 0; layer < kLayers; ++layer) {
+        if (gOpenDialog[layer] == 0)
+            continue;
+        int dialog = gOpenDialog[layer] - 1;
+        unsigned char *data = DialogData(dialog);
+
+        if (gStatus != NULL)
+            for (unsigned int i = 0; i < Field(data, kControls); ++i) {
+                unsigned char *control = Control(data, (int)i);
+
+                AskStatus(dialog, control, (control[kCtrlFlags] & kDisabled) == 0, 4);
+            }
+        DrawDialogs(layer);
+        if (gCallback[layer] != NULL)
+            gCallback[layer](0xB, 0, 0);
+    }
 }
 
 // 0x188029B0

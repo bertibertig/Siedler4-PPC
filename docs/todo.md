@@ -107,9 +107,10 @@ Carried over from Phase 1:
       22.1 ms on the PowerBook: CopyBits straight from the front buffer to
       the screen (`direct_present`, findings "Present cost"); dirty
       rectangles only when the game reports them.
-- [ ] Lua 3.2.1 (moved to Phase 4, with the map scripts): fetch the
-      original sources (lua.org) into `retro68/third_party/`, compare
-      against S4_Main's Lua functions in the oracle (unmodified?).
+- [x] Lua 3.2.1 sources (lua.org) in `retro68/third_party/lua-3.2.1`,
+      built into host and PPC (2026-11-01).
+- [ ] Compare S4_Main's Lua functions with the lua.org build in the
+      oracle (unmodified?); so far only the strings match.
 - [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh` with forced
       software renderer, `upload_bundle.py`, `s4prof_report.py`) with the
       first build; bundle upload into the MacSiedler root.
@@ -340,10 +341,25 @@ match s4ref on the host; PowerBook (555) = host in 99.99 % of the pixels
 (`tests/autotest/m4-tutorial1.txt`, 2026-11-01; the Mac needs Gfx\2.gh5
 and Gfx\9.gfx).
 
-- [ ] Lua 3.2.1 and the game's script API (Tutorial.ShowText,
-      DisableExcept, PressButton, SetMarker, RWM, events TICK/SPACE/
-      COMMAND): the tutorial's texts, the greyed buttons and the minimap
-      marker come from the map's script (chunk 0x10).
+Map script (2026-11-01): CGameScriptManager runs the map's Lua (chunk
+0x10) with the game's constant/function tables from the exe;
+Tutorial.ShowText and DisableExcept work (texts in the text window,
+locked buttons grey through GuiEngine2's status callback). Host: left
+panel 98.2 % equal to s4ref (was 89 %); PowerBook = host 99.98 %
+(`tests/autotest/m4-tutorial1.txt`; the Mac needs the new
+S4ExeData.dat). Script start 52 ms on the PowerBook (lua_alloc.c).
+
+- [ ] The rest of the script API as the tutorials need it: RWM (object
+      0x0066063C +0x28), PressButton, SetMarker/ClearMarker, SetZoom,
+      SetWorldCursor, Map.*, Buildings.*, Effects.*, Game.LocalPlayer;
+      events SPACE/COMMAND/DRAG_BUILDING from input (0x004BC040).
+- [ ] The game's tick loop (0x004E512F): the script ticks once per frame
+      for now.
+- [ ] Text window: event 0x276 on open, the buttons (event 3), opening
+      it on 0x263 when closed (0x269), the sound 0x005723D0.
+- [ ] Text width differs from s4ref (Wine draws the bold templates with
+      regular advances, findings); check against real Windows if
+      possible.
 - [ ] Build page answer from the game logic (event 0x1AC: the local
       player's numbers; a stand-in sets 0); the other pages and tribes of
       0x0056DB80 (dialog 3's callback, opened with 0x00563831).

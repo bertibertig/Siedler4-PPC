@@ -23,6 +23,10 @@ bool GuiEngine2_EventProc(SEventStruct &event);
 // The game's callback per dialog (control id, event, value).
 typedef bool (*GuiDialogCallback)(int, int, int);
 
+// The game's say on a control (dialog, control id, control type, enabled
+// as the GUI has it, reason); false greys it out (SetCtrlStatusCallback).
+typedef bool (*GuiCtrlStatusCallback)(int, int, int, bool, int);
+
 struct SGuiRect {
     int left, top, right, bottom;
 };
@@ -48,6 +52,10 @@ public:
     bool SetControlVisibility(int dialog, int id, bool visible);  // 0x18802C80
     bool SetImages(int dialog, int id, int image, int pressedImage);  // 0x18802D80
     bool EnableControl(int dialog, int id, bool enable);       // 0x18802BC0
+    void SetCtrlStatusCallback(GuiCtrlStatusCallback callback);  // 0x18807460
+    void SetDlgToIgnore(int dialog, bool ignore);              // 0x18803920
+    // 0x18807450: -1 keeps a size; asks the status callback again.
+    void Resize(int width, int height, int bits, int flags);
     bool SelectControl(int dialog, int id, bool select);       // 0x188033A0
     bool ResetRadioGroup(int dialog, int id);                  // 0x188034F0
     bool SetTooltip(const char *text);                         // 0x18802970

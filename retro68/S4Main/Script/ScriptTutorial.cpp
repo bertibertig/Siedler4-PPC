@@ -1,0 +1,93 @@
+// S4_Main.exe: the map scripts' Lua table Tutorial (0x00630038; file name
+// inferred) and the lookup of the reconstructed API functions by name
+// (GameScriptManager.h). So far ShowText and DisableExcept.
+
+#include <string.h>
+
+#include "win32.h"
+#include "s4_platform.h"
+#include "S4Main.h"
+#include "ExeData.h"
+#include "Gui/GameGui.h"
+#include "GuiEngine2/GuiEngine.h"
+#include "Script/GameScriptManager.h"
+#include "StringEngineEx.h"
+#include "Main/GameState.h"
+
+namespace {
+
+enum { kEvnTutorialText = 0x263, kNoText = 0xEFC };
+
+// 0x00484B90: a text's id by its name (the table 0x005CC9D8, S4ExeData.dat
+// "scripttexts"); 0xEFC when unknown.
+int FindScriptText(const char *name)
+{
+    unsigned int size, at = 0;
+    const unsigned char *table = GetExeTable("scripttexts", &size);
+
+    if (name == NULL || name[0] == 0 || table == NULL)
+        return kNoText;
+    while (at + 5 <= size) {
+        const char *entry = (const char *)table + at + 4;
+
+        if (strcmp(name, entry) == 0)
+            return (int)S4ReadLE32(table + at);
+        at += 4 + (unsigned int)strlen(entry) + 1;
+    }
+    return kNoText;
+}
+
+// 0x00486D80: Tutorial.ShowText(name, line): the text into line 0 or 1
+// of the tutorial window (event 0x263 to the GUI manager).
+void ShowText()
+{
+    const char *name = ScriptArgString(1);
+    int line = ScriptArgInt(2);
+
+    if (line < 0 || line > 1 || name == NULL || name[0] == 0)
+        return;
+    int id = FindScriptText(name);
+    if (id == kNoText)
+        return;
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(kEvnTutorialText, (unsigned int)id, (unsigned int)line, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+    S4Log("Tutorial.ShowText %s: %s", name, g_pStringEngine->GetString(id));
+    g_pGuiEngine->Resize(-1, -1, -1, -1);
+}
+
+// 0x00486F80: Tutorial.DisableExcept(control, ...): every control locked
+// but the listed ones (and those the lock always leaves).
+void DisableExcept()
+{
+    GuiLockExcept();
+    for (int n = 1; ScriptHasArg(n); ++n) {
+        int control = ScriptArgInt(n);
+
+        if (control > 0 && control < 0xB8B)
+            GuiLockAllow(control);
+    }
+    GuiLockRefresh();
+}
+
+struct SFunction {
+    const char *table, *name;
+    ScriptFunction function;
+};
+
+const SFunction kFunctions[] = {
+    {"Tutorial", "ShowText", ShowText},
+    {"Tutorial", "DisableExcept", DisableExcept},
+};
+
+}  // namespace
+
+ScriptFunction FindScriptFunction(const char *table, const char *name)
+{
+    for (unsigned int i = 0; i < sizeof(kFunctions) / sizeof(kFunctions[0]); ++i)
+        if (strcmp(kFunctions[i].table, table) == 0 && strcmp(kFunctions[i].name, name) == 0)
+            return kFunctions[i].function;
+    return NULL;
+}

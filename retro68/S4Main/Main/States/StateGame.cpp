@@ -16,6 +16,7 @@
 #include "GfxManager.h"
 #include "MapFile.h"
 #include "Gui/GameGui.h"
+#include "Script/GameScriptManager.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
 #include "GuiEngine2/GuiEngine.h"
@@ -27,7 +28,7 @@ extern HWND g_hMainWindow;
 
 namespace {
 
-enum { kChunkLandscape = 0xD };
+enum { kChunkLandscape = 0xD, kChunkScript = 0x10 };
 
 // Port: the GUI left of the landscape (GfxEngine 0x18C39028 in s4ref; the
 // game's view rectangle 0x004CA9F0 starts at 0xD2) and the triangle size
@@ -79,6 +80,7 @@ void CentreCamera(SCamera &camera, int x, int y)
 }
 
 DWORD gLastFrame;
+unsigned int gTick;                    // port: the script's ticks, see Update
 
 // The game GUI's dialogs open at the start (s4ref, Tutorial 1: layer 0
 // dialog 0, layer 1 dialog 0x42, layer 2 dialog 9, layer 6 dialog 3).
@@ -129,6 +131,7 @@ void InitGameGui()
 // (the original frees it in 0x004C6430 and the menu reloads it).
 void ShutdownGameGui()
 {
+    g_pGuiEngine->SetCtrlStatusCallback(NULL);
     for (int dialog = 0; dialog < 0x50; ++dialog)
         g_pGuiEngine->CloseDialog(dialog);
     delete g_pGuiEngine;
@@ -138,6 +141,39 @@ void ShutdownGameGui()
     g_pGfxManager->EnableGfxFile(0, 9, true);
     delete[] g_pStartScreensGuiSet;
     g_pStartScreensGuiSet = NULL;
+}
+
+// 0x004E480D, 0x0047EC40 (the map's script chunk) and 0x004E4A01: the
+// map's Lua script, started with the game.
+void StartScript(const std::string &path)
+{
+    unsigned int size;
+    unsigned char *data = MapFileLoadChunk(path.c_str(), kChunkScript, &size);
+
+    DWORD start = timeGetTime();
+
+    delete g_pScriptManager;
+    g_pScriptManager = new CGameScriptManager;
+    DWORD created = timeGetTime();
+    if (data != NULL) {
+        // 0x0047EC40: without the blanks and control bytes at both ends
+        // (the chunk ends with a NUL). Not yet: a "$name$" chunk naming a
+        // script file.
+        unsigned int start = 0;
+
+        while (size > 0 && data[size - 1] <= 0x20)
+            --size;
+        while (start < size && data[start] <= 0x20)
+            ++start;
+        g_pScriptManager->LoadScript(data + start, size - start);
+        delete[] data;
+    } else {
+        S4Log("game: no script (chunk 0x10) in %s", path.c_str());
+    }
+    g_pScriptManager->StartGame();
+    gTick = 0;
+    BBSupportTracePrintF(1, "game: script started (%lu ms, tables %lu ms)",
+                         (unsigned long)(timeGetTime() - start), (unsigned long)(created - start));
 }
 
 class CStateGame : public CGameState {
@@ -192,12 +228,15 @@ CStateGame::CStateGame() : m_bRunning(false)
     BBSupportTracePrintF(1, "game: start (%d, %d), camera %d %d", g_pGameSettings->m_nStartX[0],
                          g_pGameSettings->m_nStartY[0], gCamera.x, gCamera.y);
     InitGameGui();
+    GuiLockInit();
+    StartScript(g_pGameSettings->m_mapPath);
     g_pGfxEngine->SetCursorShape(true, 0);
     m_bRunning = true;
 }
 
 CStateGame::~CStateGame()
 {
+    delete g_pScriptManager;
     if (m_bRunning)
         ShutdownGameGui();
     g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
@@ -215,6 +254,10 @@ bool CStateGame::Update()
     }
     if (gLastFrame + 30 < timeGetTime()) {
         gLastFrame = timeGetTime();
+        // Port: one script tick per frame until the game's tick loop
+        // (0x004E512F) is reconstructed.
+        if (g_pScriptManager != NULL)
+            g_pScriptManager->Tick(gTick++);
         g_pGuiEngine->RenderGui();
         g_pGfxEngine->RenderFrame(false, false);
         g_pGfxEngine->ShowFrame();
@@ -226,6 +269,8 @@ bool CStateGame::Update()
 // menu, the cursor keys scroll.
 bool CStateGame::OnEvent(CEvn_Event &event)
 {
+    if (GameGuiOnEvent(event))
+        return true;
     switch (event.m_event.type) {
     case kEvnChar:
         if (event.m_event.flags == 0x1B) {

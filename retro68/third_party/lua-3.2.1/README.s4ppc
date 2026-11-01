@@ -1,0 +1,6 @@
+Lua 3.2.1 as released by PUC-Rio (https://www.lua.org/ftp/lua-3.2.1.tar.gz,
+sha256 00d156f5b0c99bf46ed2fc2471b2a4bc5762aee83a809ab87bd7ec9ccc6220ea),
+licence in COPYRIGHT. Unmodified; only the parts S4_Main.exe links are
+kept and built: the core, the builtin functions, strlib and iolib (no
+mathlib, dblib, linit). lmem.c is compiled with malloc/realloc/free
+renamed to Platform/lua_alloc.c's (retro68/CMakeLists.txt).

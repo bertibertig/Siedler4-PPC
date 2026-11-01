@@ -697,3 +697,60 @@ AllGreen, Start).
   then on opens the 555 palettes (.p25, .pa5) and textures (2.gh5): on a
   thousands-of-colours Mac screen the game GUI (Gfx file 9, .pa5) is only
   right with it.
+
+## Map scripts: CGameScriptManager and Lua 3.2.1 (2026-11-01, Phase 4)
+
+- S4_Main.exe links Lua 3.2.1 ("Lua 3.2.1" in the exe): core, builtin,
+  strlib, iolib; no mathlib, dblib, linit. 0x0047F060 opens it
+  (`lua_open`, `lua_iolibopen`, `lua_strlibopen`, `lua_setdebug(1)`);
+  `lua_state` is 0x00A340E4. Sources from lua.org in
+  `retro68/third_party/lua-3.2.1` (unmodified). So far only the strings
+  were compared; an oracle check of the exe's Lua functions is still open.
+- CGameScriptManager (RTTI; vtable 0x005CC810, 0x63C bytes, pointer
+  0x007792A4): +0x0C the Lua state, +0x10 the function registry (0x110
+  bytes: 64 `lua_ref`s, flag +0x10C while `register_functions` runs),
+  +0x14/+0x18 a copy of the script text, +0x1C 0x17 event slots of 0x44
+  bytes ({count, 64 registry indices, 0xFF free}).
+- Globals: `reg_func` (only inside `register_functions`), `request_event(s)`,
+  `unrequest_event(s)` (event 1..0x16), `_ERRORMESSAGE` (0x0047E560:
+  message plus call stack), the table `Vars`, then the constant tables
+  (0x004875F0) and the function tables (0x00487750: Buildings, AI, Debug,
+  Effects, Game, Goods, Magic, Map, Sounds, Statistic, Tutorial, Vehicles,
+  Settlers, DarkTribe). Both are flat push/call lists over data tables in
+  the exe; `tools/lua_tables.py` walks them and make_exedata.py writes
+  them to S4ExeData.dat (`lua.consts`, `lua.funcs`). The port registers
+  its reconstructed functions under these names and a logging closure for
+  the rest.
+- Start: the map chunk 0x10 (bytes <= 0x20 trimmed at both ends,
+  0x0047EC40; the chunk ends with a NUL) runs once (0x0047DB10, state 1),
+  at the game start again, then `register_functions` and, for a new game,
+  `new_game` (0x0047DB40). Each tick (0x0047DD10, from 0x004E512F):
+  events 1/2 once, TICK (4), FIVE_TICKS every 5th, the victory check
+  every 8th after tick 0x8C. Events with an argument push one number
+  (0x0047DE90); the logic's event handler 0x004BC040 maps game events to
+  script events (e.g. 0x276 -> COMMAND 0x6AF).
+- `Tutorial.ShowText(name, line)` (0x00486D80): name -> id through the
+  table 0x005CC9D8 (0xEFC {id, name}, id = index; S4ExeData
+  `scripttexts`), event 0x263 (id, line 0/1); the GUI manager's case
+  (0x00560554) sets control 0x6AF/0x6B0 of the tutorial window, then
+  `IGuiEngine::Resize(-1, -1, -1, -1)`.
+- Greyed buttons: the game gives GuiEngine2 a status callback
+  (`SetCtrlStatusCallback`, 0x004BBF10), asked for every control when a
+  dialog opens (reasons 3, 1), on `EnableControl` (8) and on `Resize` (4);
+  false sets control flag 4 (drawn with the grey palette).
+  `Tutorial.DisableExcept(ids...)` (0x00486F80) locks all control ids
+  (bitmask 0x007B4120) except the listed ones and a fixed set (dialogs
+  0x24, 0x25, 0x39; control types 4, 6, 9, 0xE, 0xF; options, save, quit
+  and the text window's controls). `SetDlgToIgnore(0x24)` keeps the
+  callback out of the graphics settings dialog while it opens.
+- Retro68's malloc is one NewPtr per block: the script start (some 15000
+  small Lua blocks, mostly the constant tables) took 1.2 s on the
+  PowerBook. `Platform/lua_alloc.c` (8-byte size classes in 64 KB
+  chunks; lmem.c compiled with malloc/realloc/free renamed) brings it to
+  52 ms.
+- Text width: s4ref's text window lines are as wide as Arial *Regular*
+  (Proton's arial.ttf, Liberation 2.1.5) although the font templates
+  0xB/0xE ask for weight 700 and Proton has arialbd.ttf; Wine seems to
+  embolden the regular face. The port draws Liberation Bold (real
+  Arial Bold metrics) and so breaks the first line one word earlier than
+  s4ref. Not copied: this is a Wine font substitution, not the game.
