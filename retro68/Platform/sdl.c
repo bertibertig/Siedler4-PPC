@@ -157,6 +157,30 @@ static void CursorPos(LONG *x, LONG *y)
     *y = gMouseY;
 }
 
+static int gPointerFixed;
+static LONG gFixedX, gFixedY;
+
+/* SetCursorPos: the system pointer follows (its motion event brings the
+   same position back). */
+static void SetPointerPos(int x, int y)
+{
+    int wx = x, wy = y;
+
+    gMouseX = x;
+    gMouseY = y;
+    Clamp(&gMouseX, &gMouseY);
+    S4ShellGameToWindow(&wx, &wy);
+    if (gSdlWindow != NULL)
+        SDL_WarpMouseInWindow(gSdlWindow, wx, wy);
+}
+
+static void FixPointer(int fixed)
+{
+    gPointerFixed = fixed;
+    gFixedX = gMouseX;
+    gFixedY = gMouseY;
+}
+
 static LPARAM MouseLParam(void)
 {
     return (LPARAM)((gMouseY << 16) | (gMouseX & 0xffff));
@@ -974,8 +998,10 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
     S4_PROF_BEGIN(S4_PROF_PRESENT);
     if ((int)width != gGameWidth || (int)height != gGameHeight)
         SetMode(width, height);
+    LONG mouseX = gPointerFixed ? gFixedX : gMouseX, mouseY = gPointerFixed ? gFixedY : gMouseY;
+
     S4CursorTakeChange();
-    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)gMouseX, (int)gMouseY, &pointer);
+    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)mouseX, (int)mouseY, &pointer);
     if (rects != NULL && count + 2 <= sizeof(list) / sizeof(list[0]) && (drawn || gPointerShown)) {
         for (index = 0; index < count; ++index)
             list[index] = rects[index];
@@ -988,8 +1014,8 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
     PresentRects(pixels, pitch, width, height, rects, count);
     gPointerShown = drawn;
     gPointerRect = pointer;
-    gPointerX = gMouseX;
-    gPointerY = gMouseY;
+    gPointerX = mouseX;
+    gPointerY = mouseY;
     gPresented = 1;
     S4_PROF_END(S4_PROF_PRESENT);
     S4ProfFrame();
@@ -1014,13 +1040,15 @@ static void RefreshPointer(void)
 
     if (!gPresented || gColumnMap == NULL)
         return;
-    if (!S4CursorTakeChange() && gMouseX == gPointerX && gMouseY == gPointerY)
+    LONG mouseX = gPointerFixed ? gFixedX : gMouseX, mouseY = gPointerFixed ? gFixedY : gMouseY;
+
+    if (!S4CursorTakeChange() && mouseX == gPointerX && mouseY == gPointerY)
         return;
     picture = (unsigned short *)S4DDrawPrimary(&width, &height, &pitch);
     if (picture == NULL || (int)width != gGameWidth || (int)height != gGameHeight)
         return;
     S4_PROF_BEGIN(S4_PROF_POINTER);
-    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)gMouseX, (int)gMouseY, &pointer);
+    drawn = S4CursorDraw(picture, pitch, (int)width, (int)height, (int)mouseX, (int)mouseY, &pointer);
     if (gPointerShown)
         list[count++] = gPointerRect;
     if (drawn)
@@ -1030,8 +1058,8 @@ static void RefreshPointer(void)
     S4CursorUndraw(picture, pitch);
     gPointerShown = drawn;
     gPointerRect = pointer;
-    gPointerX = gMouseX;
-    gPointerY = gMouseY;
+    gPointerX = mouseX;
+    gPointerY = mouseY;
     S4_PROF_END(S4_PROF_POINTER);
 }
 
@@ -1086,6 +1114,8 @@ int S4PlatformInitialize(void)
     HideCursor();
 #endif
     gpS4GetCursorPos = CursorPos;
+    gpS4SetCursorPos = SetPointerPos;
+    gpS4FixPointer = FixPointer;
     gpS4PumpEvents = PumpEvents;
     gpS4DDPresent = Present;
     gpS4DDSetMode = SetMode;

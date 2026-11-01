@@ -577,6 +577,16 @@ bool IGfxEngine::IsGuiMode()
     return gPrimary != NULL;
 }
 
+// GfxEngine.dll 0x18C0FA60: while the game scrolls by dragging (it puts
+// the system pointer back in the middle on every move), the pointer stays
+// drawn where it was. Port: the shell draws the pointer (s4_platform's
+// software cursor), so the shell keeps it in place.
+void IGfxEngine::FixCursor(bool fixed)
+{
+    if (gpS4FixPointer)
+        gpS4FixPointer(fixed ? 1 : 0);
+}
+
 // GfxEngine.dll 0x18C0F9A0: shape 0-35 becomes the window's cursor
 // (SetCursor and the class cursor); the pointer is shown or hidden once
 // per change. The first SetCursor keeps the window's previous cursor.

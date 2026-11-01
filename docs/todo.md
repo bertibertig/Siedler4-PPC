@@ -318,6 +318,12 @@ s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
 - [ ] Rasterizer pixel-exact against 0x18C2E8CB (polygon clip, x87/MMX
       fixed point, span rules): oracle test on single triangles; the
       landscape left edge (port draws from ~x 165, s4ref from the GUI).
+- [x] Camera input (0x004C75F0): cursor keys (6 x ScrollStepValue),
+      right-button drag with the pointer held in the middle (FixCursor),
+      edge scroll 0x004CA9B0 when BorderScroll && Fullscreen. PowerBook:
+      tests/autotest/m4-scroll.txt passes, view moves (2026-11-01).
+- [ ] Compare scrolling with s4ref (same script, ref shots
+      m4/scroll-key.png, scroll-drag.png); edge scroll with BorderScroll=1.
 - [ ] Delta scroll of FUN_18C230F0 (move the picture, draw the new rows)
       and a PowerBook frame time for scrolling (s4-profile); now a full
       redraw on every scroll change.

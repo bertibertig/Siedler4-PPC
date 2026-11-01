@@ -7,6 +7,7 @@
 // local player's start position. No objects, settlers, GUI or game logic
 // yet (docs/todo.md, Phase 4).
 
+#include <stdlib.h>
 #include <string>
 
 #include "win32.h"
@@ -18,6 +19,7 @@
 #include "Gui/GameGui.h"
 #include "Script/GameScriptManager.h"
 #include "BaseLib/FileEx.h"
+#include "BaseLib/ConfigManager/ConfigManager.h"
 #include "BB_Support/BBSupport.h"
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
@@ -84,6 +86,34 @@ void CentreCamera(SCamera &camera, int x, int y)
     IGfxEngine::GetScreenOffsetsByMapIndices(x, y, screenX, screenY);
     camera.x += screenX - g_pGfxEngine->GetOutputWidth() / 2;
     camera.y += screenY - g_pGfxEngine->GetOutputHeight() / 2;
+    ApplyCamera(camera);
+}
+
+// The settings the scrolling reads (GameSettings.cfg [GAMESETTINGS], the
+// config variables 0x007B8D70 ScrollStepValue (10), 0x007B8E30
+// BorderScroll (0), 0x007B8D90 Fullscreen (1)): the pointer at the
+// screen's edges scrolls only with BorderScroll in full screen, dragging
+// with the right button only without.
+int ScrollStep()
+{
+    return CConfigManager::Instance()->GetInt("GAMESETTINGS", "ScrollStepValue", 10);
+}
+
+bool BorderScroll()
+{
+    return CConfigManager::Instance()->GetInt("GAMESETTINGS", "BorderScroll", 0) != 0 &&
+           CConfigManager::Instance()->GetInt("GAMESETTINGS", "Fullscreen", 1) != 0;
+}
+
+// 0x004CA9B0: one step toward the edge the pointer is at.
+void EdgeScroll(SCamera &camera, int edgeX, int edgeY)
+{
+    int step = ScrollStep();
+
+    if (edgeX != 0)
+        camera.x += edgeX == 2 ? step : -step;
+    if (edgeY != 0)
+        camera.y += edgeY == 4 ? step : -step;
     ApplyCamera(camera);
 }
 
@@ -192,7 +222,18 @@ public:
     bool OnEvent(CEvn_Event &event);
 
 private:
+    // 0x004C75F0, the camera's part: the mouse and the cursor keys.
+    void OnMouseMove(int x, int y);
+    void OnRightDown(int x, int y);
+    void OnRightUp();
+
     bool m_bRunning;
+    bool m_bLeftDown;                  // +0xA8
+    bool m_bRightDown;                 // +0xA9
+    bool m_bDragging;                  // +0xAA: the right button scrolls
+    int m_nRightX, m_nRightY;          // +0x98, +0x9C: where the right button went down
+    int m_nCentreX, m_nCentreY;        // +0xA0, +0xA4: the pointer's place while scrolling
+    int m_nEdgeX, m_nEdgeY;            // +0xB4 (1 left, 2 right), +0xB8 (3 top, 4 bottom)
 };
 
 // 0x00402790, the landscape part: the tiles as the map has them.
@@ -249,7 +290,9 @@ void LoadMapObjects(const std::string &path)
     BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));
 }
 
-CStateGame::CStateGame() : m_bRunning(false)
+CStateGame::CStateGame()
+    : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
+      m_nRightY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0)
 {
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
     if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
@@ -306,6 +349,9 @@ bool CStateGame::Update()
         if (g_pScriptManager != NULL)
             g_pScriptManager->Tick(gTick);
         g_gameLogic.tick = ++gTick;
+        // 0x004C553D
+        if (BorderScroll())
+            EdgeScroll(gCamera, m_nEdgeX, m_nEdgeY);
         g_pGuiEngine->RenderGui();
         g_pGfxEngine->RenderFrame(false, false);
         g_pGfxEngine->ShowFrame();
@@ -313,12 +359,16 @@ bool CStateGame::Update()
     return true;
 }
 
-// Port until the game's input is reconstructed: Escape leaves to the main
-// menu, the cursor keys scroll.
+// 0x004C75F0, the parts reconstructed so far: the camera (cursor keys,
+// the screen's edges, dragging with the right button). Port: Escape
+// leaves to the main menu (the original opens its menu); the selection
+// frame, clicks on the map and the minimap, and zooming with both
+// buttons are not reconstructed yet.
 bool CStateGame::OnEvent(CEvn_Event &event)
 {
     if (GameGuiOnEvent(event))
         return true;
+    int x = (int)(event.m_event.position & 0xFFFF), y = (int)(event.m_event.position >> 16);
     switch (event.m_event.type) {
     case kEvnChar:
         if (event.m_event.flags == 0x1B) {
@@ -326,18 +376,118 @@ bool CStateGame::OnEvent(CEvn_Event &event)
             return true;
         }
         break;
-    case kEvnKeyDown:
+    case kEvnMouseMove:
+        // negative coordinates count as 0
+        if ((int)event.m_event.position < 0)
+            y = 0;
+        if ((short)event.m_event.position < 0)
+            x = 0;
+        OnMouseMove(x, y);
+        return true;
+    case kEvnLeftDown:
+        m_bLeftDown = true;
+        return true;
+    case kEvnLeftUp:
+        m_bLeftDown = false;
+        return true;
+    case kEvnRightDown:
+        OnRightDown(x, y);
+        return true;
+    case kEvnRightUp:
+        OnRightUp();
+        return true;
+    case kEvnKeyDown: {
+        // six steps per key (the key repeat moves on)
+        int step = ScrollStep() * 6;
         switch (event.m_event.flags) {
-        case VK_LEFT: gCamera.x -= 32; break;
-        case VK_RIGHT: gCamera.x += 32; break;
-        case VK_UP: gCamera.y -= 32; break;
-        case VK_DOWN: gCamera.y += 32; break;
+        case VK_LEFT: gCamera.x -= step; break;
+        case VK_RIGHT: gCamera.x += step; break;
+        case VK_UP: gCamera.y -= step; break;
+        case VK_DOWN: gCamera.y += step; break;
         default: return false;
         }
         ApplyCamera(gCamera);
         return true;
     }
+    }
     return false;
+}
+
+// Event 5.
+void CStateGame::OnMouseMove(int x, int y)
+{
+    if (!m_bLeftDown && !m_bRightDown) {
+        int width = g_pGfxEngine->GetOutputWidth(), height = g_pGfxEngine->GetOutputHeight();
+
+        m_nEdgeX = x == 0 ? 1 : x == width - 1 ? 2 : 0;
+        m_nEdgeY = y == 0 ? 3 : y == height - 1 ? 4 : 0;
+        return;
+    }
+    if (m_bLeftDown || BorderScroll())
+        return;
+    if (!m_bDragging) {
+        // more than 4 pixels from where the button went down: scroll,
+        // with the pointer held in the middle of the screen
+        if (abs(x - m_nRightX) <= 4 && abs(y - m_nRightY) <= 4)
+            return;
+        m_bDragging = true;
+        g_pGfxEngine->FixCursor(true);
+        POINT where;
+        GetCursorPos(&where);
+        ScreenToClient(g_hMainWindow, &where);
+        m_nRightX = where.x;
+        m_nRightY = where.y;
+        m_nCentreX = g_pGfxEngine->GetOutputWidth() / 2;
+        m_nCentreY = g_pGfxEngine->GetOutputHeight() / 2;
+        where.x = m_nCentreX;
+        where.y = m_nCentreY;
+        ClientToScreen(g_hMainWindow, &where);
+        SetCursorPos(where.x, where.y);
+        return;
+    }
+    int width = g_pGfxEngine->GetOutputWidth(), height = g_pGfxEngine->GetOutputHeight();
+    if (x > width || y > height) {
+        SetCursorPos(width / 2, height / 2);
+        return;
+    }
+    gCamera.x += x - m_nCentreX;
+    gCamera.y += y - m_nCentreY;
+    ApplyCamera(gCamera);
+    if (x != m_nCentreX || y != m_nCentreY) {
+        POINT where = {m_nCentreX, m_nCentreY};
+        ClientToScreen(g_hMainWindow, &where);
+        SetCursorPos(where.x, where.y);
+    }
+}
+
+// Event 9. Not yet: the minimap (0x004C6690), both buttons (zoom).
+void CStateGame::OnRightDown(int x, int y)
+{
+    m_bRightDown = true;
+    if (m_bLeftDown)
+        return;
+    SetCapture(g_hMainWindow);
+    m_nRightX = x;
+    m_nRightY = y;
+}
+
+// Event 10: the end of scrolling puts the pointer back where it was. Not
+// yet: a right click without scrolling (event 0x1E0 to the game logic).
+void CStateGame::OnRightUp()
+{
+    if (!m_bRightDown)
+        return;
+    m_bRightDown = false;
+    m_bLeftDown = false;
+    ReleaseCapture();
+    if (m_bDragging) {
+        POINT where = {m_nRightX, m_nRightY};
+
+        m_bDragging = false;
+        g_pGfxEngine->FixCursor(false);
+        ClientToScreen(g_hMainWindow, &where);
+        SetCursorPos(where.x, where.y);
+    }
 }
 
 }  // namespace

@@ -117,6 +117,12 @@ static void CursorPos(LONG *x, LONG *y)
     *y = gMouseY;
 }
 
+static void SetPointerPos(int x, int y)
+{
+    gMouseX = x;
+    gMouseY = y;
+}
+
 static LPARAM MouseLParam(void)
 {
     return (LPARAM)((gMouseY << 16) | (gMouseX & 0xffff));
@@ -155,9 +161,21 @@ static void ScriptStep(void)
             S4PostInput(WM_MOUSEMOVE, 0, MouseLParam());
             S4PostInput(WM_LBUTTONDOWN, MK_LBUTTON, MouseLParam());
             S4PostInput(WM_LBUTTONUP, 0, MouseLParam());
+        } else if ((strcmp(command, "down") == 0 || strcmp(command, "up") == 0) &&
+                   sscanf(argument, "%d %d", &x, &y) == 2) {
+            int right = strstr(argument, "right") != NULL, down = command[0] == 'd';
+
+            gMouseX = x;
+            gMouseY = y;
+            S4SetKeyState(right ? VK_RBUTTON : VK_LBUTTON, down);
+            S4PostInput(WM_MOUSEMOVE, 0, MouseLParam());
+            S4PostInput(right ? (down ? WM_RBUTTONDOWN : WM_RBUTTONUP) : (down ? WM_LBUTTONDOWN : WM_LBUTTONUP),
+                        0, MouseLParam());
         } else if (strcmp(command, "key") == 0) {
             UINT key = strcmp(argument, "Escape") == 0 ? VK_ESCAPE : strcmp(argument, "Return") == 0 ? VK_RETURN
-                     : strcmp(argument, "Space") == 0 ? VK_SPACE : (UINT)(unsigned char)argument[0];
+                     : strcmp(argument, "Space") == 0 ? VK_SPACE : strcmp(argument, "Left") == 0 ? VK_LEFT
+                     : strcmp(argument, "Right") == 0 ? VK_RIGHT : strcmp(argument, "Up") == 0 ? VK_UP
+                     : strcmp(argument, "Down") == 0 ? VK_DOWN : (UINT)(unsigned char)argument[0];
 
             S4SetKeyState((int)key, 1);
             S4PostInput(WM_KEYDOWN, key, 0x00000001);
@@ -224,6 +242,7 @@ int S4PlatformInitialize(void)
         gRunMilliseconds = (DWORD)(atof(seconds) * 1000.0);
     gpS4PumpEvents = PumpEvents;
     gpS4GetCursorPos = CursorPos;
+    gpS4SetCursorPos = SetPointerPos;
     if (getenv("S4_HOST_SCRIPT") && (gScript = fopen(getenv("S4_HOST_SCRIPT"), "r")) == NULL)
         S4LogAlways("host: script %s not found", getenv("S4_HOST_SCRIPT"));
     S4Log("S4 host build startup (root %s)", getenv("S4_ROOT") ? getenv("S4_ROOT") : ".");

@@ -1,0 +1,23 @@
+# Phase 4: camera scrolling in Tutorial 1 (0x004C75F0): one press of the
+# right cursor key (6 * ScrollStepValue pixels), then dragging with the
+# right button (the pointer is held in the middle, 400,300; the second
+# move is 50,20 from there). Reference: s4ref with the same input,
+# .s4ref-out/m4/scroll-key.png and scroll-drag.png.
+timeout 120
+wait 3000
+click 630 184
+wait 2000
+click 615 116
+wait 8000
+key Right
+wait 1500
+shot m4-scroll-key
+down 500 300 right
+wait 300
+move 510 300
+wait 300
+move 450 320
+wait 300
+up 450 320 right
+wait 1500
+shot m4-scroll-drag

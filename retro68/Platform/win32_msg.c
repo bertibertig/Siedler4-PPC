@@ -246,6 +246,24 @@ BOOL EndPaint(HWND window, const PAINTSTRUCT *paint)
     return TRUE;
 }
 
+/* The game's window has the whole screen and all of the input: the
+   capture only has to be remembered. */
+static HWND gCapture;
+
+HWND SetCapture(HWND window)
+{
+    HWND previous = gCapture;
+
+    gCapture = window;
+    return previous;
+}
+
+BOOL ReleaseCapture(void)
+{
+    gCapture = NULL;
+    return TRUE;
+}
+
 BOOL ClientToScreen(HWND window, LPPOINT point)
 {
     S4Window *target = WindowFromHandle(window);

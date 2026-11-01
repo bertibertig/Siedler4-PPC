@@ -1368,6 +1368,8 @@ HINSTANCE ShellExecuteA(HWND window, LPCSTR operation, LPCSTR file, LPCSTR param
    Mouse */
 
 S4CursorPosProc gpS4GetCursorPos;
+S4SetCursorPosProc gpS4SetCursorPos;
+S4FixPointerProc gpS4FixPointer;
 
 BOOL GetCursorPos(LPPOINT point)
 {
@@ -1376,6 +1378,15 @@ BOOL GetCursorPos(LPPOINT point)
     if (gpS4GetCursorPos) {
         gpS4GetCursorPos(&point->x, &point->y);
     }
+    return TRUE;
+}
+
+/* The window covers the screen: screen and client coordinates are the
+   same (ClientToScreen adds the window's place, 0). */
+BOOL SetCursorPos(int x, int y)
+{
+    if (gpS4SetCursorPos)
+        gpS4SetCursorPos(x, y);
     return TRUE;
 }
 

@@ -628,6 +628,8 @@ SHORT GetAsyncKeyState(int virtualKey);
 SHORT GetKeyState(int virtualKey);
 BOOL GetCursorPos(LPPOINT point);
 BOOL SetCursorPos(int x, int y);
+HWND SetCapture(HWND window);
+BOOL ReleaseCapture(void);
 
 BOOL PeekMessageA(MSG *message, HWND window, UINT first, UINT last, UINT remove);
 BOOL GetMessageA(MSG *message, HWND window, UINT first, UINT last);
@@ -677,6 +679,13 @@ extern S4PumpProc gpS4PumpEvents;
 /* Mouse position in game coordinates; the shell installs the source. */
 typedef void (*S4CursorPosProc)(LONG *x, LONG *y);
 extern S4CursorPosProc gpS4GetCursorPos;
+/* SetCursorPos moves the shell's pointer (game coordinates). */
+typedef void (*S4SetCursorPosProc)(int x, int y);
+extern S4SetCursorPosProc gpS4SetCursorPos;
+/* GfxEngine's FixCursor: the shell draws the pointer where it is now
+   until it is released (the pointer may be moved meanwhile). */
+typedef void (*S4FixPointerProc)(int fixed);
+extern S4FixPointerProc gpS4FixPointer;
 /* Current key state for GetAsyncKeyState/GetKeyState (bit 0x8000 down). */
 void S4SetKeyState(int virtualKey, int down);
 /* Main window and its procedure (NULL before CreateWindowExA). */

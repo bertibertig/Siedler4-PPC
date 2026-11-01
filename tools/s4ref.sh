@@ -185,6 +185,8 @@ cmd_run() {
             key) xd key --delay 80 $rest ;;
             click) set -- $rest; xd mousemove --sync "$1" "$2" click "${3:-1}" ;;
             move) set -- $rest; xd mousemove --sync "$1" "$2" ;;
+            down|up) set -- $rest; b=${3:-1}; [ "$b" = right ] && b=3
+                     xd mousemove --sync "$1" "$2" "mouse$cmd" "$b" ;;
             type) xd type --delay 60 -- "$rest" ;;
             shot) cmd_shot "$OUT_DIR/$rest" >/dev/null; echo "s4ref: shot $OUT_DIR/$rest" ;;
             log) echo "s4ref: $rest" ;;
@@ -217,6 +219,8 @@ case "${1:-}" in
     click) running || die "not running"
            xd mousemove --sync "$2" "$3" click "${4:-1}" ;;
     move) running || die "not running"; xd mousemove --sync "$2" "$3" ;;
+    down) running || die "not running"; xd mousemove --sync "$2" "$3" mousedown "${4:-1}" ;;
+    up) running || die "not running"; xd mousemove --sync "$2" "$3" mouseup "${4:-1}" ;;
     key) running || die "not running"; shift; xd key --delay 80 "$@" ;;
     type) running || die "not running"; shift; xd type --delay 60 -- "$*" ;;
     view) cmd_view ;;
