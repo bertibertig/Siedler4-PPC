@@ -24,7 +24,17 @@ TABLES = [
     # CStateCredits' pages (0x00534AF0): 0x9E x {title text, second title
     # text, body text, ticks shown}.
     ("credits", 0x00660AA8, 0x9E * 16),
+    # CStateBriefing's campaign texts (0x004C2420): per campaign (Romans,
+    # Vikings, Mayas: 3 missions; Dark Tribe: 12) four arrays of text ids
+    # (goal, description, tips, title).
+    ("campaignbrief", 0x00651C58, 0x150),
+    # The missions' pictures (0x005FD844): image ids, 12 per campaign.
+    ("campaignimages", 0x005FD844, 5 * 12 * 4),
 ]
+
+# The text names (0x005EABD0, used by 0x004F3230): {u32 id, char *name}
+# up to 0x005EE7C4, stored as u32 id + NUL-terminated name each.
+TEXT_NAMES = (0x005EABD0, 0x005EE7C4)
 
 
 def main():
@@ -37,14 +47,24 @@ def main():
     base = pe.OPTIONAL_HEADER.ImageBase
     image = pe.get_memory_mapped_image()
     out = bytearray(b"S4EX" + struct.pack("<IH", 1, len(TABLES)))
+    tables = []
     for name, address, size in TABLES:
         data = image[address - base:address - base + size]
         if len(data) != size:
             sys.exit(f"table {name} outside the image")
-        out += name.encode().ljust(16, b"\0") + struct.pack("<I", size) + data
+        tables.append((name, data))
+    names = bytearray()
+    for at in range(TEXT_NAMES[0], TEXT_NAMES[1], 8):
+        text_id, pointer = struct.unpack_from("<II", image, at - base)
+        end = image.index(b"\0", pointer - base)
+        names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
+    tables.append(("textnames", bytes(names)))
+    out[8:10] = struct.pack("<H", len(tables))
+    for name, data in tables:
+        out += name.encode().ljust(16, b"\0") + struct.pack("<I", len(data)) + data
     with open(sys.argv[2], "wb") as handle:
         handle.write(out)
-    print(f"{len(TABLES)} tables -> {sys.argv[2]}")
+    print(f"{len(tables)} tables -> {sys.argv[2]}")
 
 
 if __name__ == "__main__":

@@ -3803,19 +3803,21 @@ S4_Main.exe,0x004C0D60,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C0D70,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C0D90,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C0E60,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
-S4_Main.exe,0x004C0EB0,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
+S4_Main.exe,0x004C0EB0,CreateStateBriefing,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x004C0F20,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C10E0,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C1120,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C12E0,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
-S4_Main.exe,0x004C1310,,StateBriefing.cpp?,unknown,class=CStateBriefing ctor
-S4_Main.exe,0x004C15D0,,StateBriefing.cpp?,unknown,class=CStateBriefing vtable
-S4_Main.exe,0x004C15F0,,StateBriefing.cpp?,unknown,class=CStateBriefing range
-S4_Main.exe,0x004C1640,,StateBriefing.cpp?,unknown,class=CStateBriefing vtable
+S4_Main.exe,0x004C1310,CStateBriefing::CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,message dialog 0x14 stand-in
+S4_Main.exe,0x004C15D0,CStateBriefing::~CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,deleting
+S4_Main.exe,0x004C15F0,CStateBriefing::~CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,
+S4_Main.exe,0x004C1640,CStateBriefing::OnEvent,Main/States/StateBriefing.cpp,partial,network host, game: stand-ins
 S4_Main.exe,0x004C1EB0,,StateBriefing.cpp?,unknown,class=CStateBriefing range
-S4_Main.exe,0x004C2030,,StateBriefing.cpp?,unknown,class=CStateBriefing calls
+S4_Main.exe,0x004C1EE0,CStateBriefing::Update,Main/States/StateBriefing.cpp,reconstructed,
+S4_Main.exe,0x004C1F70,CStateBriefing::DrawPreview,Main/States/StateBriefing.cpp,reconstructed,
+S4_Main.exe,0x004C2030,CStateBriefing::OpenBriefing,Main/States/StateBriefing.cpp,partial,GUI creation not needed
 S4_Main.exe,0x004C22D0,,StateBriefing.cpp?,unknown,class=CStateBriefing calls
-S4_Main.exe,0x004C2420,,StateBriefing.cpp?,unknown,class=CStateBriefing calls
+S4_Main.exe,0x004C2420,LoadCampaignTexts,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x004C29A0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
 S4_Main.exe,0x004C29B0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
 S4_Main.exe,0x004C29E0,,?class:CStateBriefing..class:CStateCampaign3X3,unknown,gap
@@ -4663,7 +4665,7 @@ S4_Main.exe,0x004F31A0,,?MapObjects/Building/BuildingMgr.cpp..Main/SoundManager.
 S4_Main.exe,0x004F31C0,,?MapObjects/Building/BuildingMgr.cpp..Main/SoundManager.cpp,unknown,gap
 S4_Main.exe,0x004F31E0,,Main/SoundManager.cpp,unknown,callers
 S4_Main.exe,0x004F3200,,?Main/SoundManager.cpp..CGameType.cpp,unknown,gap
-S4_Main.exe,0x004F3230,,CGameType.cpp,unknown,callers
+S4_Main.exe,0x004F3230,FindTextId,StringEngineEx.cpp,reconstructed,table from S4ExeData.dat
 S4_Main.exe,0x004F3310,,?CGameType.cpp..class:CBBObject,unknown,gap
 S4_Main.exe,0x004F3320,,?CGameType.cpp..class:CBBObject,unknown,gap
 S4_Main.exe,0x004F3350,,?CGameType.cpp..class:CBBObject,unknown,gap
@@ -4674,7 +4676,7 @@ S4_Main.exe,0x004F35B0,CSoundManager::Volume,Main/SoundManager.cpp,reconstructed
 S4_Main.exe,0x004F35F0,,?class:CBBObject..Main/SoundManager.cpp,unknown,gap
 S4_Main.exe,0x004F3640,CSoundManager::PlaySoundFX,Main/SoundManager.cpp,reconstructed,gap
 S4_Main.exe,0x004F3680,CSoundManager::Play,Main/SoundManager.cpp,reconstructed,variant table subset | path
-S4_Main.exe,0x004F37A0,,Main/SoundManager.cpp,unknown,range
+S4_Main.exe,0x004F37A0,PlaySoundFile,Main/SoundManager.cpp,reconstructed,
 S4_Main.exe,0x004F37D0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F3840,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F38B0,,Main/SoundManager.cpp,unknown,range
@@ -4688,7 +4690,7 @@ S4_Main.exe,0x004F41C9,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F437C,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F43D0,CSoundManager::PlayMusic,Main/SoundManager.cpp,named,stand-in: first title looped | range
 S4_Main.exe,0x004F4450,CSoundManager::StopMusic,Main/SoundManager.cpp,reconstructed,range
-S4_Main.exe,0x004F4470,,Main/SoundManager.cpp,unknown,range
+S4_Main.exe,0x004F4470,StopSounds,Main/SoundManager.cpp,partial,
 S4_Main.exe,0x004F44D0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F44F0,,Main/SoundManager.cpp,unknown,range
 S4_Main.exe,0x004F4690,,Main/SoundManager.cpp,unknown,path
@@ -6125,7 +6127,7 @@ S4_Main.exe,0x005343E0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x005343F0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534420,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534440,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00534460,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00534460,InitBriefing,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x005349C0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x005349D0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00534A00,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6654,13 +6656,13 @@ S4_Main.exe,0x005726E0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005726F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572720,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572730,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572750,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x005727A0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x005727E0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572830,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572A70,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572AE0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572B30,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x00572750,CTextBox::CTextBox,Main/TextBox.cpp,reconstructed,name inferred
+S4_Main.exe,0x005727A0,CTextBox::ScrollUp,Main/TextBox.cpp,reconstructed,
+S4_Main.exe,0x005727E0,CTextBox::ScrollDown,Main/TextBox.cpp,reconstructed,
+S4_Main.exe,0x00572830,CTextBox::NextLine,Main/TextBox.cpp,partial,CJK rules not yet
+S4_Main.exe,0x00572A70,CTextBox::LineEnd,Main/TextBox.cpp,reconstructed,
+S4_Main.exe,0x00572AE0,CTextBox::Layout,Main/TextBox.cpp,reconstructed,
+S4_Main.exe,0x00572B30,CTextBox::SetText,Main/TextBox.cpp,reconstructed,
 S4_Main.exe,0x00572B80,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572B90,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572BC0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -12128,7 +12130,7 @@ GuiEngine2.dll,0x188034F0,ResetRadioGroup,GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188035B0,GetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x188036B0,MoveDialog,GuiEngine.cpp,reconstructed,
-GuiEngine2.dll,0x18803710,GetWrapPosition,?start..end,unknown,gap
+GuiEngine2.dll,0x18803710,GetWrapPosition,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803870,SetEditProperties,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803920,SetDlgToIgnore,?start..end,unknown,gap
 GuiEngine2.dll,0x18803980,,?start..end,unknown,gap
@@ -12185,7 +12187,7 @@ GuiEngine2.dll,0x18807B50,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807B90,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807BD0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807F20,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807F80,,?start..end,unknown,gap
+GuiEngine2.dll,0x18807F80,MeasureText,GuiEngine.cpp,reconstructed,name inferred
 GuiEngine2.dll,0x18808020,,?start..end,unknown,gap
 GuiEngine2.dll,0x18808350,,?start..end,unknown,gap
 GuiEngine2.dll,0x18808530,,?start..end,unknown,gap
@@ -14443,6 +14445,7 @@ S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semanti
 S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E45F0,CMissionCD3::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x00533DE0,Campaign3X3Callback,Main/States/StateCampaign3X3.cpp?,reconstructed,
+S4_Main.exe,0x00534570,BriefingCallback,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x00534A90,PaperCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0x11
 S4_Main.exe,0x00534CB0,Tick,Main/States/StateCredits.cpp,reconstructed,credits scroll
 S4_Main.exe,0x00534DE0,BackgroundCallback,Main/States/StateCredits.cpp,reconstructed,credits dialog 0xE

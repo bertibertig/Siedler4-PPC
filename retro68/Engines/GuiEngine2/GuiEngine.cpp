@@ -1248,3 +1248,57 @@ bool IGuiEngine::MoveDialog(int dialog, int x, int y)
     S4WriteLE16(data + kY * 2, (unsigned short)y);
     return gGfx->SetGuiSurfacePosition((int)Field(data, kLayer), x, y);
 }
+
+namespace {
+
+// 0x18807F80: the size of count characters (all with -1) of a text from
+// character skip on, in a font template.
+bool MeasureText(unsigned int font, const char *text, SIZE &size, int skip, int count)
+{
+    HDC dc = CreateCompatibleDC(NULL);
+    int length;
+    HGDIOBJ previous;
+
+    if (dc == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: No DC available!");
+        return false;
+    }
+    if (skip != 0)
+        text += strlen(text) < (size_t)skip ? strlen(text) : (size_t)skip;
+    length = (int)strlen(text);
+    if (count >= 0 && count < length)
+        length = count;
+    previous = SelectObject(dc, gFont[font]);
+    GetTextExtentPoint32A(dc, text, length, &size);
+    SelectObject(dc, previous);
+    DeleteDC(dc);
+    return true;
+}
+
+}  // namespace
+
+// 0x18803710: the text measured with 1, 2, ... characters until it is
+// wider than the control less 4 (at most 250 tries).
+int IGuiEngine::GetWrapPosition(int dialog, int id)
+{
+    unsigned char *control = FindControl(dialog, id);
+    int slot, count = 0;
+    SIZE size;
+
+    if (control == NULL || (slot = (signed char)control[kCtrlTextSlot]) < 0 || gText[slot][0] == 0)
+        return -1;
+    int limit = (int)CtrlField(control, kCtrlWidth) - 4;
+
+    if (!MeasureText(control[kCtrlFont], gText[slot], size, 0, -1) || size.cx <= limit)
+        return -1;
+    MeasureText(control[kCtrlFont], gText[slot], size, 0, 0);
+    int tries = 0xFB;
+
+    while (size.cx <= limit) {
+        if (--tries < 0)
+            return -1;
+        ++count;
+        MeasureText(control[kCtrlFont], gText[slot], size, 0, count);
+    }
+    return tries > 0 ? count - 1 : -1;
+}

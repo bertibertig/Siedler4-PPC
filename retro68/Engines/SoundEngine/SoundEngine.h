@@ -27,6 +27,9 @@ public:
     // Stand-in for the playlists: one title, looped.
     bool PlayMusic(const char *path, int volume);
     void StopStreams();
+    // 0x190010F6 (stand-in): a sound file (the campaign briefings' speech)
+    // as a stream played once; StopPlayback ends it.
+    bool PlaySoundFile(const char *path, int volume, int flags);
 
 private:
     struct SSlot {
@@ -46,6 +49,7 @@ private:
     HDIGDRIVER m_hDriver;              // +0x24
     SSlot *m_pSlots;                   // +0x28
     HSTREAM m_hMusic;
+    HSTREAM m_hFile;
 };
 
 

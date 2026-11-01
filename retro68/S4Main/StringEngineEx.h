@@ -22,5 +22,8 @@ private:
 
 extern CStringEngineEx *g_pStringEngine;     // 0x00A32A3C
 CStringEngineEx *CreateStringEngine(int language);  // 0x004F5650
+// 0x004F3230: the id of a text by its name (the exe's name table, read
+// from S4ExeData.dat "textnames"), -1 when unknown.
+int FindTextId(const char *name);
 
 #endif

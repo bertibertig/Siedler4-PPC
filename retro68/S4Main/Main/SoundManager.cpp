@@ -290,6 +290,21 @@ void StartCreditsMusic()
     gSoundManager->PlayMusic(5, 5);
 }
 
+// 0x004F37A0: a sound file through the engine (the briefings' speech).
+void PlaySoundFile(const char *path, int volume, int flags)
+{
+    if (gSoundEngine != NULL)
+        gSoundEngine->PlaySoundFile(path, volume, flags);
+}
+
+// 0x004F4470: every sound (the original stops the sample handles of its
+// table 0x0065D7EC, then the engine's playback).
+void StopSounds()
+{
+    if (gSoundEngine != NULL)
+        gSoundEngine->StopPlayback();
+}
+
 void StopMusic()
 {
     if (gSoundManager != NULL)

@@ -529,3 +529,37 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   message dialog 0x14. On the Mac: an 'odoc' Apple Event to the Finder;
   the application must be high-level-event aware (SIZE), else AESend
   fails with -903.
+
+## Mission briefing (2026-10-31, Phase 3)
+
+- CStateBriefing (factory 0x004C0EB0, vtable 0x005D8A54: dtor 0x004C15D0,
+  Update 0x004C1EE0, OnEvent 0x004C1640), argument mission << 16 |
+  campaign (0 free game; 1 Romans, 2 Vikings, 3 Mayas, 4 Dark Tribe, 5
+  Trojans). Dialog 0xA, callback 0x00534570, set-up 0x00534460: title
+  text 0x370, map title 0x814, goal 0x815 (text pointer, centred word
+  break), description 0x809 in a CTextBox (0x00572750: measured in the
+  hidden 0x818 with IGuiEngine::GetWrapPosition, 7 lines, scrolled by
+  0x816/0x817 and the wheel), tips 0x80A behind the "?" 0x819 (with the
+  map preview 0x81B in a free game, the mission picture 0x81A in a
+  campaign; image ids 0x005FD844[campaign * 12 + mission]).
+- Campaign texts: table 0x00651C58 of text ids (goal, description, tips,
+  title; 3 missions for campaigns 1-3 at (campaign-1)*0x30, 12 for the
+  Dark Tribe at 0x90 + field*0x30); speech "Snd\Campaign\<tribe>%02i.mp3"
+  (mission + 1) through ISoundEngine::PlaySoundFile(path, 100, 0x40),
+  map "Map\Campaign\<tribe>%02i.map" loaded on start (must be a campaign
+  and no editor map). Back: campaign 4 to CStateCampaignDark, others to
+  CStateCampaign3X3; a free game back to CStateLobbyGameSettings with a
+  new network host. Start: CStateGame (0x004C4850).
+- Free game texts (CGameSettings +0x320 description, +0x330 tips, +0x340
+  title, +0x350 goal) from LoadMap: map text 0 may be "$NAME$" (A-Z,
+  0-9, _), then the game's texts NAME_DESC / NAME_TIPS (name table
+  0x005EABD0 searched by 0x004F3230; a NAME ending in _DESC loses it);
+  otherwise the map's texts 0/1 (German) or 2/3. The description splits
+  at '@' into title, goal and text.
+- GuiEngine2 GetWrapPosition (0x18803710): the characters of the
+  control's text that fit into its width - 4, measured 1, 2, ... at a
+  time (0x18807F80: GetTextExtentPoint32 on a compatible DC); -1 when all
+  fit.
+- s4ref (Wine) draws Arial cell height 18 with a line pitch of 17 (ascent
+  14 + descent 3); the port's fonts use 18. Single-line texts never showed
+  it; which one real Windows uses is open (todo: glyphs vs. real Arial).

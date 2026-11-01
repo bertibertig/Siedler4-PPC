@@ -5,6 +5,7 @@
 
 #include "s4_platform.h"
 #include "StringEngineEx.h"
+#include "ExeData.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
 
@@ -126,4 +127,23 @@ bool CStringEngineEx::Extract(const unsigned char *data, int size, bool fill)
         }
     }
     return false;
+}
+
+// 0x004F3230: a linear search of the table {id, name} (0x005EABD0).
+int FindTextId(const char *name)
+{
+    unsigned int size, at = 0;
+    const unsigned char *table = GetExeTable("textnames", &size);
+
+    if (name == NULL || name[0] == 0 || table == NULL)
+        return -1;
+    while (at + 5 <= size) {
+        const char *entry = (const char *)table + at + 4;
+        size_t length = strlen(entry);
+
+        if (strcmp(name, entry) == 0)
+            return (int)S4ReadLE32(table + at);
+        at += 4 + (unsigned int)length + 1;
+    }
+    return -1;
 }

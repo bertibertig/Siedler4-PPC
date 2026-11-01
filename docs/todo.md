@@ -186,10 +186,16 @@ Next (m3.5 and on):
         name at +0x164) through S4::CMapFile (0x00403810 ctor, 0x00403F90
         Open, 0x00404EA0 ReadChunk, 0x004043E0 find). Test save in the
         reference: Save/Testspiel.exe (AllGreen).
+  - [x] Mission briefing (CStateBriefing 0x004C0EB0) with CTextBox,
+        GetWrapPosition, campaign tables from S4ExeData.dat, speech.
   - [ ] Game settings before the start (CStateLobbyGameSettings
-        0x004CD040: players, tribes, teams, AI) and the mission briefing
-        (CStateBriefing 0x004C0EB0, map description texts); both reached
-        from the free game and the campaigns.
+        0x004CD040, dialog 0x13 / 4 in the lobby, callback 0x0053A540):
+        8 player rows; needs the map script compile (RTComp, "Userflags",
+        0x004CD740), the player logos (Logo\Current\HerFig_%d.png) and
+        the network host object (0x0057C6B0) that the single player game
+        also uses. Scope it before starting.
+  - [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port
+        18 (briefing description); decide against real Windows.
   - [ ] Tutorial selection (CStateTutorial 0x004DD060).
   - [ ] Multiplayer menu (dialog 0x14 / 0x0053EF70, also the message
         dialog) as far as it works without a network (Phase 10).

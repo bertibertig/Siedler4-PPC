@@ -63,11 +63,11 @@ CGameState *CreateStateTutorial(int argument)
     return UnportedState("CStateTutorial 0x004DD060", argument);
 }
 
-CGameState *CreateStateBriefing(int argument)
+// The game (after the briefing).
+CGameState *CreateStateGame(int argument)
 {
-    return UnportedState("CStateBriefing 0x004C0EB0", argument);
+    return UnportedState("CStateGame 0x004C4850", argument);
 }
-
 CGameState *CreateStateVideo(int argument)
 {
     return UnportedState("CStateVideo 0x004DDE70", argument);

@@ -19,12 +19,13 @@ public:
     // 0x004EDAB0: everything back to "no map".
     void Reset();
     // 0x004EE590, the map file part: the map's information, players and
-    // teams of the setup, and with preview its preview image. single:
-    // the single player game (the first slot is the local player). Not
-    // yet: save games, random maps, the description texts and player
-    // names (the front end does not show them).
+    // teams of the setup, the briefing texts, and with preview its
+    // preview image. single: the single player game (the first slot is
+    // the local player). Not yet: save games, random maps, the player
+    // names.
     bool LoadMap(const std::string &path, bool single, unsigned int hostAddress, bool preview,
                  int setup);
+    void LoadDescription();            // part of 0x004EE590
 
     int m_nSize;                       // +0x020: edge length in tiles
     int m_nEditable;                   // +0x024: MA_GetMapData's last value
@@ -39,6 +40,10 @@ public:
     int m_nTribe[kSettingsPlayers];      // +0x17C: 5 = chosen by the player
     bool m_bClosed[kSettingsPlayers];    // +0x240: slot kind 2
     std::string m_setupName;           // +0x2C4
+    std::string m_description;         // +0x320: the briefing's text
+    std::string m_tips;                // +0x330
+    std::string m_title;               // +0x340
+    std::string m_goal;                // +0x350
     bool m_bSingle;                    // +0x2AC
     int m_nPlayers;                    // +0x300
     bool m_bMultiplayer;               // +0x308: two players or more can play it

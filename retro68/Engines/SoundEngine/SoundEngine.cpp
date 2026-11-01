@@ -13,6 +13,7 @@ ISoundEngine::ISoundEngine()
     m_hDriver = NULL;
     m_pSlots = NULL;
     m_hMusic = NULL;
+    m_hFile = NULL;
 }
 
 ISoundEngine::~ISoundEngine()
@@ -90,7 +91,23 @@ void ISoundEngine::StopPlayback()
 {
     for (int i = 0; i < m_nSamples && m_pSlots != NULL; ++i)
         AIL_end_sample(m_pSlots[i].sample);
+    if (m_hFile != NULL)
+        AIL_close_stream(m_hFile);
+    m_hFile = NULL;
     StopStreams();
+}
+
+bool ISoundEngine::PlaySoundFile(const char *path, int volume, int flags)
+{
+    (void)flags;
+    if (m_hFile != NULL)
+        AIL_close_stream(m_hFile);
+    m_hFile = NULL;
+    if (m_hDriver == NULL || (m_hFile = AIL_open_stream(m_hDriver, path, 0)) == NULL)
+        return false;
+    AIL_set_stream_volume(m_hFile, volume);
+    AIL_start_stream(m_hFile);
+    return true;
 }
 
 bool ISoundEngine::PlayMusic(const char *path, int volume)

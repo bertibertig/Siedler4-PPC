@@ -1,0 +1,31 @@
+# Phase 3: the mission briefing (CStateBriefing, dialog 0xA): Roman
+# campaign mission 1 (texts from the exe's tables, speech), the
+# description scrolled, the "?" for the tips with the mission picture,
+# back to the campaign screen. Reference: s4ref, same clicks:
+# .s4ref-out/m3/briefing-*.png.
+timeout 90
+wait 3000
+click 630 220
+wait 1500
+click 440 160
+wait 1500
+click 297 164
+wait 3000
+move 790 590
+wait 500
+shot m3-briefing
+click 679 330
+wait 1000
+move 790 590
+wait 500
+shot m3-briefing-down
+click 333 470
+wait 1000
+move 790 590
+wait 500
+shot m3-briefing-tips
+key Escape
+wait 2000
+move 790 590
+wait 500
+shot m3-briefing-back

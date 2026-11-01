@@ -7,6 +7,8 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "CGameType.h"
+#include "S4Main.h"
+#include "StringEngineEx.h"
 #include "MapAccess/MapAccess.h"
 #include "BB_Support/BBSupport.h"
 
@@ -35,6 +37,10 @@ void CGameSettings::Reset()
     memset(m_bHuman, 0, sizeof(m_bHuman));
     memset(m_bRandomTribe, 0, sizeof(m_bRandomTribe));
     m_setupName.erase();
+    m_description.erase();
+    m_tips.erase();
+    m_title.erase();
+    m_goal.erase();
     m_bSingle = false;
     m_nPlayers = 0;
     m_bMultiplayer = m_bSinglePlayer = false;
@@ -52,6 +58,74 @@ void CGameSettings::Reset()
 
 // Not yet: the eighth argument (8 forces conflict as flag bit 7 does);
 // the front end passes -1.
+// 0x004EEE55-0x004EF2D6 (in LoadMap): the briefing texts. Text 0 of the
+// map may name a text of the game ("$NAME$", capitals, digits and "_"):
+// then NAME_DESC and NAME_TIPS are taken (a NAME ending in "_DESC" loses
+// it); otherwise the map's own texts 0 and 1 (German) or 2 and 3. The
+// description is "title@goal@text" (the parts are optional).
+void CGameSettings::LoadDescription()
+{
+    std::string description, tips;
+    const char *text = NULL;
+    bool named = false;
+
+    MA_GetDescriptionText(0, &text);
+    if (text != NULL) {
+        std::string first = text;
+        size_t start = first.find_first_not_of(" \t\r\n"), end = first.find_last_not_of(" \t\r\n");
+
+        if (start != std::string::npos) {
+            std::string key = first.substr(start, end - start + 1);
+
+            named = key.length() > 1 && key.length() < 0x80 && key[0] == '$' && key[key.length() - 1] == '$';
+            if (named) {
+                key = key.substr(1, key.length() - 2);
+                for (size_t i = 0; i < key.length() && named; ++i) {
+                    char c = key[i];
+
+                    named = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+                }
+            }
+            if (named) {
+                if (key.length() > 5 && key.compare(key.length() - 5, 5, "_DESC") == 0 &&
+                    FindTextId(key.c_str()) >= 0)
+                    key.erase(key.length() - 5);
+                int descId = FindTextId((key + "_DESC").c_str()), tipsId = FindTextId((key + "_TIPS").c_str());
+
+                if (descId >= 0 && g_pStringEngine->GetString(descId)[0] != 0)
+                    description = g_pStringEngine->GetString(descId);
+                if (tipsId >= 0 && g_pStringEngine->GetString(tipsId)[0] != 0)
+                    tips = g_pStringEngine->GetString(tipsId);
+            }
+        }
+    }
+    if (!named) {
+        int index = g_nLanguage != 1 ? 2 : 0;
+
+        MA_GetDescriptionText(index, &text);
+        description = text != NULL ? text : "";
+        MA_GetDescriptionText(index + 1, &text);
+        tips = text != NULL ? text : "";
+    }
+    if (!description.empty()) {
+        size_t at = description.find('@'), rest = 0;
+
+        if (at != std::string::npos) {
+            m_title = description.substr(0, at);
+            rest = at + 1;
+            size_t second = description.find('@', rest);
+
+            if (second != std::string::npos) {
+                m_goal = description.substr(rest, second - rest);
+                rest = second + 1;
+            }
+        }
+        m_description = description.substr(rest);
+    }
+    if (!tips.empty())
+        m_tips = tips;
+}
+
 bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int hostAddress,
                             bool preview, int setup)
 {
@@ -85,6 +159,7 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
         m_bCooperation = true;
     else
         m_bConflict = true;
+    LoadDescription();
     MA_GetNumberOfSetups(&m_nSetups);
     MA_GetNumberOfPlayers(&m_nPlayers);
     m_bFlag0 = (flags & 1) && m_nEditable == 1;

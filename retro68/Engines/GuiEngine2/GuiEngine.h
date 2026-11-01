@@ -33,6 +33,9 @@ public:
     bool CloseDialog(int dialog);                              // 0x18807860
     // 0x188036B0: the dialog's place (in the GUI set) and its layer's.
     bool MoveDialog(int dialog, int x, int y);
+    // 0x18803710: how many characters of the control's text fit into its
+    // width less 4 pixels; -1 when all fit (or the control has no text).
+    int GetWrapPosition(int dialog, int id);
     bool RenderGui();                                          // 0x18807850
     bool SetText(int dialog, int id, const char *text);        // 0x188026C0
     const char *GetText(int dialog, int id);                   // 0x188028E0

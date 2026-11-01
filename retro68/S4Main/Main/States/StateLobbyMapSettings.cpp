@@ -432,11 +432,13 @@ bool MapSettingsCallback(int event, int control, int value)
     return true;
 }
 
+}  // namespace
+
 // 0x004CF690: the preview (pixels into the 160x160 owner image as a
 // parallelogram, each row shifted right by half its distance from the
 // bottom) and the players' start numbers (job images 0x34 + player).
-void DrawPreview(const unsigned short *preview, unsigned short *pixels, unsigned int pitch,
-                 int width, int height)
+void DrawMapPreview(const unsigned short *preview, unsigned short *pixels, unsigned int pitch,
+                    int width, int height)
 {
     bool rgb555 = g_pGfxEngine->GetGfxMode() == 1;
     // x87 (S4Main/X87.h): the int times float products are exact before
@@ -503,6 +505,8 @@ void DrawPreview(const unsigned short *preview, unsigned short *pixels, unsigned
         }
     }
 }
+
+namespace {
 
 class CStateLobbyMapSettings : public CGameState {
 public:
@@ -769,8 +773,8 @@ void CStateLobbyMapSettings::Select(int index)
 
         g_pGuiEngine->LockOwnerImage(m_nDialog, kCtrlPreview, rect, pixels, pitch);
         if (pixels != NULL) {
-            DrawPreview(g_pGameSettings->m_pPreview, pixels, pitch, g_pGameSettings->m_nPreviewWidth,
-                        g_pGameSettings->m_nPreviewHeight);
+            DrawMapPreview(g_pGameSettings->m_pPreview, pixels, pitch, g_pGameSettings->m_nPreviewWidth,
+                           g_pGameSettings->m_nPreviewHeight);
             g_pGuiEngine->UnlockOwnerImage(m_nDialog, kCtrlPreview);
         }
     }

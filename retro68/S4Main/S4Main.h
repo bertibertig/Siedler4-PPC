@@ -54,6 +54,12 @@ void PlayGuiSound(int sound);                          // 0x005723D0: 0/1 press,
 void StartMenuMusic();                                 // CStateMainMenu (0x004D505F)
 void StartCreditsMusic();                              // CStateCredits (0x004C3690)
 void StopMusic();                                      // 0x004F4450
+void PlaySoundFile(const char *path, int volume, int flags);  // 0x004F37A0
+void StopSounds();                                     // 0x004F4470
+// 0x004CF690 (Main/States/StateLobbyMapSettings.cpp): a map's preview and
+// start numbers into a 160x160 owner image.
+void DrawMapPreview(const unsigned short *preview, unsigned short *pixels, unsigned int pitch,
+                    int width, int height);
 void SoundEnginePerform();                             // ISoundEngine::Perform
 
 // Main/Framework.cpp
