@@ -33,17 +33,21 @@ public:
     unsigned int m_nHostAddress;       // +0x02C
     int m_nTeams;                      // +0x030: highest team + 1
     int m_nTeamPlayers[kSettingsTeams];  // +0x034
+    int m_nPlayerSlots;                // +0x058: slots in the game (the map's players)
     int m_nSlotKind[kSettingsPlayers];   // +0x05C: 1, or 2 (closed; open in a single player game)
     int m_nTeam[kSettingsPlayers];       // +0x080
     int m_nStartX[kSettingsPlayers];     // +0x0EC
     int m_nStartY[kSettingsPlayers];     // +0x110
+    unsigned int m_nLocalAddress;      // +0x0A4: the local player's address (127.0.0.1 alone)
     int m_nTribe[kSettingsPlayers];      // +0x17C: 5 = chosen by the player
+    bool m_bSlotTaken[kSettingsPlayers]; // +0x1A0
     bool m_bClosed[kSettingsPlayers];    // +0x240: slot kind 2
     std::string m_setupName;           // +0x2C4
     std::string m_description;         // +0x320: the briefing's text
     std::string m_tips;                // +0x330
     std::string m_title;               // +0x340
     std::string m_goal;                // +0x350
+    int m_nGameKind;                   // +0x290: 1 single player, 2 network, 4 tutorial
     bool m_bSingle;                    // +0x2AC
     int m_nPlayers;                    // +0x300
     bool m_bMultiplayer;               // +0x308: two players or more can play it

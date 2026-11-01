@@ -4192,13 +4192,15 @@ S4_Main.exe,0x004DCEA0,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
 S4_Main.exe,0x004DCEB0,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
 S4_Main.exe,0x004DCEE0,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
 S4_Main.exe,0x004DCEF0,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
-S4_Main.exe,0x004DCF20,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
+S4_Main.exe,0x004DCF20,TutorialMapPattern,Main/States/StateTutorial.cpp,reconstructed,static initialiser
 S4_Main.exe,0x004DD000,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
-S4_Main.exe,0x004DD060,,?class:CStateSlideshow..class:CStateTutorial,unknown,gap
-S4_Main.exe,0x004DD0C0,,StateTutorial.cpp?,unknown,class=CStateTutorial ctor
-S4_Main.exe,0x004DD140,,StateTutorial.cpp?,unknown,class=CStateTutorial vtable
-S4_Main.exe,0x004DD160,,StateTutorial.cpp?,unknown,class=CStateTutorial calls
-S4_Main.exe,0x004DD750,,StateTutorial.cpp?,unknown,class=CStateTutorial calls
+S4_Main.exe,0x004DD060,CreateStateTutorial,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x004DD0C0,CStateTutorial::CStateTutorial,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x004DD140,CStateTutorial::~CStateTutorial,Main/States/StateTutorial.cpp,reconstructed,deleting
+S4_Main.exe,0x004DD160,CStateTutorial::~CStateTutorial,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x004DD1B0,CStateTutorial::OnEvent,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x004DD6E0,CStateTutorial::Update,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x004DD750,CStateTutorial::OpenDialog,Main/States/StateTutorial.cpp,reconstructed,
 S4_Main.exe,0x004DD780,,?class:CStateTutorial..class:CStateVictoryScreen,unknown,gap
 S4_Main.exe,0x004DD790,,?class:CStateTutorial..class:CStateVictoryScreen,unknown,gap
 S4_Main.exe,0x004DD7C0,,?class:CStateTutorial..class:CStateVictoryScreen,unknown,gap
@@ -6227,7 +6229,8 @@ S4_Main.exe,0x00543180,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x00543190,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x005431C0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x005431D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x005431F0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x005431F0,TutorialDialogInit,Main/States/StateTutorial.cpp,reconstructed,
+S4_Main.exe,0x005433B0,TutorialCallback,Main/States/StateTutorial.cpp,reconstructed,dialog 0xB
 S4_Main.exe,0x00543BE0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00543BF0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00543C20,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap

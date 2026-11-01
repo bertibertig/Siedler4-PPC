@@ -1,0 +1,12 @@
+# Phase 4: the tutorial list (CStateTutorial, dialog 0xB), the pointer over
+# Tutorial 3 shows its description. Reference: s4ref, same input:
+# .s4ref-out/m4/tutorial-list.png.
+timeout 60
+wait 3000
+click 630 184
+wait 2000
+move 630 200
+wait 300
+move 630 216
+wait 1000
+shot m4-tutorial-list

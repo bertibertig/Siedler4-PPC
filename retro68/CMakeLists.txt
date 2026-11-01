@@ -52,6 +52,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateCredits.cpp
     S4Main/Main/States/StateLoadType.cpp
     S4Main/Main/States/StateBriefing.cpp
+    S4Main/Main/States/StateTutorial.cpp
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp

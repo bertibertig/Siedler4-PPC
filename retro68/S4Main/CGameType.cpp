@@ -26,6 +26,10 @@ void CGameSettings::Reset()
 {
     m_nSize = m_nEditable = m_nResources = 0;
     m_nHostAddress = 0;
+    m_nPlayerSlots = 0;
+    m_nLocalAddress = 0;
+    m_nGameKind = 0;
+    memset(m_bSlotTaken, 0, sizeof(m_bSlotTaken));
     m_nTeams = 0;
     memset(m_nTeamPlayers, 0, sizeof(m_nTeamPlayers));
     memset(m_nSlotKind, 0, sizeof(m_nSlotKind));
