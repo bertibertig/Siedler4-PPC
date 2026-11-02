@@ -29,6 +29,7 @@
 #include <CodeFragments.h>
 #include <Displays.h>
 #include <Menus.h>
+#include <Processes.h>
 #include <Quickdraw.h>
 #endif
 #include <stdio.h>
@@ -430,6 +431,43 @@ static void RequestQuit(void)
 
 static void RefreshPointer(void);
 
+#ifdef macintosh
+/* SDL patch 0003: how often the event pump hands the CPU to other
+   processes, and a hook around each yield. */
+extern unsigned long Mac_YieldTicks;
+extern void (*Mac_YieldHook)(int after);
+#endif
+
+#ifdef S4_PROFILE
+/* The other processes and the CPU time each one had (at the start and
+   the end of a profile run: who gets the time the port yields). */
+static void LogProcesses(void)
+{
+    ProcessSerialNumber psn = { 0, kNoProcess };
+
+    while (GetNextProcess(&psn) == noErr) {
+        ProcessInfoRec info;
+        Str255 name;
+
+        memset(&info, 0, sizeof(info));
+        info.processInfoLength = sizeof(info);
+        info.processName = name;
+        if (GetProcessInformation(&psn, &info) == noErr)
+            S4LogAlways("process: %.*s (mode 0x%08lx, active %lu ticks)", name[0],
+                        (const char *)name + 1, (unsigned long)info.processMode,
+                        (unsigned long)info.processActiveTime);
+    }
+}
+
+static void YieldHook(int after)
+{
+    if (after)
+        S4_PROF_END(S4_PROF_YIELD);
+    else
+        S4_PROF_BEGIN(S4_PROF_YIELD);
+}
+#endif
+
 static void PumpEvents(BOOL wait)
 {
     SDL_Event event;
@@ -475,6 +513,10 @@ static void LoadOptions(void)
             S4SetCommandLine(value);
         else if (strcmp(line, "display_mode") == 0)
             gSwitchDisplay = strcmp(value, "switch") == 0;
+#ifdef macintosh
+        else if (strcmp(line, "yield_ticks") == 0)
+            Mac_YieldTicks = strtoul(value, NULL, 10);
+#endif
         else if (strcmp(line, "direct_present") == 0)
             gDirectAllowed = strcmp(value, "0") == 0 ? DIRECT_OFF
                              : strcmp(value, "fpu") == 0 ? DIRECT_FPU : DIRECT_COPYBITS;
@@ -1106,6 +1148,13 @@ int S4PlatformInitialize(void)
     SDL_Surface *surface;
 
     /* Before SDL_Init, which takes the desktop size. */
+#ifdef macintosh
+    /* Yield to other processes every 10 s by default: each yield can lose
+       the CPU for a quarter of a second to a background server (RumpusFTP
+       took 21 of 76 s in Tutorial 5 with SDL's 10 ticks; findings "Game
+       loop and yields"). */
+    Mac_YieldTicks = 600;
+#endif
     LoadOptions();
     if (gSwitchDisplay)
         SwitchDisplay((unsigned long)gGameWidth, (unsigned long)gGameHeight);
@@ -1157,6 +1206,10 @@ int S4PlatformInitialize(void)
     gpS4DDSetMode = SetMode;
     gpS4DDPrimaryMemory = PrimaryMemory;
     S4ProfInit(gProfileFrames, gProfileLabel);
+#ifdef S4_PROFILE
+    Mac_YieldHook = YieldHook;
+    LogProcesses();
+#endif
     S4AutotestInit(gAutotestScript);
     return 1;
 }
@@ -1164,6 +1217,9 @@ int S4PlatformInitialize(void)
 void S4PlatformShutdown(void)
 {
     S4AutotestShutdown();
+#ifdef S4_PROFILE
+    LogProcesses();
+#endif
     S4ProfShutdown();
     S4MilesShutdown();
     S4DSoundShutdown();

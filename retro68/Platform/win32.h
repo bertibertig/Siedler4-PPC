@@ -466,6 +466,7 @@ DWORD GetLastError(void);
 void OutputDebugStringA(LPCSTR text);
 int MessageBoxA(HWND window, LPCSTR text, LPCSTR caption, UINT type);
 DWORD GetTickCount(void);
+void Sleep(DWORD milliseconds);
 void GlobalMemoryStatus(MEMORYSTATUS *status);
 BOOL GetVersionExA(OSVERSIONINFOA *info);
 LPSTR GetCommandLineA(void);

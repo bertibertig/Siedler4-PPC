@@ -120,17 +120,18 @@ void EdgeScroll(SCamera &camera, int edgeX, int edgeY)
     ApplyCamera(camera);
 }
 
-DWORD gLastFrame;
 unsigned int gTick;                    // the logic ticks (0x00A32A04 +0x20)
-DWORD gNextTick;                       // the time of the next logic tick
 
-// 0x004C54A0: a logic tick every 71 ms (CGameRun::Run 0x004E5030: the
-// network's messages, Logic::Update with CMapObjectMgr's logic update
-// 0x00476470, the script, ...). Port: at most 4 ticks to catch up, then
-// the time is dropped; not yet: the AI, tiling, animals, sound, economy
-// sectors, minimap and statistics updates, the trace's seed lines.
-enum { kTickTime = 71, kMaxCatchUp = 4 };
+// 0x00652250: the game speed. 0 pauses (Update draws nothing), 1 is a
+// logic tick every 71 ms, 2 every 47 ms, n every 71 / (n - 1) ms; 99
+// shows one more picture and pauses.
+int g_nGameSpeed = 1;
 
+// CGameRun::Run 0x004E5030, the parts reconstructed so far: the queued
+// orders, CMapObjectMgr's logic update 0x00476470, the script. Not yet:
+// the AI, tiling, animals, sound, economy sectors, minimap and statistics
+// updates, the trace's seed lines, the sync checks of 0x004C54A0 (every
+// 256 ticks, messages 0xFA3/0xFA6).
 void LogicTick()
 {
     InputRunMessages();
@@ -230,7 +231,6 @@ void StartScript(const std::string &path)
     }
     g_pScriptManager->StartGame();
     gTick = 0;
-    gNextTick = timeGetTime() + kTickTime;
     BBSupportTracePrintF(1, "game: script started (%lu ms, tables %lu ms)",
                          (unsigned long)(timeGetTime() - start), (unsigned long)(created - start));
 }
@@ -250,6 +250,8 @@ private:
     void OnRightDown(int x, int y);
     void OnRightUp(int x, int y);
 
+    bool RenderPicture();              // 0x004C6110
+
     bool m_bRunning;
     bool m_bLeftDown;                  // +0xA8
     bool m_bRightDown;                 // +0xA9
@@ -258,6 +260,13 @@ private:
     int m_nLeftX, m_nLeftY;            // where the left button went down
     int m_nCentreX, m_nCentreY;        // +0xA0, +0xA4: the pointer's place while scrolling
     int m_nEdgeX, m_nEdgeY;            // +0xB4 (1 left, 2 right), +0xB8 (3 top, 4 bottom)
+    DWORD m_nNextTick;                 // +0x04: when the next logic tick is due (0: not yet)
+    DWORD m_nRenderTime;               // +0x08: how long the last RenderFrame took
+    DWORD m_nRendered;                 // +0x0C: bit 31 per Update that drew a picture, shifted each Update
+    bool m_bStarted;                   // +0x1D: the game runs (else Update only draws)
+    bool m_bTicksStopped;              // +0x1E: no logic ticks (the pictures go on)
+    bool m_bDrawn;                     // +0x85: this Update drew a picture
+    unsigned int m_nRenderSlice;       // 0x007B65B0: GFXOPTIONS RenderSlice
 };
 
 // 0x00402790, the landscape part: the tiles as the map has them.
@@ -321,8 +330,13 @@ void LoadMapObjects(const std::string &path)
 
 CStateGame::CStateGame()
     : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
-      m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0)
+      m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0),
+      m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bStarted(false), m_bTicksStopped(false),
+      m_bDrawn(false)
 {
+    g_nGameSpeed = 1;
+    // 0x004C48C0: a config value (section, key, default 0x40).
+    m_nRenderSlice = CConfigManager::Instance()->GetInt("GFXOPTIONS", "RenderSlice", 0x40);
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
     if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
         return;
@@ -353,6 +367,9 @@ CStateGame::CStateGame()
     StartScript(g_pGameSettings->m_mapPath);
     g_pGfxEngine->SetCursorShape(true, 0);
     m_bRunning = true;
+    // Port: the original sets +0x1D once the game may start (not found
+    // yet; a local game starts at once).
+    m_bStarted = true;
 }
 
 CStateGame::~CStateGame()
@@ -370,34 +387,107 @@ CStateGame::~CStateGame()
     gLandscape = NULL;
 }
 
+// 0x004C6110: RenderFrame, timed (the Update loop keeps drawing while the
+// next tick is further away than this).
+bool CStateGame::RenderPicture()
+{
+    DWORD start = timeGetTime();
+    bool result = g_pGfxEngine->RenderFrame(false, false);
+
+    m_bDrawn = true;
+    m_nRenderTime = timeGetTime() - start;
+    return result;
+}
+
+// 0x004C54A0: one logic tick per call. Ahead of time it draws pictures
+// until the next one would end after the tick is due, shows each and
+// sleeps the rest; behind time it skips the picture while the shifted
+// history is at least RenderSlice (with the default 0x40: a picture in
+// the last 25 calls), and it never drops ticks, so the game keeps its
+// pace and catches up without pictures. Not yet:
+// the first call's GUI messages (+0xD9), the network's tick gate
+// (0x00579640), the catch-up mode (+0x1C, up to 0x347 ticks per call),
+// the sync checks, the extra picture of 0x007B93E4.
 bool CStateGame::Update()
 {
     if (!m_bRunning) {
         RequestGameState(CreateStateMainMenu, 0);
         return true;
     }
-    DWORD now = timeGetTime();
-    if ((int)(now - gNextTick) >= 0) {
-        S4_PROF_BEGIN(S4_PROF_LOGIC);
-        for (int ticks = 0; ticks < kMaxCatchUp && (int)(now - gNextTick) >= 0; ++ticks) {
-            LogicTick();
-            gNextTick += kTickTime;
-        }
-        if ((int)(now - gNextTick) >= 0)
-            gNextTick = now + kTickTime;
-        S4_PROF_END(S4_PROF_LOGIC);
+    m_bDrawn = false;
+    if (g_nGameSpeed == 0)
+        return true;
+    DWORD period;
+    bool skip = false;
+
+    if (g_nGameSpeed == 99) {
+        period = 71;
+        g_nGameSpeed = 0;
+        RenderPicture();
+        g_pGfxEngine->ShowFrame();
+    } else if (g_nGameSpeed == 1) {
+        period = 71;
+    } else if (g_nGameSpeed == 2) {
+        period = 47;
+    } else {
+        period = 71 / (unsigned int)(g_nGameSpeed - 1);
     }
-    if (gLastFrame + 30 < now) {
-        gLastFrame = now;
-        // 0x004C553D
-        if (BorderScroll())
-            EdgeScroll(gCamera, m_nEdgeX, m_nEdgeY);
+    // 0x004CA9B0 (BorderScroll and full screen)
+    if (BorderScroll())
+        EdgeScroll(gCamera, m_nEdgeX, m_nEdgeY);
+    if (!g_pEventEngine->DispatchSystemMessages())
+        return false;
+    if (!m_bStarted) {
         S4_PROF_BEGIN(S4_PROF_GUI);
         g_pGuiEngine->RenderGui();
         S4_PROF_END(S4_PROF_GUI);
-        g_pGfxEngine->RenderFrame(false, false);
+        RenderPicture();
         g_pGfxEngine->ShowFrame();
+        return true;
     }
+    if (m_nNextTick == 0)
+        m_nNextTick = timeGetTime();
+    DWORD now = timeGetTime();
+
+    S4_PROF_BEGIN(S4_PROF_GUI);
+    g_pGuiEngine->RenderGui();
+    S4_PROF_END(S4_PROF_GUI);
+    m_nRendered >>= 1;
+    if ((int)(now - m_nNextTick) < 0) {
+        RenderPicture();
+        m_nRendered |= 0x80000000;
+        while (timeGetTime() + m_nRenderTime < m_nNextTick) {
+            g_pGfxEngine->ShowFrame();
+            if (!g_pEventEngine->DispatchSystemMessages())
+                return false;
+            S4_PROF_BEGIN(S4_PROF_GUI);
+            g_pGuiEngine->RenderGui();
+            S4_PROF_END(S4_PROF_GUI);
+            RenderPicture();
+        }
+        int late = (int)(timeGetTime() - m_nNextTick);
+
+        if (late < 0) {
+            S4_PROF_BEGIN(S4_PROF_IDLE);
+            Sleep((DWORD)-late);
+            S4_PROF_END(S4_PROF_IDLE);
+        }
+    } else if (m_nRendered < m_nRenderSlice) {
+        RenderPicture();
+        m_nRendered |= 0x80000000;
+    } else {
+        skip = true;
+    }
+    if (!m_bTicksStopped) {
+        if (!g_pEventEngine->DispatchSystemMessages())
+            return false;
+        S4_PROF_BEGIN(S4_PROF_LOGIC);
+        LogicTick();
+        S4_PROF_END(S4_PROF_LOGIC);
+    }
+    if (!skip)
+        g_pGfxEngine->ShowFrame();
+    m_nNextTick += period;
     return true;
 }
 

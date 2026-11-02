@@ -408,11 +408,13 @@ per frame on the PowerBook (debug build, full composition).
   - [ ] Tutorial 5's script error every tick ("indexed expression not a
         table", tutorial_main line 266): it floods S4PPC-Debug.log and
         makes the PowerBook's logic zone noisy (12-20 ms per frame).
-  - [ ] Performance (PowerBook, profile build, `m5-soldiers-sw`): ~10 fps
-        in game at 800x600 software; compose ~31 ms, blit ~21 ms, render
-        ~14 ms, present ~14 ms, objects ~10 ms; 13 walking soldiers add
-        about 1-2 ms of logic per frame. The frame cost is the renderer,
-        not the walking.
+  - [x] Performance (PowerBook, profile build, `m5-soldiers-perf.txt`,
+        2026-11-02, findings "Game loop and yields"): the stutter was the
+        event pump's yields to RumpusFTP (27 % of the time in 140-270 ms
+        pieces); yields every 600 ticks now (`yield_ticks`) and the game
+        loop 0x004C54A0: 71 ms per picture, p95 ~80 ms, spread 5-8 ms, in
+        software and RAVE. Per picture: compose ~31, objects ~10, present
+        ~13, logic ~9-12 ms.
 - [ ] Settler roles (walking, working, carried goods), animals (kind
       0x80, CLandAnimal), waves, border stones, settler icons, the
       object pass's later list.
@@ -424,9 +426,20 @@ per frame on the PowerBook (debug build, full composition).
       objects. PowerBook Tutorial 1 (2026-11-02, findings "Game and menu
       performance"): median 60 ms per picture (was 247): landscape copy
       13, objects 15.5, GUI layers ~8, present 13.6. Next: leave the GUI
-      panel out of the copy/objects/present when it did not change; the
-      game loop's 71 ms tick (0x004C54A0) with rendering in between and
-      frame skipping when behind.
+      panel out of the copy/objects/present when it did not change (more
+      pictures between ticks: scrolling and the pointer). The game loop
+      (0x004C54A0) is in (2026-11-02).
+- [ ] Game loop 0x004C54A0, the rest: the first call's GUI messages
+      (+0xD9: 0x27, 0x26F, 0x6A, 0x004F6530), where +0x1D is set, the
+      network's tick gate 0x00579640 and 0x0057CB40, the catch-up mode
+      (+0x1C), the sync checks every 256 ticks (0xFA3/0xFA6), 0x007B93E4.
+- [ ] Yields on the PowerBook: check whether RumpusFTP's background
+      share can be lowered in its own settings; with it, a shorter
+      `yield_ticks` would be kinder to other programs. Check the
+      front end (menus) with 600 ticks too.
+- [ ] LaunchAPPLServer stopped answering once after a profile run
+      (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
+      Watch whether it happens again.
 - [ ] Game picture size: the port's game runs at 800x600; the original
       uses the configured 1024x768 (GameSettings). The display switch
       handles both; 1024x768 costs ~1.6x per picture.

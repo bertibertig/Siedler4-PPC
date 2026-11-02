@@ -3883,7 +3883,7 @@ S4_Main.exe,0x004C47F0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4820,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4830,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4850,CreateStateGame,Main/States/StateGame.cpp,reconstructed,
-S4_Main.exe,0x004C48C0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
+S4_Main.exe,0x004C48C0,InitRenderSliceOption,Main/States/StateGame.cpp,named,static config value GFXOPTIONS RenderSlice (default 0x40) at 0x007B65A8 (value +8)
 S4_Main.exe,0x004C48E0,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4910,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
 S4_Main.exe,0x004C4930,,?class:CStateEndStatistic..class:CStateGame,unknown,gap
@@ -3895,10 +3895,10 @@ S4_Main.exe,0x004C5250,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C52C0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5300,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5340,,StateGame.cpp?,unknown,class=CStateGame range
-S4_Main.exe,0x004C54A0,CStateGame::Update,Main/States/StateGame.cpp,partial,71 ms logic tick
+S4_Main.exe,0x004C54A0,CStateGame::Update,Main/States/StateGame.cpp,partial,one logic tick per call; draws while ahead and sleeps; skips pictures when behind (RenderSlice); no net gate/catch-up/sync checks yet
 S4_Main.exe,0x004C5B90,,StateGame.cpp?,unknown,class=CStateGame calls
 S4_Main.exe,0x004C60E0,,StateGame.cpp?,unknown,class=CStateGame range
-S4_Main.exe,0x004C6110,,StateGame.cpp?,unknown,class=CStateGame calls
+S4_Main.exe,0x004C6110,CStateGame::RenderPicture,Main/States/StateGame.cpp,reconstructed,RenderFrame timed into +0x08 (name inferred)
 S4_Main.exe,0x004C6150,InitGameGui,Main/States/StateGame.cpp,reconstructed,(GUI set part)
 S4_Main.exe,0x004C6430,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004C64B0,SetupGfxLayers,Main/States/StateGame.cpp,reconstructed,(in CStateGame) partial
@@ -3924,7 +3924,7 @@ S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA8C0,ApplyCamera,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004CA970,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
-S4_Main.exe,0x004CA9B0,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x004CA9B0,CStateGame::EdgeScroll,Main/States/StateGame.cpp,partial,once per Update when BorderScroll and full screen (name inferred)
 S4_Main.exe,0x004CA9F0,,?class:CStateGame..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004CAA30,CentreCamera,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004CAAA0,,GameStateEventHandle.cpp?,unknown,class=CGameStateEventHandle callers

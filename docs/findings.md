@@ -824,8 +824,8 @@ PowerBook G3 Lombard, profile build, the same scripts on the build before
   triangles to the uncovered areas (plus the GUI's columns).
 - The original's game loop (0x004C54A0): one logic tick every 71 ms at
   speed 1 (0x47 / (speed - 1) otherwise); between ticks it renders as long
-  as it is ahead, sleeps the rest, and skips pictures when behind. The
-  port still runs one script tick per picture.
+  as it is ahead, sleeps the rest, and skips pictures when behind.
+  Reconstructed since (section "Game loop and yields").
 
 ## Hardware landscape: D3D7 in the original, RAVE in the port (2026-11-02, Phase 4)
 
@@ -963,4 +963,56 @@ Question: how to get settlers walking for performance measurements.
   rectangle).
 - Checked: host and PowerBook (Tutorial 5, `m5-soldiers-perf.txt`): boxed
   soldiers walk to the target, form up every second tile and walk back.
+
+## Game loop and yields (s4-profile, 2026-11-02, Phase 5)
+
+Measured first: Tutorial 5, `m5-soldiers-perf.txt` (idle, 13 soldiers
+sent across the map and back), PowerBook G3, profile build, 800x600,
+software and RAVE landscape. Per phase: median / p95 per picture.
+
+| Build | fps | frame | spread (stdev) |
+|---|---|---|---|
+| 5b1236c, software | 9.3-13.0 | 60-66 / 330-365 ms | 67-103 ms |
+| 5b1236c, RAVE | 7.8-10.8 | 61-70 / 344-366 ms | 83-96 ms |
+| new loop, yields every 10 ticks | 6.3-8.2 | 72-76 / 427-445 ms | 114-168 ms |
+| new loop, yields every 120 ticks | 13.0-13.5 | 71 / 84 ms | 23-41 ms |
+| new loop, every 600 ticks (default), software | 12.5-14.1 | 71 / 78-83 ms | 5.6-8.2 ms |
+| new loop, every 600 ticks (default), RAVE | 12.4-14.1 | 71 / 77-82 ms | 5.0-7.8 ms |
+
+(The 600-tick rows exclude the three screenshot frames of the script and
+one yield at 46 s that met the test harness's FTP poll, 1.4 s.)
+
+- **The stutter was the event pump's yields**, not the renderer and not
+  the walking: every `WaitNextEvent` (SDL patch 0001, at most every 10
+  ticks) handed the CPU to a background process for 140-270 ms, about 80
+  times in 75 s, 27 % of the game's time. `processActiveTime` of the
+  Process Manager over one run: RumpusFTP +1257 ticks (21 s of 76 s),
+  Finder +131, LaunchAPPLServer +2, the rest 0-3. Without the debug log
+  (S4_DEBUG_BUILD off) the yields were the same: the log's 28 lines per
+  second (Tutorial 5's script error) are not the cause. Mana PPC saw the
+  same RumpusFTP time in its events zone.
+- Port: yields every `yield_ticks` (options.cfg, default 600 = 10 s; SDL
+  patch 0003); in between the pump takes mouse and keys with GetOSEvent.
+  With 10 s between yields Rumpus took 4-14 ms per yield. The profiler's
+  `yield` zone times each yield; profile builds log the processes and
+  their CPU time at start and end.
+- 0x004C54A0 (CStateGame::Update): the speed (0x00652250, set to 1 by the
+  constructor 0x004C4950) gives the period: 1: 71 ms, 2: 47 ms, n:
+  71 / (n - 1), 0 pause, 99 one last picture then pause. Each call: edge
+  scroll (0x004CA9B0, BorderScroll in full screen), messages, RenderGui,
+  `+0x0C >>= 1`; ahead of `+0x04` (next tick time, 0 until the first
+  call): RenderFrame timed by 0x004C6110 into `+0x08`, bit 31 of +0x0C,
+  then while `now + render time < next`: ShowFrame, messages, RenderGui,
+  RenderFrame; Sleep the rest. Behind: a picture only when `+0x0C <
+  RenderSlice` (config GFXOPTIONS RenderSlice, default 0x40, object
+  0x007B65A8 by 0x004C48C0: no picture in the last 25 calls), else none.
+  Then (unless +0x1E) one logic tick (0x004E5030 when the network's gate
+  0x00579640 lets it; every 256 ticks the sync messages 0xFA3/0xFA6),
+  ShowFrame unless skipped, `next += period`. Ticks are never dropped;
+  +0x1C is a catch-up mode with up to 0x347 ticks per call. +0x1D clear:
+  only GUI + picture + ShowFrame, no tick.
+- Effect on the PowerBook: one picture per tick (compose ~31 ms, objects
+  ~10, present ~13, logic ~9-12 = ~60 ms), ~10 ms asleep. The animation
+  advances by the same tick per picture instead of 0, 1 or 2 ticks per
+  picture as with the port's old 30-ms render gate.
 

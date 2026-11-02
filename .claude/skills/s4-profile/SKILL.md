@@ -34,6 +34,12 @@ description: Measure S4 PPC performance on the real Mac OS 9 PowerBook with the 
 - New subsystem? Wrap its per-frame entry in `S4_PROF_BEGIN/END` with an
   existing zone, or add a zone to the enum and to `gZoneNames`.
 - Memory: `FreeMem()` sampled every 30 frames; `min_free_kb` in the CSV.
+- `yield`: each WaitNextEvent that hands the CPU to other processes (SDL
+  patch 0003, every `yield_ticks`, default 600). Long `events` frames are
+  usually this zone. Profile builds log every process with its
+  `processActiveTime` at start and end (`process:` lines in
+  S4PPC-Debug.log): the difference shows who took the time (RumpusFTP in
+  2026-11; findings "Game loop and yields").
 
 ## Options (`options.cfg` beside the app)
 

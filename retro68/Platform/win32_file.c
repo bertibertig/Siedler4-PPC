@@ -1099,6 +1099,21 @@ DWORD GetTickCount(void)
     return (DWORD)((((unsigned long long)now.hi << 32) | now.lo) / 1000ULL);
 }
 
+/* Waits in place: whole ticks with Delay (which does not hand the CPU to
+   other processes; they get it only from the event pump), the rest on
+   the millisecond clock. CStateGame::Update sleeps away the time it is
+   ahead of the next logic tick. */
+void Sleep(DWORD milliseconds)
+{
+    DWORD end = GetTickCount() + milliseconds;
+    unsigned long unused;
+
+    if (milliseconds >= 17)
+        Delay(milliseconds * 60 / 1000, &unused);
+    while ((long)(end - GetTickCount()) > 0) {
+    }
+}
+
 void GlobalMemoryStatus(MEMORYSTATUS *status)
 {
     memset(status, 0, sizeof(*status));
@@ -1329,6 +1344,11 @@ DWORD GetTickCount(void)
 
     clock_gettime(CLOCK_MONOTONIC, &now);
     return (DWORD)(now.tv_sec * 1000UL + now.tv_nsec / 1000000UL);
+}
+
+void Sleep(DWORD milliseconds)
+{
+    usleep((useconds_t)milliseconds * 1000);
 }
 
 void GlobalMemoryStatus(MEMORYSTATUS *status)
