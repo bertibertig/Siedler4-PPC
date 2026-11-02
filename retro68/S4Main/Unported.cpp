@@ -54,11 +54,6 @@ CGameState *UnportedState(const char *name, int argument)
 
 }  // namespace
 
-CGameState *CreateStateLoadGame(int argument)
-{
-    return UnportedState("CStateLoadGame 0x004CAB50", argument);
-}
-
 // The game (after the briefing).
 CGameState *CreateStateVideo(int argument)
 {
@@ -86,14 +81,6 @@ CGameState *CreateStateMDRandomMapParameters(int argument)
 const char *GetPlayerName()
 {
     return "Siedler";
-}
-
-// 0x004DC8E0: "Beenden" shows the closing slideshow, then the game ends;
-// without it the state loop ends the game at once (no state).
-CGameState *CreateStateSlideshow(int argument)
-{
-    S4Log("unported: CStateSlideshow 0x004DC8E0(%d) (stand-in: the game ends)", argument);
-    return NULL;
 }
 
 // 0x004BF870: GameSettings.cfg is written (CGameSettings, Phase 3).

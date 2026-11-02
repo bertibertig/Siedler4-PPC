@@ -18,6 +18,10 @@
 #include "BaseLib/FileEx.h"
 #include "Main/GameState.h"
 
+// 0x007B8B30: the network could be started (0x0057E5D0, in the set-up
+// 0x004E2A70). The port has no network until Phase 10.
+bool g_bNetworkAvailable;
+
 namespace {
 
 // One button slot of the main menu for one product combination: the
@@ -325,8 +329,17 @@ bool CStateMainMenu::OnEvent(CEvn_Event &event)
     case kSingle:
         RequestGameState(CreateStateLocalType, 0);
         return true;
+    // Without a network (0x007B8B30, from 0x0057E5D0; the port has none
+    // until Phase 10) the message dialog says so, in German in every
+    // language (0x00652D60).
     case kMulti:
-        S4Log("unported: main menu multiplayer (dialog 0x14, 0x0053EF70)");
+        if (!g_bNetworkAvailable) {
+            g_messageText = "Netzwerkfehler! Bitte \xfc" "berpr\xfc" "fen Sie die Netzwerkkonfiguration!";
+            g_pGuiEngine->CloseDialog(0);
+            g_pGuiEngine->OpenDialog(0x14, MessageDialogCallback);
+            return true;
+        }
+        S4Log("unported: multiplayer lobby (Phase 10)");
         return true;
     case kQuit:
         RequestGameState(CreateStateSlideshow, 1);
@@ -341,18 +354,18 @@ bool CStateMainMenu::OnEvent(CEvn_Event &event)
         RequestGameState(CreateStateCredits, 1);
         return true;
     // The manual opens in its own application; when that fails the
-    // main dialog gives way to the message dialog 0x14.
+    // main dialog gives way to the message dialog 0x14 (with whatever text
+    // it had last).
     case kManual:
         if (!ShowHtml(g_manualURL, "")) {
             g_pGuiEngine->CloseDialog(0);
-            S4Log("unported: message dialog 0x14 (0x0053EF70) after the manual failed");
-            Init();
+            g_pGuiEngine->OpenDialog(0x14, MessageDialogCallback);
         }
         return true;
     case kTips:
         ShowHtml(g_tipsURL, "");
         return true;
-    case 0x72:
+    case kEvnMessageOk:
         g_pGuiEngine->CloseDialog(0x14);
         Init();
         return true;

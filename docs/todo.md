@@ -1,6 +1,7 @@
 # Todo
 
-Current phase: **3 — Front end** (docs/plan.md); **m3.1 reached** 2026-10-31
+Current phase: **3 — Front end** (docs/plan.md; revised 2026-11-02, list
+below); Phases 4/5 run alongside (tutorials in game). **m3.1 reached** 2026-10-31
 (single player screen through the state loop, `docs/milestones/m3.1`); **m3.2**:
 the mouse pointer (`docs/milestones/m3.2`); **m3.3**: campaign selection
 (`docs/milestones/m3.3`); **m3.4**: free game map selection
@@ -148,161 +149,163 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
 
 ## Phase 3 (current)
 
-Done (m3.1, 2026-10-31):
-- [x] EventEngine.dll reconstructed (window procedure, dispatch to GUI
-      and handles), replacing the window procedure stand-in.
-- [x] State loop with the state queue (0x004EAB90), CGameStateEventHandle,
-      CStateMainMenu as a state (click -> event -> next state).
-- [x] CStateLocalType (single player, dialog 7), difficulty radio group,
-      back button and Escape; PowerBook 100 % vs. s4ref outside the titles.
-- [x] GuiEngine2 CloseDialog, SelectControl, ResetRadioGroup, radio and
-      check box presses.
-- [x] Host build: `S4_HOST_SCRIPT` input scripts (move/click/key/shot).
+Revised 2026-11-02 after Phase 4/5 work and the performance fixes: the
+front end shares the display switch, the present path and the event
+pump's yields with the game; one list, in the order to work it off.
+Exit criterion (docs/plan.md): every front-end screen identical to
+s4ref, navigation scripted in `tests/autotest/`, the reconstruction-rate
+gate measured.
 
-Done (m3.2, 2026-10-31):
-- [x] Mouse pointer: the original's 36 cursors from the user's
-      GfxEngine.dll (`tools/make_cursors.py` -> S4Cursors.dat), drawn in
-      software by the shell (Platform/cursor.c); SetCursorShape
-      reconstructed; 0.43 ms per move on the PowerBook.
+Done:
+- [x] m3.1 (2026-10-31): EventEngine.dll reconstructed (window procedure,
+      dispatch to GUI and handles); the state loop with its queue
+      (0x004EAB90), CGameStateEventHandle; CStateMainMenu as a state;
+      CStateLocalType (single player, dialog 7, difficulty radio group,
+      back/Escape); GuiEngine2 CloseDialog, SelectControl,
+      ResetRadioGroup, radio and check boxes. Host `S4_HOST_SCRIPT`.
+- [x] m3.2 (2026-10-31): the mouse pointer, the original's 36 cursors from
+      the user's GfxEngine.dll (S4Cursors.dat, Platform/cursor.c),
+      SetCursorShape; 0.43 ms per move on the PowerBook.
+- [x] m3.3 (2026-10-31): CStateCampaign3X3, CStateCampaignDark (dialogs
+      8, 9) with the progress from MiscData2.cfg; EnableControl, grey
+      image form, dimmed text.
+- [x] m3.4 / m3.4.1 (2026-10-31): CStateLobbyMapSettings (dialog 0x12)
+      with MapAccess.dll, filters, sorting, players/teams/resources/
+      setups, the preview with the start numbers (Gfx file 7, GetJobImage
+      0x00586730, x87 chop rounding); owner images, SetFontTemplate,
+      SetEditProperties, EnableEventInput, repeat buttons, edit text.
+- [x] Menu music (SoundTracks.cfg MENU/STARTMENU) and the button sounds
+      (0x005723D0 -> CSoundManager -> ISoundEngine -> Miles samples, IMA
+      ADPCM); heard on the PowerBook.
+- [x] GfxEngine GUI surfaces (CreateGuiSurface 0x18C080B0 made once per
+      layer: why dialog 8 appears at y = 0), credits (CStateCredits, page
+      table from S4ExeData.dat), manual and tips (ShowHtml, Finder 'odoc').
+- [x] "Spiel laden" (CStateLoadType, dialog 5).
+- [x] Mission briefing (CStateBriefing 0x004C0EB0, CTextBox,
+      GetWrapPosition, campaign tables, speech).
+- [x] Tutorial selection (CStateTutorial 0x004DD060): PowerBook vs s4ref
+      97.7 % (glyph edges, line pitch, pointer); starts the tutorial map.
+- [x] "Beenden": CStateSlideshow (0x004DC8E0, Slideshow.cpp 0x004E1DB0):
+      upsell/downsell%d.bmp slides on a GUI surface of their own
+      (CreateGuiSurface 0x18C07EE0, first free layer); GOG ships none, so
+      the game ends at once and DEMO.HTM is tried, as in the original
+      (2026-11-02, host and PowerBook, `m2-quit.txt`). LoadImageA from files is not supported (logged
+      if a slide ever exists).
+- [x] Save list CStateLoadGame (0x004CAB50, dialog 6, callback 0x0053C070),
+      2026-11-02: Save\*.exe through the "sivmap" offset, chunk 0x82
+      (CGameChunkGeneral, re/formats/map.md "Save games"), kind and
+      product checks, 18 rows, scroll, selection; PowerBook = host 100 %,
+      vs s4ref 99.69 % (glyph edges of title and rows). "Laden" (0x004D5C50) is Phase 7: until then the
+      message 0x960, then the main menu. `tests/autotest/m3-loadgame.txt`.
+- [x] Message dialog 0x14 (callback 0x0053EF70) and CStateMessageBox
+      (0x004DC020); the main menu's "Mehrspieler" without a network
+      (0x007B8B30 false: the original's network error text) and after a
+      failed manual (host and PowerBook = host 100 %, 2026-11-02).
 
-Done (m3.3, 2026-10-31):
-- [x] CStateCampaign3X3, CStateCampaignDark (dialogs 8, 9) with the
-      progress from MiscData2.cfg; GuiEngine2 EnableControl, grey image
-      form and dimmed text. PowerBook 100 % vs. s4ref outside the texts.
+Performance of the front end (decisions from Phases 1, 4 and 5, all
+global, so they apply to the menus too):
+- [x] Present straight from the front buffer (`direct_present`): 47.6 ->
+      22.1 ms per full 1024x768 picture (Phase 1).
+- [x] Display switch to the game's mode (`display_mode=switch`, 800x600 on
+      the PowerBook's panel): no scaling into SDL's buffer; credits 81 ->
+      53 ms per moving picture, pointer move 1.5 -> 0.9 ms (2026-11-02).
+- [x] Event pump yields every `yield_ticks` (default 600) instead of every
+      2 ticks; mouse and keys from the low-level queue in between
+      (2026-11-02, measured in the game).
+- [ ] Measure the menus with the new yields on the PowerBook
+      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and
+      note the numbers in findings.
+- [ ] Credits: blit 32 ms of the 53 (keyed GUI layers composed per
+      picture), present 11; compose only the scroll's changed rows.
 
-Done (m3.4, 2026-10-31):
-- [x] CStateLobbyMapSettings (dialog 0x12): Map\<folder>\*.MAP through
-      MapAccess and CGameSettings::LoadMap (CGameType.cpp), filters,
-      sorting, selection, players/teams/resources/mode/setup, the preview
-      as owner image; GuiEngine2 owner images, SetFontTemplate,
-      SetEditProperties, EnableEventInput, repeat buttons (type 0x11),
-      edit field text; CRT _findfirst. MapAccess slot bytes fixed (kind =
-      second byte, team = first).
+Remaining for the exit, in this order:
+- [ ] Game settings before the start (CStateLobbyGameSettings 0x004CD040,
+      dialog 0x13, callback 0x0053A540; reference .s4ref-out/m3/gs-2.png,
+      findings "Game settings before the start"):
+  - [ ] Free game Start (map settings event 0x40, 0x004D2690): the local
+        network engine (0x18 bytes, ctor 0x0057C6B0, init 0x0057C730,
+        global 0x00A32A38), the full LoadMap, the settings fields (+0x290
+        net mode, +0x2B4, +0x4A5 local slot 0x004F1530, +0x218, team
+        modulo, modes 3/5, +0x4A6).
+  - [ ] The game host in local mode (Net/GameHost.cpp, global 0x00A31BF8,
+        ctor 0x00573B00, transitions 0x0059BA60, dispatch 0x0059BAB0):
+        only the handlers the local mode reaches (0x0057D3B0 0x41C,
+        0x0057D3F0 0x420, 0x0057D390 0x405/0x419/0x41A/0x41D, 0x0057D300
+        0x403, init 0x3EF/0x3F0/0x3F4/0x3F8); the rest is Phase 10.
+  - [ ] The state (0x004CD040-0x004D0F00): ctor 0x004CD0A0, random tribes
+        0x004D0E10, rows 0x004CDB60/0x004CF330/0x004CEF90/0x004CF540,
+        OnEvent 0x004CE550, dtor 0x004CD690.
+  - [ ] The GUI side (0x00538E30-0x0053BD00): callback 0x0053A540, init
+        0x0053A2C0, rows 0x005394C0 (chat 0x00538EE0, input 0x869 lobby
+        only).
+  - [ ] Player logos: Gfx file 1 as type 8 (EnableGfxFile 0x00583F40,
+        disabled first 0x00587EA0), RTComp stand-in first (PNG header,
+        the shipped Gfx\1.* as is), the userflag scan 0x004CD740.
+  - [ ] Start -> briefing (free game) -> CStateGame with the chosen map.
+- [ ] Tooltips (GuiEngine2 SetTooltip 0x18802970 / SetTooltipExt
+      0x18802A40, shown after 700 ms over a control via the timer event
+      0x15). Analysed 2026-11-02: two tooltip objects (0x18811D30 normal,
+      0x18811BD8 extended, text up to 299 characters, 0x18807B10), each
+      shown on a GUI layer of its own (show 0x18808020: the GUI set's
+      tooltip dialog (flags & 7 == 7) gives size and frame, clipped to
+      the screen, filled, framed with 0x188023D0, text through
+      0x18804820; hide 0x18807F20); a control's tooltip ids at +0x14/+0x16
+      (SetTooltipID 0x18802B30), EnableTooltipsExt 0x18802A80; the timing
+      is in GuiEngine2_EventProc (0x18804B60, refs 0x188051E5-0x18805ECA).
+- [ ] The message dialog's other callers: briefing (missing speech or
+      campaign map, 0x004C1532/0x004C1A0A/0x004C1D88), tutorial list
+      (0x95A, editor maps), the game settings' errors (0x004DC020 with
+      0x95E); they log "unported: message dialog 0x14" now. Check what
+      each does on event 0x72.
+- [ ] Front-end resolution: the original's menus came up at 1024x768 in
+      s4ref with Screenmode 0 and WindowWidth 800 when the Xvfb was
+      1024x768, and at 800x600 with an 800x600 Xvfb: find where the
+      front end takes its size (0x004ECC90 / InitEngine) before replacing
+      the port's fixed 800x600.
+- [ ] Settings: GameSettings.cfg read (0x004E8765: player name 0x007B8D00
+      instead of "Siedler", difficulty 0x007B8DF8, 0x007B8E28 videos before
+      Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
+      ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
+- [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),
+      writing (0x004E9640); oracle-test the cipher.
+- [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
+      edit field input (game name, event 2), list boxes, double click and
+      wheel (callback events 0xA/0xB).
+- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
+      Print screenshot) and window events; main menu modes 1-17.
+- [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame
+      (0x18C0F850) replacing the stand-in set-up; ConvertRgbToHicol 555
+      and GuiBlitPalettized (0x18802150) in the oracle.
+- [ ] One navigation script through every front-end screen
+      (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
+      compare_screens per screen; the Phase 3 milestone and release.
+- [ ] Reconstruction-rate gate (docs/plan.md "Options"): 2026-11-02
+      ~800 original addresses referenced in the sources, 365 functions
+      marked, 4 days since the start; update functions.csv (it lags:
+      S4_Main 236 reconstructed) and decide.
 
-Next (m3.5 and on):
-- Phase 3 remaining (2026-10-31), in this order:
-  - [ ] Save list CStateLoadGame (0x004CAB50, dialog 6, callback 0x0053C070):
-        Save\*.exe = PE stub + map container (overlay, checksum + version
-        0x1F/0x28); the list reads chunk 0x82 (CGameChunkGeneral, version 8,
-        name at +0x164) through S4::CMapFile (0x00403810 ctor, 0x00403F90
-        Open, 0x00404EA0 ReadChunk, 0x004043E0 find). Test save in the
-        reference: Save/Testspiel.exe (AllGreen).
-  - [x] Mission briefing (CStateBriefing 0x004C0EB0) with CTextBox,
-        GetWrapPosition, campaign tables from S4ExeData.dat, speech.
-  - [ ] Game settings before the start (CStateLobbyGameSettings
-        0x004CD040, dialog 0x13 / 4 in the lobby, callback 0x0053A540).
-        Scope (2026-11-01, reference .s4ref-out/m3/gs-2.png):
-        - [ ] Free game Start (map settings event 0x40, 0x004D2690): the
-              local network engine (0x18 bytes, ctor 0x0057C6B0, init
-              0x0057C730, 0x0057D390; global 0x00A32A38), the full
-              LoadMap, the settings fields (+0x290 net mode, +0x2B4,
-              +0x4A5 local slot 0x004F1530, +0x218, team modulo, modes
-              3/5, +0x4A6).
-        - [ ] Player logos: Gfx file 1 type 8 (EnableGfxFile 0x00583F40),
-              disabled first (0x00587EA0); RTComp (DLL, interface
-              0x007B93E8: +0 working path, +4 player colours, +8 compile
-              to Gfx\1.*, +0x10 PNG info) compiles Logo\Current\HerFig_*;
-              the userflag scan 0x004CD740 needs 8 20x20 24-bit PNGs in
-              Logo\. First an RTComp stand-in (PNG header only, the
-              shipped Gfx\1.* used as is); the compiler itself with the
-              in-game flags.
-        - [ ] The state (0x004CD040-0x004D0F00, ~16 KB): constructor
-              0x004CD0A0, random tribes 0x004D0E10, rows 0x004CDB60,
-              0x004CF330, 0x004CEF90, 0x004CF540, OnEvent 0x004CE550 (the
-              callback's messages 0..0x1F), destructor 0x004CD690.
-        - [ ] The GUI side (0x00538E30-0x0053BD00, ~12 KB): callback
-              0x0053A540, init 0x0053A2C0, row drawing 0x005394C0, chat
-              scroll 0x00538EE0 (chat input 0x869 lobby only).
-        - [ ] The game host in local mode (Net/GameHost.cpp, global
-              0x00A31BF8, ctor 0x00573B00: a message state machine,
-              0x0059BA60 registers 68 transitions (state, next state,
-              message, handler slot), 0x0059BAB0 dispatches). Every
-              change on this screen goes through it, also in the single
-              player game: 0x0057D3B0 (message 0x41C, team/tribe/colour/
-              slot up or down), 0x0057D3F0 (0x420), 0x0057D390 (0x405
-              start, 0x419 leave, 0x41A chat, 0x41D), 0x0057D300 (0x403
-              refresh), 0x0057C730 init (0x3EF/0x3F0/0x3F4/0x3F8). Only
-              the handlers the local mode reaches are needed now; the
-              rest is Phase 10. Estimate: the largest piece of this
-              screen.
-  - [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port
-        18 (briefing description); decide against real Windows.
-  - [x] Tutorial selection (CStateTutorial 0x004DD060), 2026-11-01:
-        PowerBook vs s4ref 97.7 % (glyph edges, line pitch, pointer).
-  - [ ] Multiplayer menu (dialog 0x14 / 0x0053EF70, also the message
-        dialog) as far as it works without a network (Phase 10).
-  - [ ] "Beenden": CStateSlideshow (0x004DC8E0).
-  - [ ] Tooltips (GuiEngine2 0x18802970/0x18802A40, timer event 0x15).
-  - [ ] GfxEngine: the rest of the GUI-only mode (InitEngine 0x18C05220,
-        ShowFrame 0x18C0F850) replacing the stand-in set-up.
-  - [ ] Reconstruction-rate gate (docs/plan.md) and the Phase 3 milestone.
-- [x] Free game: the players' start numbers on the preview (m3.4.1):
-      Gfx file 7 as type 6 (.gil/.dil/.jil from gfx.lib), GetJobImage
-      0x00586730; the x87 chop rounding for the scale.
+Checks (small, any time):
 - [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
       palette; check how 0x00585980 handles the missing file.
-- [ ] CGfxManager: the shadow index (.sil, 0x00585270) and the other
-      files 0x00583D80 enables at start (with the game, Phase 4).
-- [ ] Free game: start (event 0x40 -> network host, full LoadMap,
-      CStateLobbyGameSettings 0x004CD040), random map 0x1B69
-      (CStateMDRandomMapParameters 0x004DAB20), the lobby variant
-      (dialog 3), edit field input (game name, event 2), mouse wheel and
-      double click (callback events 0xA/0xB) from GuiEngine2.
-- [ ] Player name 0x007B8D00 from GameSettings.cfg (0x004E8765); the
-      stand-in GetPlayerName returns "Siedler".
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
-- [ ] Performance: the credits' scroll composes ~2/3 of the screen per
-      frame; PowerBook median 53 ms per moving frame (2026-11-02; was 81:
-      the "unexplained" present time was the 800x600 -> 1024x768 scaling,
-      gone with the display switch). Left: blit 32 (keyed GUI layers),
-      present 11; the scroll moves one step per frame.
-- [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
-- [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
-      and writing the progress (0x004E9640); oracle-test the cipher.
-- [x] GfxEngine: why dialog 8 (y = 1) appears at y = 0: in the GUI-only
-      mode a layer's surface is made once (CreateGuiSurface 0x18C080B0),
-      later dialogs on layer 0 keep the main menu's place. Reconstructed.
-- [x] Credits (CStateCredits, page table from S4ExeData.dat), manual and
-      tips (ShowHtml, Finder 'odoc').
-- [ ] Setting 0x007B8E28 (videos before Dark Tribe missions?) from
-      GameSettings.cfg.
-- [ ] Pointer: check the real screen with the Cam Link (no trails), the
-      game screen's move/zoom pointers (BlitMoveCursor, Phase 4),
-      FixCursor/ClipCursor.
-- [ ] GfxEngine reconstruction for the GUI-only mode (InitEngine,
-      CreateGuiSurface, RenderFrame, ...) replacing the stand-in.
-- [x] Button sounds (0x005723D0 -> CSoundManager -> ISoundEngine ->
-      Miles samples with IMA ADPCM) and the right menu music
-      (SoundTracks.cfg MENU/STARTMENU); heard on the PowerBook.
-- [ ] Tooltips (GuiEngine2 SetTooltip 0x18802970, shown after 700 ms over
-      a control via the timer event 0x15).
-- [ ] Sound: the full variant table 0x005F47A0 (from the user's exe at
-      bundle time), per-sound volumes by name, the engine's playlists
-      (several titles, fades), EOS events, sound settings.
-- [ ] CGameSettings: the difficulty 0x007B8DF8 and SaveGameSettings
-      (0x004BF870, GameSettings.cfg).
-- [ ] States behind the menus (stand-ins return to the main menu):
-      CStateLoadType, CStateTutorial, CStateSlideshow
-      ("Beenden"), the multiplayer dialog 0x14; main menu modes 1-17.
-- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
-      Print screenshot) and window events.
-- [ ] Front-end states (docs/plan.md Phase 3), each against s4ref.
-- [ ] GuiEngine2: shade tables (0x188072D0), sliders, edit field input,
-      list boxes, tooltips, double click/wheel (disabled forms done in
-      m3.3, owner images and repeat buttons in m3.4).
-- [ ] ConfigFile: symbolic `<NAME>` values (0x00597DC0), saving
-      (GameSettings.cfg), GetInt/GetString for the settings screens.
-- [ ] Glyphs: compare the rasterisation with real Windows Arial (a Windows
-      VM) before tuning `tools/make_fonts.py`.
-- [ ] GfxEngine reconstruction (GUI surfaces, InitEngine GUI-only mode,
-      RenderFrame) replacing the stand-in; ConvertRgbToHicol 555 checked in
-      the oracle.
-- [ ] Game settings/config parser (`Config/GameSettings.cfg`,
-      `MiscData1.cfg` Language) instead of the fixed `g_nLanguage`.
-- [ ] GuiBlitPalettized oracle test against 0x18802150.
-- [ ] Cam Link capture of the menu (device was busy on 2026-10-30).
-- [ ] Upload the full bundle to the PowerBook (only game.lib, gfx.lib,
-      Gfx/0.gfx and the Phase 1 files are there).
+- [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port 18
+      (briefing); glyph rasterisation vs. real Windows Arial (a Windows VM)
+      before tuning `tools/make_fonts.py`.
+- [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
+      ClipCursor; Cam Link capture of the menu.
+- [ ] Upload the full bundle to the PowerBook.
+
+Moved to later phases:
+- CStateVideo (0x004DDE70, Bink) and the logo videos before the main
+  menu: Phase 6. Sound variant table 0x005F47A0, per-sound volumes,
+  playlists, EOS events, sound settings: Phase 6.
+- Random map (0x1B69, CStateMDRandomMapParameters 0x004DAB20): with
+  MapGenerator (Phase 4 list).
+- Network lobby (dialogs 3/4, CStateLobbyConnect 0x004CBEF0, chat): Phase
+  10.
+- CGfxManager shadow index (.sil 0x00585270) and the other files of
+  0x00583D80: Phase 4 list. The game screen's move/zoom pointers
+  (BlitMoveCursor): Phase 4.
 
 ## Phase 4 (pulled forward 2026-11-01: the tutorials in game)
 
@@ -330,6 +333,9 @@ s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
 - [ ] Delta scroll: the original's own row/column skipping instead of the
       port's clipping (same picture, less set-up per tile); compare a
       scrolled picture with s4ref.
+- [ ] Random map (event 0x1B69 in the map selection,
+      CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll
+      (moved from Phase 3).
 - [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
       (CGameRun::Init / zoom setting); the camera's +0x30 margin.
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a

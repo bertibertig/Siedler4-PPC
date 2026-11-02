@@ -228,6 +228,22 @@ BOOL DeleteDC(HDC handle)
     return TRUE;
 }
 
+HANDLE LoadImageA(HINSTANCE instance, LPCSTR name, UINT type, int width, int height, UINT flags)
+{
+    (void)instance; (void)width; (void)height;
+    if (name != NULL && type == IMAGE_BITMAP && (flags & LR_LOADFROMFILE) &&
+        GetFileAttributesA(name) != INVALID_FILE_ATTRIBUTES)
+        S4Log("gdi: LoadImageA(%s): bitmap files not supported", name);
+    return NULL;
+}
+
+BOOL BitBlt(HDC dc, int x, int y, int width, int height, HDC source, int sourceX, int sourceY, DWORD rop)
+{
+    (void)dc; (void)x; (void)y; (void)width; (void)height;
+    (void)source; (void)sourceX; (void)sourceY; (void)rop;
+    return FALSE;
+}
+
 HDC S4GdiCreateSurfaceDC(void *pixels, LONG pitch, LONG width, LONG height)
 {
     DC *dc = (DC *)CreateCompatibleDC(NULL);

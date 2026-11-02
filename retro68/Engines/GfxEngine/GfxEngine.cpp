@@ -277,6 +277,16 @@ int IGfxEngine::CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *
     return layer;
 }
 
+// 0x18C07EE0
+int IGfxEngine::CreateGuiSurface(GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description)
+{
+    for (int layer = 0; layer < kLayers; ++layer) {
+        if (gLayer[layer].surface == NULL)
+            return CreateGuiSurface(layer, description);
+    }
+    return -1;
+}
+
 // 0x18C08470: moved, same size.
 bool IGfxEngine::SetGuiSurfacePosition(int layer, int x, int y)
 {

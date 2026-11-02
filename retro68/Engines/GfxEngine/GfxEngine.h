@@ -78,6 +78,8 @@ public:
     // 0x18C080B0: in the GUI-only mode a layer's surface is made once; a
     // later dialog on the same layer keeps its size and place (-1).
     int CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description);
+    // 0x18C07EE0: the same on the first free layer (0-13); its number or -1.
+    int CreateGuiSurface(GFX_ENGINE_GUI_SURFACE_DESCRIPTION *description);
     bool DestroyGuiSurface(int layer);                           // 0x18C08270
     bool SetVisibilityOfGuiSurface(int layer, bool visible);     // 0x18C08430
     bool SetGuiSurfacePosition(int layer, int x, int y);         // 0x18C08470

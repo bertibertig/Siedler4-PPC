@@ -607,6 +607,42 @@ AllGreen, Start).
 - Every change on the screen is a message to the game host, also in
   the single player game (todo.md).
 
+## Slideshow, save list, message dialog (2026-11-02, Phase 3)
+
+- "Beenden" requests CStateSlideshow(1) (0x004DC8E0): full-screen slides
+  `downsell%d.bmp` (argument 1; `upsell%d.bmp` otherwise), 0-9, loaded
+  with LoadImageA from the game folder and blitted onto a GUI surface of
+  their own (CreateGuiSurface 0x18C07EE0 takes the first free layer).
+  Space or a click shows the next; after the last the state sets the
+  "change" flag with nothing queued, which ends the game. The GOG
+  release has no slides: the constructor's search fails and Update
+  returns false at once. The destructor then opens `<folder>\DEMO.HTM`
+  through ShowHtml (not shipped either; the failure is only traced).
+- CStateLoadGame (0x004CAB50): argument 0/1 lists campaign saves (kind
+  3), 2 free games (kind 1), 3 network games (kind 2). Save\*.exe through
+  _findfirst in the folder's order, at most 1000; chunk 0x82 decides
+  (re/formats/map.md "Save games"): the kind, campaign 0 for free and
+  network games, campaigns 5-10 only with the Mission CD (0x007B8B4C).
+  Dialog 6: title 0x922 (text 0x4D0), back 0x923 (event 0x5E ->
+  CStateLoadType), up/down 0x924/0x925 (enabled above 18 saves), load
+  0x926 (event 0x5F with the selection; disabled without saves), 18 rows
+  of name/date controls (table 0x005FE01C; the selected name in font 2,
+  others 1, dates 0xC). The scroll (0x00A1586C) is never reset, the
+  selection goes back to 0 on every opening. Escape is a character
+  event (0xD) here. A save that does not load: CStateMessageBox(0x960)
+  then the main menu.
+- The message dialog 0x14 (callback 0x0053EF70): "OK" 0x9CE (text 0x90D),
+  title 0x9CF (0x94E "Hinweis"), the text 0x9D7 from the global string
+  0x00A15890. "OK" sends event 0x72. States open it over their own
+  dialog (the main menu closes dialog 0 and reopens it on 0x72);
+  CStateMessageBox (0x004DC020: a text id below 0xEFC, else a pointer)
+  shows it alone and goes on to the next queued state on 0x72; Escape
+  and space (key down) count as "OK".
+- "Mehrspieler" checks 0x007B8B30, the result of the network set-up
+  0x0057E5D0; without a network the message is a fixed German text in
+  the exe (0x00652D60), in every language. The port has no network
+  until Phase 10, so it shows that message.
+
 ## Software landscape (2026-11-01, Phase 4)
 
 - Game side: CStateTutorial starts `Map\Tutorial\TutorialNN.map`

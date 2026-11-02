@@ -100,6 +100,11 @@ void RequestGameState(GameStateFactory factory, int argument)
     gStateChange = true;
 }
 
+void RequestGameStateChange()
+{
+    gStateChange = true;
+}
+
 // Called from a stand-in factory: the request being served stays at the
 // front (the loop removes it after the factory returns).
 void ClearGameStateRequests()

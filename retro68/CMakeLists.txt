@@ -76,12 +76,16 @@ set(S4_GAME_SOURCES
     S4Main/Main/ShowHtml.cpp
     S4Main/ExeData.cpp
     S4Main/Main/States/StateCredits.cpp
+    S4Main/Main/States/StateSlideshow.cpp
+    S4Main/Main/States/StateLoadGame.cpp
+    S4Main/Main/States/StateMessageBox.cpp
     S4Main/Main/States/StateLoadType.cpp
     S4Main/Main/States/StateBriefing.cpp
     S4Main/Main/States/StateTutorial.cpp
     S4Main/Main/States/StateGame.cpp
     S4Main/Main/InputProcessor.cpp
     S4Main/MapFile.cpp
+    S4Main/GameChunkGeneral.cpp
     S4Main/Gui/GameGui.cpp
     S4Main/Script/GameScriptManager.cpp
     S4Main/Script/ScriptTutorial.cpp

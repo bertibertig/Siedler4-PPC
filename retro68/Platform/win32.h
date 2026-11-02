@@ -602,6 +602,14 @@ HFONT CreateFontA(int height, int width, int escapement, int orientation, int we
 HGDIOBJ SelectObject(HDC dc, HGDIOBJ object);
 BOOL DeleteObject(HGDIOBJ object);
 HDC CreateCompatibleDC(HDC dc);
+/* Bitmap files (LoadImageA with LR_LOADFROMFILE) are not supported: the
+   only caller, the closing slideshow, finds none in the GOG release. A
+   missing file gives NULL as on Windows; an existing one is logged. */
+#define IMAGE_BITMAP 0
+#define LR_LOADFROMFILE 0x0010
+#define SRCCOPY 0x00CC0020
+HANDLE LoadImageA(HINSTANCE instance, LPCSTR name, UINT type, int width, int height, UINT flags);
+BOOL BitBlt(HDC dc, int x, int y, int width, int height, HDC source, int sourceX, int sourceY, DWORD rop);
 BOOL DeleteDC(HDC dc);
 COLORREF SetTextColor(HDC dc, COLORREF color);
 COLORREF SetBkColor(HDC dc, COLORREF color);

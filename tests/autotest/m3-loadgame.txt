@@ -1,0 +1,41 @@
+# Phase 3: the list of saved games (CStateLoadGame, dialog 6): "Spiel
+# laden", the map (free games), select the first save, "Laden" (loading
+# is Phase 7: the message dialog 0x14 with text 0x960), "OK" returns to
+# the main menu; then "Mehrspieler" without a network (the message
+# dialog over the main menu). Needs a free game save in Save\ (the
+# reference's Testspiel.exe, AllGreen). Reference: s4ref, same script,
+# .s4ref-out/m3/loadgame-*.png.
+timeout 90
+wait 3000
+click 630 359
+wait 2000
+click 360 345
+wait 2000
+move 790 590
+wait 500
+shot m3-loadgame-list
+click 400 112
+wait 1000
+move 790 590
+wait 500
+shot m3-loadgame-select
+click 700 548
+wait 2000
+move 790 590
+wait 500
+shot m3-loadgame-failed
+key Escape
+wait 2000
+move 790 590
+wait 500
+shot m3-loadgame-menu
+click 630 254
+wait 2000
+move 790 590
+wait 500
+shot m3-multiplayer
+click 465 336
+wait 2000
+move 790 590
+wait 500
+shot m3-multiplayer-ok

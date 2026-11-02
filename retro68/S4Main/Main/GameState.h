@@ -5,6 +5,8 @@
 #ifndef GAMESTATE_H
 #define GAMESTATE_H
 
+#include <string>
+
 #include "EventEngine/EventEngine.h"
 
 // vtable 0x005D816C: deleting destructor, Update (once per pass of the
@@ -27,6 +29,9 @@ void RequestGameState(GameStateFactory factory, int argument);
 // Port only (stand-in factories): drops the requests queued after the one
 // being served.
 void ClearGameStateRequests();
+// 0x007B93DC set without a request: the next pass deletes the state and,
+// with nothing queued, ends the game (the slideshow after its last slide).
+void RequestGameStateChange();
 
 extern IEventEngine *g_pEventEngine;   // 0x00A32A10
 extern CGameState *g_pGameState;       // 0x007B93D4: the current state
@@ -36,9 +41,9 @@ extern int g_nCampaignScreen;          // 0x007B44F0: 8 the three tribes, 7 the 
 // The factories (each next to its state; stand-ins in Unported.cpp).
 CGameState *CreateStateMainMenu(int mode);       // 0x004D4A40
 CGameState *CreateStateLocalType(int argument);  // 0x004D4560
-CGameState *CreateStateSlideshow(int argument);  // 0x004DC8E0 (stand-in)
+CGameState *CreateStateSlideshow(int argument);  // 0x004DC8E0: 1 after "Beenden"
 CGameState *CreateStateLoadType(int argument);   // 0x004CB930
-CGameState *CreateStateLoadGame(int kind);       // 0x004CAB50 (stand-in): which saved games, 0-3
+CGameState *CreateStateLoadGame(int kind);       // 0x004CAB50: which saved games, 0-3
 CGameState *CreateStateTutorial(int argument);   // 0x004DD060
 CGameState *CreateStateCredits(int argument);    // 0x004C3270 (stand-in)
 CGameState *CreateStateCampaignDark(int argument);     // 0x004C2DF0
@@ -50,5 +55,14 @@ CGameState *CreateStateLobbyMapSettings(int lobby);    // 0x004D18F0
 CGameState *CreateStateLobbyConnect(int argument);     // 0x004CBEF0 (stand-in, name inferred)
 CGameState *CreateStateLobbyGameSettings(int argument);  // 0x004CD040 (stand-in, name inferred)
 CGameState *CreateStateMDRandomMapParameters(int argument);  // 0x004DAB20 (stand-in, name inferred)
+// 0x004DC020: the message dialog alone; a text id below 0xEFC or a
+// pointer to the text. "OK" goes on to the next queued state.
+CGameState *CreateStateMessageBox(int text);
+
+// The message dialog 0x14 (Main/States/StateMessageBox.cpp): its text and
+// callback; "OK" sends kEvnMessageOk.
+enum { kEvnMessageOk = 0x72 };
+extern std::string g_messageText;      // 0x00A15890
+bool MessageDialogCallback(int event, int control, int value);  // 0x0053EF70
 
 #endif

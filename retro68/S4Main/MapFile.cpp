@@ -71,6 +71,37 @@ void DecryptHeader(unsigned char *header)
         header[i] ^= CipherByte(&cipher);
 }
 
+// 0x00406DE0 (reading) with 0x00582500: a save game is a small Windows
+// program (gamedata\map.dat) whose section "sivmap" holds the offset of
+// the container behind it; a map starts with the container (0).
+long ContainerOffset(FILE *file)
+{
+    unsigned char word[4], section[40];
+
+    if (fread(word, 1, 2, file) != 2 || word[0] != 'M' || word[1] != 'Z')
+        return 0;
+    if (fseek(file, 0x3C, SEEK_SET) != 0 || fread(word, 1, 4, file) != 4)
+        return 0;
+    long pe = (long)S4ReadLE32(word);
+    unsigned char header[24];
+
+    if (fseek(file, pe, SEEK_SET) != 0 || fread(header, 1, 24, file) != 24 || memcmp(header, "PE\0\0", 4) != 0)
+        return 0;
+    unsigned int sections = (unsigned int)(header[6] | header[7] << 8);
+    long table = pe + 24 + (long)(header[20] | header[21] << 8);
+
+    for (unsigned int i = 0; i < sections; ++i) {
+        if (fseek(file, table + (long)i * 40, SEEK_SET) != 0 || fread(section, 1, 40, file) != 40)
+            return 0;
+        if (memcmp(section, "sivmap\0", 7) != 0)
+            continue;
+        if (fseek(file, (long)S4ReadLE32(section + 0x14), SEEK_SET) != 0 || fread(word, 1, 4, file) != 4)
+            return 0;
+        return (long)S4ReadLE32(word);
+    }
+    return 0;
+}
+
 }  // namespace
 
 unsigned char *MapFileLoadChunk(const char *path, unsigned int type, unsigned int *size)
@@ -81,7 +112,9 @@ unsigned char *MapFileLoadChunk(const char *path, unsigned int type, unsigned in
     *size = 0;
     if (file == NULL)
         return NULL;
-    fseek(file, 4, SEEK_SET);
+    long start = ContainerOffset(file);
+
+    fseek(file, start + 4, SEEK_SET);
     if (fread(word, 1, 4, file) != 4 || (S4ReadLE32(word) != 0x1F && S4ReadLE32(word) != 0x28)) {
         fclose(file);
         return NULL;

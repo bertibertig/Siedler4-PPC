@@ -85,3 +85,39 @@ stream. Each match is followed by a 3-bit distance class plus extra bits
 Reconstructed: `retro68/BaseLib/Unpacker.cpp` (S4_Main 0x005A0CE0, the
 same code as MapAccess 0x19C053A0), byte-identical to the original on all
 game.lib entries and map chunks (`tools/x86oracle/test_unpacker.py`).
+
+## Save games (2026-11-02)
+
+`Save\<name>.exe` is a small Windows program (the template
+`gamedata\map.dat` from game.lib) followed by a map container. Its PE
+section `sivmap` points (PointerToRawData) at a u32 that holds the file
+offset of the container (0x1A00 in the reference's `Testspiel.exe`,
+version 0x1F). The game's reader (S4_Main.exe 0x00406DE0 with the section
+lookup 0x00582500) uses offset 0 for files without an `MZ` header (maps).
+Saving writes the program's size there (0x00406DE0 mode 2).
+
+Chunk 0x82, CGameChunkGeneral (reader 0x004077C0, vtable 0x005D91B0),
+a raw little-endian stream:
+
+| Stream offset | Size | Field |
+|---|---|---|
+| 0x000 | u32 | mark 0x2D642B9B |
+| 0x004 | u32 | stream version (8; fields below from version 3 on) |
+| 0x008 | u32 | +0x04: low 16 bits 8; bits 16-23 the products the save needs |
+| 0x00C | u32 | +0x10: kind (1 single player, 2 network, 3 campaign) |
+| 0x010 | 4 x u32 | +0x14 .. +0x20 (2, 0x32, 0x5EC, 0x240 in the test save) |
+| 0x020 | 0x40 | +0x24: the player's name, UTF-16 |
+| 0x060 | 0x100 | +0x64: the map path (`Map\Singleplayer\AllGreen.map`) |
+| 0x160 | 0x1A | +0x164: the date shown in the list (`31. Okt, 2026, 20:21`) |
+| 0x17A | 2 x u32 | +0x180, +0x184 |
+| 0x182 | 8 x | players (0x00407750): u32 version; version 1 adds u32, 0x40 bytes UTF-16 name, 3 x u32, 1 byte |
+| ... | 4 x u32 | +0x428, +0x838, +0x848, +0x84C |
+| ... | u8 | +0x08: the campaign (0x19 and above read as 0) |
+| ... | u32 | +0x0C |
+| ... | u32 | mark 0x2D642B9C |
+
+Stream versions 4 and 5 add blocks after that (0x400 bytes at +0x42C
+between marks 0x7D642B9B/0x8D642B9C; bytes at +0x834, +0x82C..+0x833).
+The list (0x004E65F0) needs version 8 and checks the product bits:
+0x10000 Mission CD, 0xA0000 add-on, 0x40000 add-on or Mission CD 2/3,
+0x500000 Mission CD 2, 0x200000 Mission CD 2 or 3, 0x800000 Mission CD 3.

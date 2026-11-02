@@ -5,7 +5,9 @@
 #ifndef S4MAIN_MAPFILE_H
 #define S4MAIN_MAPFILE_H
 
-// The unpacked payload of the first chunk of the type (new[]; NULL when
+// Maps and save games (Save\*.exe: the container behind a program stub,
+// found through its section "sivmap"). The unpacked payload of the first
+// chunk of the type (new[]; NULL when
 // the file or chunk is missing), its size in *size.
 unsigned char *MapFileLoadChunk(const char *path, unsigned int type, unsigned int *size);
 
