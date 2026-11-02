@@ -75,7 +75,7 @@ void CGfxManager::GetGuiImage(SGfxGuiImage *out, unsigned int id)
 {
     int file = m_nGuiFile;
 
-    if (id >= m_imageCount[file] || id >= m_paletteCount[file] || m_imageIndex[file] == NULL ||
+    if (file < 0 || id >= m_imageCount[file] || id >= m_paletteCount[file] || m_imageIndex[file] == NULL ||
         m_paletteIndex[file] == NULL) {
         out->image = NULL;
         out->palette = NULL;
@@ -159,8 +159,10 @@ bool CGfxManager::EnableGfxFile(int file, int type, bool mapped)
         if (!LoadPaletteIndex(file, false))
             S4Log("CGfxManager: no palette index for Gfx file %d", file);
         return true;
+    // The user logos (Gfx file 1): images with their palettes.
     case 8:
-        return LoadGfx(file, mapped) && LoadImageIndex(file);
+        return LoadGfx(file, mapped) && LoadImageIndex(file) && LoadPalettes(file, mapped, false) &&
+               LoadPaletteIndex(file, false);
     case 10:
         return LoadGfx(file, mapped);
     default:
@@ -475,13 +477,43 @@ void *CGfxManager::ReloadLandscape(int request, bool high, bool rgb555)
         return (void *)(manager->m_gfx[2].data + 0x14);
     }
     if (request == 0)
-        manager->ReleaseGfxFile(2);
+        manager->DisableGfxFile(2);
     return NULL;
 }
 
-void CGfxManager::ReleaseGfxFile(int file)
+// 0x00587EA0 calls 0x00585C80: file (all with -1) closed with its
+// palettes and indexes; the GUI file is forgotten.
+bool CGfxManager::DisableGfxFile(int file)
 {
-    CloseDataFile(m_gfx[file]);
+    int first = file == -1 ? 0 : file;
+    int end = file == -1 ? 0x2A : file + 1;
+
+    if (file != -1)
+        BBSupportTracePrintF(2, "GfxManager.cpp: Disabling GfxFile %d", file);
+    if (first < 0 || end > kFiles)
+        return true;
+    for (int i = first; i < end; ++i) {
+        CloseDataFile(m_gfx[i]);
+        CloseDataFile(m_palettes[i]);
+        delete[] m_paletteIndex[i];
+        m_paletteIndex[i] = NULL;
+        m_paletteCount[i] = 0;
+        delete[] m_directionIndex[i];
+        m_directionIndex[i] = NULL;
+        m_directionIndexSize[i] = 0;
+        delete[] m_imageIndex[i];
+        m_imageIndex[i] = NULL;
+        m_imageCount[i] = 0;
+        delete[] m_jobIndex[i];
+        m_jobIndex[i] = NULL;
+        m_jobIndexSize[i] = 0;
+        delete[] m_typeIndex[i];
+        m_typeIndex[i] = NULL;
+        m_typeIndexSize[i] = 0;
+    }
+    if (file != -1 && file == m_nGuiFile)
+        m_nGuiFile = -1;
+    return true;
 }
 
 // 0x00586FA0 (mapped: a read-only view) or 0x00586B10 (CGfxManager::

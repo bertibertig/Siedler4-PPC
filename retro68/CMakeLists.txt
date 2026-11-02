@@ -57,6 +57,29 @@ set(S4_LUA_SOURCES
     third_party/lua-3.2.1/src/lib/lstrlib.c
     third_party/lua-3.2.1/src/lib/liolib.c
 )
+# libpng 1.0.6 and zlib 1.1.3 as released (licences in their folders),
+# the read side RTComp.dll links for the player logos.
+set(S4_PNG_SOURCES
+    third_party/zlib-1.1.3/adler32.c
+    third_party/zlib-1.1.3/crc32.c
+    third_party/zlib-1.1.3/infblock.c
+    third_party/zlib-1.1.3/infcodes.c
+    third_party/zlib-1.1.3/inffast.c
+    third_party/zlib-1.1.3/inflate.c
+    third_party/zlib-1.1.3/inftrees.c
+    third_party/zlib-1.1.3/infutil.c
+    third_party/zlib-1.1.3/zutil.c
+    third_party/libpng-1.0.6/png.c
+    third_party/libpng-1.0.6/pngerror.c
+    third_party/libpng-1.0.6/pngget.c
+    third_party/libpng-1.0.6/pngmem.c
+    third_party/libpng-1.0.6/pngread.c
+    third_party/libpng-1.0.6/pngrio.c
+    third_party/libpng-1.0.6/pngrtran.c
+    third_party/libpng-1.0.6/pngrutil.c
+    third_party/libpng-1.0.6/pngset.c
+    third_party/libpng-1.0.6/pngtrans.c
+)
 # The reconstructed game (C++): S4_Main.exe and the Blue Byte engine DLLs,
 # one file per original source file.
 set(S4_GAME_SOURCES
@@ -72,7 +95,11 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateCampaign3X3.cpp
     S4Main/Main/States/StateCampaignDark.cpp
     S4Main/Main/States/StateLobbyMapSettings.cpp
+    S4Main/Main/States/StateLobbyGameSettings.cpp
     S4Main/CGameType.cpp
+    S4Main/Net/Fsm.cpp
+    S4Main/Net/GameHost.cpp
+    S4Main/Net/NetworkEngine.cpp
     S4Main/Main/ShowHtml.cpp
     S4Main/ExeData.cpp
     S4Main/Main/States/StateCredits.cpp
@@ -112,6 +139,7 @@ set(S4_GAME_SOURCES
     Engines/SoundEngine/SoundEngine.cpp
     Engines/MapAccess/MapAccess.cpp
     Engines/GuiEngine2/GuiEngine.cpp
+    Engines/RTComp/RTComp.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).
     Engines/GfxEngine/GfxEngine.cpp
     Engines/GfxEngine/Landscape.cpp
@@ -129,6 +157,8 @@ set(S4_INCLUDE_OPTIONS
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Engines"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/Platform"
     "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/include"
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/libpng-1.0.6"
+    "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/zlib-1.1.3"
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include"
     # lapi.h (the script manager compares Lua objects)
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src")
@@ -142,6 +172,8 @@ set_source_files_properties(Platform/miles.c PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-O3;-Wall;-Wno-unused-parameter;-Wno-sign-compare")
 set_source_files_properties(${S4_LUA_SOURCES} PROPERTIES
     COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/include;-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src;-std=gnu89;-O2;-w")
+set_source_files_properties(${S4_PNG_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_SOURCE_DIR}/third_party/zlib-1.1.3;-std=gnu89;-O2;-w")
 # Lua's allocations go to Platform/lua_alloc.c (Retro68's malloc is a
 # NewPtr per block, too slow for Lua's many small blocks).
 set_source_files_properties(third_party/lua-3.2.1/src/lmem.c PROPERTIES
@@ -158,6 +190,7 @@ add_application(S4PPC
     Platform/s4_prof.c
     Platform/sdl2_gl_stub.c
     ${S4_LUA_SOURCES}
+    ${S4_PNG_SOURCES}
     ${S4_GAME_SOURCES}
     Platform/s4_mac.r
     CREATOR SIED

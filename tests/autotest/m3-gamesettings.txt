@@ -1,0 +1,16 @@
+# Phase 3: the free game's start. Main menu -> Einzelspieler -> Freies
+# Spiel -> the right gem (Start) with AllGreen selected: the network
+# engine and game host start, the players join (game settings state,
+# CStateLobbyGameSettings dialog 0x13).
+# Reference: s4ref, same clicks: .s4ref-out/m3/gs-2.png.
+timeout 120
+wait 3000
+click 630 220
+wait 1500
+click 550 420
+wait 3000
+click 700 545
+wait 3000
+move 790 590
+wait 500
+shot m3-gamesettings

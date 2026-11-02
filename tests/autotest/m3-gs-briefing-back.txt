@@ -1,0 +1,17 @@
+# Phase 3: the free game's briefing back to the game settings (a new
+# local host, the players join again; 0x004C1717).
+# Reference: s4ref with the same clicks.
+wait 3000
+click 630 220
+wait 1500
+click 550 420
+wait 3000
+click 700 545
+wait 3000
+click 700 545
+wait 6000
+click 535 545
+wait 3000
+move 790 590
+wait 500
+shot m3-gs-briefing-back

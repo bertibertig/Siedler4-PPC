@@ -21,6 +21,9 @@
 #include "BaseLib/LibManager.h"
 #include "BB_Support/BBSupport.h"
 #include "Main/GameState.h"
+#include "CGameType.h"
+#include "Net/GameHost.h"
+#include "Net/NetworkEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "GuiEngine2/GuiEngine.h"
 
@@ -65,22 +68,9 @@ CGameState *CreateStateLobbyConnect(int argument)
     return UnportedState("CStateLobbyConnect 0x004CBEF0", argument);
 }
 
-// The free game's start (the map selection's event 0x40).
-CGameState *CreateStateLobbyGameSettings(int argument)
-{
-    return UnportedState("CStateLobbyGameSettings 0x004CD040", argument);
-}
-
 CGameState *CreateStateMDRandomMapParameters(int argument)
 {
     return UnportedState("CStateMDRandomMapParameters 0x004DAB20", argument);
-}
-
-// 0x004BDAE0: the player's name (0x007B8D00), read from GameSettings.cfg
-// (0x004E8765) with the other settings, which are not loaded yet.
-const char *GetPlayerName()
-{
-    return "Siedler";
 }
 
 // 0x004BF870: GameSettings.cfg is written (CGameSettings, Phase 3).
@@ -135,6 +125,7 @@ void RegisterWindowClass()
     WNDCLASSEXA windowClass;
 
     StandIn("RegisterWindowClass 0x004EBD70/0x004E8490/0x004E8FF0");
+    LoadPlayerNames();
     memset(&windowClass, 0, sizeof(windowClass));
     windowClass.cbSize = sizeof(windowClass);
     windowClass.style = CS_HREDRAW | CS_VREDRAW;

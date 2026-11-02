@@ -43,6 +43,9 @@ public:
     // 0x00583F40: loads file number file as the given type (9 = the GUI
     // file); mapped keeps the data file as a file mapping.
     bool EnableGfxFile(int file, int type, bool mapped);
+    // 0x00587EA0 (0x00585C80): closes file (-1: all) with its palettes
+    // and indexes.
+    bool DisableGfxFile(int file);
     // 0x00583D80: the files of a running game. Port: they are loaded when
     // first used (the settler files of all five tribes are 88 MB; the
     // original maps them, Mac OS 9 has to read them).
@@ -131,7 +134,6 @@ private:
     signed char m_pendingType[kFiles];             // port: enabled, not loaded yet (-1: none)
     bool m_bMissingReported[kFiles];               // 0x00A326E0
     int m_nGuiFile;                                // +0xC90
-    void ReleaseGfxFile(int file);                 // 0x00587EA0
 };
 
 #endif

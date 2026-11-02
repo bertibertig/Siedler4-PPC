@@ -5,7 +5,9 @@
 #include <stdio.h>
 
 #include <list>
+#include <string>
 
+#include "win32.h"
 #include "S4Main.h"
 #include "Main/GameState.h"
 #include "s4_platform.h"
@@ -67,6 +69,71 @@ bool InitStrings()
 {
     g_pStringEngine = CreateStringEngine(GetLanguage());
     return true;
+}
+
+// ---------------------------------------------------------------------
+// The player's name and the AI names.
+
+namespace {
+
+std::string gPlayerName;               // 0x007B8D00 (a wide string)
+std::string gAINames[9];               // 0x007B8BA8: "(AI) " and AINAMES PlayerN
+
+}  // namespace
+
+// 0x004BDAE0
+const char *GetPlayerName()
+{
+    return gPlayerName.c_str();
+}
+
+// 0x004E90A0. The original also stores it as GAMESETTINGS PlayerName
+// (written with GameSettings.cfg, 0x004BF870).
+void SetPlayerName(const std::string &name)
+{
+    gPlayerName = name;
+}
+
+// 0x004E9220: Player1-Player9 of AINAMES, "AI Player" when missing.
+void LoadAINames()
+{
+    for (int i = 0; i < 9; ++i) {
+        char key[64];
+        const char *name;
+
+        sprintf(key, "Player%d", i + 1);
+        name = CConfigManager::Instance()->GetString("AINAMES", key);
+        gAINames[i] = std::string("(AI) ") + (name[0] != 0 ? name : "AI Player");
+    }
+}
+
+// 0x004CEDA0
+std::string GetAIName(int slot)
+{
+    return gAINames[slot];
+}
+
+// 0x004E8490 (the names part): GAMESETTINGS PlayerName ("Player1" by
+// default) or, while it is "Player1", the system's user name; the command
+// line's playername wins. Then the AI names.
+void LoadPlayerNames()
+{
+    std::string name = CConfigManager::Instance()->GetString("GAMESETTINGS", "PlayerName");
+    const char *commandLine = CConfigManager::Instance()->GetString("COMMANDLINE", "playername");
+
+    if (name.empty())
+        name = "Player1";
+    if (name == "Player1") {
+        char user[0x100] = {0};
+        DWORD size = sizeof(user);
+
+        if (GetUserNameA(user, &size) && user[0] != 0)
+            name = user;
+    }
+    if (commandLine[0] != 0)
+        name = commandLine;
+    SetPlayerName(name);
+    LoadAINames();
 }
 
 // ---------------------------------------------------------------------

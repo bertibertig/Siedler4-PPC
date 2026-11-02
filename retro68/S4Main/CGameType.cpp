@@ -24,19 +24,33 @@ CGameSettings::~CGameSettings()
 
 void CGameSettings::Reset()
 {
+    m_gameName.erase();
     m_nSize = m_nEditable = m_nResources = 0;
     m_nHostAddress = 0;
     m_nPlayerSlots = 0;
-    m_nLocalAddress = 0;
-    m_nGameKind = 0;
-    memset(m_bSlotTaken, 0, sizeof(m_bSlotTaken));
+    m_nGameKind = 1;
+    m_bLobby = false;
     m_nTeams = 0;
     memset(m_nTeamPlayers, 0, sizeof(m_nTeamPlayers));
-    memset(m_nSlotKind, 0, sizeof(m_nSlotKind));
-    memset(m_nTeam, 0, sizeof(m_nTeam));
-    memset(m_nStartX, 0, sizeof(m_nStartX));
-    memset(m_nStartY, 0, sizeof(m_nStartY));
-    memset(m_nTribe, 0, sizeof(m_nTribe));
+    for (int i = 0; i < kSettingsPlayers; ++i) {
+        m_nSlotKind[i] = 0;
+        m_name[i].erase();
+        m_nTeam[i] = 0;
+        m_nAddress[i] = 0;
+        m_nPlayerId[i] = 0;
+        m_nStartX[i] = m_nStartY[i] = 0;
+        m_nTribe[i] = 5;
+        m_nColour[i] = 0;
+        m_nLogo[i] = i;
+        m_nPing[i] = 0;
+        m_n1D0[i] = 0;
+        m_bFree[i] = true;
+        m_nReady[i] = 0;
+        m_prefix[i].erase();
+        m_nSwap[i] = -1;
+    }
+    m_nGameFlags = 0;
+    m_nHumans = 0;
     memset(m_bClosed, 0, sizeof(m_bClosed));
     memset(m_bHuman, 0, sizeof(m_bHuman));
     memset(m_bRandomTribe, 0, sizeof(m_bRandomTribe));
@@ -46,7 +60,10 @@ void CGameSettings::Reset()
     m_tips.erase();
     m_title.erase();
     m_goal.erase();
-    m_bSingle = false;
+    m_bSingle = true;
+    m_n2B4 = 0;
+    m_b2BC = false;
+    m_n2C0 = -1;
     m_nPlayers = 0;
     m_bMultiplayer = m_bSinglePlayer = false;
     m_nMode = 0;
@@ -57,12 +74,50 @@ void CGameSettings::Reset()
     free(m_pPreview);
     m_pPreview = NULL;
     m_nPreviewWidth = m_nPreviewHeight = 0;
+    m_nLocalSlot = -1;
+    m_bHostOfGame = m_bGameCenter = m_bPrefixes = false;
+    m_b4A4 = m_b4AD = false;
     m_bProduct1 = m_bProduct2 = m_bProduct3 = m_bProduct4 = false;
     m_nChecksum1 = m_nChecksum2 = 0;
 }
 
-// Not yet: the eighth argument (8 forces conflict as flag bit 7 does);
-// the front end passes -1.
+// 0x004F00C0
+std::string CGameSettings::GetSlotName(int slot) const
+{
+    if (!m_bPrefixes)
+        return m_name[slot];
+    return m_prefix[slot] + " " + m_name[slot];
+}
+
+// 0x00578140
+std::string CGameSettings::GetSlotPrefix(int slot) const
+{
+    return m_bPrefixes ? m_prefix[slot] : std::string();
+}
+
+// 0x004EFF60
+void CGameSettings::SetSlotPrefix(int slot, const std::string &prefix)
+{
+    if (m_bPrefixes)
+        m_prefix[slot] = prefix;
+}
+
+// 0x004EFDD0
+int CGameSettings::CountHumanSlots() const
+{
+    int count = 0;
+
+    for (int i = 0; i < m_nPlayers; ++i)
+        if (m_nSlotKind[i] == 1)
+            ++count;
+    return count;
+}
+
+// Not yet: the argument after the difficulty (8 forces conflict as flag
+// bit 7 does); the front end passes -1. Ghidra's stack frame of
+// 0x004EE590 is unreliable: which argument is the difficulty follows from
+// the call sites (0x004D29AD passes 0x007B8DF8) and the "-1, else 2 or
+// 3" conversion at its start.
 // 0x004EEE55-0x004EF2D6 (in LoadMap): the briefing texts. Text 0 of the
 // map may name a text of the game ("$NAME$", capitals, digits and "_"):
 // then NAME_DESC and NAME_TIPS are taken (a NAME ending in "_DESC" loses
@@ -132,8 +187,9 @@ void CGameSettings::LoadDescription()
 }
 
 bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int hostAddress,
-                            bool preview, int setup)
+                            bool preview, int setup, int difficulty)
 {
+    int aiKind = difficulty == -1 ? 2 : (difficulty != 0) + 2;
     int checksum = 0, error = 0, value = 0, kind = 0, flags = 0;
     int humans = 0, maxTeam = 0;
     bool otherPlayer = false;
@@ -191,7 +247,7 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
         if (slot == 0) {
             ++humans;
             m_bHuman[i] = true;
-            m_nSlotKind[i] = single ? 2 : 1;
+            m_nSlotKind[i] = single ? aiKind : 1;
         } else {
             if (slot != 2) {
                 if (i != 0)
@@ -199,9 +255,14 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
                 ++humans;
             }
             m_bHuman[i] = false;
-            m_nSlotKind[i] = slot == 2 ? 2 : 1;
+            m_nSlotKind[i] = slot == 2 ? aiKind : 1;
         }
-        // Not yet: the player names of slot kinds 2 and 3 (0x007B76D0).
+        // The map's player name, if any; an AI slot without name gets the
+        // AI's (0x004CEDA0).
+        if (name != NULL && name[0] != 0)
+            m_name[i] = name;
+        if ((m_nSlotKind[i] == 2 || m_nSlotKind[i] == 3) && m_name[i].empty())
+            m_name[i] = GetAIName(i);
         if (m_nTeam[i] > maxTeam)
             maxTeam = m_nTeam[i];
         if (m_nTribe[i] == 0xFF) {
@@ -210,6 +271,8 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
         } else {
             m_bRandomTribe[i] = false;
         }
+        if (m_bCampaign)
+            m_bFree[i] = false;
     }
     if (m_nPlayers == 1 || (m_bFlag1 && m_bNoFlag2) || !otherPlayer)
         m_bSinglePlayer = true;
@@ -240,6 +303,9 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
             m_bAlone = true;
         }
     }
+    // 0x004EFC12
+    for (int i = 0; i < m_nPlayers && i < kSettingsPlayers; ++i)
+        m_nColour[i] = i;
     if (m_bPreview && preview) {
         const unsigned short *pixels = NULL;
 

@@ -291,7 +291,7 @@ void AskStatus(int dialog, unsigned char *control, bool enabled, int reason)
 }
 
 // 0x188040E0: the background under the control, then its image (in its
-// pressed/shaded/disabled form). Sliders (type 10), user logos and the
+// pressed/shaded/disabled form) or a user logo. Sliders (type 10) and the
 // shaded and disabled image forms follow with the screens that use them.
 bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int height,
                  unsigned char *control)
@@ -336,11 +336,27 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
     }
     if (flags & kHidden)
         return true;
-    if (type == 0xA || (signed char)control[kCtrlTextY] == -10) {
-        S4Log("unported: GuiEngine2 control type %d (slider/user logo)", type);
+    if (type == 0xA) {
+        static bool logged;
+
+        if (!logged) {
+            logged = true;
+            S4Log("unported: GuiEngine2 control type %d (slider)", type);
+        }
         return true;
     }
-    gGfxManager->GetGuiImage(&image, CtrlField(control, (flags & kPressed) ? kCtrlImage2 : kCtrlImage));
+    // A user logo (+0x1E = 0xF6, SetUserLogoImage): logo image + 1 of
+    // GfxManager vtable +4 (only 8 logos), then drawn as any image.
+    if ((signed char)control[kCtrlTextY] == -10) {
+        if (CtrlField(control, kCtrlImage) < 8) {
+            gGfxManager->GetUserLogoImage(&image, (int)CtrlField(control, kCtrlImage) + 1);
+        } else {
+            image.image = NULL;
+            BBSupportTracePrintF(0, "GUI ENGINE: Wrong gfx index for user logo!");
+        }
+    } else {
+        gGfxManager->GetGuiImage(&image, CtrlField(control, (flags & kPressed) ? kCtrlImage2 : kCtrlImage));
+    }
     if (image.image == NULL) {
         BBSupportTracePrintF(0, "GUI ENGINE: No gfx for gui control %d!", CtrlField(control, kCtrlId));
         return false;
@@ -1257,6 +1273,36 @@ bool IGuiEngine::SetImages(int dialog, int id, int image, int pressedImage)
         return true;
     S4WriteLE16(control + kCtrlImage, (unsigned short)image);
     S4WriteLE16(control + kCtrlImage2, (unsigned short)pressedImage);
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
+    return true;
+}
+
+// 0x18802B30: the control's tooltip texts (+0x14, +0x16); a negative id
+// keeps one.
+bool IGuiEngine::SetTooltipID(int dialog, int id, int tooltip, int tooltip2)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    if (tooltip >= 0)
+        S4WriteLE16(control + 0x14, (unsigned short)tooltip);
+    if (tooltip2 >= 0)
+        S4WriteLE16(control + 0x16, (unsigned short)tooltip2);
+    return true;
+}
+
+// 0x18802D00: the control shows a user logo (marked 0xF6 at +0x1E) with
+// the given image.
+bool IGuiEngine::SetUserLogoImage(int dialog, int id, int image)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL)
+        return false;
+    control[kCtrlTextY] = 0xF6;
+    S4WriteLE16(control + kCtrlImage, (unsigned short)image);
     gRedraw = true;
     control[kCtrlRedraw] = 1;
     return true;

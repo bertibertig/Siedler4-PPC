@@ -22,6 +22,8 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
+#include "Net/GameHost.h"
+#include "Net/NetworkEngine.h"
 
 CGameSettings *g_pGameSettings;        // 0x007B65C0
 
@@ -508,6 +510,16 @@ void DrawMapPreview(const unsigned short *preview, unsigned short *pixels, unsig
 
 namespace {
 
+// 0x004D3170: the address the game is set up with; 127.0.0.1 alone.
+unsigned int LocalAddress()
+{
+    if (g_pNetworkEngine->m_bNetwork) {
+        S4Log("unported: LocalAddress 0x0057B320 (Phase 10)");
+        return 0;
+    }
+    return 0x0100007F;
+}
+
 class CStateLobbyMapSettings : public CGameState {
 public:
     explicit CStateLobbyMapSettings(bool lobby);  // 0x004D1950
@@ -817,11 +829,49 @@ bool CStateLobbyMapSettings::OnEvent(CEvn_Event &event)
         delete g_pGameSettings;
         g_pGameSettings = NULL;
         return true;
-    // Not yet: the game is set up (network host, full map) and the game
-    // settings state follows.
-    case kStart:
-        RequestGameState(CreateStateLobbyGameSettings, gSelection);
+    // 0x004D2840: a new network engine as host, the full map with the
+    // screen's choices, the game settings state, the players join.
+    case kStart: {
+        CGameSettings *settings = g_pGameSettings;
+
+        g_pGfxEngine->SetCursorShape(true, 1);
+        delete g_pNetworkEngine;
+        g_pNetworkEngine = new INetworkEngine(m_bLobby);
+        if (!g_pNetworkEngine->Init(true, 0, 0, 0) && m_bLobby) {
+            gEscapeToLobby = true;
+            S4Log("unported: network engine error message 0x004D28C0 (dialog 0x14)");
+            return true;
+        }
+        settings->LoadMap(gMapArray[gSelection]->path, !m_bLobby, LocalAddress(), true, 0, g_nDifficulty);
+        settings->m_nTeams = gTeams;
+        settings->m_nPlayerSlots = gPlayers;
+        settings->m_nPlayers = gPlayers;
+        settings->m_nResources = gResources;
+        settings->m_nMode = gMode;
+        settings->m_gameName = gGameName;
+        settings->m_nGameKind = m_bLobby ? 2 : 1;
+        settings->m_n2B4 = 0;
+        int local = LocalSlot();
+        if (settings->m_nLocalSlot == -1)
+            settings->m_nLocalSlot = (signed char)local;
+        settings->m_nGameFlags = gGameFlags;
+        for (int i = 0; i < settings->m_nPlayerSlots; ++i)
+            settings->m_nTeam[i] = (unsigned int)settings->m_nTeam[i] % (unsigned int)settings->m_nTeams;
+        if (gMode == 5) {
+            settings->m_b2BC = true;
+            settings->m_n2C0 = 1;
+        }
+        if (gMode == 3) {
+            unsigned int slots = settings->m_nPlayerSlots;
+
+            for (int i = 0; i < settings->m_nTeams; ++i)
+                settings->m_nTeamPlayers[i] = (slots >> 1) + (slots & 1);
+        }
+        settings->m_bHostOfGame = true;
+        RequestGameState(CreateStateLobbyGameSettings, 1);
+        SendToHost(kHostJoinPlayers, 0);
         return true;
+    }
     case kFolder:
         gSetup = 0;
         gFolder = (int)wParam;
@@ -944,6 +994,13 @@ bool CStateLobbyMapSettings::OnEvent(CEvn_Event &event)
 }
 
 }  // namespace
+
+// 0x007B76F4: the map selection's folder (0 Singleplayer, 1 Multiplayer,
+// 2 User); the game settings screen asks it.
+int MapSettingsFolder()
+{
+    return gFolder;
+}
 
 // 0x004D18F0
 CGameState *CreateStateLobbyMapSettings(int lobby)

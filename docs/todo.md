@@ -234,26 +234,59 @@ Remaining for the exit, in this order:
 - [ ] Game settings before the start (CStateLobbyGameSettings 0x004CD040,
       dialog 0x13, callback 0x0053A540; reference .s4ref-out/m3/gs-2.png,
       findings "Game settings before the start"):
-  - [ ] Free game Start (map settings event 0x40, 0x004D2690): the local
+  - [x] Free game Start (map settings event 0x40, 0x004D2690): the local
         network engine (0x18 bytes, ctor 0x0057C6B0, init 0x0057C730,
         global 0x00A32A38), the full LoadMap, the settings fields (+0x290
         net mode, +0x2B4, +0x4A5 local slot 0x004F1530, +0x218, team
         modulo, modes 3/5, +0x4A6).
-  - [ ] The game host in local mode (Net/GameHost.cpp, global 0x00A31BF8,
+  - [x] The game host in local mode (Net/GameHost.cpp, global 0x00A31BF8,
         ctor 0x00573B00, transitions 0x0059BA60, dispatch 0x0059BAB0):
         only the handlers the local mode reaches (0x0057D3B0 0x41C,
         0x0057D3F0 0x420, 0x0057D390 0x405/0x419/0x41A/0x41D, 0x0057D300
         0x403, init 0x3EF/0x3F0/0x3F4/0x3F8); the rest is Phase 10.
-  - [ ] The state (0x004CD040-0x004D0F00): ctor 0x004CD0A0, random tribes
-        0x004D0E10, rows 0x004CDB60/0x004CF330/0x004CEF90/0x004CF540,
-        OnEvent 0x004CE550, dtor 0x004CD690.
-  - [ ] The GUI side (0x00538E30-0x0053BD00): callback 0x0053A540, init
-        0x0053A2C0, rows 0x005394C0 (chat 0x00538EE0, input 0x869 lobby
-        only).
-  - [ ] Player logos: Gfx file 1 as type 8 (EnableGfxFile 0x00583F40,
-        disabled first 0x00587EA0), RTComp stand-in first (PNG header,
-        the shipped Gfx\1.* as is), the userflag scan 0x004CD740.
-  - [ ] Start -> briefing (free game) -> CStateGame with the chosen map.
+  - [x] The state (0x004CD040-0x004D0F00): ctor 0x004CD0A0, rows
+        0x004CDB60, OnEvent 0x004CE550, Update 0x004CE330, dtor
+        0x004CD690 (StateLobbyGameSettings.cpp; host 98.1 % against
+        gs-2.png, clicks and Start as s4ref). Left: free teams' random
+        0x004D0E10, the ping class limits 0x00A31B00/0x00A31BF0, the
+        map loader's own 160x160 preview (0x004CF540).
+  - [x] The GUI side (0x00538E30-0x0053BD00): callback 0x0053A540, init
+        0x0053A2C0, rows 0x005394C0, swap text 0x00539320. Left: the chat
+        (0x00538EE0 history, 0x869 input, wheel; lobby only).
+  - [x] Player logos (Stage 3a, 2026-11-02): Gfx file 1 as type 8 with
+        palettes (0x00583F40), DisableGfxFile 0x00585C80, Gfx\35.* ->
+        Gfx\1.* (0x004D0670), the userflag scan 0x004CD740 (RTComp +0x10
+        from the IHDR), CopyLogos 0x004CEF90, the error paths (message
+        0x95E), GuiEngine2's 0xF6 drawing. Host and PowerBook identical
+        (100 %), 98.07 % against s4ref gs-clicks.png.
+  - [x] RTComp compile (2026-11-02, RTComp.dll 0x10002830, PNG reader
+        0x10003710, helpers 0x10001000-0x100044A0) on libpng 1.0.6 and
+        zlib 1.1.3 (third_party, unmodified; version strings in the DLL).
+        All ten Gfx\1.* files byte-identical to s4ref's compile of the
+        same Logo\Current (host harness), the PowerBook's own compile
+        byte-identical to the host's; settings screen host = PowerBook
+        100 %, 98.17 % against s4ref (only the player name differs:
+        "steamuser" under Proton). Slot 1 now shows the hand.
+  - [ ] CompileLogos 0x004CF910 does not pass the player colours to
+        RTComp +4 yet (IGfxEngine::GetPlayerColor); the compile itself
+        never reads them, so the files are unaffected.
+  - [x] Start -> briefing (free game) -> CStateGame with the chosen map
+        (host, m3-gamesettings-clicks.txt; same briefing as s4ref).
+  - [x] Check the settings screen and its Start on the PowerBook
+        (2026-11-02, software renderer, m3-gamesettings-clicks.txt: pass;
+        clicks screen 98.1 % vs. s4ref as on the host, same briefing,
+        Start reaches the landscape-only game).
+  - [ ] The free game's game: CGameRun::Init is "landscape only" (no
+        castle, settlers, fog; the build menu shows Roman icons for a
+        Viking player; script error "global new_game, line 7: indexed
+        expression not a table"), s4ref .s4ref-out/m3/gs-game.png.
+  - [ ] Briefing description box (CTextBox 0x00534420): s4ref sets the
+        lines closer and shows a clipped last line (.s4ref-out/m3/
+        briefing.png, gs-start.png); the port's line height is larger
+        (briefing 89.6 % match, all of it in the text box).
+  - [ ] Briefing Back in the free game (0x004C1717: new network engine,
+        settings(1), 0x41B) is in the port (m3-gs-briefing-back.txt) but
+        not yet compared with s4ref.
 - [ ] The message dialog's other callers: briefing (missing speech or
       campaign map, 0x004C1532/0x004C1A0A/0x004C1D88), tutorial list
       (0x95A, editor maps), the game settings' errors (0x004DC020 with
@@ -264,8 +297,8 @@ Remaining for the exit, in this order:
       1024x768, and at 800x600 with an 800x600 Xvfb: find where the
       front end takes its size (0x004ECC90 / InitEngine) before replacing
       the port's fixed 800x600.
-- [ ] Settings: GameSettings.cfg read (0x004E8765: player name 0x007B8D00
-      instead of "Siedler", difficulty 0x007B8DF8, 0x007B8E28 videos before
+- [ ] Settings: GameSettings.cfg read (player name 0x007B8D00 done,
+      0x004E8490 names part; the rest of 0x004E8490: difficulty 0x007B8DF8, 0x007B8E28 videos before
       Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
       ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
 - [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),

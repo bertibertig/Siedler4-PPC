@@ -1,0 +1,11 @@
+libpng 1.0.6 as released by Glenn Randers-Pehrson
+(https://downloads.sourceforge.net/project/libpng/libpng10/older-releases/1.0.6/libpng-1.0.6.tar.gz,
+sha256 d1d9837eebd550934ff8a1e4b0904ad5763e67d492e908be06f3de682c583952),
+licence in LICENSE. Unmodified; the library sources only (no examples,
+contrib, assembler readers or build files). RTComp.dll links it to read
+the player logos (version string "1.0.6"); only the read side is built.
+
+Check against RTComp.dll (2026-11-02): the DLL carries the same version
+strings; zlib's crc32 matches the original in the x86 oracle; the port's
+RTComp compile on these sources writes Gfx\1.* byte-identical to the
+original's (all ten files), so the read path Blue Byte used is unchanged.

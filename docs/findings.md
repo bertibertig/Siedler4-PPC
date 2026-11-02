@@ -606,6 +606,113 @@ AllGreen, Start).
   GfxManager vtable +4.
 - Every change on the screen is a message to the game host, also in
   the single player game (todo.md).
+- Logo details (2026-11-02): RTComp's instance (0x50 bytes, vtable
+  0x100190AC) has +0 SetWorkingPath (0 = ok; the folder must exist), +4
+  the 8 player colours (3 bytes each), +8 Compile(8) (0 = ok), +0xC the
+  file it failed on, +0x10 png_read_info's width, height and pixel depth.
+  0x004CF910 sets "Logo\Current", compiles and moves Logo\Current\1.*
+  to <cwd>\GFX\1.* (on an error it deletes them: -7; -6 without the
+  folder). A userflag is Logo\*.PNG of 20x20 pixels at 24 bits, in the
+  folder's order (findfirst; the port's host listing is sorted like NTFS
+  and HFS); slot i's logo index points into that list. The constructor
+  copies the defaults, compiles (result ignored), needs 8 userflags and
+  Gfx file 1; if that fails it copies the first 8 userflags to the
+  current ones and compiles again; any failure requests the message
+  state 0x004DC020 with text 0x95E instead of the screen. CopyLogos
+  (0x004CEF90) copies the players' userflags (all, or only the local
+  slot's when an argument is negative), compiles and enables file 1.
+  GuiEngine2 draws a 0xF6 control with GfxManager vtable +4 (image + 1,
+  only 0-7) through the normal image path (size check, RLE).
+- RTComp compile (2026-11-02, 0x10002830): writes 1.gfx, .gil, .pi2,
+  .p25, .p26, .p24, .pi4, .p45, .p46, .p44 (0x14-byte headers: kind
+  0x8000 gfx, 0x8003 index files, 0x8001 palettes; byte +0x10 = 1). Per
+  HerFig_<n>.png: libpng read with png_set_bgr (24 bit or 256-entry
+  palette, 20x20, a non-magenta box; errors 3-11), magenta-ish pixels
+  (c0>200, c1<110, c2>200) to F8 00 F8, channels (int)(c*0.12156863f)<<3,
+  octree (16 levels, branching only at 8-15) reduced to 253 colours,
+  magenta to entry 0, black inserted at 1 and 2, indexes remapped, the
+  box centred in 20x20 and bordered to 22x22. Each logo is written twice
+  (gfx header {w, h, 1-w/2, 1-h/2, 0, tag from 0x170D}, RLE 0x100044A0).
+  Before the palettes the alpha plane is set to 0xFF for all 256 entries
+  (0x10002DEE), so every 4444 entry has alpha F. Palettes (0x10001BD0):
+  555/565/4444 with shades 1, 0.85, 0.7, 0.45 (p4x, index in pi4) or 1,
+  0.5 (p2x, index in pi2), floor via x87. SetPlayerColours (+4) is stored
+  but the compile never reads it.
+- The original rewrites Gfx\1.* and Logo\Current\* in the game folder:
+  s4ref's game copy and the host bundle now hold real copies of them (a
+  symlink let the 19:24 s4ref run change the install tree; restored from
+  an unchanged install, Gfx\1.* = Gfx\35.* there).
+
+## The game host: a state machine, also alone (2026-11-02, Phase 3)
+
+The free game's Start (map settings event 0x40, 0x004D2690) and every
+change on the game settings screen go through CGameHost
+(Net/GameHost.cpp, 0x4F0 bytes, ctor 0x00573B00, global 0x00A31BF8),
+also in a single player game.
+
+- The local network engine (0x18 bytes, ctor 0x0057C6B0(lobby), global
+  0x00A32A38) is set up with Init 0x0057C730(host = 1, 0, 0, 0): it makes
+  the host (flag +0xA = network, only in the lobby) and sends 0x3EF
+  (0x00574680(0); joining sends 0x3F0/0x3F8 through 0x005795E0). The
+  local player's address is 127.0.0.1 (0x004D3170 -> 0x0100007F)
+  without a network.
+- The host owns a state machine (0x1C bytes, ctor 0x0059B810(owner,
+  0x44 buckets, start state 0x22)): +0 size, +4 table (16 bytes per
+  transition: state, next state, event, action), +8 state, +0x10/+0x14
+  event queue (event, argument), +0x18 owner. The table is an open hash,
+  bucket (event * 0x100 + state) % 0x44, linear probing (insert
+  0x0059B990, find 0x0059B9F0, add 0x0059BA60). Post 0x0059BB90 queues
+  an event; Send 0x0059BAB0 queues one and works the queue off: each
+  event found for the current state calls the action (an index into the
+  host's table of 500 handlers at +4, filled by 0x00574290) and moves to
+  the next state; an event without a transition calls handler 0
+  (0x0057B080, nothing). Actions post follow-up events into the same
+  run. The constructor adds 68 transitions (0x00573B00).
+- The single player path: 0x3EF in state 0x22 -> 1, action 1 (+8 "host"
+  = 1). Start then queues CStateLobbyGameSettings(1) and sends 0x41B:
+  action 0x3C (0x005747F0) puts the local player (name 0x004BDAE0, the
+  GameSettings PlayerName) into slot 0 (0x0057CD20) and the AI players
+  (slot kind 2/3, names 0x004F00C0) into theirs, then posts 0x3F1 ->
+  state 3. In state 3: 0x41C row change (action 0x3E, 0x0057B870: colour
+  +0x134 0-7 skipping taken ones (0x0057BC20), tribe +0x17C 0-5 without
+  3 and 4 unless the Trojans are installed (0x00A15880 bit 0) and only
+  where the map leaves it open (+0x36B), team +0x80 modulo the teams,
+  logo +0x158 0-7, ready +0x1AC 6/0, swap +0x21C), 0x41D kick, 0x420
+  swap slots (0x0057B4B0), 0x41A chat, 0x403 settings to the clients
+  (0x00577ED0; nothing without clients), 0x405 start (0x00579260, posts
+  0x406 -> state 0xF, action 9 posts 0x3F5 without a network, action
+  0x10 posts 0x3F6 -> state 0x12, action 0x12 0x0057A5C0: the in-game
+  synchronisation object (0x65C bytes, 0x0057DCF0), the AI slots
+  (0x0057E410), and event 0x18 to the state, which starts the briefing).
+  After every change 0x0057D300 tells the game settings state to
+  redraw (vtable +0xC).
+- The network-only paths (clients, CRC checks, the BBGC "addtogame"
+  calls, +0xC4 the transport) stay Phase 10.
+- LoadMap's arguments (0x004EE590): Ghidra's stack frame of the function
+  is off, the call sites decide. The map settings' Start passes (path,
+  !lobby, 0x004D3170, 1, 1, 0, 0x007B8DF8, -1, 0, 0); the difficulty
+  0x007B8DF8 becomes the AI kind of the map's human slots in a game
+  alone ("-1 -> 2, else 2 + (difficulty != 0)": 2 easy, 3 hard). An AI
+  slot without a name from the map gets the AI name 0x004CEDA0(slot) =
+  0x007B8BA8[slot], which 0x004E9220 fills with "(AI) " + AINAMES
+  Player1-9 ("AI Player" when missing). After the slots every colour is
+  the slot index (0x004EFC12). Reset (0x004EDAB0) gives every slot tribe
+  5, logo = slot, free (+0x1A0) = 1, swap -1; the local slot +0x4A5 -1.
+- The player's name (0x007B8D00) comes from 0x004E8490: GAMESETTINGS
+  PlayerName, default "Player1"; while it is "Player1" GetUserNameA
+  replaces it (s4ref: "steamuser", the Mac's stand-in "Siedler"), and
+  COMMANDLINE playername wins over both. 0x004E90A0 stores it, 0x004E9220
+  then loads the AI names.
+- Port (Stage 1): Net/Fsm.cpp (the state machine, complete),
+  Net/GameHost.cpp (the 68 transitions; actions 0, 1, 3, 6, 8, 9, 0x10,
+  0x12, 0x24, 0x3C, 0x3E, 0x43; the others log their address),
+  Net/NetworkEngine.cpp (INetworkEngine, join/leave 0x0057CD20/
+  0x0057D020, colour test, 0x0057D300, 0x0057D390/D3B0/D3F0, the local
+  slot 0x004F1530). Logged: the transport and every client send, the
+  sync object 0x0057DCF0, the BBGC call. The map settings' Start follows
+  0x004D2840. Host check (tests/autotest/m3-gamesettings.txt): state 3,
+  slot 0 the player (127.0.0.1, ready 0, colour 0), slot 1 "(AI) BB
+  Wolf-Ram" (kind 2, ready 6, colour 1), as in .s4ref-out/m3/gs-2.png.
 
 ## Slideshow, save list, message dialog (2026-11-02, Phase 3)
 
@@ -1087,4 +1194,68 @@ one yield at 46 s that met the test harness's FTP poll, 1.4 s.)
   ~10, present ~13, logic ~9-12 = ~60 ms), ~10 ms asleep. The animation
   advances by the same tick per picture instead of 0, 1 or 2 ticks per
   picture as with the port's old 30-ms render gate.
+
+## The game settings screen (2026-11-02, Phase 3)
+
+CStateLobbyGameSettings (0x004CD040, 0x805C bytes, vtable 0x005D9460:
+dtor 0x004CD630, Update 0x004CE330, OnEvent 0x004CE550, Refresh
+0x004CDB60 at +0xC, InitView 0x004D0EF0 at +0x10). Argument "host"
+(+0x41C4). Dialog 0x13 alone, 4 in a network game (0x004CF330, also in
+0x007B76BC); callback 0x0053A540.
+
+- The state keeps eight rows of 0x838 bytes (+4): free, team, name,
+  colour, tribe (only copied while some slot's ready is not 6), logo (a
+  change flags +0x8054+i, which Update turns into a logo copy and a
+  redraw), the number column (settings +0x1D0, "-" when 0), the ping
+  class (kind 1 only, limits 0x00A31B00/0x00A31BF0 of a configuration
+  table), ready, kind, +0x34 (the host's own row), +0x835 (the kind
+  button may change it: a human slot or an AI outside the lobby).
+- The view the GUI side reads lives at 0x007B7618 (game name, map name
+  from _splitpath of settings +0x10, host address 0x005746C0 or
+  "Unknown", rows pointer, humans, slots, row count, map size, flags
+  +0x58-0x5C, logos 0x007B7678, local values 0x007B769C-A8, start
+  allowed 0x004CF370 at 0x007B76AC, ready enabled 0x004CF410 at
+  0x007B76C1, local ready 0x007B76C0/C2, lobby 0x007B76C3, back enabled
+  0x004CE440 at 0x007B76C4).
+- Ready is 6 (an AI always; the ready button sets it for a human); a
+  ready local row locks the choices (0x007B76C0). Start needs every slot
+  taken or closed (network: every taken one ready), the ready button
+  unique colours (free teams: every team a player) and settings +0x4A4
+  or the lobby; alone the ready button is hidden.
+- Images (0x005FDE90, 46 dwords, S4ExeData.dat "gsimages"): team[8],
+  colour[9], tribe[6], ping[4], ready[7], {image, pressed, tooltip} per
+  slot kind. The row controls (0x005FDD30) are the first row's id + row:
+  number 0x86B, team 0x873, name 0x8D9, tribe 0x87B, colour 0x88E, logo
+  0x8D1, number column 0x896, ping 0x89E, ready 0x8A6, kind 0x8AE, kick
+  0x8B6. The selected slot's choices below: team 0x88C (0x884 up, 0x885
+  down), tribe 0x883 (0x886/0x887), colour 0x88D (0x888/0x889), logo
+  0x8D0 (0x88A/0x88B, not for AIs).
+- The callback's events to the state: 0x4D back, 0x4E start, 0x26 chat,
+  0x51 swap {local, row} (a free or AI slot at once, a human after a
+  wish 0x1F58 both ways), 0x52-0x55 team/tribe/colour/logo {up, row},
+  0x56 ready, 0x57 kind {row}, 0x58 kick, 0x78 preview (double click).
+  OnEvent turns them into host changes 0x41C {slot, what, 6 down / 7 up}
+  (what: 0 colour, 1 tribe, 2 team, 4 logo, 5 ready, 9 swap wish), 0x420
+  swap, 0x405 start (0x004CE490 first gives tribe 5 a random one: rand()
+  % 3, with the Trojans rand() & 3 and 3 -> 4), 0x419 leave, 0x41D kick.
+  The kind button changes the settings itself: a map AI slot 2 <-> 3; an
+  open slot 1 -> 2 (an AI joins, 0x0057CD20) -> 3 -> (alone) 2 or
+  (network) 0 (leaves, 0x0057D020). Event 0x18 from the host starts the
+  briefing for a single player map with a description in the folders
+  Singleplayer/User (not free teams), else the game (goal 0x007B43FC =
+  settings +0x350, cursor 4, GUI input off).
+- 0x0057D300 redraws through a dynamic_cast of the current state and
+  Refresh(true).
+- Port (Stage 2, Main/States/StateLobbyGameSettings.cpp): host check
+  m3-gamesettings.txt 98.1 % against .s4ref-out/m3/gs-2.png (the player
+  name and the logos differ); m3-gamesettings-clicks.txt (colour up,
+  tribe and team locked, AI to hard, Start) gives the same screen as
+  s4ref and the same briefing; its Start reaches CStateGame (the game
+  itself is still "landscape only"). Not yet: the logos (RTComp, the
+  0xF6 drawing), the chat, the ping limits, the network paths.
+  PowerBook (2026-11-02, Mac OS 9.2.2, software renderer, debug build):
+  m3-gamesettings-clicks.txt passes; the clicks screen matches gs-clicks
+  98.1 % (same as the host: name and logos), the briefing after Start
+  is s4ref's apart from the text box line height, and the second Start
+  reaches CStateGame (landscape only, the known new_game script error).
 

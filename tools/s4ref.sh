@@ -79,6 +79,13 @@ setup_game() {
             [[ -L "$f" ]] && cp --remove-destination "$(readlink "$f")" "$f"
         done
     fi
+    # The player logos (0x004D0670/0x004CF910) rewrite Gfx/1.* and
+    # Logo/Current/* in place: real copies, also in game copies made before
+    # (a symlink let them write into the install tree).
+    local l
+    for l in "$GAME"/Gfx/1.* "$GAME"/Logo/Current/*; do
+        [[ -L "$l" ]] && cp --remove-destination "$(readlink "$l")" "$l"
+    done
     # Renderer: software unless S4REF_HW=1 (D3D7 landscape and objects
     # through wined3d) or lsc (landscape only, the port's hardware mode).
     # The game writes GameSettings.cfg on its first start; patch it from then on.

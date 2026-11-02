@@ -26,7 +26,8 @@ P="$ROOT/retro68"
 mkdir -p "$OUT/obj"
 
 INC=(-iquote "$P" -iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform"
-     -iquote "$P/third_party/lua-3.2.1/include" -idirafter "$P/Platform/win32-include"
+     -iquote "$P/third_party/lua-3.2.1/include" -iquote "$P/third_party/libpng-1.0.6"
+     -iquote "$P/third_party/zlib-1.1.3" -idirafter "$P/Platform/win32-include"
      -idirafter "$P/third_party/lua-3.2.1/src" -I "$P/Platform/rave-host")
 DEFS=(-DS4_LANGUAGE_GERMAN=1 -DS4_DEBUG_BUILD=1)
 CFLAGS=(-m32 -g -O0 -std=gnu99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter)
@@ -36,6 +37,7 @@ CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wal
 mapfile -t PLATFORM < <(sed -n '/^set(S4_PLATFORM_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
 mapfile -t GAME < <(sed -n '/^set(S4_GAME_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
 mapfile -t LUA < <(sed -n '/^set(S4_LUA_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
+mapfile -t PNG < <(sed -n '/^set(S4_PNG_SOURCES/,/^)/p' "$P/CMakeLists.txt" | sed '1d;$d;/^ *#/d;s/^ *//')
 
 OBJS=()
 compile() { # compiler flags-array-name source
@@ -60,6 +62,7 @@ for f in "${LUA[@]}"; do
         *) compile gcc "$f" -m32 -g -O0 -std=gnu89 -w -iquote "$P/third_party/lua-3.2.1/src" ;;
     esac
 done
+for f in "${PNG[@]}"; do compile gcc "$f" -m32 -g -O0 -std=gnu89 -w; done
 for f in "${GAME[@]}"; do compile g++ "$f" "${CXXFLAGS[@]}"; done
 g++ -m32 -g -o "$OUT/s4host" "${OBJS[@]}" -lm
 [ "$BUILD_ONLY" = 1 ] && exit 0
@@ -77,6 +80,11 @@ if [ ! -e "$BUNDLE/.complete" ]; then
     done
     touch "$BUNDLE/.complete"
 fi
+# The player logos (0x004D0670/0x004CF910) rewrite Gfx/1.* and
+# Logo/Current/*: real copies, also in bundles made before.
+for f in "$BUNDLE"/Gfx/1.* "$BUNDLE"/Logo/Current/*; do
+    [ -L "$f" ] && cp --remove-destination "$(readlink "$f")" "$f"
+done
 # Language index of the read-only Config/MiscData1.cfg (1 = German, 0 =
 # English), like tools/s4ref.sh.
 sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1${S4_LANGUAGE:-1}/" \

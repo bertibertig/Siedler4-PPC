@@ -171,8 +171,8 @@ void CStateTutorial::Start(int tutorial)
     S4Log("unported: player logos 0x004D0670, network engine 0x0057C6B0/0x0057C730");
     g_pGameSettings->m_nPlayerSlots = g_pGameSettings->m_nPlayers;
     for (int i = 0; i < g_pGameSettings->m_nPlayerSlots && i < kSettingsPlayers; i++)
-        g_pGameSettings->m_bSlotTaken[i] = false;
-    g_pGameSettings->m_nLocalAddress = 0x0100007F;
+        g_pGameSettings->m_bFree[i] = false;
+    g_pGameSettings->m_nAddress[0] = 0x0100007F;
     g_pGameSettings->m_nGameKind = 4;
     RequestGameState(CreateStateGame, 0);
 }

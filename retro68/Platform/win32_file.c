@@ -25,6 +25,7 @@
 #include <Timer.h>
 #else
 #include <dirent.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -793,7 +794,11 @@ typedef struct {
     long dirID;
     short index;
 #else
-    DIR *dir;
+    /* The names sorted without case, as NTFS and HFS list them (readdir's
+       order is the file system's; the userflags' indexes depend on it). */
+    struct dirent **names;
+    int count;
+    int next;
 #endif
 } S4Find;
 
@@ -1270,6 +1275,21 @@ BOOL RemoveDirectoryA(LPCSTR name)
     return S4TranslatePath(name, hostPath, sizeof(hostPath)) && rmdir(hostPath) == 0;
 }
 
+static int CompareNames(const struct dirent **first, const struct dirent **second)
+{
+    return strcasecmp((*first)->d_name, (*second)->d_name);
+}
+
+static void FreeNames(S4Find *find)
+{
+    int i;
+
+    for (i = 0; i < find->count; ++i) {
+        free(find->names[i]);
+    }
+    free(find->names);
+}
+
 HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *data)
 {
     S4Path directory;
@@ -1280,13 +1300,13 @@ HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA *data)
     }
     if (!SplitPattern(pattern, &directory, find->pattern) ||
         !HostPath(&directory, find->directory, sizeof(find->directory)) ||
-        (find->dir = opendir(find->directory)) == NULL) {
+        (find->count = scandir(find->directory, &find->names, NULL, CompareNames)) < 0) {
         free(find);
         gLastError = ERROR_PATH_NOT_FOUND;
         return INVALID_HANDLE_VALUE;
     }
     if (!FindNextFileA((HANDLE)find, data)) {
-        closedir(find->dir);
+        FreeNames(find);
         free(find);
         gLastError = ERROR_FILE_NOT_FOUND;
         return INVALID_HANDLE_VALUE;
@@ -1302,7 +1322,8 @@ BOOL FindNextFileA(HANDLE handle, WIN32_FIND_DATAA *data)
     if (find == NULL || handle == INVALID_HANDLE_VALUE) {
         return FALSE;
     }
-    while ((entry = readdir(find->dir)) != NULL) {
+    while (find->next < find->count) {
+        entry = find->names[find->next++];
         if (WildcardMatch(find->pattern, entry->d_name)) {
             char path[S4_HOST_PATH + 256];
 
@@ -1322,7 +1343,7 @@ BOOL FindClose(HANDLE handle)
     if (find == NULL || handle == INVALID_HANDLE_VALUE) {
         return FALSE;
     }
-    closedir(find->dir);
+    FreeNames(find);
     free(find);
     return TRUE;
 }

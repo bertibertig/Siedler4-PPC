@@ -35,6 +35,10 @@ TABLES = [
     ("campaignbrief", 0x00651C58, 0x150),
     # The missions' pictures (0x005FD844): image ids, 12 per campaign.
     ("campaignimages", 0x005FD844, 5 * 12 * 4),
+    # The game settings screen's images (0x005394C0): team[8], colour[9],
+    # tribe[6], ping[4], ready[7], then {image, pressed, tooltip} per
+    # slot kind [4].
+    ("gsimages", 0x005FDE90, 46 * 4),
     # CGfxManager's directions per job of each Gfx file (0x00586160).
     ("gfxdirections", 0x00604A30, 42 * 4),
     # The settler types' classes (0x00454A30 copies them to 0x0072E0B4 and

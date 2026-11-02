@@ -1,0 +1,12 @@
+zlib 1.1.3 as released by Jean-loup Gailly and Mark Adler
+(https://zlib.net/fossils/zlib-1.1.3.tar.gz, sha256
+cae5847bc0e1cf113d3f70d037400da3e47c2e2b7b1c96b0b08447a5fbb906f4),
+licence in zlib.h and README. Unmodified; the library sources only (no
+examples, contrib or build files). RTComp.dll links it for libpng's
+inflate; its crc32 matches the unmodified library in the x86 oracle
+(docs/findings.md, Phase 0). Only the inflate side is built.
+
+Check against RTComp.dll (2026-11-02): the DLL carries the same version
+strings; zlib's crc32 matches the original in the x86 oracle; the port's
+RTComp compile on these sources writes Gfx\1.* byte-identical to the
+original's (all ten files), so the read path Blue Byte used is unchanged.

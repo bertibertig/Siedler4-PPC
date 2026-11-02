@@ -95,7 +95,17 @@ bool RunGameStateStep();           // 0x004EAB90: one pass of the state loop
 void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
 void SaveGameSettings();           // 0x004BF870
-const char *GetPlayerName();      // 0x004BDAE0 (stand-in)
+// Main/GameStateHandler.cpp: the player's name and the AI names.
+const char *GetPlayerName();                            // 0x004BDAE0
+void SetPlayerName(const std::string &name);            // 0x004E90A0
+void LoadPlayerNames();                                 // 0x004E8490 (part)
+void LoadAINames();                                     // 0x004E9220
+std::string GetAIName(int slot);                        // 0x004CEDA0
+// Main/States/StateLobbyGameSettings.cpp: the settings screen redraws
+// when it is the current state (0x0057D300's dynamic_cast and vtable +0xC).
+void RefreshGameSettingsScreen();
+// Main/States/StateBriefing.cpp
+extern std::string g_goal;                              // 0x007B43FC: the mission goal
 // Main/ShowHtml.cpp: the manual and tips documents.
 void LoadWebSettings();                                 // 0x004E8D09 (part)
 bool ShowHtml(const std::string &url, const std::string &parameters);  // 0x004ED430

@@ -52,6 +52,8 @@ public:
     const char *GetText(int dialog, int id);                   // 0x188028E0
     bool SetControlVisibility(int dialog, int id, bool visible);  // 0x18802C80
     bool SetImages(int dialog, int id, int image, int pressedImage);  // 0x18802D80
+    bool SetTooltipID(int dialog, int id, int tooltip, int tooltip2);  // 0x18802B30
+    bool SetUserLogoImage(int dialog, int id, int image);     // 0x18802D00
     bool EnableControl(int dialog, int id, bool enable);       // 0x18802BC0
     void SetCtrlStatusCallback(GuiCtrlStatusCallback callback);  // 0x18807460
     void SetDlgToIgnore(int dialog, bool ignore);              // 0x18803920

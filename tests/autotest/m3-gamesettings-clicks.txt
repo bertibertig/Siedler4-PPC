@@ -1,0 +1,28 @@
+# Phase 3: the game settings screen's buttons. As m3-gamesettings.txt,
+# then the colour, tribe and team arrows of the selected (local) slot, the
+# second slot's kind button (easy/hard AI) and Start.
+# Reference: s4ref with the same clicks.
+wait 3000
+click 630 220
+wait 1500
+click 550 420
+wait 3000
+click 700 545
+wait 3000
+click 600 388
+wait 800
+click 490 388
+wait 800
+click 385 388
+wait 800
+click 660 196
+wait 800
+move 790 590
+wait 500
+shot m3-gs-clicks
+click 700 545
+wait 6000
+shot m3-gs-start
+click 700 545
+wait 20000
+shot m3-gs-game

@@ -24,6 +24,10 @@
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
 #include "Main/TextBox.h"
+#include "Net/GameHost.h"
+#include "Net/NetworkEngine.h"
+
+std::string g_goal;                    // 0x007B43FC: the mission goal (the game shows it)
 
 namespace {
 
@@ -41,7 +45,6 @@ int gCampaignIndex;                    // 0x007B441C
 int gMission;                          // 0x007B4420
 std::string gTitle;                    // 0x007B43DC
 std::string gDescription;              // 0x007B43EC
-std::string gGoal;                     // 0x007B43FC
 std::string gTips;                     // 0x007B440C
 DWORD gLastFrame;                      // 0x007B43D0
 // 0x00534420: the description box (measured in 0x818, shown in 0x809,
@@ -89,7 +92,7 @@ void LoadCampaignTexts(int campaign, int mission)
     gMission = mission;
     if (campaign < 1 || campaign > 4)
         return;
-    gGoal = g_pStringEngine->GetString(CampaignText(campaign, 0, mission));
+    g_goal = g_pStringEngine->GetString(CampaignText(campaign, 0, mission));
     gDescription = g_pStringEngine->GetString(CampaignText(campaign, 1, mission));
     gTips = g_pStringEngine->GetString(CampaignText(campaign, 2, mission));
     gTitle = g_pStringEngine->GetString(CampaignText(campaign, 3, mission));
@@ -120,7 +123,7 @@ void InitBriefing()
         return;
     g_pGuiEngine->SetText(kDialog, kCtrlTitle, g_pStringEngine->GetString(0x370));
     g_pGuiEngine->SetText(kDialog, kCtrlMapTitle, gTitle.c_str());
-    g_pGuiEngine->SetText(kDialog, kCtrlGoal, gGoal.c_str());
+    g_pGuiEngine->SetText(kDialog, kCtrlGoal, g_goal.c_str());
     g_pGuiEngine->SetControlVisibility(kDialog, kCtrlPicture, false);
     g_pGuiEngine->SetControlVisibility(kDialog, kCtrlPreview, false);
     g_pGuiEngine->SetImages(kDialog, kCtrlPicture, CampaignImage(gCampaignIndex, gMission), 0);
@@ -222,7 +225,7 @@ CStateBriefing::CStateBriefing(unsigned int argument)
         gDescription = g_pGameSettings->m_description;
         gTips = g_pGameSettings->m_tips;
         gTitle = g_pGameSettings->m_title;
-        gGoal = g_pGameSettings->m_goal;
+        g_goal = g_pGameSettings->m_goal;
     }
     OpenBriefing();
     g_pGfxEngine->SetCursorShape(true, 0);
@@ -337,13 +340,18 @@ bool CStateBriefing::OnEvent(CEvn_Event &event)
             return false;
         SendBriefingEvent(kBack);
         return true;
-    // Back: the free game returns to its settings (the original makes a
-    // new network host first), a campaign to its screen.
+    // Back: the free game returns to its settings with a new local
+    // network engine and host, whose players join again (0x004C1717); a
+    // campaign to its screen.
     case kBack:
         StopMusic();
         StopSounds();
         if (!gCampaign) {
-            RequestGameState(CreateStateLobbyGameSettings, 0);
+            delete g_pNetworkEngine;
+            g_pNetworkEngine = new INetworkEngine(false);
+            g_pNetworkEngine->Init(true, 0, 0, 0);
+            RequestGameState(CreateStateLobbyGameSettings, 1);
+            SendToHost(kHostJoinPlayers, 0);
             return true;
         }
         delete g_pGameSettings;
