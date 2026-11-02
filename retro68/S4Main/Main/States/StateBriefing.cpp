@@ -32,6 +32,7 @@ std::string g_goal;                    // 0x007B43FC: the mission goal (the game
 namespace {
 
 enum { kBack = 0x70, kStart = 0x71, kReopen = 0x72, kRedrawPreview = 0x78 };
+enum { kMessageDialog = 0x14, kTextMissing = 0x95A };
 enum { kDialog = 0xA };
 enum {
     kCtrlTitle = 0x806, kCtrlBack = 0x807, kCtrlStart = 0x808, kCtrlDescription = 0x809,
@@ -203,6 +204,7 @@ public:
 
 private:
     void OpenBriefing();               // 0x004C2030
+    void ShowMessage(const char *text);
     void DrawPreview(bool draw);       // 0x004C1F70
     void Start();
 
@@ -239,8 +241,7 @@ CStateBriefing::CStateBriefing(unsigned int argument)
     if (FileFound(path)) {
         PlaySoundFile(path, 100, 0x40);
     } else {
-        // Not yet: the message dialog 0x14 with text 0x95A.
-        S4Log("unported: message dialog 0x14 (text 0x95A): %s missing", path);
+        ShowMessage(g_pStringEngine->GetString(kTextMissing));
     }
 }
 
@@ -251,6 +252,15 @@ CStateBriefing::~CStateBriefing()
 
 // The GUI set and engine exist already in the front end; the original
 // creates them here when the game was started into a briefing.
+// 0x004C14F0, 0x004C19C0, 0x004C1D40: the message dialog 0x14 instead
+// of the briefing until its "OK" (event 0x72).
+void CStateBriefing::ShowMessage(const char *text)
+{
+    g_messageText = text;
+    g_pGuiEngine->CloseDialog(kDialog);
+    g_pGuiEngine->OpenDialog(kMessageDialog, MessageDialogCallback);
+}
+
 void CStateBriefing::OpenBriefing()
 {
     g_pGuiEngine->OpenDialog(kDialog, BriefingCallback);
@@ -318,11 +328,11 @@ void CStateBriefing::Start()
     _snprintf(path, sizeof(path) - 1, kCampaignMap[m_nCampaign <= 5 ? m_nCampaign : 0], m_nMission + 1);
     path[sizeof(path) - 1] = 0;
     if (!FileFound(path) || !g_pGameSettings->LoadMap(path, true, 0, true, 0)) {
-        BBSupportTracePrintF(3, "Campaign map <%s> not found!", path);
-        S4Log("unported: message dialog 0x14 (text 0x95A)");
+        ShowMessage(g_pStringEngine->GetString(kTextMissing));
+        BBSupportTracePrintF(3, "Campaign map '%s' not found!", path);
     } else if (!g_pGameSettings->m_bCampaign || g_pGameSettings->m_bEditor) {
-        BBSupportTracePrintF(3, "Campaign Map <%s> not Campaign and not Editor!", path);
-        S4Log("unported: message dialog 0x14 (\"Error reading Campaign Map File\")");
+        ShowMessage("Error reading Campaign Map File!");
+        BBSupportTracePrintF(3, "Campaign Map '%s' not Campaign and/or Release Map!", path);
     } else {
         RequestGameState(CreateStateGame, 0);
         return;
@@ -361,8 +371,9 @@ bool CStateBriefing::OnEvent(CEvn_Event &event)
     case kStart:
         Start();
         return true;
+    // "OK" of the message dialog: back to the briefing.
     case kReopen:
-        g_pGuiEngine->CloseDialog(kDialog);
+        g_pGuiEngine->CloseDialog(kMessageDialog);
         OpenBriefing();
         return true;
     case kRedrawPreview:

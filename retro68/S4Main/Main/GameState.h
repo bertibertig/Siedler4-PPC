@@ -59,6 +59,8 @@ CGameState *CreateStateMDRandomMapParameters(int argument);  // 0x004DAB20 (stan
 // 0x004DC020: the message dialog alone; a text id below 0xEFC or a
 // pointer to the text. "OK" goes on to the next queued state.
 CGameState *CreateStateMessageBox(int text);
+// 0x004D0670: Gfx\35.* (the default logos) over Gfx\1.*; false on failure.
+bool CopyDefaultLogos();
 
 // The message dialog 0x14 (Main/States/StateMessageBox.cpp): its text and
 // callback; "OK" sends kEvnMessageOk.

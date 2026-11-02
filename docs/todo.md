@@ -224,14 +224,9 @@ global, so they apply to the menus too):
 - [x] Event pump yields every `yield_ticks` (default 600) instead of every
       2 ticks; mouse and keys from the low-level queue in between
       (2026-11-02, measured in the game).
-- [ ] Measure the menus with the new yields on the PowerBook
-      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and
-      note the numbers in findings.
-- [ ] Credits: blit 32 ms of the 53 (keyed GUI layers composed per
-      picture), present 11; compose only the scroll's changed rows.
 
 Remaining for the exit, in this order:
-- [ ] Game settings before the start (CStateLobbyGameSettings 0x004CD040,
+- [x] Game settings before the start (CStateLobbyGameSettings 0x004CD040,
       dialog 0x13, callback 0x0053A540; reference .s4ref-out/m3/gs-2.png,
       findings "Game settings before the start"):
   - [x] Free game Start (map settings event 0x40, 0x004D2690): the local
@@ -276,41 +271,29 @@ Remaining for the exit, in this order:
         (2026-11-02, software renderer, m3-gamesettings-clicks.txt: pass;
         clicks screen 98.1 % vs. s4ref as on the host, same briefing,
         Start reaches the landscape-only game).
-  - [ ] The free game's game: CGameRun::Init is "landscape only" (no
-        castle, settlers, fog; the build menu shows Roman icons for a
-        Viking player; script error "global new_game, line 7: indexed
-        expression not a table"), s4ref .s4ref-out/m3/gs-game.png.
   - [x] Briefing description box line spacing (2026-11-02): s4ref's
         closer lines are Wine's font sizing. Real Windows (Win98 probe)
         steps 15 px for the template, as the port does. Fonts now follow
         Windows GDI (findings "Windows Arial metrics").
-  - [ ] Briefing Back in the free game (0x004C1717: new network engine,
-        settings(1), 0x41B) is in the port (m3-gs-briefing-back.txt) but
-        not yet compared with s4ref.
-- [ ] The message dialog's other callers: briefing (missing speech or
-      campaign map, 0x004C1532/0x004C1A0A/0x004C1D88), tutorial list
-      (0x95A, editor maps), the game settings' errors (0x004DC020 with
-      0x95E); they log "unported: message dialog 0x14" now. Check what
-      each does on event 0x72.
-- [ ] Front-end resolution: the original's menus came up at 1024x768 in
-      s4ref with Screenmode 0 and WindowWidth 800 when the Xvfb was
-      1024x768, and at 800x600 with an 800x600 Xvfb: find where the
-      front end takes its size (0x004ECC90 / InitEngine) before replacing
-      the port's fixed 800x600.
+  - [x] Briefing Back in the free game (0x004C1717: new network engine,
+        settings(1), 0x41B): host vs. s4ref 98.36 % (m3-gs-briefing-back.txt,
+        2026-11-02; player name and the Windows text sizes differ).
+- [x] The message dialog's other callers (2026-11-03): briefing
+      (speech missing 0x004C14F0, campaign map missing 0x004C19C0: text
+      0x95A; not a campaign/release map 0x004C1D40: "Error reading
+      Campaign Map File!"), tutorial list (map missing or not a release
+      map, 0x004DD323/0x004DD587: text 0x966). Each closes its dialog and
+      opens 0x14; "OK" (0x72) closes 0x14 and reopens the screen. Game
+      settings errors use the message state (0x004DC020, 0x95E). Host vs.
+      s4ref with the map hidden: message 98.68 %, list after OK 94.33 %
+      (text sizes). The tutorial start also copies the default logos and
+      makes the local network engine now (0x004DD3B7).
 - [ ] Settings: GameSettings.cfg read (player name 0x007B8D00 done,
       0x004E8490 names part; the rest of 0x004E8490: difficulty 0x007B8DF8, 0x007B8E28 videos before
       Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
       ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
 - [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),
       writing (0x004E9640); oracle-test the cipher.
-- [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
-      edit field input (game name, event 2), list boxes, double click and
-      wheel (callback events 0xA/0xB).
-- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
-      Print screenshot) and window events; main menu modes 1-17.
-- [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame
-      (0x18C0F850) replacing the stand-in set-up; ConvertRgbToHicol 555
-      and GuiBlitPalettized (0x18802150) in the oracle.
 - [ ] One navigation script through every front-end screen
       (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
       compare_screens per screen; the Phase 3 milestone and release.
@@ -320,15 +303,9 @@ Remaining for the exit, in this order:
       S4_Main 236 reconstructed) and decide.
 
 Checks (small, any time):
-- [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
-      palette; check how 0x00585980 handles the missing file.
-- [ ] Map\Multiplayer and Map\User folders: tested on the host only.
 - [x] Line pitch and glyph widths vs. real Windows Arial (2026-11-02,
       Win98 GDI probe, tools/gdi_probe.c): make_fonts.py sizes and hints
       as Windows; s4ref's text differs by Wine's font sizing.
-- [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
-      ClipCursor; Cam Link capture of the menu.
-- [ ] Upload the full bundle to the PowerBook.
 
 Moved to later phases:
 - CStateVideo (0x004DDE70, Bink) and the logo videos before the main
@@ -341,6 +318,16 @@ Moved to later phases:
 - CGfxManager shadow index (.sil 0x00585270) and the other files of
   0x00583D80: Phase 4 list. The game screen's move/zoom pointers
   (BlitMoveCursor): Phase 4.
+
+Waiting for the PowerBook (off since 2026-11-03; QEMU for smoke tests):
+- [ ] Fonts sized as Windows (6aa33ae) and the message dialogs: rerun
+      m3-gamesettings-clicks.txt and m4-tutorial1.txt on the PowerBook
+      (upload the new S4Fonts.dat first; machw.py does not).
+- [ ] Measure the menus with the new yields on the PowerBook
+      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and
+      note the numbers in findings.
+- [ ] Map\Multiplayer and Map\User folders: tested on the host only.
+- [ ] Upload the full bundle to the PowerBook.
 
 ## Phase 4 (pulled forward 2026-11-01: the tutorials in game)
 
@@ -500,6 +487,35 @@ per frame on the PowerBook (debug build, full composition).
 - [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and
       peekm.c for the runtime tables): in the repo, our own code.
 
+## Final polish (last phase; owner 2026-11-03: small deviations go here)
+
+The port first has to run and match the Windows version about 95 %;
+these details come at the end.
+
+- [ ] Briefing speech check: with Snd\Campaign\roman01.MP3 etc. hidden
+      before the start, s4ref still shows the briefing (its file finder
+      0x0065380C, flags 0x300004, finds it some other way); the port shows
+      message 0x95A. Find what the finder searches.
+- [ ] Credits: blit 32 ms of the 53 (keyed GUI layers composed per
+      picture), present 11; compose only the scroll's changed rows.
+- [ ] Front-end resolution: the original's menus came up at 1024x768 in
+      s4ref with Screenmode 0 and WindowWidth 800 when the Xvfb was
+      1024x768, and at 800x600 with an 800x600 Xvfb: find where the
+      front end takes its size (0x004ECC90 / InitEngine) before replacing
+      the port's fixed 800x600.
+- [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
+      edit field input (game name, event 2), list boxes, double click and
+      wheel (callback events 0xA/0xB).
+- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
+      Print screenshot) and window events; main menu modes 1-17.
+- [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame
+      (0x18C0F850) replacing the stand-in set-up; ConvertRgbToHicol 555
+      and GuiBlitPalettized (0x18802150) in the oracle.
+- [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
+      palette; check how 0x00585980 handles the missing file.
+- [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
+      ClipCursor; Cam Link capture of the menu.
+
 ## Later phases (from Phase 0 findings)
 
 - [ ] Phase 2: `.gfx` image encoding of the game sprites and index
@@ -510,6 +526,10 @@ per frame on the PowerBook (debug build, full composition).
 - [ ] Phase 4: map chunk contents; random-type chunks in S4_Main; exact
       software vs. hardware frame compare from a paused, identical state;
       ~~choose OpenGL or RAVE~~ (RAVE, m4.2).
+- [ ] Phase 5: the free game's game. CGameRun::Init is "landscape only" (no
+      castle, settlers, fog; the build menu shows Roman icons for a
+      Viking player; script error "global new_game, line 7: indexed
+      expression not a table"), s4ref .s4ref-out/m3/gs-game.png.
 - [ ] Phase 5: oracle tests for the 137 x87 functions in game logic.
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.

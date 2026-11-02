@@ -565,6 +565,8 @@ const char *const kGfxExtensions[] = {
     ".gfx", ".gil", ".p24", ".p25", ".p26", ".p44", ".p45", ".p46", ".pi2", ".pi4",
 };
 
+}  // namespace
+
 // 0x004D0670: Gfx file 1 (the user logos) closed and Gfx\35.* (the
 // default logos) copied over Gfx\1.*; false when a copy fails.
 bool CopyDefaultLogos()
@@ -586,6 +588,8 @@ bool CopyDefaultLogos()
     }
     return true;
 }
+
+namespace {
 
 // 0x004CF910: RTComp compiles Logo\Current\HerFig_0..7.png into
 // Logo\Current\1.*, which are moved to Gfx\1.*. 0 when done, -6 when the

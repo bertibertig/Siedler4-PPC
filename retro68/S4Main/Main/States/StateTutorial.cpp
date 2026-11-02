@@ -15,10 +15,11 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
+#include "Net/NetworkEngine.h"
 
 namespace {
 
-enum { kDialog = 0xB };
+enum { kDialog = 0xB, kMessageDialog = 0x14, kTextMapError = 0x966 };
 
 // The screen's events (the dialog callback sends them to the state):
 // 0x68 start the tutorial in wParam (0-based), 0x69 back, 0x72 reopen.
@@ -51,6 +52,7 @@ public:
 
 private:
     void Start(int tutorial);          // 0x004DD27C (part of OnEvent)
+    void ShowMessage();
 };
 
 void SendTutorialEvent(unsigned int type, unsigned int wParam)
@@ -141,7 +143,7 @@ bool CStateTutorial::Update()
 }
 
 // The tutorial's map into new game settings; a missing map or one that is
-// an editor or campaign map shows the message dialog 0x14. Then the
+// an editor or campaign map shows the message dialog 0x14 (text 0x966). Then the
 // player logos are compiled into Gfx\1.* (0x004D0670; on failure the
 // error state 0x004DC020 with text 0x95E), the local network engine
 // (0x0057C6B0) replaces any old one, every slot is free, the local
@@ -155,26 +157,42 @@ void CStateTutorial::Start(int tutorial)
     delete g_pGameSettings;
     g_pGameSettings = new CGameSettings;
     if (!g_pGameSettings->LoadMap(path, true, 0, false, 0)) {
-        S4Log("unported: message dialog 0x14 (text 0x%x)", 0x95A);
-        g_pGuiEngine->CloseDialog(kDialog);
-        BBSupportTracePrintF(3, "Tutorial Map <%s> not found!", path);
+        ShowMessage();
+        BBSupportTracePrintF(3, "Tutorial Map '%s' not found!", path);
         return;
     }
     if (g_pGameSettings->m_bEditor || g_pGameSettings->m_bCampaign) {
-        S4Log("unported: message dialog 0x14");
-        BBSupportTracePrintF(3, "Tutorial Map <%s> is not a Release map!", path);
-        g_pGfxEngine->SetCursorShape(true, 1);
+        ShowMessage();
+        BBSupportTracePrintF(3, "Tutorial Map '%s' is not a Release Map!", path);
+        g_pGfxEngine->SetCursorShape(true, 0);
         return;
     }
-    g_pGfxEngine->SetCursorShape(true, 1);
+    g_pGfxEngine->SetCursorShape(true, 4);
     g_pGuiEngine->EnableEventInput(false);
-    S4Log("unported: player logos 0x004D0670, network engine 0x0057C6B0/0x0057C730");
+    if (!CopyDefaultLogos()) {
+        RequestGameState(CreateStateMessageBox, 0x95E);
+        return;
+    }
+    delete g_pNetworkEngine;
+    g_pNetworkEngine = new INetworkEngine(false);
     g_pGameSettings->m_nPlayerSlots = g_pGameSettings->m_nPlayers;
     for (int i = 0; i < g_pGameSettings->m_nPlayerSlots && i < kSettingsPlayers; i++)
         g_pGameSettings->m_bFree[i] = false;
+    // A network engine would give its own address (0x0057B320); this one
+    // is local.
     g_pGameSettings->m_nAddress[0] = 0x0100007F;
     g_pGameSettings->m_nGameKind = 4;
+    g_pNetworkEngine->Init(true, 1, g_pGameSettings->m_nPlayerSlots, 0);
     RequestGameState(CreateStateGame, 0);
+}
+
+// 0x004DD323 and 0x004DD587: the message dialog 0x14 with text 0x966
+// instead of the list until its "OK" (event 0x72).
+void CStateTutorial::ShowMessage()
+{
+    g_messageText = g_pStringEngine->GetString(kTextMapError);
+    g_pGuiEngine->CloseDialog(kDialog);
+    g_pGuiEngine->OpenDialog(kMessageDialog, MessageDialogCallback);
 }
 
 bool CStateTutorial::OnEvent(CEvn_Event &event)
@@ -190,9 +208,10 @@ bool CStateTutorial::OnEvent(CEvn_Event &event)
     case kBack:
         RequestGameState(CreateStateMainMenu, 0);   // 0x004BE800
         return true;
+    // "OK" of the message dialog (0x004DD628): the list again.
     case kReopen:
-        g_pGuiEngine->CloseDialog(kDialog);
-        g_pGuiEngine->OpenDialog(kDialog, TutorialCallback);
+        g_pGuiEngine->CloseDialog(kMessageDialog);
+        g_pGuiEngine->OpenDialog(kDialog, TutorialCallback);   // 0x004DD750
         return true;
     }
     return false;
