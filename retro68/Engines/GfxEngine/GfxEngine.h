@@ -86,6 +86,10 @@ public:
     bool GetGuiSurfacePosition(int layer, RECT &rect);           // 0x18C08500
     bool SolidColorFillGuiSurface(int layer, unsigned char red, unsigned char green,
                                   unsigned char blue);
+    // 0x18C10800: the same in a rectangle of the layer (right and bottom
+    // exclusive).
+    bool SolidColorFillGuiSurface(int layer, unsigned char red, unsigned char green,
+                                  unsigned char blue, RECT rect);
     // The layer's pixels (16 bit) for writing; pitch gets the row length
     // in bytes.
     unsigned short *BeginWriteToSurface(int layer, unsigned int &pitch);

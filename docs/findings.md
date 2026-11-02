@@ -643,6 +643,42 @@ AllGreen, Start).
   the exe (0x00652D60), in every language. The port has no network
   until Phase 10, so it shows that message.
 
+## Tooltips (2026-11-02, Phase 3)
+
+GuiEngine2 keeps two tooltip boxes, 0x150-byte objects made by static
+initialisers: the normal one (0x18811D30, GUI layer 10) at the mouse and
+the extended one (0x18811BD8, layer 7) drawn into the GUI set's tooltip
+dialog (the dialog whose flags have bits 0-2 set; only the in-game sets
+have one, dialog 73). Fields: +0 layer, +4 the extended box's dialog,
++8 text (299 characters, 0x18807B10), +0x134 the surface rectangle and
++0x144 keyed (a GFX_ENGINE_GUI_SURFACE_DESCRIPTION), +0x148 shown, +0x149
+suppressed, +0x14A enabled, +0x14C tooltip dialog (-1 not looked up).
+
+- Show (0x18807BD0): the text measured in font template 8; the surface
+  is the text plus 4 x 4 pixels, 18 pixels below the mouse, pushed left
+  onto the screen, and above the mouse (by text height + 22) when it
+  would leave the bottom. Filled with the colour key, then (255,255,180)
+  in 0..w-1/h-1 (RECT fill, 0x18C10800), a black outline (0x18801F70,
+  corners included), the text through the normal text routine as a
+  stand-in control of type 0xE at 2,2 (centred, single line, no 2-pixel
+  inset).
+- Timing (GuiEngine2_EventProc 0x18804B60): mouse move, a button down or
+  up over the GUI set 0x188115C0. The timer event (every 100 ms, with
+  the mouse position) asks the hovered control's dialog for the text
+  (callback event 8 with the control's tooltip id at +0x14) and shows
+  the box when 700 ms passed since the last input, or at once when the
+  mouse left a control with a shown box less than 400 ms ago
+  (0x1880B0D8, initially -1). The box goes when the mouse leaves the
+  control (and the suppression ends), on a button down (suppressed until
+  the mouse leaves), and after 8 s (0x1880B7C0; suppressed too).
+  CloseDialog hides only the extended box.
+- Event 9 with the id at +0x16 (on entering a control) fills the
+  extended box; it is emptied when the mouse leaves and hidden 700 ms
+  later (0x1880B0DC).
+- s4ref (Wine) draws the 15-pixel texts without smoothing, the port
+  smooths them: the box itself matches, its glyph edges differ like the
+  other menu texts.
+
 ## Software landscape (2026-11-01, Phase 4)
 
 - Game side: CStateTutorial starts `Map\Tutorial\TutorialNN.map`

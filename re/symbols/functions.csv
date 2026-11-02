@@ -132,7 +132,6 @@ S4_Main.exe,0x00406BF0,,?class:CS4InvalidMapException..class:S4::CMapFile,unknow
 S4_Main.exe,0x00406C20,,?class:CS4InvalidMapException..class:S4::CMapFile,unknown,gap
 S4_Main.exe,0x00406C30,,?class:CS4InvalidMapException..class:S4::CMapFile,unknown,gap
 S4_Main.exe,0x00406C50,,S4.cpp?,unknown,class=S4::CMapFile callers
-S4_Main.exe,0x00406DE0,,LoadSave/CSaveFile.cpp,unknown,path
 S4_Main.exe,0x00406DE0,CMapFile::OpenFile,MapFile.cpp,partial,read: sivmap offset (stand-in)
 S4_Main.exe,0x00407280,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
 S4_Main.exe,0x004073F0,,?LoadSave/CSaveFile.cpp..class:CFileEx,unknown,gap
@@ -148,7 +147,6 @@ S4_Main.exe,0x00407680,,?class:CS4InvalidMapException..class:CGameChunkGeneral,u
 S4_Main.exe,0x004076B0,,?class:CS4InvalidMapException..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004076C0,,?class:CS4InvalidMapException..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004076E0,,GameChunkGeneral.cpp?,unknown,class=CGameChunkGeneral calls
-S4_Main.exe,0x00407750,,GameChunkGeneral.cpp?,unknown,class=CGameChunkGeneral range
 S4_Main.exe,0x00407750,CGameChunkGeneral::ReadPlayer,GameChunkGeneral.cpp,partial,skipped
 S4_Main.exe,0x004077C0,CGameChunkGeneral::Read,GameChunkGeneral.cpp,partial,up to the first closing mark
 S4_Main.exe,0x00407AC0,,GameChunkGeneral.cpp?,unknown,class=CGameChunkGeneral vtable
@@ -3833,7 +3831,7 @@ S4_Main.exe,0x004C12E0,,?class:CStateAOSplash..class:CStateBriefing,unknown,gap
 S4_Main.exe,0x004C1310,CStateBriefing::CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,message dialog 0x14 stand-in
 S4_Main.exe,0x004C15D0,CStateBriefing::~CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,deleting
 S4_Main.exe,0x004C15F0,CStateBriefing::~CStateBriefing,Main/States/StateBriefing.cpp,reconstructed,
-S4_Main.exe,0x004C1640,CStateBriefing::OnEvent,Main/States/StateBriefing.cpp,partial,network host, game: stand-ins
+S4_Main.exe,0x004C1640,CStateBriefing::OnEvent,Main/States/StateBriefing.cpp,partial,"network host, game: stand-ins"
 S4_Main.exe,0x004C1EB0,,StateBriefing.cpp?,unknown,class=CStateBriefing range
 S4_Main.exe,0x004C1EE0,CStateBriefing::Update,Main/States/StateBriefing.cpp,reconstructed,
 S4_Main.exe,0x004C1F70,CStateBriefing::DrawPreview,Main/States/StateBriefing.cpp,reconstructed,
@@ -3945,27 +3943,20 @@ S4_Main.exe,0x004CAAE0,,?class:CGameStateEventHandle..class:CStateLoadGame,unkno
 S4_Main.exe,0x004CAAF0,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CAB20,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CAB30,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
-S4_Main.exe,0x004CAB50,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CAB50,CreateStateLoadGame,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x004CABC0,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CABF0,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
 S4_Main.exe,0x004CAC10,,?class:CGameStateEventHandle..class:CStateLoadGame,unknown,gap
-S4_Main.exe,0x004CAC50,,StateLoadGame.cpp?,unknown,class=CStateLoadGame ctor
 S4_Main.exe,0x004CAC50,CStateLoadGame::CStateLoadGame,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x004CAD50,,StateLoadGame.cpp?,unknown,class=CStateLoadGame vtable
-S4_Main.exe,0x004CAD70,,StateLoadGame.cpp?,unknown,class=CStateLoadGame calls
 S4_Main.exe,0x004CAD70,CStateLoadGame::~CStateLoadGame,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x004CADC0,CStateLoadGame::OnEvent,Main/States/StateLoadGame.cpp,reconstructed,load 0x004D5C50 is Phase 7
 S4_Main.exe,0x004CAF90,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004CAFF0,CStateLoadGame::Update,Main/States/StateLoadGame.cpp,reconstructed,
-S4_Main.exe,0x004CB060,,StateLoadGame.cpp?,unknown,class=CStateLoadGame calls
 S4_Main.exe,0x004CB060,OpenLoadGameDialog,Main/States/StateLoadGame.cpp,reconstructed,inlined in the ctor
-S4_Main.exe,0x004CB080,,?class:CStateLoadGame..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004CB080,FindSaves,Main/States/StateLoadGame.cpp,reconstructed,
-S4_Main.exe,0x004CB520,,?class:CStateLoadGame..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004CB520,ClearSaves,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x004CB560,,?class:CStateLoadGame..class:CGameChunkGeneral,unknown,gap
-S4_Main.exe,0x004CB600,,GameChunkGeneral.cpp?,unknown,class=CGameChunkGeneral ctor
 S4_Main.exe,0x004CB600,SaveMatches,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x004CB882,Catch@004cb882,,library,region
 S4_Main.exe,0x004CB8C0,,?class:CGameChunkGeneral..class:CStateLoadType,unknown,gap
@@ -4201,18 +4192,13 @@ S4_Main.exe,0x004DBFB0,,?class:CStateMDRandomMapParameters..class:CStateMessageB
 S4_Main.exe,0x004DBFC0,,?class:CStateMDRandomMapParameters..class:CStateMessageBox,unknown,gap
 S4_Main.exe,0x004DBFF0,,?class:CStateMDRandomMapParameters..class:CStateMessageBox,unknown,gap
 S4_Main.exe,0x004DC000,,?class:CStateMDRandomMapParameters..class:CStateMessageBox,unknown,gap
-S4_Main.exe,0x004DC020,,?class:CStateMDRandomMapParameters..class:CStateMessageBox,unknown,gap
 S4_Main.exe,0x004DC020,CreateStateMessageBox,Main/States/StateMessageBox.cpp,reconstructed,
-S4_Main.exe,0x004DC080,,StateMessageBox.cpp?,unknown,class=CStateMessageBox ctor
 S4_Main.exe,0x004DC080,CStateMessageBox::CStateMessageBox,Main/States/StateMessageBox.cpp,reconstructed,
 S4_Main.exe,0x004DC240,,StateMessageBox.cpp?,unknown,class=CStateMessageBox vtable
-S4_Main.exe,0x004DC260,,StateMessageBox.cpp?,unknown,class=CStateMessageBox calls
 S4_Main.exe,0x004DC260,CStateMessageBox::~CStateMessageBox,Main/States/StateMessageBox.cpp,reconstructed,
 S4_Main.exe,0x004DC2B0,CStateMessageBox::OnEvent,Main/States/StateMessageBox.cpp,reconstructed,
 S4_Main.exe,0x004DC380,CStateMessageBox::Update,Main/States/StateMessageBox.cpp,reconstructed,
-S4_Main.exe,0x004DC3F0,,StateMessageBox.cpp?,unknown,class=CStateMessageBox calls
 S4_Main.exe,0x004DC3F0,CStateMessageBox::Init,Main/States/StateMessageBox.cpp,partial,GUI set made by the menus
-S4_Main.exe,0x004DC690,,StateMessageBox.cpp?,unknown,class=CStateMessageBox calls
 S4_Main.exe,0x004DC690,InitStartScreensGui,Main/States/StateMessageBox.cpp,unported,the menus make it
 S4_Main.exe,0x004DC7F0,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
 S4_Main.exe,0x004DC800,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
@@ -4222,13 +4208,9 @@ S4_Main.exe,0x004DC870,,?class:CStateMessageBox..class:CStateSlideshow,unknown,g
 S4_Main.exe,0x004DC880,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
 S4_Main.exe,0x004DC8B0,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
 S4_Main.exe,0x004DC8C0,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
-S4_Main.exe,0x004DC8E0,,?class:CStateMessageBox..class:CStateSlideshow,unknown,gap
 S4_Main.exe,0x004DC8E0,CreateStateSlideshow,Main/States/StateSlideshow.cpp,reconstructed,
-S4_Main.exe,0x004DC940,,StateSlideshow.cpp?,unknown,class=CStateSlideshow ctor
 S4_Main.exe,0x004DC940,CStateSlideshow::CStateSlideshow,Main/States/StateSlideshow.cpp,reconstructed,
-S4_Main.exe,0x004DC9C0,,StateSlideshow.cpp?,unknown,class=CStateSlideshow vtable
 S4_Main.exe,0x004DC9C0,CStateSlideshow::~CStateSlideshow (deleting),Main/States/StateSlideshow.cpp,reconstructed,
-S4_Main.exe,0x004DC9E0,,StateSlideshow.cpp?,unknown,class=CStateSlideshow calls
 S4_Main.exe,0x004DC9E0,CStateSlideshow::~CStateSlideshow,Main/States/StateSlideshow.cpp,reconstructed,DEMO.HTM after Beenden
 S4_Main.exe,0x004DCCA0,CStateSlideshow::OnEvent,Main/States/StateSlideshow.cpp,reconstructed,
 S4_Main.exe,0x004DCD70,CStateSlideshow::Update,Main/States/StateSlideshow.cpp,reconstructed,
@@ -4332,10 +4314,8 @@ S4_Main.exe,0x004E1D40,,?StateGame.cpp..Slideshow.cpp,unknown,gap
 S4_Main.exe,0x004E1D50,,?StateGame.cpp..Slideshow.cpp,unknown,gap
 S4_Main.exe,0x004E1D80,,?StateGame.cpp..Slideshow.cpp,unknown,gap
 S4_Main.exe,0x004E1D90,,?StateGame.cpp..Slideshow.cpp,unknown,gap
-S4_Main.exe,0x004E1DB0,,Slideshow.cpp,unknown,trace
 S4_Main.exe,0x004E1DB0,InitSlideshow,Main/Slideshow.cpp,reconstructed,in StateSlideshow.cpp
 S4_Main.exe,0x004E1E80,NextSlide,Main/Slideshow.cpp,reconstructed,in StateSlideshow.cpp
-S4_Main.exe,0x004E1E90,,SlideShow.cpp,unknown,trace
 S4_Main.exe,0x004E1E90,ShowSlide,Main/Slideshow.cpp,reconstructed,in StateSlideshow.cpp; trace says SlideShow.cpp
 S4_Main.exe,0x004E2000,,?SlideShow.cpp..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E2010,,?SlideShow.cpp..class:CGameChunkGeneral,unknown,gap
@@ -4452,7 +4432,6 @@ S4_Main.exe,0x004E62F5,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk calls
 S4_Main.exe,0x004E6360,,?class:CUserLogoChunk..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E6500,,?class:CUserLogoChunk..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E6560,,?class:CUserLogoChunk..class:CGameChunkGeneral,unknown,gap
-S4_Main.exe,0x004E65F0,,?class:CUserLogoChunk..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E65F0,LoadGameChunkGeneral,GameChunkGeneral.cpp,reconstructed,product check
 S4_Main.exe,0x004E6750,,?class:CUserLogoChunk..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E6986,Catch@004e6986,,library,region
@@ -4613,7 +4592,7 @@ S4_Main.exe,0x004EDAB0,CGameSettings::Reset,CGameType.cpp,partial,map fields
 S4_Main.exe,0x004EDF10,,?class:CBBObject..CGameType.cpp,unknown,gap
 S4_Main.exe,0x004EE140,,CGameType.cpp,unknown,trace
 S4_Main.exe,0x004EE380,,CGameType.cpp,unknown,range
-S4_Main.exe,0x004EE590,CGameSettings::LoadMap,CGameType.cpp,partial,map file part; no save games, texts, player names
+S4_Main.exe,0x004EE590,CGameSettings::LoadMap,CGameType.cpp,partial,"map file part; no save games, texts, player names"
 S4_Main.exe,0x004EFDD0,,?CGameType.cpp..GameHost.cpp,unknown,gap
 S4_Main.exe,0x004EFDF0,,?CGameType.cpp..GameHost.cpp,unknown,gap
 S4_Main.exe,0x004EFF30,,?CGameType.cpp..GameHost.cpp,unknown,gap
@@ -6235,9 +6214,7 @@ S4_Main.exe,0x0053BD00,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSett
 S4_Main.exe,0x0053BD10,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053BD40,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053BD50,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
-S4_Main.exe,0x0053BD70,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053BD70,LoadGameShowRows,Main/States/StateLoadGame.cpp,reconstructed,
-S4_Main.exe,0x0053C040,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
 S4_Main.exe,0x0053C040,LoadGameTitle,Main/States/StateLoadGame.cpp,reconstructed,in the callback
 S4_Main.exe,0x0053C070,LoadGameCallback,Main/States/StateLoadGame.cpp,reconstructed,
 S4_Main.exe,0x0053C5E0,,?class:CStateLobbyGameSettings..class:CStateLobbyMapSettings,unknown,gap
@@ -6267,7 +6244,6 @@ S4_Main.exe,0x0053ED80,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0053ED90,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053EDC0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053EEA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0053EF00,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0053EF00,MessageDialogInit,Main/States/StateMessageBox.cpp,reconstructed,in the callback
 S4_Main.exe,0x0053EF70,MessageDialogCallback,Main/States/StateMessageBox.cpp,reconstructed,dialog 0x14
 S4_Main.exe,0x0053F160,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -7012,7 +6988,6 @@ S4_Main.exe,0x00582300,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x00582478,Catch@00582478,,library,region
 S4_Main.exe,0x005824AE,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x005824D0,,?class:CBBObject..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00582500,,LoadSave/CSaveFile.cpp,unknown,callers
 S4_Main.exe,0x00582500,FindPESectionOffset,MapFile.cpp,reconstructed,file variant in the stand-in
 S4_Main.exe,0x005825A0,,BBObject.cpp?,unknown,class=CBBObject calls
 S4_Main.exe,0x00582800,,BBObject.cpp?,unknown,class=CBBObject ctor
@@ -11974,7 +11949,7 @@ GfxEngine.dll,0x18C05CD0,RebuildRenderEnvironment,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DB0,BlitFrameToDIB,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DD0,IsInitialized,?start..end,unknown,gap
 GfxEngine.dll,0x18C05DF0,IsGuiMode,?start..end,unknown,gap
-GfxEngine.dll,0x18C05E00,GetGfxMode,GfxEngine.cpp,stand-in,1 RGB555, 2 RGB565
+GfxEngine.dll,0x18C05E00,GetGfxMode,GfxEngine.cpp,stand-in,"1 RGB555, 2 RGB565"
 GfxEngine.dll,0x18C05E10,GetOutputWidth,?start..end,unknown,gap
 GfxEngine.dll,0x18C05E20,GetOutputHeight,?start..end,unknown,gap
 GfxEngine.dll,0x18C05E30,GetClosestMapPoint,?start..end,unknown,gap
@@ -12047,7 +12022,6 @@ GfxEngine.dll,0x18C07D10,EnableCameraWindow,?start..end,unknown,gap
 GfxEngine.dll,0x18C07D90,SetCameraViewPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E00,SetCameraTriangleSize,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E90,GetRenderHeight,?start..end,unknown,gap
-GfxEngine.dll,0x18C07EE0,CreateGuiSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C07EE0,IGfxEngine::CreateGuiSurface(desc),GfxEngine.cpp,reconstructed,first free layer
 GfxEngine.dll,0x18C080B0,CreateGuiSurface,GfxEngine.cpp,reconstructed,GUI-only mode
 GfxEngine.dll,0x18C08270,DestroyGuiSurface,GfxEngine.cpp,partial,
@@ -12106,7 +12080,7 @@ GfxEngine.dll,0x18C10340,,?start..end,unknown,gap
 GfxEngine.dll,0x18C104E0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C10520,,?start..end,unknown,gap
 GfxEngine.dll,0x18C10720,SolidColorFillGuiSurface,?start..end,unknown,gap
-GfxEngine.dll,0x18C10800,SolidColorFillGuiSurface,?start..end,unknown,gap
+GfxEngine.dll,0x18C10800,SolidColorFillGuiSurface,GfxEngine/GfxEngine.cpp,reconstructed,the RECT overload (export name)
 GfxEngine.dll,0x18C10920,MiniMapDrawPart,MiniMap.cpp,reconstructed,name inferred; every 8th sample per frame
 GfxEngine.dll,0x18C10C90,MiniMapDrawCallbacks,MiniMap.cpp,unported,name inferred; game colour callback overlay
 GfxEngine.dll,0x18C10EC0,MiniMapDrawAll,MiniMap.cpp,partial,name inferred; colour/owner callback overlay open
@@ -12184,7 +12158,7 @@ GuiEngine2.dll,0x18801810,GuiBlitRleBright555,GuiEngine2/GuiEngine.cpp,reconstru
 GuiEngine2.dll,0x188019F0,GuiBlitRleBright565,GuiEngine2/GuiEngine.cpp,reconstructed,as palette transform | gap
 GuiEngine2.dll,0x18801BD0,GuiBlitRleGrey555,GuiEngine.cpp,reconstructed,as GreyPalette + GuiBlitRle | gap
 GuiEngine2.dll,0x18801DA0,GuiBlitRleGrey565,GuiEngine.cpp,reconstructed,as GreyPalette + GuiBlitRle | gap
-GuiEngine2.dll,0x18801F70,,?start..end,unknown,gap
+GuiEngine2.dll,0x18801F70,Frame,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred; rectangle outline
 GuiEngine2.dll,0x18802030,,?start..end,unknown,gap
 GuiEngine2.dll,0x188020C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18802150,GuiBlitPalettized,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
@@ -12193,10 +12167,10 @@ GuiEngine2.dll,0x18802510,,?start..end,unknown,gap
 GuiEngine2.dll,0x188026C0,IGuiEngine::SetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188028D0,operator=,?start..end,unknown,gap
 GuiEngine2.dll,0x188028E0,IGuiEngine::GetText,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x18802970,SetTooltip,GuiEngine.cpp,named,logged stand-in | gap
+GuiEngine2.dll,0x18802970,SetTooltip,GuiEngine2/GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x188029B0,SetFontTemplate,GuiEngine.cpp,reconstructed,
-GuiEngine2.dll,0x18802A40,SetTooltipExt,GuiEngine.cpp,named,logged stand-in | gap
-GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,unknown,gap
+GuiEngine2.dll,0x18802A40,SetTooltipExt,GuiEngine2/GuiEngine.cpp,reconstructed,the extended box is not shown yet (0x18808020)
+GuiEngine2.dll,0x18802A80,EnableTooltipsExt,?start..end,named,export name; in-game
 GuiEngine2.dll,0x18802B30,SetTooltipID,?start..end,unknown,gap
 GuiEngine2.dll,0x18802BC0,EnableControl,GuiEngine.cpp,reconstructed,status callback open | gap
 GuiEngine2.dll,0x18802C80,IGuiEngine::SetControlVisibility,GuiEngine2/GuiEngine.cpp,reconstructed,gap
@@ -12223,7 +12197,7 @@ GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,recons
 GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,sliders/user logo/shaded forms open | gap
 GuiEngine2.dll,0x18804820,DrawControlText,GuiEngine2/GuiEngine.cpp,reconstructed,"edit fields, disabled colour open | gap"
-GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,mouse move/down/up for buttons; rest open | gap
+GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,mouse move/down/up for buttons; repeat timer; tooltip timing; sliders/edit/keys/ext tooltip open | gap
 GuiEngine2.dll,0x18805FF0,HitTest,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188061E0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806260,OnDialog,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
@@ -12260,18 +12234,18 @@ GuiEngine2.dll,0x18807A10,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A20,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A50,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807A60,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807A90,,?start..end,unknown,gap
+GuiEngine2.dll,0x18807A90,,?start..end,named,static init of the normal tooltip (0x18811D30)
 GuiEngine2.dll,0x18807AA0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807AD0,,?start..end,unknown,gap
+GuiEngine2.dll,0x18807AD0,,?start..end,named,static init of the extended tooltip (0x18811BD8)
 GuiEngine2.dll,0x18807AE0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807B10,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807B50,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807B90,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807BD0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807F20,,?start..end,unknown,gap
+GuiEngine2.dll,0x18807B10,SetTooltipText,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred; at most 299 characters
+GuiEngine2.dll,0x18807B50,CTooltip::CTooltip,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred; layer 10; static initialiser of STooltip
+GuiEngine2.dll,0x18807B90,CTooltipExt::CTooltipExt,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred; layer 7; static initialiser of STooltip
+GuiEngine2.dll,0x18807BD0,ShowTooltip,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred; the box at the mouse
+GuiEngine2.dll,0x18807F20,HideTooltip,GuiEngine2/GuiEngine.cpp,reconstructed,name inferred
 GuiEngine2.dll,0x18807F80,MeasureText,GuiEngine.cpp,reconstructed,name inferred
-GuiEngine2.dll,0x18808020,,?start..end,unknown,gap
-GuiEngine2.dll,0x18808350,,?start..end,unknown,gap
+GuiEngine2.dll,0x18808020,ShowTooltipExt,?start..end,named,name inferred; in the GUI set's tooltip dialog (flags & 7 == 7); in-game only
+GuiEngine2.dll,0x18808350,RedrawTooltipExt,?start..end,named,name inferred; in-game only
 GuiEngine2.dll,0x18808530,,?start..end,unknown,gap
 GuiEngine2.dll,0x18808540,,?start..end,unknown,gap
 GuiEngine2.dll,0x18808570,,?start..end,unknown,gap

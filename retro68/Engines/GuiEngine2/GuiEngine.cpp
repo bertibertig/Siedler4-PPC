@@ -41,6 +41,29 @@ int gLockedLayer = -1;                 // 0x1880B040: LockOwnerImage's surface
 GuiCtrlStatusCallback gStatus;         // 0x18811BD0: SetCtrlStatusCallback
 int gIgnoredDialog = -1;               // 0x1880B3BC: SetDlgToIgnore
 
+// A tooltip box (0x150 bytes, constructor 0x18807B50): the normal one at
+// the mouse (0x18811D30, GUI layer 10) and the extended one shown in the
+// GUI set's tooltip dialog (0x18811BD8, layer 7, constructor 0x18807B90;
+// only the in-game GUI sets have that dialog).
+struct STooltip {
+    int layer;                         // +0x000
+    int dialog;                        // +0x004: the extended box's control dialog, -1
+    char text[kTextSize];              // +0x008: at most 299 characters
+    GFX_ENGINE_GUI_SURFACE_DESCRIPTION rect;  // +0x134, keyed +0x144
+    bool shown;                        // +0x148
+    bool suppressed;                   // +0x149: clicked away or timed out until the mouse leaves
+    bool enabled;                      // +0x14A
+    int tooltipDialog;                 // +0x14C: the GUI set's tooltip dialog, -1 not found yet
+};
+
+STooltip gTooltip = {10, -1, "", {0, 0, 0, 0, true}, false, false, true, 0};       // 0x18811D30
+STooltip gTooltipExt = {7, -1, "", {0, 0, 0, 0, true}, false, false, true, -1};    // 0x18811BD8
+DWORD gLastInput;                      // 0x188115C0: the last mouse input over the GUI
+DWORD gTooltipLeft = 0xFFFFFFFF;       // 0x1880B0D8: the mouse left a control with its box shown
+DWORD gTooltipTime;                    // 0x1880B7C0: the box was shown
+
+bool MeasureText(unsigned int font, const char *text, SIZE &size, int skip, int count);
+
 // Dialog header fields (u16 each).
 enum { kLayer, kX, kY, kWidth, kHeight, kBackground, kControls, kFlags };
 
@@ -364,11 +387,12 @@ bool DrawControlText(HDC dc, unsigned char *control)
 
     if (control[kCtrlFlags] & kHidden)
         return false;
-    if (type == 0xE || type == 0xF) {
-        S4Log("unported: GuiEngine2 text of control type %d", type);
-        return false;
-    }
-    if (type == 0x15) {
+    // 0xE and 0xF: the tooltip boxes' stand-in controls.
+    if (type == 0xE) {
+        text = gTooltip.text;
+    } else if (type == 0xF) {
+        text = gTooltipExt.text;
+    } else if (type == 0x15) {
         memcpy(&text, control + kCtrlTextPointer, sizeof(text));
         if (text == NULL)
             return false;
@@ -402,8 +426,10 @@ bool DrawControlText(HDC dc, unsigned char *control)
     box.right = box.left + (LONG)CtrlField(control, kCtrlWidth);
     box.bottom = (LONG)CtrlField(control, kCtrlHeight) + (LONG)CtrlField(control, kCtrlY) +
                  (signed char)control[kCtrlTextY];
-    box.left += 2;
-    box.right -= 2;
+    if (type != 0xE) {
+        box.left += 2;
+        box.right -= 2;
+    }
     if (control[kCtrlFlags] & kPressed)
         OffsetRect(&box, style->pressedX, style->pressedY);
     format = kTextFormat[control[kCtrlAlign] & 7][gRightToLeft];
@@ -532,6 +558,139 @@ void DrawDialogs(int layer)
             gGfx->ReleaseGuiSurfaceDC(surfaceLayer, dc);
     }
     gRedraw = false;
+}
+
+// 0x18801F70: a rectangle's outline, corners included.
+void Frame(unsigned short *pixels, unsigned int pitch, int left, int top, int right, int bottom,
+           unsigned short colour)
+{
+    unsigned short *row = (unsigned short *)((unsigned char *)pixels + top * pitch) + left;
+    int x;
+
+    for (x = 0; x <= right - left; ++x)
+        row[x] = colour;
+    if (bottom == top)
+        return;
+    for (int y = top + 1; y <= bottom; ++y) {
+        row = (unsigned short *)((unsigned char *)row + pitch);
+        row[0] = colour;
+        row[right - left] = colour;
+    }
+    for (x = 1; x <= right - left; ++x)
+        row[x] = colour;
+}
+
+// 0x18807B10
+void SetTooltipText(STooltip &tip, const char *text)
+{
+    size_t length = strlen(text);
+
+    if (length > kTextSize - 1)
+        length = kTextSize - 1;
+    strncpy(tip.text, text, length);
+    tip.text[length] = 0;
+}
+
+// 0x18807F20
+bool HideTooltip(STooltip &tip)
+{
+    if (!tip.shown || gGfx == NULL)
+        return false;
+    gGfx->SetVisibilityOfGuiSurface(tip.layer, false);
+    if (!gGfx->DestroyGuiSurface(tip.layer)) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot delete tooltip surface!");
+        return false;
+    }
+    tip.shown = false;
+    return true;
+}
+
+// 0x18807BD0: the box 18 pixels below the mouse, the text in font
+// template 8 centred on light yellow in a black frame; pushed back onto
+// the screen, above the mouse when there is no room below.
+bool ShowTooltip(STooltip &tip, int x, int y)
+{
+    SIZE size;
+
+    if (!tip.enabled)
+        return true;
+    if (tip.shown)
+        HideTooltip(tip);
+    if (gGfx == NULL || tip.text[0] == 0)
+        return false;
+    MeasureText(8, tip.text, size, 0, -1);
+    tip.rect.left = x;
+    tip.rect.top = y + 0x12;
+    tip.rect.right = x + size.cx + 4;
+    tip.rect.bottom = y + size.cy + 0x16;
+    int width = gGfx->GetOutputWidth(), height = gGfx->GetOutputHeight();
+
+    if (tip.rect.right > width) {
+        int over = tip.rect.right - width;
+
+        tip.rect.right -= over;
+        tip.rect.left -= over;
+    }
+    if (tip.rect.left < 0) {
+        tip.rect.right -= tip.rect.left;
+        tip.rect.left = 0;
+    }
+    if (tip.rect.bottom > height) {
+        tip.rect.top -= size.cy + 0x16;
+        tip.rect.bottom -= size.cy + 0x16;
+    }
+    // The original tests for 0; its layers 7 and 10 are never 0.
+    if (gGfx->CreateGuiSurface(tip.layer, &tip.rect) < 0) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot create tooltip surface!");
+        return false;
+    }
+    if (!gGfx->SolidColorFillGuiSurface(tip.layer, 0, 0, 0xFF)) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot clear tooltip surface!");
+        return false;
+    }
+    RECT inside = {0, 0, size.cx + 3, size.cy + 3};
+
+    if (!gGfx->SolidColorFillGuiSurface(tip.layer, 0xFF, 0xFF, 0xB4, inside)) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot set tooltip surface!");
+        return false;
+    }
+    // The text goes through a control made up on the stack (type 0xE,
+    // centred, at 2,2 in the text's size); the port clears its other fields.
+    unsigned char control[kControlSize];
+
+    memset(control, 0, sizeof(control));
+    S4WriteLE16(control + kCtrlX, 2);
+    S4WriteLE16(control + kCtrlY, 2);
+    S4WriteLE16(control + kCtrlWidth, (unsigned short)size.cx);
+    S4WriteLE16(control + kCtrlHeight, (unsigned short)size.cy);
+    control[kCtrlType] = 0xE;
+    control[kCtrlFont] = 8;
+    control[kCtrlAlign] = 4;
+    control[kCtrlRedraw] = 1;
+    unsigned int pitch;
+    unsigned short *pixels = gGfx->BeginWriteToSurface(tip.layer, pitch);
+
+    if (pixels == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot lock tooltip surface!");
+        return false;
+    }
+    Frame(pixels, pitch, 0, 0, size.cx + 3, size.cy + 3, 0);
+    gGfx->EndWriteToSurface(tip.layer);
+    HDC dc;
+
+    if (!gGfx->GetGuiSurfaceDC(tip.layer, &dc)) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Cannot render text into tooltip surface!");
+        return false;
+    }
+    SetBkMode(dc, TRANSPARENT);
+    DrawControlText(dc, control);
+    gGfx->ReleaseGuiSurfaceDC(tip.layer, dc);
+    if (!gGfx->SetVisibilityOfGuiSurface(tip.layer, true)) {
+        BBSupportTracePrintF(0, "GUI ENGINE: Error while set tooltip visible!");
+        return false;
+    }
+    tip.shown = true;
+    return true;
 }
 
 }  // namespace
@@ -708,12 +867,22 @@ bool TrackMouse(int x, int y)
             changed |= SetControlFlag(gRepeat, kPressed, false);
             gRepeat = NULL;
         }
+        // The tooltip goes; one shown when the mouse left lets the next
+        // control's box come within 400 ms (the extended box, emptied
+        // here and hidden 700 ms later, is not reconstructed yet).
+        if (gTooltip.shown)
+            gTooltipLeft = timeGetTime();
+        HideTooltip(gTooltip);
+        gTooltip.suppressed = false;
     }
     if (hit != NULL && hit != gHover && (gCaptured == NULL || hit == gCaptured)) {
         changed |= SetControlFlag(hit, kHighlight, true);
         gHover = hit;
         GuiDialogCallback callback = CallbackOf(hit);
 
+        // The extended tooltip's text; showing it (0x18808020) needs the
+        // GUI set's tooltip dialog (flags & 7 == 7), which the start
+        // screens do not have.
         if (callback)
             callback(9, EventValue(hit), (short)CtrlField(hit, 0x16));
     }
@@ -754,8 +923,9 @@ bool SelectRadio(unsigned char *control)
 
 // GuiEngine2.dll 0x18804B60 GuiEngine2_EventProc, for the mouse events the
 // front end's buttons need: 5 move, 7 left button down, 8 left button up
-// (a release over the pressed button is a click: callback event 3).
-// Sliders, edit fields, keys, tooltips and double clicks follow.
+// (a release over the pressed button is a click: callback event 3), and
+// the timer for repeat buttons and the tooltip. Sliders, edit fields,
+// keys, double clicks and the extended tooltip follow.
 bool GuiEngine2_EventProc(SEventStruct &event)
 {
     int x = (int)(event.position & 0xFFFF), y = (int)(event.position >> 16);
@@ -772,12 +942,19 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         keys |= 0x10004;
     switch (event.type) {
     case 5:
+        gLastInput = timeGetTime();
         changed = TrackMouse(x, y);
         break;
     case 7:
         if (!OnDialog(x, y))
             return false;
         used = true;
+        gLastInput = timeGetTime();
+        // A click takes the tooltip away until the mouse leaves the control.
+        if (gTooltip.shown) {
+            HideTooltip(gTooltip);
+            gTooltip.suppressed = true;
+        }
         // Not yet: sliders (the part before this switch in the original).
         if (gHover != NULL) {
             switch (gHover[kCtrlType]) {
@@ -821,6 +998,7 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         if (!OnDialog(x, y) && gCaptured == NULL)
             break;
         used = true;
+        gLastInput = timeGetTime();
         gCaptured = NULL;
         if (gRepeat != NULL) {
             changed |= SetControlFlag(gRepeat, kPressed, false);
@@ -839,15 +1017,44 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         break;
     }
     // The timer (every 100 ms): a held repeat button clicks again once its
-    // first 300 ms are over. Not yet: the tooltip timing.
-    case 0x15:
+    // first 300 ms are over. The tooltip of the control under the mouse
+    // comes 700 ms after the last mouse input (at once when the mouse left
+    // a control with its box shown less than 400 ms ago); the dialog's
+    // callback sets its text (event 8). It goes after 8 s.
+    case 0x15: {
         if (gRepeat != NULL && timeGetTime() > gRepeatTime) {
             GuiDialogCallback callback = CallbackOf(gRepeat);
 
             if (callback)
                 callback(3, EventValue(gRepeat), keys);
         }
+        // Not yet: the extended box's delayed hiding and the edit cursor's
+        // blinking (every fourth tick).
+        if (gHover == NULL)
+            break;
+        DWORD now = timeGetTime();
+
+        if (gLastInput + 700 < now || now < gTooltipLeft + 400) {
+            if (!gTooltip.shown) {
+                if (!gTooltip.suppressed) {
+                    GuiDialogCallback callback = CallbackOf(gHover);
+
+                    if (callback)
+                        callback(8, EventValue(gHover), (short)CtrlField(gHover, 0x14));
+                    ShowTooltip(gTooltip, x, y);
+                    gTooltipTime = timeGetTime();
+                }
+                break;
+            }
+        } else if (!gTooltip.shown) {
+            break;
+        }
+        if (timeGetTime() > gTooltipTime + 8000) {
+            HideTooltip(gTooltip);
+            gTooltip.suppressed = true;
+        }
         break;
+    }
     default:
         return false;
     }
@@ -1090,7 +1297,8 @@ bool IGuiEngine::CloseDialog(int dialog)
         gCaptured = NULL;
     if (gRepeat != NULL && (int)Field(DialogData(gRepeat[kCtrlDialog]), kLayer) == layer)
         gRepeat = NULL;
-    // Not yet: the tooltip of the layer is hidden (0x18807F20).
+    // Not yet: the extended tooltip is hidden when it shows this layer's
+    // control (0x18807F20); the normal one stays until the next click.
     gOpenDialog[layer] = 0;
     gCallback[layer] = NULL;
     return true;
@@ -1153,27 +1361,22 @@ bool IGuiEngine::ResetRadioGroup(int dialog, int id)
     return true;
 }
 
-// 0x18802970, 0x18802A40: the tooltip box (drawn after 700 ms over a
-// control); not reconstructed yet.
+// 0x18802970: the normal tooltip's text, for the dialog callbacks'
+// event 8.
 bool IGuiEngine::SetTooltip(const char *text)
 {
-    static bool logged;
-
-    if (!logged && text != NULL && text[0] != 0) {
-        logged = true;
-        S4Log("unported: GuiEngine2 SetTooltip 0x18802970 (logged once)");
-    }
+    if (!Ready() || text == NULL)
+        return false;
+    SetTooltipText(gTooltip, text);
     return true;
 }
 
+// 0x18802A40: the extended tooltip's text (event 9).
 bool IGuiEngine::SetTooltipExt(const char *text)
 {
-    static bool logged;
-
-    if (!logged && text != NULL && text[0] != 0) {
-        logged = true;
-        S4Log("unported: GuiEngine2 SetTooltipExt 0x18802A40 (logged once)");
-    }
+    if (!Ready() || text == NULL)
+        return false;
+    SetTooltipText(gTooltipExt, text);
     return true;
 }
 

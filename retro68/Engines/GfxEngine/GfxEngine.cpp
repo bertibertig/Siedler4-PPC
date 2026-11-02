@@ -357,6 +357,23 @@ bool IGfxEngine::SolidColorFillGuiSurface(int layer, unsigned char red, unsigned
     return gui->surface->Blt(NULL, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &fx) == DD_OK;
 }
 
+// 0x18C10800
+bool IGfxEngine::SolidColorFillGuiSurface(int layer, unsigned char red, unsigned char green,
+                                          unsigned char blue, RECT rect)
+{
+    SGuiLayer *gui = Layer(layer);
+    DDBLTFX fx;
+
+    if (gui == NULL)
+        return false;
+    memset(&fx, 0, sizeof(fx));
+    fx.dwSize = sizeof(fx);
+    fx.dwFillColor = ConvertRgbToHicol(red, green, blue);
+    if (gui->visible)
+        AddDirty(gui->target);
+    return gui->surface->Blt(&rect, NULL, NULL, DDBLT_COLORFILL | DDBLT_WAIT, &fx) == DD_OK;
+}
+
 unsigned short *IGfxEngine::BeginWriteToSurface(int layer, unsigned int &pitch)
 {
     SGuiLayer *gui = Layer(layer);

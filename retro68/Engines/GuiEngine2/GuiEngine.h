@@ -2,8 +2,9 @@
 // from a GUI set (game.lib Menu\GUISet*.DAT) and drawn into GfxEngine GUI
 // surfaces. Reconstructed so far: Init, OpenDialog, RenderGui, the dialog
 // background, image buttons and static images (RLE), texts through GDI,
-// and the control APIs the main menu uses. Input, sliders, edit fields,
-// list boxes and tooltips follow with the screens that need them.
+// the control APIs the main menu uses, the mouse input and the tooltip.
+// Sliders, edit fields, list boxes and the extended tooltip follow with
+// the screens that need them.
 //
 // GUI set (little-endian): u32 ?, u32 dialog count, u32 ?, u32 size, then
 // one u32 offset per dialog from +0x10. A dialog: u16 layer, x, y, width,

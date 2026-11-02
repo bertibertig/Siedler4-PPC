@@ -201,6 +201,18 @@ Done:
       (0x004DC020); the main menu's "Mehrspieler" without a network
       (0x007B8B30 false: the original's network error text) and after a
       failed manual (host and PowerBook = host 100 %, 2026-11-02).
+- [x] Tooltips (2026-11-02): GuiEngine2 SetTooltip/SetTooltipExt, the
+      box at the mouse (0x18807BD0: font template 8 on light yellow in a
+      black frame, 18 px below the mouse, kept on the screen; hide
+      0x18807F20) and the timing in the event proc (700 ms after the last
+      mouse input, at once within 400 ms of leaving a shown box, gone
+      after 8 s or on a click until the mouse leaves); GfxEngine's RECT
+      fill 0x18C10800. PowerBook = host 100 % in all six shots; host vs
+      s4ref 99.64-99.69 % (glyph edges of the menu texts and the box's
+      text). `tests/autotest/m3-tooltip.txt`. The extended box
+      (0x18808020/0x18808350, EnableTooltipsExt 0x18802A80) needs the
+      GUI set's tooltip dialog, which only the in-game sets have
+      (dialog 73, layer 7): Phase 5 with the game GUI.
 
 Performance of the front end (decisions from Phases 1, 4 and 5, all
 global, so they apply to the menus too):
@@ -242,16 +254,6 @@ Remaining for the exit, in this order:
         disabled first 0x00587EA0), RTComp stand-in first (PNG header,
         the shipped Gfx\1.* as is), the userflag scan 0x004CD740.
   - [ ] Start -> briefing (free game) -> CStateGame with the chosen map.
-- [ ] Tooltips (GuiEngine2 SetTooltip 0x18802970 / SetTooltipExt
-      0x18802A40, shown after 700 ms over a control via the timer event
-      0x15). Analysed 2026-11-02: two tooltip objects (0x18811D30 normal,
-      0x18811BD8 extended, text up to 299 characters, 0x18807B10), each
-      shown on a GUI layer of its own (show 0x18808020: the GUI set's
-      tooltip dialog (flags & 7 == 7) gives size and frame, clipped to
-      the screen, filled, framed with 0x188023D0, text through
-      0x18804820; hide 0x18807F20); a control's tooltip ids at +0x14/+0x16
-      (SetTooltipID 0x18802B30), EnableTooltipsExt 0x18802A80; the timing
-      is in GuiEngine2_EventProc (0x18804B60, refs 0x188051E5-0x18805ECA).
 - [ ] The message dialog's other callers: briefing (missing speech or
       campaign map, 0x004C1532/0x004C1A0A/0x004C1D88), tutorial list
       (0x95A, editor maps), the game settings' errors (0x004DC020 with

@@ -1,0 +1,29 @@
+# Phase 3: the tooltip (GuiEngine2 0x18807BD0 and the timer in
+# 0x18804B60) on the list of saved games: 700 ms over "Zurück" shows the
+# box 18 pixels below the mouse; a small move keeps it where it is; it
+# goes after 8 s; on "Laden" the next box needs the full 700 ms again
+# (the first one had timed out). Reference: s4ref, same steps,
+# .s4ref-out/m3/tip-*.png.
+timeout 60
+wait 3000
+click 630 359
+wait 2000
+click 360 345
+wait 2000
+move 533 548
+wait 300
+shot m3-tip-0300
+wait 1000
+shot m3-tip-1300
+move 535 549
+wait 400
+shot m3-tip-move
+wait 9000
+shot m3-tip-10s
+move 400 300
+wait 200
+move 690 548
+wait 250
+shot m3-tip-quick
+wait 1500
+shot m3-tip-load
