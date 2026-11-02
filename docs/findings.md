@@ -1259,3 +1259,27 @@ dtor 0x004CD630, Update 0x004CE330, OnEvent 0x004CE550, Refresh
   is s4ref's apart from the text box line height, and the second Start
   reaches CStateGame (landscape only, the known new_game script error).
 
+## Windows Arial metrics (2026-11-02)
+
+Measured with `tools/gdi_probe.c` on Windows 98 SE (a copy of the JA2
+VM disk under qemu, safe mode; GDI and the TrueType rasteriser are the
+same as in a normal boot). For a positive CreateFont height h (what
+GuiEngine2's templates use), GDI picks the pixel size from Arial's VDMX
+table: the ppem whose hinted yMax/yMin fit h, and tmAscent/tmDescent are
+those values. tmHeight is their sum and can be below h (20 -> 19,
+29 -> 28, bold 23 -> 22). DrawText steps lines by tmHeight. Advances are
+the hinted widths (Arial's hdmx). For "Wir sind als Forscher":
+regular 14 -> 103 px, 15 -> 117, 18 -> 147; bold 15 -> 121, 18 -> 149.
+For h=16, VDMX allows ppem 13 and 14 and Windows takes 13.
+
+Wine (s4ref, Proton's own Arial 2.82 through FreeType) sizes the same
+requests differently: fractional ppem and floored ascent/descent. Lines
+come out 1 px closer (15 -> 14, 18 -> 17) and text is wider (bold 15:
+133 px). Since then, the port follows Windows (owner's decision,
+2026-11-02). make_fonts.py has the measured (ppem, ascent, descent,
+average, maximum) per template height. It rasterises Liberation Sans at
+that ppem with FreeType's v35 interpreter, whose integer advances equal
+Arial's hdmx for every template size. All 18 fonts match the Win98
+heights and widths. Against s4ref, text areas now differ: main menu
+98.31 %, map list 96.45 %, game settings 98.15 %, briefing 90.92 %.
+

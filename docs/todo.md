@@ -267,9 +267,9 @@ Remaining for the exit, in this order:
         byte-identical to the host's; settings screen host = PowerBook
         100 %, 98.17 % against s4ref (only the player name differs:
         "steamuser" under Proton). Slot 1 now shows the hand.
-  - [ ] CompileLogos 0x004CF910 does not pass the player colours to
-        RTComp +4 yet (IGfxEngine::GetPlayerColor); the compile itself
-        never reads them, so the files are unaffected.
+  - [x] CompileLogos 0x004CF910 passes the player colours
+        (IGfxEngine::GetPlayerColor 0x18C06A60, the defaults; the game
+        never sets them) to RTComp +4, which the compile does not read.
   - [x] Start -> briefing (free game) -> CStateGame with the chosen map
         (host, m3-gamesettings-clicks.txt; same briefing as s4ref).
   - [x] Check the settings screen and its Start on the PowerBook
@@ -280,10 +280,10 @@ Remaining for the exit, in this order:
         castle, settlers, fog; the build menu shows Roman icons for a
         Viking player; script error "global new_game, line 7: indexed
         expression not a table"), s4ref .s4ref-out/m3/gs-game.png.
-  - [ ] Briefing description box (CTextBox 0x00534420): s4ref sets the
-        lines closer and shows a clipped last line (.s4ref-out/m3/
-        briefing.png, gs-start.png); the port's line height is larger
-        (briefing 89.6 % match, all of it in the text box).
+  - [x] Briefing description box line spacing (2026-11-02): s4ref's
+        closer lines are Wine's font sizing. Real Windows (Win98 probe)
+        steps 15 px for the template, as the port does. Fonts now follow
+        Windows GDI (findings "Windows Arial metrics").
   - [ ] Briefing Back in the free game (0x004C1717: new network engine,
         settings(1), 0x41B) is in the port (m3-gs-briefing-back.txt) but
         not yet compared with s4ref.
@@ -323,9 +323,9 @@ Checks (small, any time):
 - [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
       palette; check how 0x00585980 handles the missing file.
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
-- [ ] Line pitch: Wine draws Arial 18 with 17 px per line, the port 18
-      (briefing); glyph rasterisation vs. real Windows Arial (a Windows VM)
-      before tuning `tools/make_fonts.py`.
+- [x] Line pitch and glyph widths vs. real Windows Arial (2026-11-02,
+      Win98 GDI probe, tools/gdi_probe.c): make_fonts.py sizes and hints
+      as Windows; s4ref's text differs by Wine's font sizing.
 - [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
       ClipCursor; Cam Link capture of the menu.
 - [ ] Upload the full bundle to the PowerBook.

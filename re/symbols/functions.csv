@@ -4013,7 +4013,7 @@ S4_Main.exe,0x004CF370,StartAllowed,Main/States/StateLobbyGameSettings.cpp,recon
 S4_Main.exe,0x004CF410,ReadyEnabled,Main/States/StateLobbyGameSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x004CF540,CStateLobbyGameSettings::ShowPreview,Main/States/StateLobbyGameSettings.cpp,partial,draws the map selection's preview instead of the loader's 160x160 one
 S4_Main.exe,0x004CF690,DrawPreview,Main/States/StateLobbyMapSettings.cpp,reconstructed,x87 chop for the scale
-S4_Main.exe,0x004CF910,CompileLogos,Main/States/StateLobbyGameSettings.cpp,partial,name inferred; player colours to RTComp +4 not yet
+S4_Main.exe,0x004CF910,CompileLogos,Main/States/StateLobbyGameSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x004D0550,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
 S4_Main.exe,0x004D0670,CopyDefaultLogos,Main/States/StateLobbyGameSettings.cpp,reconstructed,Gfx\35.* over Gfx\1.*; name inferred
 S4_Main.exe,0x004D0E10,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
@@ -11973,7 +11973,7 @@ GfxEngine.dll,0x18C068F0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C06910,IGfxEngine::GetScreenOffsetsByMapIndices,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C06980,GetScreenOffsetsByMapIndices,?start..end,unknown,gap
 GfxEngine.dll,0x18C069F0,SetPlayerColor,?start..end,unknown,gap
-GfxEngine.dll,0x18C06A60,GetPlayerColor,?start..end,unknown,gap
+GfxEngine.dll,0x18C06A60,IGfxEngine::GetPlayerColor,Engines/GfxEngine/Objects.cpp,reconstructed,defaults 0x18C337C0 (gfx.players)
 GfxEngine.dll,0x18C06AA0,EnableMiniMap,MiniMap.cpp,reconstructed,software renderer; window unused
 GfxEngine.dll,0x18C06B30,IsGfxEngineRebuilded,?start..end,unknown,gap
 GfxEngine.dll,0x18C06B50,SetMiniMapColorCallback,?start..end,unknown,gap

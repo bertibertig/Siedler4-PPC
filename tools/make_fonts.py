@@ -12,13 +12,18 @@ looks the same on the host and every Mac, needs no Mac fonts and costs
 only an alpha blend per pixel. The template heights are generated,
 regular (weight <= 550) and bold.
 
-GDI sizing for a positive height h (cell height): ascent =
-round(h * winAscent / (winAscent + winDescent)), descent = h - ascent,
-em = h * unitsPerEm / (winAscent + winDescent).
+GDI sizing (measured: tools/make_fonts.py's GDI table comes from
+GetTextMetrics/GetTextExtentPoint32 on Windows 98 with Arial,
+2026-11-02, docs/findings.md "Windows Arial metrics"): a cell height h
+selects a pixel size (ppem) with its own ascent and descent, so the line
+height (tmHeight = ascent + descent) can be smaller than h (20 -> 19,
+29 -> 28). Glyphs are hinted with FreeType's v35 TrueType interpreter,
+whose integer advances are Windows' (Arial's hdmx) for Liberation Sans as
+well.
 
 File format (little-endian):
     "S4FN", u32 version 1, u16 font count
-    per font: u16 height, u8 bold, u8 0, i16 ascent, i16 descent,
+    per font: u16 cell height (the request), u8 bold, u8 ppem, i16 ascent, i16 descent,
               i16 average width, i16 maximum width, u16 glyph count (224:
               cp1252 0x20..0xFF), then per glyph i16 left, i16 top
               (relative to the baseline, negative = above), u16 width,
@@ -30,8 +35,10 @@ import os
 import struct
 import sys
 
-from fontTools.ttLib import TTFont
-from PIL import ImageFont
+# Windows' bi-level hinting (before FreeType loads).
+os.environ["FREETYPE_PROPERTIES"] = "truetype:interpreter-version=35"
+
+from PIL import ImageFont  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FACES = [(0, "LiberationSans-Regular.ttf"), (1, "LiberationSans-Bold.ttf")]
@@ -39,6 +46,30 @@ FACES = [(0, "LiberationSans-Regular.ttf"), (1, "LiberationSans-Bold.ttf")]
 # nearest one (gdi_text.c). Fewer sizes = a smaller file to load on start.
 HEIGHTS = (12, 14, 15, 16, 18, 20, 23, 25, 29)
 FIRST, LAST = 0x20, 0xFF
+# Windows 98 GDI, Arial, positive cell heights, ANTIALIASED_QUALITY:
+# (bold, cell height) -> (ppem, tmAscent, tmDescent, tmAveCharWidth,
+# tmMaxCharWidth). The ppem is the one whose advances give Windows'
+# GetTextExtentPoint32 widths.
+GDI = {
+    (0, 12): (9, 9, 3, 4, 24),
+    (0, 14): (11, 11, 3, 5, 30),
+    (0, 15): (12, 12, 3, 5, 32),
+    (0, 16): (13, 13, 3, 6, 35),
+    (0, 18): (16, 15, 3, 7, 43),
+    (0, 20): (17, 15, 4, 8, 46),
+    (0, 23): (20, 19, 4, 9, 54),
+    (0, 25): (22, 20, 5, 10, 59),
+    (0, 29): (25, 23, 5, 11, 67),
+    (1, 12): (10, 10, 2, 5, 27),
+    (1, 14): (11, 11, 3, 5, 29),
+    (1, 15): (12, 12, 3, 6, 32),
+    (1, 16): (13, 13, 3, 6, 35),
+    (1, 18): (15, 14, 4, 7, 40),
+    (1, 20): (17, 15, 4, 8, 45),
+    (1, 23): (19, 18, 4, 9, 51),
+    (1, 25): (21, 19, 5, 10, 56),
+    (1, 29): (24, 23, 6, 11, 64),
+}
 
 
 def font_file(name):
@@ -46,13 +77,8 @@ def font_file(name):
 
 
 def make_font(path, bold, height):
-    tt = TTFont(path)
-    win_ascent, win_descent = tt["OS/2"].usWinAscent, tt["OS/2"].usWinDescent
-    upem = tt["head"].unitsPerEm
-    ascent = round(height * win_ascent / (win_ascent + win_descent))
-    descent = height - ascent
-    em = height * upem / (win_ascent + win_descent)
-    face = ImageFont.truetype(path, size=max(1, round(em)))
+    ppem, ascent, descent, average, maximum = GDI[(bold, height)]
+    face = ImageFont.truetype(path, size=ppem, layout_engine=ImageFont.Layout.BASIC)
     glyphs, block = [], bytearray()
     for code in range(FIRST, LAST + 1):
         try:
@@ -61,14 +87,12 @@ def make_font(path, bold, height):
             char = "?"
         mask, (left, top) = face.getmask2(char, mode="L", anchor="ls")
         width, rows = mask.size
-        advance = round(face.getlength(char))
+        advance = int(face.getlength(char) + 0.5)
         offset = len(block)
         if width and rows:
             block += bytes(mask)
         glyphs.append((left, top, width, rows, advance, offset))
-    widths = [g[4] for g in glyphs]
-    average = round(face.getlength("x"))
-    header = struct.pack("<HBBhhhhH", height, bold, 0, ascent, descent, average, max(widths), len(glyphs))
+    header = struct.pack("<HBBhhhhH", height, bold, ppem, ascent, descent, average, maximum, len(glyphs))
     table = b"".join(struct.pack("<hhHHhI", *g) for g in glyphs)
     return header + table + struct.pack("<I", len(block)) + bytes(block)
 

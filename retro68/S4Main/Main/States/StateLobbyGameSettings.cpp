@@ -602,9 +602,16 @@ int CompileLogos()
         return -6;
     }
     GetCurrentDirectoryA(sizeof(current), current);
-    // Not yet: the 8 player colours of IGfxEngine::GetPlayerColor to
-    // RTComp +4 (GfxEngine's table, set through SetPlayerColor); only the
-    // compile uses them.
+    // The 8 player colours to RTComp +4 (the compile does not use them).
+    unsigned char colours[8][3];
+    for (int i = 0; i < 8; ++i) {
+        SGfxColor colour;
+        g_pGfxEngine->GetPlayerColor(i, colour);
+        colours[i][0] = (unsigned char)colour.red;
+        colours[i][1] = (unsigned char)colour.green;
+        colours[i][2] = (unsigned char)colour.blue;
+    }
+    compiler->SetPlayerColours(&colours[0][0]);
     std::string compiled = std::string(current) + "\\" + "Logo\\Current" + "\\1";
     std::string gfx = std::string(current) + "\\GFX\\1";
 

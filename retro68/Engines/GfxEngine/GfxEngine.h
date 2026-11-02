@@ -64,6 +64,11 @@ struct SGfxObjectInfo {
 // engine passes -1 as the second argument).
 typedef SGfxObjectInfo *(*GfxObjectCallback)(unsigned int id, int);
 
+// A player colour, 8 bits per channel in ints (GetPlayerColor).
+struct SGfxColor {
+    int red, green, blue;
+};
+
 class IGfxEngine {
 public:
     // GfxEngine.dll 0x18C06B60 ConvertRgbToHicol (static): 8-bit channels to
@@ -143,6 +148,10 @@ public:
     // The minimap (MiniMap.cpp): 240 x 160 at (x, y) on the screen.
     bool EnableMiniMap(bool on, int x, int y, HWND window);         // 0x18C06AA0
     void ForceMiniMapRefresh();                                      // 0x18C06C00
+
+    // Player colours 0-7 (Objects.cpp): the defaults of 0x18C337C0 (the
+    // game never calls SetPlayerColor 0x18C069F0); false outside 0-7.
+    bool GetPlayerColor(int player, SGfxColor &colour);              // 0x18C06A60
 };
 
 #endif

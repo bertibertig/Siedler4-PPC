@@ -3,7 +3,7 @@
  * 12-29, ANTIALIASED_QUALITY); they come pre-rasterised from S4Fonts.dat
  * (exactly the template heights; other heights use the nearest one)
  * (tools/make_fonts.py: Liberation Sans, metric-compatible with Arial,
- * 8-bit coverage). Text is blended into 16-bit pixels (RGB555 or RGB565
+ * hinted and sized as Windows GDI does, 8-bit coverage). Text is blended into 16-bit pixels (RGB555 or RGB565
  * as the DirectDraw layer uses) with 32 coverage levels.
  *
  * Device contexts: the screen DC (GetDC(NULL), the platform's (HDC)1)
@@ -31,7 +31,7 @@ typedef struct {
 } Glyph;
 
 typedef struct {
-    int height, bold, ascent, descent, average, maximum;
+    int cell, height, bold, ppem, ascent, descent, average, maximum;
     Glyph glyph[GLYPHS];
 } Face;
 
@@ -91,10 +91,12 @@ static int LoadFaces(void)
         const unsigned char *table, *block;
         unsigned int count;
 
-        face->height = S4ReadLE16(gData + at);
+        face->cell = S4ReadLE16(gData + at);
         face->bold = gData[at + 2];
+        face->ppem = gData[at + 3];
         face->ascent = (short)S4ReadLE16(gData + at + 4);
         face->descent = (short)S4ReadLE16(gData + at + 6);
+        face->height = face->ascent + face->descent;
         face->average = (short)S4ReadLE16(gData + at + 8);
         face->maximum = (short)S4ReadLE16(gData + at + 10);
         count = S4ReadLE16(gData + at + 12);
@@ -129,7 +131,7 @@ static const Face *FindFace(int height, int weight)
     for (index = 0; index < gFaceCount; ++index) {
         if (gFaces[index].bold != bold)
             continue;
-        if (best < 0 || abs(gFaces[index].height - cell) < abs(gFaces[best].height - cell))
+        if (best < 0 || abs(gFaces[index].cell - cell) < abs(gFaces[best].cell - cell))
             best = index;
     }
     return best >= 0 ? &gFaces[best] : &gFaces[0];
@@ -346,7 +348,8 @@ BOOL GetTextMetricsA(HDC handle, TEXTMETRICA *metrics)
     metrics->tmHeight = face->height;
     metrics->tmAscent = face->ascent;
     metrics->tmDescent = face->descent;
-    metrics->tmInternalLeading = face->height - (face->height * 2048 + 1144) / 2288;
+    metrics->tmInternalLeading = face->height - face->ppem;
+    metrics->tmExternalLeading = (67 * face->ppem + 1024) / 2048;   /* hhea lineGap */
     metrics->tmAveCharWidth = face->average;
     metrics->tmMaxCharWidth = face->maximum;
     metrics->tmWeight = dc->font ? dc->font->weight : 400;

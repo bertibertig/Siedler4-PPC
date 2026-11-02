@@ -609,3 +609,23 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
         }
     }
 }
+
+// GfxEngine.dll 0x18C06A60: entry player of the table 0x18C739EC, which
+// the static constructor fills from 0x18C337C0 and only SetPlayerColor
+// (not called by the game) changes.
+bool IGfxEngine::GetPlayerColor(int player, SGfxColor &colour)
+{
+    unsigned int size;
+    const unsigned char *colours = GetExeTable("gfx.players", &size);
+
+    if (player >= 8 || player < 0)
+        return false;
+    if (colours == NULL || size < (unsigned int)(player + 1) * 12) {
+        colour.red = colour.green = colour.blue = 0;
+        return true;
+    }
+    colour.red = (int)S4ReadLE32(colours + player * 12);
+    colour.green = (int)S4ReadLE32(colours + player * 12 + 4);
+    colour.blue = (int)S4ReadLE32(colours + player * 12 + 8);
+    return true;
+}
