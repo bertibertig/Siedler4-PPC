@@ -239,7 +239,7 @@ Milestones per phase (the "Demo" of each phase in the table below):
 | m2.3 | Phase 2 complete: English main menu (language from `MiscData1.cfg`), mouse hover and clicks |
 | m3.x | Each front-end screen as it is reconstructed (single player, tutorial list, options, load), navigable by mouse |
 | m4.1 / m4.2 | Tutorial 1 map in software mode (QEMU + PowerBook), then in hardware mode (PowerBook) — m4.1 done 2026-11-01 (PowerBook; QEMU not run); m4.2 done 2026-11-02 (PowerBook, RAVE) |
-| m5.x | Settlers walking and working; first playable tutorial |
+| m5.x | Settlers walking and working; first playable tutorial — m5.1 done 2026-11-02 (PowerBook, software and RAVE: soldiers walk on orders in Tutorial 5, the original's game loop) |
 | m6.x | Intro video, full sound |
 | m7.x | Save/load, campaigns |
 
