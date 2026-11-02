@@ -51,6 +51,8 @@ TABLES = [
     # at 90, ring 16 at 810); 1600 entries cover ring 22.
     ("spiral", 0x0066E6EC, 1600 * 4),
     ("spiralrings", 0x0066E5C4, 42 * 2),
+    # The campaign progress cipher's key (0x004E98C0), 20 characters.
+    ("progresskey", 0x00655598, 20),
 ]
 
 # Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):

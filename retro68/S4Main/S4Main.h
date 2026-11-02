@@ -46,6 +46,7 @@ extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign mission
 
 // Main/CampaignProgress.cpp
 int GetCampaignProgress(int campaign);                 // 0x004E9470
+void SetCampaignProgress(int campaign, int missions);  // 0x004E9640
 
 // Main/SoundManager.cpp
 bool InitSound();                                      // 0x004EC7B0 in part

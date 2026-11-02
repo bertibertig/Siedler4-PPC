@@ -388,6 +388,22 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   message box on mismatch), Data05-Data07 the add-on campaigns as 4-bit
   fields. No file or all zero = progress 0: only mission 1 of each
   campaign is enabled.
+- (2026-11-03) The 16 bytes are Data01-Data04's little-endian bytes;
+  campaign n's count is byte 4(n-1); the CRC sits in bytes 3, 6, 9, 14
+  (zeroed before the CRC is taken). Cipher 0x004E98C0: BaseLib's
+  three-LFSR stream cipher from Schneier's "Applied Cryptography"
+  (0x00589290 registers 0x13579BDF/0x2468ACE0/0xFDB97531, masks
+  0x80000062/0x40000020/0x10000002; 0x00589340 pads the key to 12
+  characters and shifts four into each register; 0x00589600 XORs a byte
+  with 8 clocked bits), keyed by the 20-character string at 0x00655598
+  (S4ExeData "progresskey"). CRC 0x004E99D0: CRC-16/ARC (table 0x00A34120
+  from 0x8005 reflected, built by 0x004E9A40), the two bytes swapped.
+  Writing 0x004E9640 saves Config\MiscData2.cfg after each change; all
+  five Mission CD campaigns complete (Data05 & 0x7FFFFFFF == 0x33555)
+  sets bit 31 (campaign 10). Verified: tools/x86oracle/test_progress.py
+  (cipher, table, CRC against the x86 code) and a MiscData2.cfg written
+  by the model: s4ref and the host open the same missions (campaign
+  screens 98.95 % / 98.85 %, the rest Wine's text).
 - GuiEngine2 EnableControl (0x18802BC0) sets flag 4; a disabled control
   is drawn with the grey RLE blitters (0x18801BD0/0x18801DA0: (r+g+b)/3
   of the 5-bit channels, table 0x1880B648) and its text in the template

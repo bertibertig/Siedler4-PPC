@@ -4530,10 +4530,11 @@ S4_Main.exe,0x004E8FF0,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004E9060,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004E90A0,SetPlayerName,Main/GameStateHandler.cpp,reconstructed,GAMESETTINGS PlayerName and save
 S4_Main.exe,0x004E9220,LoadAINames,Main/GameStateHandler.cpp,reconstructed,0x007B8BA8
-S4_Main.exe,0x004E9470,GetCampaignProgress,Main/CampaignProgress.cpp?,reconstructed,cipher path 0x004E98C0 open | trace
-S4_Main.exe,0x004E9640,,CGameSettings.cpp,unknown,trace
-S4_Main.exe,0x004E98C0,DecipherProgress,Main/CampaignProgress.cpp?,named,not reconstructed | calls
-S4_Main.exe,0x004E99D0,ProgressCrc,Main/CampaignProgress.cpp?,named,not reconstructed | calls
+S4_Main.exe,0x004E9470,GetCampaignProgress,Main/CampaignProgress.cpp?,reconstructed,trace | s4ref accepts a model-written MiscData2.cfg the same way
+S4_Main.exe,0x004E9640,SetCampaignProgress,Main/CampaignProgress.cpp?,reconstructed,trace CGameSettings.cpp; no caller in the port yet (won missions)
+S4_Main.exe,0x004E98C0,Crypt,Main/CampaignProgress.cpp?,reconstructed,key 0x00655598 from S4ExeData progresskey
+S4_Main.exe,0x004E99D0,Crc,Main/CampaignProgress.cpp?,reconstructed,CRC-16/ARC byte-swapped; oracle test_progress.py
+S4_Main.exe,0x004E9A40,BuildCrcTable,Main/CampaignProgress.cpp?,reconstructed,static init of 0x00A34120; built on first use in Crc
 S4_Main.exe,0x004E9B20,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9B30,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004E9B60,,?CGameSettings.cpp..class:CGameStateEventHandle,unknown,gap
@@ -7124,10 +7125,10 @@ S4_Main.exe,0x00589210,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapEx
 S4_Main.exe,0x00589230,UnpackerCreate,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py (MapAccess twin) | gap
 S4_Main.exe,0x00589250,UnpackerStep,BaseLib/Unpacker.cpp?,verified,oracle test_unpacker.py | gap
 S4_Main.exe,0x00589270,UnpackerDestroy,BaseLib/Unpacker.cpp?,reconstructed,gap
-S4_Main.exe,0x00589290,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
+S4_Main.exe,0x00589290,CCrypt::CCrypt,Main/CampaignProgress.cpp?,reconstructed,BaseLib three-LFSR cipher (Schneier); oracle test_progress.py
 S4_Main.exe,0x00589300,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00589340,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00589600,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
+S4_Main.exe,0x00589340,CCrypt::SetKey,Main/CampaignProgress.cpp?,reconstructed,key padded to 12 chars; "Default Seed"
+S4_Main.exe,0x00589600,CCrypt::Apply,Main/CampaignProgress.cpp?,reconstructed,oracle test_progress.py
 S4_Main.exe,0x005896D0,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589AC0,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589B20,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap

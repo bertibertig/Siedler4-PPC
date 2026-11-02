@@ -22,12 +22,13 @@ takes (menus -> game start -> playing -> saving).
 
 ### Front end [3]
 
-- [ ] Settings: GameSettings.cfg read (player name 0x007B8D00 done,
-      0x004E8490 names part; the rest of 0x004E8490: difficulty 0x007B8DF8, 0x007B8E28 videos before
-      Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
-      ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
-- [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),
-      writing (0x004E9640); oracle-test the cipher.
+- [ ] GameSettings.cfg leftovers (read/write done 2026-11-03, findings
+      "GameSettings.cfg"): the hardware probe and fallback of 0x004EC270
+      (the port defaults LandscapeHardware to 0); check whether ConfigFile's
+      symbolic `<NAME>` values (0x00597DC0) are still missing.
+- [x] Campaign progress (2026-11-03): cipher, CRC and writing
+      (SetCampaignProgress 0x004E9640) reconstructed; oracle test and
+      s4ref agree. Called once missions can be won (Phase 5).
 - [ ] One navigation script through every front-end screen
       (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
       compare_screens per screen; the Phase 3 milestone and release.
@@ -508,14 +509,19 @@ global, so they apply to the menus too):
       s4ref with the map hidden: message 98.68 %, list after OK 94.33 %
       (text sizes). The tutorial start also copies the default logos and
       makes the local network engine now (0x004DD3B7).
-
+- [x] GameSettings.cfg (2026-11-03, findings "GameSettings.cfg"): the
+      26 GAMESETTINGS ints and PlayerName read after the configs, the
+      command line overrides of 0x004E8490, written by SaveGameSettings
+      0x004BF870 through CConfigManager::Save (0x00598D60/0x00595CF0);
+      the host's first file byte-identical to the original's except the
+      player name.
 
 Checks (small, any time):
 - [x] Line pitch and glyph widths vs. real Windows Arial (2026-11-02,
       Win98 GDI probe, tools/gdi_probe.c): make_fonts.py sizes and hints
       as Windows; s4ref's text differs by Wine's font sizing.
-## Phase 4 and first Phase 5 pieces
 
+## Phase 4 and first Phase 5 pieces
 
 Done: Tutorial 1 starts from the tutorial list into CStateGame, which
 loads the map's landscape (chunk 0xD), centres the camera on the start
@@ -525,19 +531,19 @@ PowerBook = host (99.98 %); camera, terrain patches and shading match
 s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
 6 % of the pixels are identical (no GUI/objects yet, texel phase).
 `tests/autotest/m4-tutorial1.txt`.
-      landscape left edge (port draws from ~x 165, s4ref from the GUI).
+
 - [x] Camera input (0x004C75F0): cursor keys (6 x ScrollStepValue),
       right-button drag with the pointer held in the middle (FixCursor),
       edge scroll 0x004CA9B0 when BorderScroll && Fullscreen. PowerBook:
-      m4/scroll-key.png, scroll-drag.png); edge scroll with BorderScroll=1.
+      tests/autotest/m4-scroll.txt passes, view moves (2026-11-01).
 - [x] Delta scroll of FUN_18C230F0 (move the picture by the pixels
       scrolled since the last full redraw, draw the uncovered areas):
-      gfx.class at run time (does the game change 0x18C33A8C?).
+      PowerBook landscape 119 -> ~37 ms for a 60-pixel step (2026-11-02).
 Game GUI (2026-11-01): the tribe's GUI set and Gfx file 9, dialogs 0,
 0x42, 9 and 3 open; the minimap (GfxEngine MiniMap.cpp: terrain colours
 from the constructor 0x18C11320, view frame) matches s4ref in 99.4 % of
 its samples on the host (the rest: the game's colour callback).
-      territories exist.
+
 Text window (dialog 0x42) at (0xD1, height - its height) with the
 see-through stipple, the build menu's basic page with its counters (0)
 match s4ref on the host; PowerBook (555) = host in 99.99 % of the pixels
@@ -551,7 +557,7 @@ locked buttons grey through GuiEngine2's status callback). Host: left
 panel 98.2 % equal to s4ref (was 89 %); PowerBook = host 99.98 %
 (`tests/autotest/m4-tutorial1.txt`; the Mac needs the new
 S4ExeData.dat). Script start 52 ms on the PowerBook (lua_alloc.c).
-      0x0056DB80 (dialog 3's callback, opened with 0x00563831).
+
 Map objects (2026-11-01): chunk 6 objects (trees, stones, deco, pooled
 per type), chunk 8 buildings (CBuilding with CMilitaryBuildingRole:
 the tower with its front wall, door, three soldiers and the flag),
@@ -560,20 +566,21 @@ chunk 7 settlers and chunk 9 piles, drawn by GfxEngine's object pass
 places and pictures as s4ref on the host and the PowerBook (PowerBook =
 host 96.8 %, the rest animation frames; milestone m4.1). About 350 ms
 per frame on the PowerBook (debug build, full composition).
-      tick 0x5E9): settler directions and tree frames differ until then.
+
 - [x] **Moving settlers for performance measurements** (decision
       2026-11-02, findings "Moving settlers"; done 2026-11-02, verified on
       the PowerBook with `m5-soldiers-perf.txt`): soldiers by direct order
       in Tutorial 5. The 71 ms logic tick, the settlers' events and steps,
       `CSoldierRole`/`CWarriorBehavior` walking, pick/box selection and the
-        makes the PowerBook's logic zone noisy (12-20 ms per frame).
+      right-click order (message 0x1396 queued locally) are in.
   - [x] Performance (PowerBook, profile build, `m5-soldiers-perf.txt`,
         2026-11-02, findings "Game loop and yields"): the stutter was the
         event pump's yields to RumpusFTP (27 % of the time in 140-270 ms
         pieces); yields every 600 ticks now (`yield_ticks`) and the game
         loop 0x004C54A0: 71 ms per picture, p95 ~80 ms, spread 5-8 ms, in
         software and RAVE. Per picture: compose ~31, objects ~10, present
-- [ ] The tutorial's Lua script API, input.
+        ~13, logic ~9-12 ms.
 - [x] Hardware renderer (D3D7 landscape) on the PowerBook: RAVE (m4.2,
-      in both modes.
+      2026-11-02; findings "Hardware landscape").
 - [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and
+      peekm.c for the runtime tables): in the repo, our own code.
