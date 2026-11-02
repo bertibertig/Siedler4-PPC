@@ -2,7 +2,8 @@
 
 Sorted by category since 2026-11-03 (owner): **1. Needed for a running/
 playable port** and **2. Performance** are the main focus; **3. Polish**
-(small deviations from the original, about the last 5 %) comes at the end.
+(small deviations from the original, about the last 5 %) comes at the end;
+**4. New features** not in the original come after that.
 The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
@@ -257,6 +258,22 @@ Game:
 - Network lobby (dialogs 3/4, CStateLobbyConnect 0x004CBEF0, the chat:
   0x00538EE0 history, 0x869 input, wheel), the game host's other
   handlers, Open Transport TCP. Only if asked (plan Phase 10).
+
+## 4. New features (not in the original)
+
+Ideas beyond the Windows version, after the port runs and matches it.
+Each one behind an option (default off), so the game with default
+settings stays identical to the original: same simulation hashes, saves
+readable by Windows, multiplayer wire-compatible. Analyse first what the
+original already has (s4-re), record it in findings.
+
+- [ ] Dark Tribe playable: the Dark Tribe as a selectable player tribe in
+      free games (its buildings, settlers and GUI set exist only for the
+      computer opponent; what the game logic and the GUI lack for a human
+      player).
+- [ ] AI bots in multiplayer: computer players in multiplayer games
+      (the free game's AI on free slots; how the AI's input fits the
+      lockstep protocol) [10].
 
 # Done (by phase)
 
