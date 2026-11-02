@@ -14,6 +14,7 @@
 #include "ddraw.h"
 #include "s4_platform.h"
 #include "s4_prof.h"
+#include "s4_copy.h"
 
 extern "C" void S4SetScreenSize(unsigned int width, unsigned int height);
 
@@ -516,7 +517,9 @@ static void Copy(Surface *dest, const RECT &d, Surface *source, const RECT &s, b
         unsigned short *to = dest->Row(d.top + row) + d.left;
         if (sameScale) {
             const unsigned short *from = source->Row(s.top + row) + s.left;
-            if (!key) {
+            if (!key && dest != source) {
+                S4CopyPixels(to, from, (size_t)width * 2);
+            } else if (!key) {
                 memmove(to, from, (size_t)width * 2);
             } else {
                 CopyKeyedRow(to, from, width, keyValue);

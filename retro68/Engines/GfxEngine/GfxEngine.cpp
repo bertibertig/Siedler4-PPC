@@ -14,6 +14,7 @@
 #include "win32.h"
 #include "ddraw.h"
 #include "s4_platform.h"
+#include "s4_prof.h"
 #include "GfxEngine/GfxEngine.h"
 #include "GfxEngine/Landscape.h"
 #include "BB_Support/BBSupport.h"
@@ -53,6 +54,7 @@ int gDirtyCount;
 RECT gComposed[kMaxDirty];
 int gComposedCount;
 bool gRendered;                        // RenderFrame drew, ShowFrame flips
+bool gBackStale;                       // port: a Flip left the previous picture in the back buffer
 
 // The mouse pointers (resource groups 101-147, one per shape).
 enum { kCursorShapes = 36 };
@@ -472,8 +474,10 @@ bool IGfxEngine::RenderFrame(bool, bool)
             desc.dwSize = sizeof(desc);
         }
         if (gLandscape != NULL && gLandscape->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK) {
+            S4_PROF_BEGIN(S4_PROF_LANDSCAPE);
             LandscapeRender((unsigned short *)desc.lpSurface, (int)desc.lPitch, gWidth, gHeight,
                             S4DDrawIsRGB555());
+            S4_PROF_END(S4_PROF_LANDSCAPE);
             gLandscape->Unlock(NULL);
         }
         gDirtyCount = 0;
@@ -492,6 +496,15 @@ bool IGfxEngine::RenderFrame(bool, bool)
         UpdateMiniMap();
     if (gBack == NULL || gDirtyCount == 0)
         return true;
+    // After a Flip the back buffer holds the picture before the last one;
+    // a partial picture needs the shown one under it (once, when the
+    // whole pictures stop).
+    if (gBackStale) {
+        gBackStale = false;
+        if (!objects)
+            gBack->BltFast(0, 0, gPrimary, NULL, DDBLTFAST_WAIT);
+    }
+    S4_PROF_BEGIN(S4_PROF_COMPOSE);
     if (objects) {
         DDSURFACEDESC2 desc;
 
@@ -499,8 +512,10 @@ bool IGfxEngine::RenderFrame(bool, bool)
         memset(&desc, 0, sizeof(desc));
         desc.dwSize = sizeof(desc);
         if (gBack->Lock(NULL, &desc, DDLOCK_WAIT, NULL) == DD_OK) {
+            S4_PROF_BEGIN(S4_PROF_OBJECTS);
             ObjectsRender((unsigned short *)desc.lpSurface, (int)desc.lPitch, gWidth, gHeight,
                           S4DDrawIsRGB555());
+            S4_PROF_END(S4_PROF_OBJECTS);
             gBack->Unlock(NULL);
         }
     }
@@ -542,6 +557,7 @@ bool IGfxEngine::RenderFrame(bool, bool)
     }
     gDirtyCount = 0;
     gRendered = true;
+    S4_PROF_END(S4_PROF_COMPOSE);
     return true;
 }
 
@@ -565,6 +581,15 @@ bool IGfxEngine::ShowFrame()
     }
     lastPresent = GetTickCount();
     gRendered = false;
+    // Port: a whole new picture (the game's objects) is flipped instead of
+    // copied, as DirectDraw's flip chain does (one 1.5 MB copy less).
+    if (gComposedCount == 1 && gComposed[0].left == 0 && gComposed[0].top == 0 &&
+        gComposed[0].right == gWidth && gComposed[0].bottom == gHeight &&
+        gPrimary->Flip(NULL, DDFLIP_WAIT) == DD_OK) {
+        gComposedCount = 0;
+        gBackStale = true;
+        return true;
+    }
     for (int c = 0; c < gComposedCount; ++c)
         gPrimary->BltFast((DWORD)gComposed[c].left, (DWORD)gComposed[c].top, gBack, &gComposed[c],
                           DDBLTFAST_WAIT);

@@ -10,7 +10,7 @@
  
  void Mac_ResetMouseTracking(void)
  {
-@@ -390,8 +393,23 @@
+@@ -390,8 +393,25 @@
  #endif
  
    /* WaitNextEvent both retrieves the next Toolbox event and yields time to
@@ -19,12 +19,14 @@
 +     other cooperative processes. JA2 PPC patch: with a sleep of 1 tick an
 +     empty queue blocked every poll for a full tick (16.7 ms per frame on a
 +     PowerBook G3), and SDL polls several times per frame. Yield with a
-+     sleep of 0 at most every 2 ticks; in between take only low-level
++     sleep of 0 at most every 10 ticks (S4 PPC: each yield can hand a
++     background process a whole tick or more; 2 ticks cost the full-screen
++     game up to half of its time); in between take only low-level
 +     mouse/key events, which does not hand the CPU to other processes. */
 +  {
 +    unsigned long now = TickCount();
 +
-+    if (!mac_wne_called || now - mac_last_wne_ticks >= 2) {
++    if (!mac_wne_called || now - mac_last_wne_ticks >= 10) {
 +      mac_wne_called = 1;
 +      mac_last_wne_ticks = now;
 +      got_event = WaitNextEvent(everyEvent & ~autoKeyMask, &event, 0, NULL);

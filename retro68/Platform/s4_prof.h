@@ -28,6 +28,10 @@ enum {
     S4_PROF_BANDS,    /* Indeo 4: bitstream, blocks, transforms, motion */
     S4_PROF_OUTPUT,   /* Indeo 4: frame buffer, recomposition, plane output */
     S4_PROF_POINTER,  /* software mouse pointer moved between pictures (sdl.c) */
+    S4_PROF_GUI,      /* GuiEngine2 RenderGui in the game */
+    S4_PROF_LANDSCAPE,/* GfxEngine software landscape (Landscape.cpp) */
+    S4_PROF_OBJECTS,  /* GfxEngine object pass (Objects.cpp) */
+    S4_PROF_COMPOSE,  /* GfxEngine RenderFrame: landscape copy, minimap, GUI layers */
     S4_PROF_ZONE_COUNT
 };
 

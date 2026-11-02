@@ -1,0 +1,27 @@
+# Performance: Tutorial 1 in game. Idle (objects animate, landscape
+# cached), then scrolling with the cursor keys (landscape redrawn).
+# Profile build: S4PROF.csv per frame; the markers split the phases.
+timeout 150
+wait 3000
+click 630 184
+wait 2000
+click 615 116
+wait 8000
+mark game_idle
+wait 10000
+mark game_scroll
+key Right
+wait 700
+key Right
+wait 700
+key Down
+wait 700
+key Left
+wait 700
+key Left
+wait 700
+key Up
+wait 700
+mark game_end
+wait 500
+quit

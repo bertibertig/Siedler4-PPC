@@ -11,8 +11,8 @@
 // table, the class tables); the light colours, the light table and the
 // texture coordinates are computed here as there.
 //
-// Not yet: the delta scroll (the original moves the old picture and draws
-// only the uncovered rows), the fog of war rows, the pixel-exact
+// Not yet: the delta scroll's own row and column skipping (the port clips
+// the triangles to the uncovered areas instead), the fog of war rows, the pixel-exact
 // rasterizer set-up (the original clips polygons and steps x87/MMX fixed
 // point; this one fills the same triangles from plane equations).
 
@@ -78,6 +78,24 @@ const unsigned char *gPalette[kPages];      // 0x18C983E4 + page * 0x300
 unsigned short *gTarget;
 int gPitch, gWidth, gHeight;
 bool g555;
+
+// The delta scroll (FUN_18C230F0 with 0x18C3906B clear): the old picture
+// is moved by the scroll in whole pixels and only the uncovered areas are
+// drawn. The move is counted from the scroll of the last full redraw, so
+// the picture stays within a pixel of a full redraw. Port: the triangles
+// are clipped to those areas (gClip, none: everything).
+bool gFullRedraw = true;               // port: not only the scroll changed
+int gBaseScrollX, gBaseScrollY;        // 0x18CA07EC / 0x18CA08C4: at the full redraw
+int gBaseFracX, gBaseFracY;            // 0x18C76B90 / 0x18C7678C
+int gMovedX, gMovedY;                  // 0x18CA08C0 / 0x18CA07FC: pixels moved since
+unsigned short *gDrawnPixels;
+int gDrawnPitch, gDrawnWidth, gDrawnHeight;
+enum { kMaxClip = 3 };
+struct SClip {
+    int left, top, right, bottom;
+};
+SClip gClip[kMaxClip];
+int gClipCount;
 
 // x87 rounding to nearest (even on a tie), as fistp does.
 int RoundNear(double value)
@@ -341,6 +359,46 @@ struct SVertex {
     float u, v;
 };
 
+// ceilf for the screen's coordinates (|value| < 2^23), without the
+// library call (port: the PowerPC has no rounding instruction for it).
+inline int CeilToInt(float value)
+{
+    int i = (int)value;
+
+    return (float)i < value ? i + 1 : i;
+}
+
+enum { kU, kV, kDR, kDG, kDB, kSR, kSG, kSB, kAttributes };
+
+// The pixels of one row of a triangle from the attributes at its first
+// pixel (the inner loop of 0x18C2E8CB). Port: the attributes in locals
+// (registers) and the pixel format outside the loop.
+void Span(unsigned short *out, int count, const int *value, const int *step, const unsigned char *pixels,
+          const unsigned char *palette)
+{
+    int u = value[kU], vv = value[kV], dr = value[kDR], dg = value[kDG], db = value[kDB];
+    int sr = value[kSR], sg = value[kSG], sb = value[kSB];
+    const int su = step[kU], sv = step[kV], sdr = step[kDR], sdg = step[kDG], sdb = step[kDB];
+    const int ssr = step[kSR], ssg = step[kSG], ssb = step[kSB];
+    const int redShift = g555 ? 10 : 11, greenDrop = g555 ? 3 : 2;
+
+    for (; count > 0; --count) {
+        const unsigned char *rgb = palette + 3 * pixels[((vv >> 16) & 0xFF) << 8 | ((u >> 16) & 0xFF)];
+        // pmulhw(texel << 7, diffuse << 7) + specular << 6, >> 6
+        int r = ((((rgb[0] << 7) * (dr >> 9)) >> 16) + (sr >> 10)) >> 6;
+        int g = ((((rgb[1] << 7) * (dg >> 9)) >> 16) + (sg >> 10)) >> 6;
+        int b = ((((rgb[2] << 7) * (db >> 9)) >> 16) + (sb >> 10)) >> 6;
+        if (r > 255) r = 255;
+        if (g > 255) g = 255;
+        if (b > 255) b = 255;
+        if (r < 0) r = 0;
+        if (g < 0) g = 0;
+        if (b < 0) b = 0;
+        *out++ = (unsigned short)((r >> 3) << redShift | (g >> greenDrop) << 5 | (b >> 3));
+        u += su, vv += sv, dr += sdr, dg += sdg, db += sdb, sr += ssr, sg += ssg, sb += ssb;
+    }
+}
+
 // 0x18C2E8CB: fills a triangle with page's texels, lit per pixel by the
 // interpolated diffuse (texel x diffuse) and specular (added) colours.
 void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page)
@@ -356,9 +414,19 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
     float det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
     if (det == 0.0f || y2 <= y0)
         return;
+    if (gClipCount > 0) {
+        // Port: nothing of the triangle in the areas to draw.
+        float left = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+        float right = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+        bool hit = false;
+        for (int c = 0; c < gClipCount && !hit; ++c)
+            hit = CeilToInt(y0) < gClip[c].bottom && CeilToInt(y2) > gClip[c].top && left < (float)gClip[c].right &&
+                  right >= (float)gClip[c].left - 1.0f;
+        if (!hit)
+            return;
+    }
     // The attributes as planes: u, v (texels 16.16), diffuse and specular
     // R, G, B (8.16).
-    enum { kU, kV, kDR, kDG, kDB, kSR, kSG, kSB, kAttributes };
     float a[3][kAttributes];
     const SVertex *corner[3] = {top, mid, bottom};
     for (int i = 0; i < 3; ++i) {
@@ -382,7 +450,7 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
     for (int k = 0; k < kAttributes; ++k)
         step[k] = (int)dx[k];
     const unsigned char *pixels = gPagePixels[page], *palette = gPalette[page];
-    int yStart = (int)ceilf(y0), yEnd = (int)ceilf(y2);
+    int yStart = CeilToInt(y0), yEnd = CeilToInt(y2);
     if (yStart < 0)
         yStart = 0;
     if (yEnd > gHeight)
@@ -398,7 +466,7 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
         else
             xb = x1;
         if (xb < xa) { float t = xa; xa = xb; xb = t; }
-        int xs = (int)ceilf(xa), xe = (int)ceilf(xb);
+        int xs = CeilToInt(xa), xe = CeilToInt(xb);
         if (xs < 0)
             xs = 0;
         if (xe > gWidth)
@@ -408,27 +476,24 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
         int value[kAttributes];
         for (int k = 0; k < kAttributes; ++k)
             value[k] = (int)(a[0][k] + dx[k] * ((float)xs - x0) + dy[k] * (fy - y0));
-        unsigned short *out = (unsigned short *)((unsigned char *)gTarget + y * gPitch) + xs;
-        for (int x = xs; x < xe; ++x) {
-            const unsigned char *rgb = palette + 3 * pixels[((value[kV] >> 16) & 0xFF) << 8 |
-                                                            ((value[kU] >> 16) & 0xFF)];
-            // pmulhw(texel << 7, diffuse << 7) + specular << 6, >> 6
-            int r = (((rgb[0] << 7) * (value[kDR] >> 9)) >> 16) + (value[kSR] >> 10);
-            int g = (((rgb[1] << 7) * (value[kDG] >> 9)) >> 16) + (value[kSG] >> 10);
-            int b = (((rgb[2] << 7) * (value[kDB] >> 9)) >> 16) + (value[kSB] >> 10);
-            r >>= 6;
-            g >>= 6;
-            b >>= 6;
-            if (r > 255) r = 255;
-            if (g > 255) g = 255;
-            if (b > 255) b = 255;
-            if (r < 0) r = 0;
-            if (g < 0) g = 0;
-            if (b < 0) b = 0;
-            *out++ = g555 ? (unsigned short)((r >> 3) << 10 | (g >> 3) << 5 | (b >> 3))
-                          : (unsigned short)((r >> 3) << 11 | (g >> 2) << 5 | (b >> 3));
+        unsigned short *line = (unsigned short *)((unsigned char *)gTarget + y * gPitch);
+        if (gClipCount == 0) {
+            Span(line + xs, xe - xs, value, step, pixels, palette);
+            continue;
+        }
+        // Port: only the parts in the areas to draw, with the values the
+        // whole span has there.
+        for (int c = 0; c < gClipCount; ++c) {
+            const SClip &clip = gClip[c];
+            if (y < clip.top || y >= clip.bottom)
+                continue;
+            int from = xs > clip.left ? xs : clip.left, to = xe < clip.right ? xe : clip.right;
+            if (from >= to)
+                continue;
+            int moved[kAttributes];
             for (int k = 0; k < kAttributes; ++k)
-                value[k] += step[k];
+                moved[k] = value[k] + step[k] * (from - xs);
+            Span(line + from, to - from, moved, step, pixels, palette);
         }
     }
 }
@@ -762,7 +827,7 @@ void IGfxEngine::SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements)
 {
     gMapSize = size;
     gMap = elements;
-    gRedraw = true;
+    gRedraw = gFullRedraw = true;
     delete[] gRowHeight;
     gRowHeight = new unsigned char[size > 0 ? size : 1];
     // 0x18C2C1F0
@@ -785,7 +850,7 @@ void IGfxEngine::SetCameraMode(int mode)
     gRow = gTriangle;
     if (gCameraMode == 1)
         gRow = gTriangle / 2;
-    gRedraw = true;
+    gRedraw = gFullRedraw = true;
 }
 
 // The object layer's dependant 0x18C06D30 is not reconstructed yet.
@@ -795,7 +860,7 @@ void IGfxEngine::SetTriangleSize(int size)
         gTriangleF = (float)size;
         gTriangle = size;
         SetCameraMode(-1);
-        gRedraw = true;
+        gRedraw = gFullRedraw = true;
         MiniMapViewChanged();
     }
 }
@@ -880,7 +945,7 @@ bool IGfxEngine::InitLandscape(int guiWidth)
         return false;
     }
     gOn = true;
-    gRedraw = true;
+    gRedraw = gFullRedraw = true;
     return true;
 }
 
@@ -905,8 +970,65 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
     gWidth = width;
     gHeight = height;
     g555 = rgb555;
-    for (int y = 0; y < height; ++y)
-        memset((unsigned char *)pixels + y * pitch, 0, width * 2);
-    RenderLandscape(gScrollX, gScrollY);
+    // How far the old picture moves (FUN_18C230F0): the pixels scrolled
+    // since the full redraw minus those moved already (32-bit imul).
+    int movedX = ((int)((unsigned int)(gScrollX - gBaseScrollX) * (unsigned int)gTriangle) >> 16) -
+                 gBaseFracX + gFracX;
+    int movedY = ((int)((unsigned int)(gScrollY - gBaseScrollY) * (unsigned int)(gTriangle / 2)) >> 16) -
+                 gBaseFracY + gFracY;
+    int dx = gMovedX - movedX, dy = gMovedY - movedY;
+    bool delta = !gFullRedraw && pixels == gDrawnPixels && pitch == gDrawnPitch && width == gDrawnWidth &&
+                 height == gDrawnHeight && abs(dx) < width - gGuiWidth && abs(dy) < height;
+
+    if (!delta) {
+        for (int y = 0; y < height; ++y)
+            memset((unsigned char *)pixels + y * pitch, 0, width * 2);
+        gClipCount = 0;
+        RenderLandscape(gScrollX, gScrollY);
+        gBaseScrollX = gScrollX;
+        gBaseScrollY = gScrollY;
+        gBaseFracX = gFracX;
+        gBaseFracY = gFracY;
+        movedX = movedY = 0;
+    } else if (dx != 0 || dy != 0) {
+        int keepTop = dy > 0 ? dy : 0, keepBottom = dy < 0 ? height + dy : height;
+
+        // the old picture moved (rows in the order that keeps the source)
+        for (int i = keepTop; i < keepBottom; ++i) {
+            int y = dy > 0 ? keepBottom - 1 - (i - keepTop) : i;
+            unsigned char *to = (unsigned char *)pixels + y * pitch;
+            const unsigned char *from = (const unsigned char *)pixels + (y - dy) * pitch;
+            if (dx >= 0)
+                memmove(to + dx * 2, from, (size_t)(width - dx) * 2);
+            else
+                memmove(to, from - dx * 2, (size_t)(width + dx) * 2);
+        }
+        // the uncovered rows, the GUI's columns with the uncovered ones
+        // left of the picture, the uncovered ones on the right
+        gClipCount = 0;
+        if (dy != 0) {
+            SClip rows = {0, dy > 0 ? 0 : height + dy, width, dy > 0 ? dy : height};
+            gClip[gClipCount++] = rows;
+        }
+        SClip left = {0, keepTop, gGuiWidth + (dx > 0 ? dx : 0), keepBottom};
+        gClip[gClipCount++] = left;
+        if (dx < 0) {
+            SClip right = {width + dx, keepTop, width, keepBottom};
+            gClip[gClipCount++] = right;
+        }
+        for (int c = 0; c < gClipCount; ++c)
+            for (int y = gClip[c].top; y < gClip[c].bottom; ++y)
+                memset((unsigned char *)pixels + y * pitch + gClip[c].left * 2, 0,
+                       (size_t)(gClip[c].right - gClip[c].left) * 2);
+        RenderLandscape(gScrollX, gScrollY);
+        gClipCount = 0;
+    }
+    gMovedX = movedX;
+    gMovedY = movedY;
+    gDrawnPixels = pixels;
+    gDrawnPitch = pitch;
+    gDrawnWidth = width;
+    gDrawnHeight = height;
+    gFullRedraw = false;
     gRedraw = false;
 }

@@ -5,14 +5,16 @@
  * coordinates), presents the DirectDraw primary surface, and calls the
  * reconstructed WinMain. Taken over from JA2 PPC's sgp_sdl.c.
  *
- * Display (docs/plan.md "Display modes"): the game keeps its 640x480 or
- * 800x600 picture; the present step scales it to the screen.
+ * Display (docs/plan.md "Display modes"): the game keeps its 800x600 or
+ * 1024x768 picture; the present step scales it to the screen.
  * options.cfg display_scale=fill (default: full screen, scaled with the
  * aspect kept, nearest neighbour), center (full screen, 1:1 with a black
  * border) or window (a window of the game's size). display_mode=switch
- * switches the Mac display to the game's 640x480 (thousands of colors)
- * with the Display Manager instead, so nothing is scaled in software (an
- * LCD stretches the picture itself); the old mode is restored on exit.
+ * switches the Mac display to the game's mode (thousands of colors) with
+ * the Display Manager instead, at start and whenever the game sets
+ * another mode (the front end's 800x600), so nothing is scaled in
+ * software (an LCD stretches the picture itself) and the picture goes to
+ * the screen with one CopyBits; the old mode is restored on exit.
  *
  * Test hooks (as in JA2 PPC): options.cfg autotest=<script> runs a script
  * (s4_autotest.c) from the event pump; profile builds (S4_PROFILE)
@@ -561,10 +563,13 @@ static void SwitchDisplay(unsigned long width, unsigned long height)
         S4Log("shell: no %lux%lu mode in thousands of colors; scaling instead", width, height);
         return;
     }
-    memset(&gSavedMode, 0, sizeof(gSavedMode));
-    if (DMGetDisplayMode(device, &gSavedMode) != noErr) {
-        S4Log("shell: current display mode unknown; not switching");
-        return;
+    /* The desktop's mode, restored on exit (not the game's earlier one). */
+    if (!gModeSwitched) {
+        memset(&gSavedMode, 0, sizeof(gSavedMode));
+        if (DMGetDisplayMode(device, &gSavedMode) != noErr) {
+            S4Log("shell: current display mode unknown; not switching");
+            return;
+        }
     }
     depthMode = search.depthMode;
     DMBeginConfigureDisplays(&state);
@@ -577,6 +582,16 @@ static void SwitchDisplay(unsigned long width, unsigned long height)
     gModeSwitched = 1;
     S4Log("shell: display switched to %lux%lu, mode %lu depth 0x%lx%s", width, height, search.mode,
             search.depthMode, search.preferred ? "" : " (not preferred)");
+}
+
+/* The main screen shows the game's picture unscaled (switched to its mode). */
+static int DisplayIsGameSize(void)
+{
+    GDHandle device = GetMainDevice();
+
+    return gModeSwitched && device != NULL &&
+           (**device).gdRect.right - (**device).gdRect.left == gGameWidth &&
+           (**device).gdRect.bottom - (**device).gdRect.top == gGameHeight;
 }
 
 static void RestoreDisplay(void)
@@ -600,6 +615,11 @@ static void SwitchDisplay(unsigned long width, unsigned long height)
 
 static void RestoreDisplay(void)
 {
+}
+
+static int DisplayIsGameSize(void)
+{
+    return 0;
 }
 #endif
 
@@ -664,7 +684,12 @@ static void Layout(void)
 
     if (window == NULL)
         return;
-    if (gScaleMode == SCALE_FILL) {
+    if (DisplayIsGameSize()) {
+        /* The screen is the game's mode: 1:1 in the top left corner of the
+           full screen window (which keeps the desktop's size). */
+        gOutWidth = gGameWidth;
+        gOutHeight = gGameHeight;
+    } else if (gScaleMode == SCALE_FILL) {
         /* All modes are 4:3; keep the aspect on other screens. */
         if (window->w * gGameHeight <= window->h * gGameWidth) {
             gOutWidth = window->w;
@@ -677,8 +702,8 @@ static void Layout(void)
         gOutWidth = gGameWidth < window->w ? gGameWidth : window->w;
         gOutHeight = gGameHeight < window->h ? gGameHeight : window->h;
     }
-    gOutX = (window->w - gOutWidth) / 2;
-    gOutY = (window->h - gOutHeight) / 2;
+    gOutX = DisplayIsGameSize() ? 0 : (window->w - gOutWidth) / 2;
+    gOutY = DisplayIsGameSize() ? 0 : (window->h - gOutHeight) / 2;
     free(gColumnMap);
     free(gRowMap);
     gColumnMap = (unsigned short *)malloc(sizeof(unsigned short) * (size_t)gOutWidth);
@@ -699,6 +724,11 @@ static void SetMode(unsigned int width, unsigned int height)
 {
     gGameWidth = (int)width;
     gGameHeight = (int)height;
+    /* As DirectDraw's SetDisplayMode on Windows: the screen takes the
+       game's mode (the front end's 800x600), so the picture goes to the
+       screen with one unscaled copy instead of being scaled. */
+    if (gSwitchDisplay && !DisplayIsGameSize())
+        SwitchDisplay(width, height);
     if (gScaleMode == SCALE_WINDOW)
         SDL_SetWindowSize(gSdlWindow, gGameWidth, gGameHeight);
     Layout();
@@ -810,6 +840,12 @@ static void UpdateDirectScreen(void)
         return;
     gDirectBase = (unsigned char *)(**map).baseAddr;
     gDirectRowBytes = (**map).rowBytes & 0x3FFF;
+    if (gScreenPort != NULL) {
+        /* Made for the screen's earlier mode (port and visible region). */
+        CloseCPort(gScreenPort);
+        DisposePtr((Ptr)gScreenPort);
+        gScreenPort = NULL;
+    }
     if (gDirectAllowed == DIRECT_COPYBITS && gScreenPort == NULL) {
         /* A colour port on the main screen as CopyBits destination. */
         gScreenPort = (CGrafPtr)NewPtrClear(sizeof(CGrafPort));

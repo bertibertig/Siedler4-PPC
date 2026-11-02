@@ -252,10 +252,10 @@ Next (m3.5 and on):
       stand-in GetPlayerName returns "Siedler".
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
 - [ ] Performance: the credits' scroll composes ~2/3 of the screen per
-      frame; PowerBook 70 ms per moving frame (blit 32, present 35 of which
-      the screen copy 17; ~18 ms in present unexplained, not the pointer):
-      the scroll moves one step per frame, so it runs ~4x slower than on
-      Windows. Measure inside Present (CopyBits path) and consider FPU moves.
+      frame; PowerBook median 53 ms per moving frame (2026-11-02; was 81:
+      the "unexplained" present time was the 800x600 -> 1024x768 scaling,
+      gone with the display switch). Left: blit 32 (keyed GUI layers),
+      present 11; the scroll moves one step per frame.
 - [ ] CStateBriefing (0x004C0EB0), CStateVideo (0x004DDE70, Bink: Phase 6).
 - [ ] Campaign progress cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04)
       and writing the progress (0x004E9640); oracle-test the cipher.
@@ -324,9 +324,12 @@ s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
       tests/autotest/m4-scroll.txt passes, view moves (2026-11-01).
 - [ ] Compare scrolling with s4ref (same script, ref shots
       m4/scroll-key.png, scroll-drag.png); edge scroll with BorderScroll=1.
-- [ ] Delta scroll of FUN_18C230F0 (move the picture, draw the new rows)
-      and a PowerBook frame time for scrolling (s4-profile); now a full
-      redraw on every scroll change.
+- [x] Delta scroll of FUN_18C230F0 (move the picture by the pixels
+      scrolled since the last full redraw, draw the uncovered areas):
+      PowerBook landscape 119 -> ~37 ms for a 60-pixel step (2026-11-02).
+- [ ] Delta scroll: the original's own row/column skipping instead of the
+      port's clipping (same picture, less set-up per tile); compare a
+      scrolled picture with s4ref.
 - [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
       (CGameRun::Init / zoom setting); the camera's +0x30 margin.
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
@@ -388,7 +391,15 @@ per frame on the PowerBook (debug build, full composition).
       free-tile search for new soldiers (0x0066E6EC), 0x004329F0; the
       banner over the tower shows white instead of the player's emblem.
 - [ ] Performance: the whole screen is composed every frame since the
-      objects (measure with s4-profile, delta update for the landscape).
+      objects. PowerBook Tutorial 1 (2026-11-02, findings "Game and menu
+      performance"): median 60 ms per picture (was 247): landscape copy
+      13, objects 15.5, GUI layers ~8, present 13.6. Next: leave the GUI
+      panel out of the copy/objects/present when it did not change; the
+      game loop's 71 ms tick (0x004C54A0) with rendering in between and
+      frame skipping when behind.
+- [ ] Game picture size: the port's game runs at 800x600; the original
+      uses the configured 1024x768 (GameSettings). The display switch
+      handles both; 1024x768 costs ~1.6x per picture.
 - [ ] The tutorial's Lua script API, input.
 - [ ] Hardware renderer (D3D7 landscape) on the PowerBook.
 - [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and

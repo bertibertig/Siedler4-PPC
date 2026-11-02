@@ -49,6 +49,19 @@ bool g555;
 bool gReported;
 bool gBuildingSiteReported;
 
+// Port: the lit palettes of this frame (the same tree or settler is lit
+// alike on many tiles); a palette is only built again for a new pointer,
+// player colour or light. Cleared every frame, as the images' palettes
+// live in the gfx cache.
+enum { kPaletteCache = 64 };
+struct SPaletteCache {
+    const void *source;
+    int light;                         // -1: free
+    unsigned int colour;               // settlers: the player; objects: ~0
+    unsigned short colours[256];
+};
+SPaletteCache gPaletteCache[kPaletteCache];
+
 // 0x18C22D10: player's colour table, 32 entries from 8 steps darker
 // per entry to the colour itself (entry 31). Mode 0 RGB565, 1 RGB555;
 // fistp cuts toward zero (X87.h).
@@ -111,7 +124,7 @@ inline unsigned short ShadeColour(unsigned int colour, unsigned int light)
 
 // 0x18C22F30: the palette lit (light 0xE7 and more: as it is, 0 or less:
 // all 0xFFFF). The objects' palettes are the files' little-endian ones.
-const unsigned short *ShadeFile(const unsigned char *palette, int light)
+const unsigned short *ShadeFileUncached(const unsigned char *palette, int light)
 {
     if (light <= 0) {
         memset(gShaded, 0xFF, sizeof(gShaded));
@@ -123,6 +136,34 @@ const unsigned short *ShadeFile(const unsigned char *palette, int light)
             gShaded[i] = ShadeColour(S4ReadLE16(palette + i * 2), (unsigned int)light);
     }
     return gShaded;
+}
+
+// Port: the cache entry for (source, colour, light); *hit tells whether it
+// holds that palette already.
+SPaletteCache &CachedPalette(const void *source, unsigned int colour, int light, bool &hit)
+{
+    if (light >= 0xE7)
+        light = 0xE7;
+    else if (light < 0)
+        light = 0;
+    unsigned int hash = ((unsigned int)(size_t)source >> 4) ^ (unsigned int)light * 0x9E5 ^ colour * 0x3B;
+    SPaletteCache &entry = gPaletteCache[(hash ^ hash >> 6) & (kPaletteCache - 1)];
+
+    hit = entry.light == light && entry.source == source && entry.colour == colour;
+    entry.source = source;
+    entry.light = light;
+    entry.colour = colour;
+    return entry;
+}
+
+const unsigned short *ShadeFile(const unsigned char *palette, int light)
+{
+    bool hit;
+    SPaletteCache &entry = CachedPalette(palette, ~0u, light, hit);
+
+    if (!hit)
+        memcpy(entry.colours, ShadeFileUncached(palette, light), sizeof(entry.colours));
+    return entry.colours;
 }
 
 const unsigned short *ShadeNative(const unsigned short *palette, int light)
@@ -144,6 +185,74 @@ const unsigned short *ShadeNative(const unsigned short *palette, int light)
 // every second pixel, by the screen's x + y), (0 or 1, 0) the end.
 // Half: the image is drawn at half its size (header flag 0x10: every
 // second pixel of every second row, by the engine's zoom steps).
+// Port: DrawRuns for a full size image, one pixel per colour byte, clipped
+// to the screen's columns with one comparison.
+void DrawRunsFull(const unsigned char *data, int width, int height, int left, int top,
+                       const unsigned short *palette)
+{
+    int x = 0, y = 0, screenY = top;
+    bool inside = left >= 0 && left + width <= gWidth;
+    unsigned short *row = screenY >= 0 && screenY < gHeight ? gTarget + screenY * gPitch + left : NULL;
+
+    for (;;) {
+        unsigned int code = *data++;
+
+        if (code >= 2) {
+            // the colour bytes up to the next code or the row's end
+            --data;
+            if (row == NULL) {
+                while (x < width && *data >= 2)
+                    ++x, ++data;
+            } else if (inside) {
+                while (x < width && (code = *data) >= 2) {
+                    row[x++] = palette[code];
+                    ++data;
+                }
+            } else {
+                while (x < width && (code = *data) >= 2) {
+                    if ((unsigned int)(left + x) < (unsigned int)gWidth)
+                        row[x] = palette[code];
+                    ++x, ++data;
+                }
+            }
+            if (x < width)
+                continue;
+            x = 0;
+            if (++y >= height)
+                return;
+            ++screenY;
+            row = screenY >= 0 && screenY < gHeight ? gTarget + screenY * gPitch + left : NULL;
+            continue;
+        }
+        unsigned int count = *data++;
+        if (count == 0)
+            return;
+        while (count > 0) {
+            unsigned int run = (unsigned int)(width - x);
+
+            if (run > count)
+                run = count;
+            if (code == 1 && row != NULL) {
+                // black where the screen's x + y is even
+                int from = x > -left ? x : -left, to = x + (int)run;
+                if (to > gWidth - left)
+                    to = gWidth - left;
+                for (int sx = from + ((left + from + screenY) & 1); sx < to; sx += 2)
+                    row[sx] = 0;
+            }
+            x += (int)run;
+            count -= run;
+            if (x >= width) {
+                x = 0;
+                if (++y >= height)
+                    return;
+                ++screenY;
+                row = screenY >= 0 && screenY < gHeight ? gTarget + screenY * gPitch + left : NULL;
+            }
+        }
+    }
+}
+
 void DrawRuns(const unsigned char *data, int width, int height, int left, int top,
               const unsigned short *palette, bool half)
 {
@@ -154,6 +263,10 @@ void DrawRuns(const unsigned char *data, int width, int height, int left, int to
 
     if (width <= 0 || height <= 0)
         return;
+    if (!half) {
+        DrawRunsFull(data, width, height, left, top, palette);
+        return;
+    }
     for (;;) {
         unsigned int code = *data++;
         unsigned int count = 1;
@@ -235,16 +348,26 @@ void DrawObject(int light, int x, int y, SGfxObjectInfo *info)
 // The settlers' palette: entries 0-191 the image's own, 192-223 the
 // player's ramp, 224-255 the image palette's block of the player
 // (colour + 8) * 32; lit.
-const unsigned short *SettlerPalette(const unsigned char *own, unsigned int colour, int light)
+const unsigned short *SettlerPaletteUncached(const unsigned char *own, unsigned int colour, int light)
 {
-    if (colour >= kPlayers)
-        colour = 0;
     for (int i = 0; i < 192; ++i)
         gSettler[i] = S4ReadLE16(own + i * 2);
     memcpy(gSettler + 192, gPlayer[colour], 32 * 2);
     for (int i = 0; i < 32; ++i)
         gSettler[224 + i] = S4ReadLE16(own + ((colour + 8) * 32 + i) * 2);
     return ShadeNative(gSettler, light);
+}
+
+const unsigned short *SettlerPalette(const unsigned char *own, unsigned int colour, int light)
+{
+    bool hit;
+
+    if (colour >= kPlayers)
+        colour = 0;
+    SPaletteCache &entry = CachedPalette(own, colour, light, hit);
+    if (!hit)
+        memcpy(entry.colours, SettlerPaletteUncached(own, colour, light), sizeof(entry.colours));
+    return entry.colours;
 }
 
 // A settler image (byte width, height, x and y offset; the runs from +8)
@@ -353,6 +476,19 @@ inline int TileHeight(unsigned char height, float triangle)
                  kHeightUnit);
 }
 
+// Port: TileHeight of every height for this frame's triangle size.
+int gTileHeight[256];
+float gTileHeightTriangle = -1.0f;
+
+void BuildTileHeights(float triangle)
+{
+    if (triangle == gTileHeightTriangle)
+        return;
+    gTileHeightTriangle = triangle;
+    for (int h = 0; h < 256; ++h)
+        gTileHeight[h] = TileHeight((unsigned char)h, triangle);
+}
+
 }  // namespace
 
 void IGfxEngine::SetObjectLayerAccess(GfxObjectCallback callback, const unsigned short *moving,
@@ -382,6 +518,9 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
     gHeight = height;
     g555 = rgb555;
     BuildPlayers(rgb555);
+    BuildTileHeights(v.triangleF);
+    for (int i = 0; i < kPaletteCache; ++i)
+        gPaletteCache[i].light = -1;
 
     const int size = v.size, tri = v.triangle, row = v.row, halfTri = tri / 2;
     int columns = ((((v.width - v.guiWidth) << 14) + tri) * 4) / tri;
@@ -405,8 +544,10 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                 continue;
             int index = r * size + tx;
             const T_GFX_MAP_ELEMENT &tile = v.map[index];
+            if (gFixed[index] == 0 && gMoving[index] == 0)
+                continue;
             int light = (int)LandscapeObjectLight(fog, tile.light);
-            int top = y - TileHeight(tile.height, v.triangleF);
+            int top = y - gTileHeight[tile.height];
 
             // the fixed object
             if (gFixed[index] != 0 && light > 0x11) {
@@ -440,7 +581,7 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                                         : dir == 3 ? 1 : dir == 4 ? size + 1 : size);
                     if (next >= 0 && next < size * size) {
                         int nx = x + kStep[dir][0] * halfTri;
-                        int ny = y + kStep[dir][1] * row - TileHeight(v.map[next].height, v.triangleF);
+                        int ny = y + kStep[dir][1] * row - gTileHeight[v.map[next].height];
 
                         px = x - (((x - nx) * (int)info->progress) >> 8);
                         py = top - (((top - ny) * (int)info->progress) >> 8);

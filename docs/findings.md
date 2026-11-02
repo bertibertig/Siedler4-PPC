@@ -787,3 +787,42 @@ AllGreen, Start).
   objects' pingPong flags, returned 0).
 - Building data and soldier places come from GameData\buildingInfo.xml
   (game.lib); jobs are define - 1, building types define - 1.
+
+## Game and menu performance (s4-profile, 2026-11-02)
+
+PowerBook G3 Lombard, profile build, the same scripts on the build before
+(7270f55) and after; medians per picture shown:
+
+| Scene | before | after |
+|---|---|---|
+| Tutorial 1, idle (`m4-game-perf.txt`) | 247 ms | 60 ms |
+| Tutorial 1, cursor-key scrolling | 234 ms | 62 ms (scroll steps ~110 ms) |
+| Credits scroll (`m3-credits-perf.txt`) | 81 ms | 53 ms |
+| Pointer move over the main menu (`m3-pointer-perf.txt`) | 1.5 ms | 0.9 ms |
+
+- Front end and game ran at 800x600 on the 1024x768 display: every
+  picture was scaled into SDL's buffer (25 ms) and then copied with
+  CopyBits (22 ms). The shell now switches the display to the game's mode
+  whenever DirectDraw sets one (`display_mode=switch`), as the original's
+  SetDisplayMode does; direct CopyBits presentation 13.6 ms.
+- WaitNextEvent every 2 ticks handed the CPU to background processes for
+  up to ~125 ms per picture (LaunchAPPLServer/RumpusFTP during tests);
+  every 10 ticks now (patch 0001, mouse and keys come from the low-level
+  queue in between).
+- Object pass 29.5 -> 15.5 ms: lit palettes cached per frame, tile heights
+  from a per-frame table, only tiles with an object, run-length images
+  with one clip comparison per pixel (identical output, differential test
+  of 200 000 random images against the old code).
+- Rasterizer inner loop with the attributes in registers, ceilf inlined:
+  full landscape 152 -> 119 ms (identical output, differential test).
+- Delta scroll (FUN_18C230F0): the old picture moves by
+  `((scroll - base) * triangle >> 16) - baseFrac + frac` minus what moved
+  already (base: the last full redraw; y with triangle / 2); a move of the
+  GUI width or the height or more draws everything. Since the triangle is
+  not a whole number of pixels (0x17DC28), the moved part can lie up to a
+  pixel off a full redraw, as in the original. The port clips the
+  triangles to the uncovered areas (plus the GUI's columns).
+- The original's game loop (0x004C54A0): one logic tick every 71 ms at
+  speed 1 (0x47 / (speed - 1) otherwise); between ticks it renders as long
+  as it is ahead, sleeps the rest, and skips pictures when behind. The
+  port still runs one script tick per picture.

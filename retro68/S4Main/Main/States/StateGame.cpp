@@ -12,6 +12,7 @@
 
 #include "win32.h"
 #include "s4_platform.h"
+#include "s4_prof.h"
 #include "S4Main.h"
 #include "CGameType.h"
 #include "GfxManager.h"
@@ -346,13 +347,17 @@ bool CStateGame::Update()
         gLastFrame = timeGetTime();
         // Port: one script tick per frame until the game's tick loop
         // (0x004E512F) is reconstructed.
+        S4_PROF_BEGIN(S4_PROF_LOGIC);
         if (g_pScriptManager != NULL)
             g_pScriptManager->Tick(gTick);
         g_gameLogic.tick = ++gTick;
+        S4_PROF_END(S4_PROF_LOGIC);
         // 0x004C553D
         if (BorderScroll())
             EdgeScroll(gCamera, m_nEdgeX, m_nEdgeY);
+        S4_PROF_BEGIN(S4_PROF_GUI);
         g_pGuiEngine->RenderGui();
+        S4_PROF_END(S4_PROF_GUI);
         g_pGfxEngine->RenderFrame(false, false);
         g_pGfxEngine->ShowFrame();
     }
