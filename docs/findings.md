@@ -1283,3 +1283,41 @@ Arial's hdmx for every template size. All 18 fonts match the Win98
 heights and widths. Against s4ref, text areas now differ: main menu
 98.31 %, map list 96.45 %, game settings 98.15 %, briefing 90.92 %.
 
+
+## GameSettings.cfg (2026-11-03, Phase 3)
+
+- Each setting is a static `CStaticConfigVarInt` (ctor 0x004498C0:
+  section, key, default; value at +8) built in the static initializers
+  around 0x004E7xxx; the config manager fills them when it loads the
+  section. 26 ints in GAMESETTINGS: Fullscreen 1 (value 0x007B8D98, the
+  port's `g_bWindowedLobby`), Screenmode 1, LandscapeHardware 1,
+  ObjectHardware 0, TextureQuality 0, Filtering 0, WindowWidth 1024,
+  WindowHeight 768, MsgLevelMask -1, MsgHistory 100, BorderScroll 0,
+  ExtendedTooltip 1, ScrollStepValue 10, ChatMessageFilter -1,
+  WebHelpMode 1, AILevel 0 (the difficulty 0x007B8DF8), PopupAllMsgs 0,
+  MusicVolume/SoundFXVolume/VoiceChatVolume/VoiceChatMicro 100,
+  MusicEnabled/SoundFXEnabled/VoiceChatEnabled 1, MP3UserFolder 0,
+  Tutorial 0. Plus PlayerName (a string, 0x004E90A0 sets it through
+  vtable +0x18 and saves). 0x007B8E28 is ADVGAMESETTINGS ShowVideos 1
+  (Config\Video.cfg), not in this file.
+- 0x004E8490: the COMMANDLINE values gfxfullscreen, gfxwidth, gfxheight,
+  gfxmode, borderscroll, scrollstepvalue override the settings; then the
+  names (PlayerName, "Player1" means the system's user name), the AI
+  names, the web URLs, and SaveGameSettings.
+- SaveGameSettings 0x004BF870 = config manager vtable +0x24 (0x00598D60
+  -> 0x00595CF0) for GAMESETTINGS and Config\GameSettings.cfg. Format:
+  header `//`, `// Automatically generated file. Do not edit!`, `// `,
+  empty line, `[GAMESETTINGS]`, `{`, the variables sorted by name
+  (std::map) as `    Key = %d`, `    Key = %f`, `    Key = "%s"`, CRLF
+  line ends, and `}` with no line end (the "}\r\n" is written with
+  length 1). Array lines print `%d,` without the value (an original
+  bug; no written file has arrays).
+- Callers save after every change (CGameStateEventHandle 0x004E9F30, the
+  game's options 0x004C66F0/0x004C6CE0/0x004C75F0, the engine set-up
+  0x004EC270 for Screenmode and the renderer flags). WebHelpMode becomes
+  0 once the help was asked for (0x004EA6E8), which is why s4ref's copy
+  has 0.
+- The port's file after the first start is byte-identical to the
+  original's except PlayerName and that WebHelpMode (host, 2026-11-03).
+  Port deviation: LandscapeHardware defaults to 0 (software) because the
+  hardware probe and fallback of 0x004EC270 are not reconstructed.

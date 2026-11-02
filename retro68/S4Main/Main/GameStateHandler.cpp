@@ -87,11 +87,11 @@ const char *GetPlayerName()
     return gPlayerName.c_str();
 }
 
-// 0x004E90A0. The original also stores it as GAMESETTINGS PlayerName
-// (written with GameSettings.cfg, 0x004BF870).
+// 0x004E90A0: also GAMESETTINGS PlayerName, and the file is written.
 void SetPlayerName(const std::string &name)
 {
     gPlayerName = name;
+    SaveGameSettings();
 }
 
 // 0x004E9220: Player1-Player9 of AINAMES, "AI Player" when missing.

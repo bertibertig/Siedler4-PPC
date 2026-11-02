@@ -5,9 +5,10 @@
 // value's type. The original keeps sections and variables in STL maps of
 // typed variable objects; the port keeps simple lists with the same
 // lookups (case-insensitive names). Open: symbolic "<NAME>" values
-// (0x00597DC0, stored as 0 for now), saving (vtable +0x24).
+// (0x00597DC0, stored as 0 for now).
 
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -283,4 +284,100 @@ const char *CConfigManager::GetString(const char *section, const char *key)
     if (variable == NULL || variable->type != 4 || variable->text == NULL)
         return "";
     return variable->text;
+}
+
+void CConfigManager::SetInt(const char *section, const char *key, int value)
+{
+    SVariable *variable = FindVariable(FindSection(section, true), key, true);
+
+    delete[] variable->text;
+    variable->text = NULL;
+    variable->type = 1;
+    variable->value = value;
+}
+
+void CConfigManager::SetString(const char *section, const char *key, const char *text)
+{
+    SVariable *variable = FindVariable(FindSection(section, true), key, true);
+
+    delete[] variable->text;
+    variable->type = 4;
+    variable->text = Copy(text, strlen(text));
+}
+
+namespace {
+
+void Write(HANDLE file, const char *text)
+{
+    DWORD written;
+
+    WriteFile(file, text, (DWORD)strlen(text), &written, NULL);
+}
+
+}  // namespace
+
+// 0x00598D60 -> 0x00595CF0. The original's variables sit in a std::map, so
+// they come out sorted by name (byte order). Its array lines print
+// "%d," without the value (an original bug, unused by the files the game
+// writes); the port writes the values.
+bool CConfigManager::Save(const char *name, const char *path)
+{
+    SSection *section = FindSection(name, true);
+    SVariable *sorted[0x400];
+    int count = 0;
+    char line[0x200];
+    HANDLE file;
+
+    for (SVariable *variable = section->variables; variable && count < 0x400; variable = variable->next) {
+        int at = count++;
+
+        while (at > 0 && strcmp(sorted[at - 1]->key, variable->key) > 0) {
+            sorted[at] = sorted[at - 1];
+            at--;
+        }
+        sorted[at] = variable;
+    }
+    file = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    if (file == INVALID_HANDLE_VALUE) {
+        BBSupportTracePrintF(2, "ConfigFile: cannot write %s", path);
+        return false;
+    }
+    Write(file, "//\r\n// Automatically generated file. Do not edit!\r\n// \r\n\r\n");
+    _snprintf(line, sizeof(line) - 1, "[%s]\r\n{\r\n", section->name);
+    line[sizeof(line) - 1] = 0;
+    Write(file, line);
+    for (int i = 0; i < count; ++i) {
+        SVariable *variable = sorted[i];
+
+        line[0] = 0;
+        switch (variable->type) {
+        case 1:
+            sprintf(line, "    %s = %d\r\n", variable->key, variable->value);
+            break;
+        case 2:
+            if (variable->arrayCount > 0) {
+                sprintf(line, "    %s[%d] = ", variable->key, variable->arrayCount);
+                Write(file, line);
+                for (int j = 0; j < variable->arrayCount; ++j) {
+                    sprintf(line, j + 1 < variable->arrayCount ? "%d," : "%d", variable->array[j]);
+                    Write(file, line);
+                }
+                strcpy(line, "\r\n");
+            }
+            break;
+        case 3:
+            sprintf(line, "    %s = %f\r\n", variable->key, (double)variable->floatValue);
+            break;
+        case 4:
+            _snprintf(line, sizeof(line) - 1, "    %s = \"%s\"\r\n", variable->key,
+                      variable->text ? variable->text : "");
+            line[sizeof(line) - 1] = 0;
+            break;
+        }
+        Write(file, line);
+    }
+    // "}\r\n" with a length of 1: the file ends without a line end.
+    Write(file, "}");
+    CloseHandle(file);
+    return true;
 }

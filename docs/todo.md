@@ -1,24 +1,263 @@
 # Todo
 
-Current phase: **3 — Front end** (docs/plan.md; revised 2026-11-02, list
-below); Phases 4/5 run alongside (tutorials in game). **m3.1 reached** 2026-10-31
-(single player screen through the state loop, `docs/milestones/m3.1`); **m3.2**:
-the mouse pointer (`docs/milestones/m3.2`); **m3.3**: campaign selection
-(`docs/milestones/m3.3`); **m3.4**: free game map selection
-(`docs/milestones/m3.4`). Phase 2 done 2026-10-31
-(milestones m2.1-m2.3). Before that: Phase 1 done
-2026-10-30 (milestones m1.1-m1.3, `docs/milestones/`). **m2.1 reached**
-2026-10-30: main menu background on the PowerBook, 100 % vs. s4ref outside
-the controls (`docs/milestones/m2.1`, `tests/autotest/m2-main-menu.txt`).
-**m2.2 reached** 2026-10-31: German main menu complete on the PowerBook,
-100 % vs. s4ref outside the glyph edges (`docs/milestones/m2.2`).
+Sorted by category since 2026-11-03 (owner): **1. Needed for a running/
+playable port** and **2. Performance** are the main focus; **3. Polish**
+(small deviations from the original, about the last 5 %) comes at the end.
+The phases and milestones of docs/plan.md stay the roadmap; each open item
+names its phase in brackets. Finished work is kept by phase under "Done"
+at the end.
 
-Status 2026-10-30: **m1.1 reached** on the PowerBook (test screen from
-`Gfx/1.p25` through DirectDraw at 1024x768/RGB555, trace file, autotest
-`tests/autotest/m1-test-screen.txt` passes); same on the host build.
-**m1.2 reached**: the MP3 test music (`Snd/romans_settle_01.MP3` via the
-Miles layer and minimp3) is audible on the PowerBook (confirmed by the
-user listening, `tests/autotest/m1-music.txt`).
+Status 2026-11-03: Phases 0-2 done (m1.1-m1.3, m2.1-m2.3); Phase 3 front
+end nearly complete (m3.1-m3.5: every menu screen through the game
+settings, Start -> briefing -> game); Phase 4 pulled forward (m4.1 map,
+landscape, objects, GUI in game; m4.2 hardware landscape on RAVE); first
+Phase 5 pieces (logic tick, soldiers walking by order). PowerBook: 60 ms
+per picture in Tutorial 1, 71 ms in Tutorial 5 with moving soldiers.
+PowerBook off since 2026-11-03 (QEMU for smoke tests).
+
+## 1. Needed for a running/playable port (main focus)
+
+In order of work within each block; the blocks follow the path a player
+takes (menus -> game start -> playing -> saving).
+
+### Front end [3]
+
+- [ ] Settings: GameSettings.cfg read (player name 0x007B8D00 done,
+      0x004E8490 names part; the rest of 0x004E8490: difficulty 0x007B8DF8, 0x007B8E28 videos before
+      Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
+      ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
+- [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),
+      writing (0x004E9640); oracle-test the cipher.
+- [ ] One navigation script through every front-end screen
+      (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
+      compare_screens per screen; the Phase 3 milestone and release.
+- [ ] Reconstruction-rate gate (docs/plan.md "Options"): 2026-11-02
+      ~800 original addresses referenced in the sources, 365 functions
+      marked, 4 days since the start; update functions.csv (it lags:
+      S4_Main 236 reconstructed) and decide.
+- [ ] Random map (event 0x1B69 in the map selection,
+      CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
+
+### Game start, map and landscape [4]
+
+- [ ] The free game's game: CGameRun::Init is "landscape only" (no
+      castle, settlers, fog; the build menu shows Roman icons for a
+      Viking player; script error "global new_game, line 7: indexed
+      expression not a table"), s4ref .s4ref-out/m3/gs-game.png [5].
+- [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
+      stand-in); the rest of 0x00402790 (object layer, flags arrays);
+      map chunk contents, the random-type chunks in S4_Main.
+- [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
+      (CGameRun::Init / zoom setting); the camera's +0x30 margin.
+- [ ] Fog rows (0x18C3A510/0x18CA11F4 origin), add-on textures (file 0x29),
+      gfx.class at run time (does the game change 0x18C33A8C?).
+- [ ] CGfxManager shadow index (.sil 0x00585270) and the other files of
+      0x00583D80; the game screen's move/zoom pointers (BlitMoveCursor).
+- [ ] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
+      0x00402F90, player colours 0x18C739E0) once objects and
+      territories exist.
+
+### Playing: game loop, script, GUI, simulation [4/5]
+
+- [ ] Game loop 0x004C54A0, the rest: the first call's GUI messages
+      (+0xD9: 0x27, 0x26F, 0x6A, 0x004F6530), where +0x1D is set, the
+      network's tick gate 0x00579640 and 0x0057CB40, the catch-up mode
+      (+0x1C), the sync checks every 256 ticks (0xFA3/0xFA6), 0x007B93E4.
+- [ ] The game's tick loop (0x004E512F): the script ticks once per frame
+      for now.
+- [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
+      tick 0x5E9): settler directions and tree frames differ until then.
+- [ ] The rest of the map script API as the tutorials need it: RWM
+      (object 0x0066063C +0x28), PressButton, SetMarker/ClearMarker,
+      SetZoom, SetWorldCursor, Map.*, Buildings.*, Effects.*,
+      Game.LocalPlayer; events SPACE/COMMAND/DRAG_BUILDING from input
+      (0x004BC040).
+- [ ] Tutorial 5's script error every tick ("indexed expression not a
+      table", tutorial_main line 266): it floods S4PPC-Debug.log and
+      makes the PowerBook's logic zone noisy (12-20 ms per frame).
+- [ ] Text window: event 0x276 on open, the buttons (event 3), opening
+      it on 0x263 when closed (0x269), the sound 0x005723D0.
+- [ ] Build page answer from the game logic (event 0x1AC: the local
+      player's numbers; a stand-in sets 0); the other pages and tribes of
+      0x0056DB80 (dialog 3's callback, opened with 0x00563831).
+- [ ] Selection markers (flag 0x200: brackets and health bar), the
+      "Militäreinheiten" panel (0x004B0320), the drag frame (0x1DF),
+      Shift to add, groups (0x004A9790); where the original collects the
+      box selection (0x004AC9C0 keeps the rectangle).
+- [ ] Walking speed vs s4ref: the port steps every 9 ticks (0x0045CC70;
+      7 with settler flags & 0xF == 2); a soldier in s4ref covered about
+      2 tiles/s at 1024x768 (roughly 7 ticks per step). Check the tick
+      length and the flags nibble against the original before trusting
+      absolute timings.
+- [ ] The real path planner (Pathing/TilesAndLinks.cpp, AStarTiling
+      0x00518730, CAStar64Normal 0x005194B0) and sectors (0x004743D0)
+      instead of the port's A* stand-in (Pathing/Walking.cpp).
+- [ ] Settler roles (walking, working, carried goods), animals (kind
+      0x80, CLandAnimal), waves, border stones, settler icons, the
+      object pass's later list.
+- [ ] Buildings: other roles (0x00424AF0), sites/construction, ground
+      marks (0x0041F570), door (+0x150), soldier heads (0x00586770),
+      free-tile search for new soldiers (0x0066E6EC), 0x004329F0; the
+      banner over the tower shows white instead of the player's emblem.
+- [ ] Soldier fighting (enemy search in CWarriorBehavior, states 0x10 /
+      0x22), entering towers at the target (0x00454700, 0x0045CCD0),
+      patrols, CSquadLeaderRole's own parts, the soldier role's
+      constructor state (0x0045B200).
+- [ ] Economy (EconomyAI), AI players, victory conditions (plan Phase 5).
+- [ ] Oracle tests for the 137 x87 functions in game logic; compare
+      S4_Main's Lua functions with the lua.org build in the oracle
+      (unmodified?; so far only the strings match).
+- [ ] Phase 5 exit: Tutorial and the first Roman campaign mission play
+      identically to s4ref (same map, seed, input -> same per-tick hash).
+
+### Video and audio [6]
+
+- [ ] CStateVideo (0x004DDE70) on a ported Bink decoder (VideoEngine):
+      the logo videos before the main menu, intro, cut scenes, extro.
+- [ ] Sound variant table 0x005F47A0, per-sound volumes, music playlists
+      per tribe (settle/fight/sea), EOS events, sound settings, campaign
+      speech in the game, own-music folder `Snd/User`.
+
+### Save games and full content [7]
+
+- [ ] Loading a save ("Laden" 0x004D5C50; message 0x960 until then) and
+      saving, compatible with Windows saves (field-by-field, byte-swapped).
+- [ ] All campaigns (Romans, Vikings, Mayans, Dark Tribe, Mission CDs,
+      Trojans add-on), free maps against the AI, `Map/User` maps; each
+      campaign completed once.
+
+### English [9]
+
+- [ ] English build (`Language = 0`, same data) passes the same autotests
+      as the German one, after the German build is complete.
+
+### Verification and tooling
+
+- [ ] Waiting for the PowerBook: fonts sized as Windows (6aa33ae) and the
+      message dialogs: rerun m3-gamesettings-clicks.txt and
+      m4-tutorial1.txt (upload the new S4Fonts.dat first; machw.py does
+      not).
+- [ ] Waiting for the PowerBook: upload the full bundle to the MacSiedler
+      root (`upload_bundle.py`).
+- [ ] Map\Multiplayer and Map\User folders: tested on the host only.
+- [ ] QEMU/DingusPPC smoke test of the current build (`os9-emu`, software
+      renderer forced); verify the adapted test tools (`machw.py`,
+      `os9-emu.sh`, `upload_bundle.py`, `s4prof_report.py`).
+- [ ] LaunchAPPLServer stopped answering once after a profile run
+      (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
+      Watch whether it happens again.
+- [ ] Module map: refine gaps and engine DLL source files as functions
+      get reconstructed.
+
+## 2. Performance (main focus)
+
+Target (docs/plan.md, `s4-profile`): busy time per frame within budget on
+the PowerBook at 800x600, software and hardware renderer measured on the
+same scenes; numbers only from the PowerBook. Now (2026-11-02): Tutorial 1
+median 60 ms per picture (landscape copy 13, objects 15.5, GUI layers ~8,
+present 13.6); Tutorial 5 with moving soldiers 71 ms, p95 ~80 ms (compose
+~31, objects ~10, present ~13, logic ~9-12). Every new screen or subsystem
+gets measured when it lands (memory "performance first").
+
+### Software path
+
+- [ ] The whole screen is composed every frame since the objects: leave
+      the GUI panel out of the copy/objects/present when it did not
+      change (more pictures between ticks: scrolling and the pointer).
+- [ ] Delta scroll: the original's own row/column skipping instead of the
+      port's clipping (same picture, less set-up per tile); compare a
+      scrolled picture with s4ref.
+- [ ] Game picture size: the port's game runs at 800x600; the original
+      uses the configured 1024x768 (GameSettings). The display switch
+      handles both; 1024x768 costs ~1.6x per picture. Decide the default
+      by measurement.
+- [ ] Credits (front end, low priority): blit 32 ms of the 53 (keyed GUI
+      layers composed per picture), present 11; compose only the scroll's
+      changed rows.
+- [ ] Landscape renderer hot paths, gfx cache (317 MB of .gfx vs. 128 MB
+      RAM), MP3 decode cost (plan Phase 8).
+
+### Hardware renderer (RAVE)
+
+- [ ] Compose objects/GUI in the RAVE draw buffer and swap instead of
+      reading the picture back (62 ms per full redraw on the PowerBook);
+      measure VRAM write speed for the object pass first.
+- [ ] Hardware objects (`ObjectHardware`, 0x18C3907A: two 512x512 object
+      texture pages, the object device, filtering from `Filtering`).
+- [ ] 128x128 texture pages (TextureQuality 0) not tested on the
+      PowerBook yet.
+- [ ] Hardware landscape on Mac OS 8.6 (DingusPPC has no 3D; needs a real
+      8.6 Mac with RAVE 1.6 or the fallback to software checked).
+
+### Measurements and decisions
+
+- [ ] `s4prof_report.py` budgets for S4 scenes.
+- [ ] Waiting for the PowerBook: measure the menus with the new yields
+      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and note
+      the numbers in findings.
+- [ ] Yields: check whether RumpusFTP's background share can be lowered
+      in its own settings; with it, a shorter `yield_ticks` would be
+      kinder to other programs. Check the front end (menus) with 600
+      ticks too.
+- [ ] Decide the minimum Mac and the default renderer; DingusPPC 8.6 check
+      (software) (plan Phase 8 exit).
+
+## 3. Polish (last phase; owner 2026-11-03: small deviations go here)
+
+The port first has to run and match the Windows version about 95 %;
+these details come at the end.
+
+Front end:
+- [ ] Briefing speech check: with Snd\Campaign\roman01.MP3 etc. hidden
+      before the start, s4ref still shows the briefing (its file finder
+      0x0065380C, flags 0x300004, finds it some other way); the port shows
+      message 0x95A. Find what the finder searches.
+- [ ] Front-end resolution: the original's menus came up at 1024x768 in
+      s4ref with Screenmode 0 and WindowWidth 800 when the Xvfb was
+      1024x768, and at 800x600 with an 800x600 Xvfb: find where the
+      front end takes its size (0x004ECC90 / InitEngine) before replacing
+      the port's fixed 800x600.
+- [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
+      edit field input (game name, event 2), list boxes, double click and
+      wheel (callback events 0xA/0xB).
+- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
+      Print screenshot) and window events; main menu modes 1-17.
+- [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame
+      (0x18C0F850) replacing the stand-in set-up; ConvertRgbToHicol 555
+      and GuiBlitPalettized (0x18802150) in the oracle.
+- [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
+      palette; check how 0x00585980 handles the missing file.
+- [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
+      ClipCursor; Cam Link capture of the menu.
+- [ ] Game settings leftovers: free teams' random 0x004D0E10, the ping
+      class limits 0x00A31B00/0x00A31BF0, the map loader's own 160x160
+      preview (0x004CF540).
+
+Game:
+- [ ] Rasterizer pixel-exact against 0x18C2E8CB (polygon clip, x87/MMX
+      fixed point, span rules): oracle test on single triangles; the
+      landscape left edge (port draws from ~x 165, s4ref from the GUI).
+- [ ] Compare scrolling with s4ref (same script, ref shots
+      m4/scroll-key.png, scroll-drag.png); edge scroll with BorderScroll=1.
+- [ ] Text width differs from s4ref (Wine draws the bold templates with
+      regular advances, findings); check against real Windows if
+      possible.
+- [ ] The walker's camera offset (-3, -1 px vs. s4ref) in both renderer
+      modes; exact software vs. hardware frame compare from a paused,
+      identical state.
+- [ ] s4ref at 800x600/1280x1024 and `S4REF_DDRAW=wine` vs. GOG wrapper
+      pixel check.
+- [ ] Phase 0 format leftovers, if anything still needs them: `.gfx`
+      index letters, palette `p2x` vs `p4x`, `0.snd`/`0.sil`, the lib
+      entry fields 0x0E/0x14, `s4_texts.datN`.
+
+### Optional: multiplayer [10]
+
+- Network lobby (dialogs 3/4, CStateLobbyConnect 0x004CBEF0, the chat:
+  0x00538EE0 history, 0x869 input, wheel), the game host's other
+  handlers, Open Transport TCP. Only if asked (plan Phase 10).
+
+# Done (by phase)
 
 ## Phase 0
 
@@ -65,9 +304,9 @@ Done (2026-10-30):
 - [x] GOG tree: 4 names over 31 characters, all PDFs in `Manual/` (not
       bundled); no HFS collisions.
 
-**Phase 0 done 2026-10-30.** Carried over:
+**Phase 0 done 2026-10-30.**
 
-## Phase 1 (next)
+## Phase 1
 
 Milestones (docs/plan.md "Visible results"): **m1.1** test screen from the
 game's palettes on the PowerBook + trace file; **m1.2** MP3 music through
@@ -95,12 +334,6 @@ a private GitHub release.
       loads its palette this way. Whether GfxManager needs demand loading
       for the 317 MB of .gfx: decide in Phase 2 from its access pattern.
 - [x] m1.3: Phase 1 complete (docs/milestones/m1.3), release m1.3.
-
-Carried over from Phase 1:
-- [ ] QEMU/DingusPPC smoke test of the current build (`os9-emu`, software
-      renderer forced), `upload_bundle.py` with the full data to the
-      MacSiedler root.
-- [ ] `s4prof_report.py` budgets for S4 scenes (Phase 8 values).
 - [x] DirectDraw 7 faces (`IDirectDraw7`, `IDirectDrawSurface7`, flip
       chain with pointer-swap Flip, GetAttachedSurface, EnumDisplayModes);
       the test screen uses them; identical picture on host and PowerBook.
@@ -110,11 +343,6 @@ Carried over from Phase 1:
       rectangles only when the game reports them.
 - [x] Lua 3.2.1 sources (lua.org) in `retro68/third_party/lua-3.2.1`,
       built into host and PPC (2026-11-01).
-- [ ] Compare S4_Main's Lua functions with the lua.org build in the
-      oracle (unmodified?); so far only the strings match.
-- [ ] Verify the adapted test tools (`machw.py`, `os9-emu.sh` with forced
-      software renderer, `upload_bundle.py`, `s4prof_report.py`) with the
-      first build; bundle upload into the MacSiedler root.
 
 ## Phase 2
 
@@ -145,16 +373,9 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
       stand-in for the mouse messages; "Beenden" ends the game.
 - [x] Autotest mouse in game coordinates (`S4ShellGameToWindow`).
 
-**Phase 2 done 2026-10-31.** Moved on:
+**Phase 2 done 2026-10-31.**
 
-## Phase 3 (current)
-
-Revised 2026-11-02 after Phase 4/5 work and the performance fixes: the
-front end shares the display switch, the present path and the event
-pump's yields with the game; one list, in the order to work it off.
-Exit criterion (docs/plan.md): every front-end screen identical to
-s4ref, navigation scripted in `tests/autotest/`, the reconstruction-rate
-gate measured.
+## Phase 3
 
 Done:
 - [x] m3.1 (2026-10-31): EventEngine.dll reconstructed (window procedure,
@@ -225,7 +446,6 @@ global, so they apply to the menus too):
       2 ticks; mouse and keys from the low-level queue in between
       (2026-11-02, measured in the game).
 
-Remaining for the exit, in this order:
 - [x] Game settings before the start (CStateLobbyGameSettings 0x004CD040,
       dialog 0x13, callback 0x0053A540; reference .s4ref-out/m3/gs-2.png,
       findings "Game settings before the start"):
@@ -288,48 +508,14 @@ Remaining for the exit, in this order:
       s4ref with the map hidden: message 98.68 %, list after OK 94.33 %
       (text sizes). The tutorial start also copies the default logos and
       makes the local network engine now (0x004DD3B7).
-- [ ] Settings: GameSettings.cfg read (player name 0x007B8D00 done,
-      0x004E8490 names part; the rest of 0x004E8490: difficulty 0x007B8DF8, 0x007B8E28 videos before
-      Dark Tribe missions) and written (SaveGameSettings 0x004BF870);
-      ConfigFile symbolic `<NAME>` values (0x00597DC0) and saving.
-- [ ] Campaign progress: cipher 0x004E98C0 + CRC 0x004E99D0 (Data01-04),
-      writing (0x004E9640); oracle-test the cipher.
-- [ ] One navigation script through every front-end screen
-      (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
-      compare_screens per screen; the Phase 3 milestone and release.
-- [ ] Reconstruction-rate gate (docs/plan.md "Options"): 2026-11-02
-      ~800 original addresses referenced in the sources, 365 functions
-      marked, 4 days since the start; update functions.csv (it lags:
-      S4_Main 236 reconstructed) and decide.
+
 
 Checks (small, any time):
 - [x] Line pitch and glyph widths vs. real Windows Arial (2026-11-02,
       Win98 GDI probe, tools/gdi_probe.c): make_fonts.py sizes and hints
       as Windows; s4ref's text differs by Wine's font sizing.
+## Phase 4 and first Phase 5 pieces
 
-Moved to later phases:
-- CStateVideo (0x004DDE70, Bink) and the logo videos before the main
-  menu: Phase 6. Sound variant table 0x005F47A0, per-sound volumes,
-  playlists, EOS events, sound settings: Phase 6.
-- Random map (0x1B69, CStateMDRandomMapParameters 0x004DAB20): with
-  MapGenerator (Phase 4 list).
-- Network lobby (dialogs 3/4, CStateLobbyConnect 0x004CBEF0, chat): Phase
-  10.
-- CGfxManager shadow index (.sil 0x00585270) and the other files of
-  0x00583D80: Phase 4 list. The game screen's move/zoom pointers
-  (BlitMoveCursor): Phase 4.
-
-Waiting for the PowerBook (off since 2026-11-03; QEMU for smoke tests):
-- [ ] Fonts sized as Windows (6aa33ae) and the message dialogs: rerun
-      m3-gamesettings-clicks.txt and m4-tutorial1.txt on the PowerBook
-      (upload the new S4Fonts.dat first; machw.py does not).
-- [ ] Measure the menus with the new yields on the PowerBook
-      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and
-      note the numbers in findings.
-- [ ] Map\Multiplayer and Map\User folders: tested on the host only.
-- [ ] Upload the full bundle to the PowerBook.
-
-## Phase 4 (pulled forward 2026-11-01: the tutorials in game)
 
 Done: Tutorial 1 starts from the tutorial list into CStateGame, which
 loads the map's landscape (chunk 0xD), centres the camera on the start
@@ -339,38 +525,18 @@ PowerBook = host (99.98 %); camera, terrain patches and shading match
 s4ref `.s4ref-out/m4/t1-start.png` (means per area within 1 %), but only
 6 % of the pixels are identical (no GUI/objects yet, texel phase).
 `tests/autotest/m4-tutorial1.txt`.
-
-- [ ] Rasterizer pixel-exact against 0x18C2E8CB (polygon clip, x87/MMX
-      fixed point, span rules): oracle test on single triangles; the
       landscape left edge (port draws from ~x 165, s4ref from the GUI).
 - [x] Camera input (0x004C75F0): cursor keys (6 x ScrollStepValue),
       right-button drag with the pointer held in the middle (FixCursor),
       edge scroll 0x004CA9B0 when BorderScroll && Fullscreen. PowerBook:
-      tests/autotest/m4-scroll.txt passes, view moves (2026-11-01).
-- [ ] Compare scrolling with s4ref (same script, ref shots
       m4/scroll-key.png, scroll-drag.png); edge scroll with BorderScroll=1.
 - [x] Delta scroll of FUN_18C230F0 (move the picture by the pixels
       scrolled since the last full redraw, draw the uncovered areas):
-      PowerBook landscape 119 -> ~37 ms for a 60-pixel step (2026-11-02).
-- [ ] Delta scroll: the original's own row/column skipping instead of the
-      port's clipping (same picture, less set-up per tile); compare a
-      scrolled picture with s4ref.
-- [ ] Random map (event 0x1B69 in the map selection,
-      CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll
-      (moved from Phase 3).
-- [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
-      (CGameRun::Init / zoom setting); the camera's +0x30 margin.
-- [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
-      stand-in); the rest of 0x00402790 (object layer, flags arrays).
-- [ ] Fog rows (0x18C3A510/0x18CA11F4 origin), add-on textures (file 0x29),
       gfx.class at run time (does the game change 0x18C33A8C?).
 Game GUI (2026-11-01): the tribe's GUI set and Gfx file 9, dialogs 0,
 0x42, 9 and 3 open; the minimap (GfxEngine MiniMap.cpp: terrain colours
 from the constructor 0x18C11320, view frame) matches s4ref in 99.4 % of
 its samples on the host (the rest: the game's colour callback).
-
-- [ ] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
-      0x00402F90, player colours 0x18C739E0) once objects and
       territories exist.
 Text window (dialog 0x42) at (0xD1, height - its height) with the
 see-through stipple, the build menu's basic page with its counters (0)
@@ -385,20 +551,6 @@ locked buttons grey through GuiEngine2's status callback). Host: left
 panel 98.2 % equal to s4ref (was 89 %); PowerBook = host 99.98 %
 (`tests/autotest/m4-tutorial1.txt`; the Mac needs the new
 S4ExeData.dat). Script start 52 ms on the PowerBook (lua_alloc.c).
-
-- [ ] The rest of the script API as the tutorials need it: RWM (object
-      0x0066063C +0x28), PressButton, SetMarker/ClearMarker, SetZoom,
-      SetWorldCursor, Map.*, Buildings.*, Effects.*, Game.LocalPlayer;
-      events SPACE/COMMAND/DRAG_BUILDING from input (0x004BC040).
-- [ ] The game's tick loop (0x004E512F): the script ticks once per frame
-      for now.
-- [ ] Text window: event 0x276 on open, the buttons (event 3), opening
-      it on 0x263 when closed (0x269), the sound 0x005723D0.
-- [ ] Text width differs from s4ref (Wine draws the bold templates with
-      regular advances, findings); check against real Windows if
-      possible.
-- [ ] Build page answer from the game logic (event 0x1AC: the local
-      player's numbers; a stand-in sets 0); the other pages and tribes of
       0x0056DB80 (dialog 3's callback, opened with 0x00563831).
 Map objects (2026-11-01): chunk 6 objects (trees, stones, deco, pooled
 per type), chunk 8 buildings (CBuilding with CMilitaryBuildingRole:
@@ -408,33 +560,12 @@ chunk 7 settlers and chunk 9 piles, drawn by GfxEngine's object pass
 places and pictures as s4ref on the host and the PowerBook (PowerBook =
 host 96.8 %, the rest animation frames; milestone m4.1). About 350 ms
 per frame on the PowerBook (debug build, full composition).
-
-- [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
       tick 0x5E9): settler directions and tree frames differ until then.
 - [x] **Moving settlers for performance measurements** (decision
       2026-11-02, findings "Moving settlers"; done 2026-11-02, verified on
       the PowerBook with `m5-soldiers-perf.txt`): soldiers by direct order
       in Tutorial 5. The 71 ms logic tick, the settlers' events and steps,
       `CSoldierRole`/`CWarriorBehavior` walking, pick/box selection and the
-      right-click order (message 0x1396 queued locally) are in. Open from it:
-  - [ ] Walking speed vs s4ref: the port steps every 9 ticks (0x0045CC70;
-        7 with settler flags & 0xF == 2); a soldier in s4ref covered about
-        2 tiles/s at 1024x768 (roughly 7 ticks per step). Check the tick
-        length and the flags nibble against the original before trusting
-        absolute timings.
-  - [ ] The real path planner (Pathing/TilesAndLinks.cpp, AStarTiling
-        0x00518730, CAStar64Normal 0x005194B0) and sectors (0x004743D0)
-        instead of the port's A* stand-in (Pathing/Walking.cpp).
-  - [ ] Selection markers (flag 0x200: brackets and health bar), the
-        "Militäreinheiten" panel (0x004B0320), the drag frame (0x1DF),
-        Shift to add, groups (0x004A9790); where the original collects the
-        box selection (0x004AC9C0 keeps the rectangle).
-  - [ ] Soldier fighting (enemy search in CWarriorBehavior, states 0x10 /
-        0x22), entering towers at the target (0x00454700, 0x0045CCD0),
-        patrols, CSquadLeaderRole's own parts, the soldier role's
-        constructor state (0x0045B200).
-  - [ ] Tutorial 5's script error every tick ("indexed expression not a
-        table", tutorial_main line 266): it floods S4PPC-Debug.log and
         makes the PowerBook's logic zone noisy (12-20 ms per frame).
   - [x] Performance (PowerBook, profile build, `m5-soldiers-perf.txt`,
         2026-11-02, findings "Game loop and yields"): the stutter was the
@@ -442,94 +573,7 @@ per frame on the PowerBook (debug build, full composition).
         pieces); yields every 600 ticks now (`yield_ticks`) and the game
         loop 0x004C54A0: 71 ms per picture, p95 ~80 ms, spread 5-8 ms, in
         software and RAVE. Per picture: compose ~31, objects ~10, present
-        ~13, logic ~9-12 ms.
-- [ ] Settler roles (walking, working, carried goods), animals (kind
-      0x80, CLandAnimal), waves, border stones, settler icons, the
-      object pass's later list.
-- [ ] Buildings: other roles (0x00424AF0), sites/construction, ground
-      marks (0x0041F570), door (+0x150), soldier heads (0x00586770),
-      free-tile search for new soldiers (0x0066E6EC), 0x004329F0; the
-      banner over the tower shows white instead of the player's emblem.
-- [ ] Performance: the whole screen is composed every frame since the
-      objects. PowerBook Tutorial 1 (2026-11-02, findings "Game and menu
-      performance"): median 60 ms per picture (was 247): landscape copy
-      13, objects 15.5, GUI layers ~8, present 13.6. Next: leave the GUI
-      panel out of the copy/objects/present when it did not change (more
-      pictures between ticks: scrolling and the pointer). The game loop
-      (0x004C54A0) is in (2026-11-02).
-- [ ] Game loop 0x004C54A0, the rest: the first call's GUI messages
-      (+0xD9: 0x27, 0x26F, 0x6A, 0x004F6530), where +0x1D is set, the
-      network's tick gate 0x00579640 and 0x0057CB40, the catch-up mode
-      (+0x1C), the sync checks every 256 ticks (0xFA3/0xFA6), 0x007B93E4.
-- [ ] Yields on the PowerBook: check whether RumpusFTP's background
-      share can be lowered in its own settings; with it, a shorter
-      `yield_ticks` would be kinder to other programs. Check the
-      front end (menus) with 600 ticks too.
-- [ ] LaunchAPPLServer stopped answering once after a profile run
-      (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
-      Watch whether it happens again.
-- [ ] Game picture size: the port's game runs at 800x600; the original
-      uses the configured 1024x768 (GameSettings). The display switch
-      handles both; 1024x768 costs ~1.6x per picture.
 - [ ] The tutorial's Lua script API, input.
 - [x] Hardware renderer (D3D7 landscape) on the PowerBook: RAVE (m4.2,
-      2026-11-02; findings "Hardware landscape").
-- [ ] Hardware landscape: compose objects/GUI in the RAVE draw buffer and
-      swap instead of reading the picture back (62 ms per full redraw on
-      the PowerBook); measure VRAM write speed for the object pass first.
-- [ ] Hardware objects (`ObjectHardware`, 0x18C3907A: two 512x512 object
-      texture pages, the object device, filtering from `Filtering`).
-- [ ] Hardware landscape on Mac OS 8.6 (DingusPPC has no 3D; needs a real
-      8.6 Mac with RAVE 1.6 or the fallback to software checked).
-- [ ] Hardware landscape: 128x128 pages (TextureQuality 0) not tested on
-      the PowerBook yet; the walker's camera offset (-3, -1 px vs. s4ref)
       in both modes.
 - [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and
-      peekm.c for the runtime tables): in the repo, our own code.
-
-## Final polish (last phase; owner 2026-11-03: small deviations go here)
-
-The port first has to run and match the Windows version about 95 %;
-these details come at the end.
-
-- [ ] Briefing speech check: with Snd\Campaign\roman01.MP3 etc. hidden
-      before the start, s4ref still shows the briefing (its file finder
-      0x0065380C, flags 0x300004, finds it some other way); the port shows
-      message 0x95A. Find what the finder searches.
-- [ ] Credits: blit 32 ms of the 53 (keyed GUI layers composed per
-      picture), present 11; compose only the scroll's changed rows.
-- [ ] Front-end resolution: the original's menus came up at 1024x768 in
-      s4ref with Screenmode 0 and WindowWidth 800 when the Xvfb was
-      1024x768, and at 800x600 with an 800x600 Xvfb: find where the
-      front end takes its size (0x004ECC90 / InitEngine) before replacing
-      the port's fixed 800x600.
-- [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
-      edit field input (game name, event 2), list boxes, double click and
-      wheel (callback events 0xA/0xB).
-- [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
-      Print screenshot) and window events; main menu modes 1-17.
-- [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame
-      (0x18C0F850) replacing the stand-in set-up; ConvertRgbToHicol 555
-      and GuiBlitPalettized (0x18802150) in the oracle.
-- [ ] Gfx file 7 has no palette index (.pi2): the port takes its first
-      palette; check how 0x00585980 handles the missing file.
-- [ ] Pointer: the real screen with the Cam Link (no trails), FixCursor/
-      ClipCursor; Cam Link capture of the menu.
-
-## Later phases (from Phase 0 findings)
-
-- [ ] Phase 2: `.gfx` image encoding of the game sprites and index
-      letters, palette `p2x` vs `p4x`, `0.snd`/`0.sil`, the lib entry
-      fields 0x0E/0x14, `s4_texts.datN` format, cfg parser.
-- [ ] Phase 2: s4ref at 800x600/1280x1024 and `S4REF_DDRAW=wine` vs. GOG
-      wrapper pixel check.
-- [ ] Phase 4: map chunk contents; random-type chunks in S4_Main; exact
-      software vs. hardware frame compare from a paused, identical state;
-      ~~choose OpenGL or RAVE~~ (RAVE, m4.2).
-- [ ] Phase 5: the free game's game. CGameRun::Init is "landscape only" (no
-      castle, settlers, fog; the build menu shows Roman icons for a
-      Viking player; script error "global new_game, line 7: indexed
-      expression not a table"), s4ref .s4ref-out/m3/gs-game.png.
-- [ ] Phase 5: oracle tests for the 137 x87 functions in game logic.
-- [ ] Module map: refine gaps and engine DLL source files as functions
-      get reconstructed.

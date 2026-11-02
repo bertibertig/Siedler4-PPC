@@ -26,7 +26,7 @@ extern unsigned int g_nVersionBuild;  // 0x00A3269C (1516)
 extern int g_nLanguage;            // 0x007B8D48: 1 = German, 0 = English, ...
 extern int g_nWindowWidth;         // 0x007B8DC8
 extern int g_nWindowHeight;        // 0x007B8CB0
-extern int g_bWindowedLobby;       // 0x007B8D98: window hidden (lobby mode)
+extern int g_bWindowedLobby;       // 0x007B8D98: window hidden (lobby mode); the address is the Fullscreen setting's value (todo.md)
 
 // Main/WinMain.cpp
 bool IsDirectory(LPCSTR path);                         // 0x005836E0
@@ -41,8 +41,8 @@ class CGfxManager;
 extern IGfxEngine *g_pGfxEngine;   // 0x00A32A08
 extern IGuiEngine *g_pGuiEngine;   // 0x00A32A0C: NULL until the main menu creates it
 extern CGfxManager *g_pGfxManager; // 0x00A32A1C
-extern int g_nDifficulty;          // 0x007B8DF8: single player difficulty (GameSettings)
-extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign missions (GameSettings)
+extern int g_nDifficulty;          // 0x007B8DF8: single player difficulty (GameSettings AILevel)
+extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign missions (ADVGAMESETTINGS ShowVideos)
 
 // Main/CampaignProgress.cpp
 int GetCampaignProgress(int campaign);                 // 0x004E9470
@@ -94,6 +94,9 @@ bool StartGameStates();            // 0x004EADF0
 bool RunGameStateStep();           // 0x004EAB90: one pass of the state loop
 void ShutdownGameStates();         // 0x004EB4C0
 void ShutdownFramework();          // 0x00583440
+// Main/GameSettings.cpp: Config\GameSettings.cfg.
+void LoadGameSettings();
+void InitGameSettings();           // 0x004E8490 (command line, names, save)
 void SaveGameSettings();           // 0x004BF870
 // Main/GameStateHandler.cpp: the player's name and the AI names.
 const char *GetPlayerName();                            // 0x004BDAE0

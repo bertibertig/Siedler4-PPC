@@ -28,11 +28,7 @@
 #include "GuiEngine2/GuiEngine.h"
 
 int g_nLanguage = 1;          // Config\MiscData1.cfg Language (InitGameData)
-int g_nWindowWidth = 1024;    // GameSettings.cfg WindowWidth (reference default)
-int g_nWindowHeight = 768;    // GameSettings.cfg WindowHeight
 int g_bWindowedLobby;
-int g_nDifficulty;            // GameSettings.cfg (CGameSettings, 0x004BF870 saves it)
-int g_bCampaignVideos = 1;    // 0x007B8E28: GameSettings.cfg; videos before missions (inferred)
 IGfxEngine *g_pGfxEngine;
 IGuiEngine *g_pGuiEngine;
 CGfxManager *g_pGfxManager;
@@ -71,12 +67,6 @@ CGameState *CreateStateLobbyConnect(int argument)
 CGameState *CreateStateMDRandomMapParameters(int argument)
 {
     return UnportedState("CStateMDRandomMapParameters 0x004DAB20", argument);
-}
-
-// 0x004BF870: GameSettings.cfg is written (CGameSettings, Phase 3).
-void SaveGameSettings()
-{
-    StandIn("SaveGameSettings 0x004BF870");
 }
 
 // 0x00582300: trace configuration (Config files, levels).
@@ -124,8 +114,8 @@ void RegisterWindowClass()
 {
     WNDCLASSEXA windowClass;
 
-    StandIn("RegisterWindowClass 0x004EBD70/0x004E8490/0x004E8FF0");
-    LoadPlayerNames();
+    StandIn("RegisterWindowClass 0x004EBD70/0x004E8FF0");
+    InitGameSettings();
     memset(&windowClass, 0, sizeof(windowClass));
     windowClass.cbSize = sizeof(windowClass);
     windowClass.style = CS_HREDRAW | CS_VREDRAW;

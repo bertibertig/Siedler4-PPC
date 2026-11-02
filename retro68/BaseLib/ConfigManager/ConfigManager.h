@@ -2,7 +2,7 @@
 // 0x005994E0, vtable 0x00604EF0): named sections of typed variables read
 // from the game's .cfg files (game.lib Config\*.cfg, Config\GameSettings.cfg,
 // Config\MiscData1.cfg). Reconstructed as far as the game uses it so far:
-// loading and reading int and string variables.
+// loading, reading and setting int and string variables, saving a section.
 //
 // File format (ConfigFile.cpp; the files' own header comments describe it):
 // lines; ";" and "//" start comments; "[NAME]" starts a section whose
@@ -24,6 +24,13 @@ public:
     int GetInt(const char *section, const char *key, int defaultValue);
     // A string variable ("" if missing).
     const char *GetString(const char *section, const char *key);
+    // Through the variable vtable +0x18 (0x00596790) returns: its int
+    // (type 1) or string (type 4) value is replaced.
+    void SetInt(const char *section, const char *key, int value);
+    void SetString(const char *section, const char *key, const char *text);
+    // vtable +0x24 (0x00598D60 -> 0x00595CF0): writes one section to path
+    // as the original does ("Automatically generated file", keys sorted).
+    bool Save(const char *section, const char *path);
 
 private:
     CConfigManager();

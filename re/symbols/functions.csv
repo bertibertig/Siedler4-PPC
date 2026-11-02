@@ -1461,7 +1461,7 @@ S4_Main.exe,0x00449830,,?class:CEntityEvent..class:CStaticConfigVarInt,unknown,g
 S4_Main.exe,0x00449860,,?class:CEntityEvent..class:CStaticConfigVarInt,unknown,gap
 S4_Main.exe,0x00449870,,?class:CEntityEvent..class:CStaticConfigVarInt,unknown,gap
 S4_Main.exe,0x004498A0,,?class:CEntityEvent..class:CStaticConfigVarInt,unknown,gap
-S4_Main.exe,0x004498C0,,StaticConfigVarInt.cpp?,unknown,class=CStaticConfigVarInt ctor
+S4_Main.exe,0x004498C0,CStaticConfigVarInt::CStaticConfigVarInt,Main/GameSettings.cpp,reconstructed,as the kSettings table (section key default) | class=CStaticConfigVarInt ctor
 S4_Main.exe,0x004498F0,,StaticConfigVarInt.cpp?,unknown,class=CStaticConfigVarInt vtable
 S4_Main.exe,0x00449910,,ConfigVar.cpp?,unknown,class=CConfigVar ctor
 S4_Main.exe,0x00449920,,?class:CConfigVar..class:CDoorRole,unknown,gap
@@ -3772,7 +3772,7 @@ S4_Main.exe,0x004BF450,,?class:CStateAOCampaignRoman..class:CStateAOCampaigns,un
 S4_Main.exe,0x004BF4B0,,StateAOCampaigns.cpp?,unknown,class=CStateAOCampaigns ctor
 S4_Main.exe,0x004BF530,,StateAOCampaigns.cpp?,unknown,class=CStateAOCampaigns vtable
 S4_Main.exe,0x004BF550,,StateAOCampaigns.cpp?,unknown,class=CStateAOCampaigns calls
-S4_Main.exe,0x004BF870,,StateAOCampaigns.cpp?,unknown,class=CStateAOCampaigns range
+S4_Main.exe,0x004BF870,SaveGameSettings,Main/GameSettings.cpp,reconstructed,GAMESETTINGS to Config\GameSettings.cfg (vtable +0x24)
 S4_Main.exe,0x004BF8BC,Catch@004bf8bc,,library,region
 S4_Main.exe,0x004BF940,,StateAOCampaigns.cpp?,unknown,class=CStateAOCampaigns calls
 S4_Main.exe,0x004BF960,,?class:CStateAOCampaigns..class:CStateAOCampaignsSettle,unknown,gap
@@ -4525,10 +4525,10 @@ S4_Main.exe,0x004E83A0,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E83C0,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E8440,,?class:CEvn_Logic..class:CBBObject,unknown,gap
 S4_Main.exe,0x004E8460,,?class:CEvn_Logic..class:CBBObject,unknown,gap
-S4_Main.exe,0x004E8490,LoadPlayerNames,Main/GameStateHandler.cpp,partial,names part only
+S4_Main.exe,0x004E8490,InitGameSettings,Main/GameSettings.cpp,reconstructed,command line overrides; names in LoadPlayerNames (GameStateHandler.cpp); URLs in LoadWebSettings (ShowHtml.cpp)
 S4_Main.exe,0x004E8FF0,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004E9060,,BBObject.cpp?,unknown,class=CBBObject callers
-S4_Main.exe,0x004E90A0,SetPlayerName,Main/GameStateHandler.cpp,partial,config write with GameSettings.cfg
+S4_Main.exe,0x004E90A0,SetPlayerName,Main/GameStateHandler.cpp,reconstructed,GAMESETTINGS PlayerName and save
 S4_Main.exe,0x004E9220,LoadAINames,Main/GameStateHandler.cpp,reconstructed,0x007B8BA8
 S4_Main.exe,0x004E9470,GetCampaignProgress,Main/CampaignProgress.cpp?,reconstructed,cipher path 0x004E98C0 open | trace
 S4_Main.exe,0x004E9640,,CGameSettings.cpp,unknown,trace
@@ -7369,7 +7369,7 @@ S4_Main.exe,0x00595920,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595A30,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595B40,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595C80,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00595CF0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x00595CF0,CConfigSection::Write,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,in CConfigManager::Save (sorted keys; "}" without line end)
 S4_Main.exe,0x00596208,Catch@00596208,,library,region
 S4_Main.exe,0x00596270,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005963C0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
@@ -7392,7 +7392,7 @@ S4_Main.exe,0x005985E0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005987E0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00598950,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00598BA0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00598D60,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
+S4_Main.exe,0x00598D60,CConfigManager::Save,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,vtable +0x24
 S4_Main.exe,0x00598E50,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00598F30,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005990C0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
