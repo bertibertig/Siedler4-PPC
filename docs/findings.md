@@ -871,3 +871,58 @@ PowerBook G3 Lombard, profile build, the same scripts on the build before
   the landscape left of x 210 (host check), so those columns are not read.
   Landscape per update 42.6 ms mean / 102.6 ms full vs. software 50.9 /
   124.2 ms. Composing in video memory (no read back) is the next step.
+
+## Moving settlers: who takes orders, test map (2026-11-02, Phase 5 prep)
+
+Question: how to get settlers walking for performance measurements.
+
+- **Directly controllable are all roles derived from
+  `ISelectableSettlerRole`** (RTTI): `CSoldierRole` (swordsmen, bowmen,
+  axe/blowgun warriors, medics; `CSquadLeaderRole`, `CHJBRole`,
+  `CSaboteurRole`, `CShamanRole` derive from it) and the specialists
+  `CPioneerRole`, `CGeologistRole`, `CGardenerRole`, `CThiefRole`,
+  `CPriestRole`. Vehicles and ships are selectable too (selection
+  accessories `ACC_VEHICLESELECTION`, `ACC_SHIPSELECTION`). So not only
+  soldiers: also pioneers, geologists, thieves, gardeners and priests. All
+  other roles (`CCarrierRole`, `CFreeWorkerRole`, `CBuilderRole`,
+  `CDiggerRole`, `CHouseWorkerRole`, `CHunterRole`, ...) are not
+  selectable.
+- Input path (0x004C75F0, posted with 0x004C65C0 through the state's
+  event object +0xB0, only for an active local player 0x007D19DC + p *
+  0x30): left button up without a drag posts **0x1DD** (select at the map
+  point), a drag of more than 4 pixels **0x1DE** (box, bit 31 with Shift)
+  and draws the frame (DrawRectangle, 0x1DF while dragging); the right
+  button up posts **0x1E0** with the map point (0x18 becomes 0x10).
+- A settler's queued events (24 bytes, vector at +0x38, processed by
+  0x00470CD0 through the role's ConvertEventIntoGoal, vtable +0x6C):
+  `CSoldierRole` (0x0045C600) takes **event 0x11 with data type 0xD** as
+  the player's order (+0xC flags, +0x10 target position, +0x14 target
+  tile): a friendly building at the target is entered (0x00454700,
+  0x0045CCD0), otherwise it walks there (0x0045BF10) and marks the order
+  (+0x14 bit 31). `CFreeWorkerRole` (0x0044B0E0) has no case 0x11: it only
+  gets jobs from the economy (1: become the worker of a building, walk to
+  its door +0x48; 5/6: carry a good; 9).
+- Smallest **indirect** activity: a finished workplace without a worker
+  (e.g. one made by `Buildings.AddBuilding`) asks for one; a free carrier
+  gets event 1 and walks once to the door, then disappears inside. That
+  is one walk per building and needs the building roles, the job market
+  and the role change on top of walking. Sustained movement indirectly
+  (carriers moving goods: events 5/6) needs the transport economy
+  (piles, requests, construction). Both are far larger than the order
+  path above, and the walk itself is the same code (`CWalking*`,
+  `CAStar64*`, Pathing/TilesAndLinks).
+- Tutorial scripts do not block orders: `Tutorial.DisableExcept` only
+  greys GUI controls; `Tutorial.RWM` (0x00486AA0) sets a flag in the
+  fog/visibility object 0x0081FE48 (vtable +0x20 is "tile visible"), not an
+  input lock; `OnWarriorMove` (event WARRIOR_SENT) only advances the
+  step. Checked in s4ref (2026-11-02): **Tutorial 5 at step 1**: one click
+  selects a swordsman (panel "Militäreinheiten"), a right click sends him,
+  and he walks the whole way.
+- Free soldiers/specialists of the local player in chunk 7 (counted with
+  the port's unpacker): Tutorial 2: 1 swordsman (4 more + a priest only at
+  step 16, after three buildings); **Tutorial 5: 12 soldiers + squad
+  leader**; Tutorial 6: 12 soldiers, squad leader, 8 pioneers (step 1
+  calls RWM(1)); Tutorial 1, 3, 4, 7, 12: none. Campaign: roman01 14
+  (enemy 28), roman03 24, viking02 28, maya02 24 (enemy 126). Free games
+  need CStateLobbyGameSettings and the network host first (todo) and give
+  the start settlers from the start resources, not from chunk 7.

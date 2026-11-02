@@ -383,6 +383,27 @@ per frame on the PowerBook (debug build, full composition).
 
 - [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
       tick 0x5E9): settler directions and tree frames differ until then.
+- [ ] **Moving settlers for performance measurements** (decision
+      2026-11-02, findings "Moving settlers"): soldiers by direct order,
+      not settlers indirectly (the indirect paths need the economy on top
+      of the same walking code). Test map: Tutorial 5 (12 soldiers +
+      squad leader, orders accepted from step 1 in s4ref); campaign
+      roman01/roman03 as the next one (more soldiers, no tutorial script).
+      Steps:
+  - [ ] The logic tick (0x004C54A0: one tick every 71 ms, rendering in
+        between) and the settler update per tick (0x00470CD0 event queue,
+        role vtable +0x6C).
+  - [ ] Walking: `CWalking`/`CWalkingNormal` (Walk, GoalCheck
+        0x00523C90), `CAStar64Normal` and the tiles/sectors of
+        Pathing/TilesAndLinks.cpp; walk jobs and frames; the moving layer
+        and progress (+0x44/+0x45) the object pass interpolates.
+  - [ ] `CSoldierRole` ConvertEventIntoGoal (0x0045C600) case 0x11/0xD and
+        the walk 0x0045BF10; the entry into buildings (0x00454700) later.
+  - [ ] Selection: 0x1DD/0x1DE from 0x004C75F0 (click, box with the
+        frame), the logic's selection list, the military selection panel;
+        0x1E0 order through the command path (the game host in local mode).
+  - [ ] Autotest `m5-soldiers-perf.txt` (select, send across the screen,
+        mark) and the profiler run on the PowerBook.
 - [ ] Settler roles (walking, working, carried goods), animals (kind
       0x80, CLandAnimal), waves, border stones, settler icons, the
       object pass's later list.
