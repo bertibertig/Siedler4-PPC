@@ -28,6 +28,7 @@
 #ifdef macintosh
 #include <CodeFragments.h>
 #include <Displays.h>
+#include <LowMem.h>
 #include <Menus.h>
 #include <Processes.h>
 #include <Quickdraw.h>
@@ -127,13 +128,11 @@ void S4LogAlways(const char *format, ...)
 static LONG gMouseX, gMouseY;
 static int gRightFromControlClick;
 
-/* Window coordinates -> game coordinates, clamped to the game screen. */
-static void Clamp(LONG *x, LONG *y)
+static int DisplayIsGameSize(void);
+
+/* Keeps a game position on the game screen. */
+static void Bound(LONG *x, LONG *y)
 {
-    if (gOutWidth > 0 && gOutHeight > 0) {
-        *x = (*x - gOutX) * gGameWidth / gOutWidth;
-        *y = (*y - gOutY) * gGameHeight / gOutHeight;
-    }
     if (*x < 0)
         *x = 0;
     if (*y < 0)
@@ -142,6 +141,45 @@ static void Clamp(LONG *x, LONG *y)
         *x = gGameWidth - 1;
     if (*y >= gGameHeight)
         *y = gGameHeight - 1;
+}
+
+/* Window coordinates -> game coordinates, clamped to the game screen. */
+static void Clamp(LONG *x, LONG *y)
+{
+    if (gOutWidth > 0 && gOutHeight > 0) {
+        *x = (*x - gOutX) * gGameWidth / gOutWidth;
+        *y = (*y - gOutY) * gGameHeight / gOutHeight;
+    }
+    Bound(x, y);
+}
+
+/* A mouse event's position in game coordinates. With the display switched
+   to the game's mode the picture goes straight to the top left corner of
+   the screen (UpdateDirectScreen), while SDL reports the position in the
+   full screen window, which keeps the desktop's size and which the
+   Display Manager moves when the mode changes: the screen's left and top
+   edges then lie inside the window, and the pointer could not reach the
+   picture's. Real events (with a window id) take the global position
+   there; the autotest's events (window id 0) are already in picture
+   coordinates through S4ShellGameToWindow. */
+static void EventToGame(Uint32 windowID, Sint32 eventX, Sint32 eventY)
+{
+    gMouseX = eventX;
+    gMouseY = eventY;
+#ifdef macintosh
+    if (windowID != 0 && DisplayIsGameSize()) {
+        Point where = LMGetMouseLocation();
+        GDHandle device = GetMainDevice();
+
+        gMouseX = where.h - (**device).gdRect.left;
+        gMouseY = where.v - (**device).gdRect.top;
+        Bound(&gMouseX, &gMouseY);
+        return;
+    }
+#else
+    (void)windowID;
+#endif
+    Clamp(&gMouseX, &gMouseY);
 }
 
 /* The inverse of Clamp, rounded up so that Clamp gives the same game
@@ -171,7 +209,15 @@ static void SetPointerPos(int x, int y)
 
     gMouseX = x;
     gMouseY = y;
-    Clamp(&gMouseX, &gMouseY);
+    Bound(&gMouseX, &gMouseY);
+#ifdef macintosh
+    if (DisplayIsGameSize()) {
+        GDHandle device = GetMainDevice();
+
+        SDL_WarpMouseGlobal((int)gMouseX + (**device).gdRect.left, (int)gMouseY + (**device).gdRect.top);
+        return;
+    }
+#endif
     S4ShellGameToWindow(&wx, &wy);
     if (gSdlWindow != NULL)
         SDL_WarpMouseInWindow(gSdlWindow, wx, wy);
@@ -201,9 +247,7 @@ static void MouseButton(const SDL_MouseButtonEvent *button, int down)
 {
     int right = button->button == SDL_BUTTON_RIGHT;
 
-    gMouseX = button->x;
-    gMouseY = button->y;
-    Clamp(&gMouseX, &gMouseY);
+    EventToGame(button->windowID, button->x, button->y);
     /* One-button Mac mice and the PowerBook trackpad: Control-click is the
        right button, as for contextual menus in Mac OS. */
     if (button->button == SDL_BUTTON_LEFT) {
@@ -384,9 +428,7 @@ static void HandleEvent(const SDL_Event *event)
         Key(&event->key, 0);
         break;
     case SDL_MOUSEMOTION:
-        gMouseX = event->motion.x;
-        gMouseY = event->motion.y;
-        Clamp(&gMouseX, &gMouseY);
+        EventToGame(event->motion.windowID, event->motion.x, event->motion.y);
         S4PostInput(WM_MOUSEMOVE, MouseKeys(), MouseLParam());
         break;
     case SDL_MOUSEBUTTONDOWN:
