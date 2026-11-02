@@ -4,8 +4,9 @@
 // game GUI, the Lua script); so far only the landscape part is
 // reconstructed: the map's tiles (chunk 0xD, 0x00402790) go to GfxEngine
 // (0x004C64B0) and the camera (0x004CA8C0-0x004CAA30) is centred on the
-// local player's start position. No objects, settlers, GUI or game logic
-// yet (docs/todo.md, Phase 4).
+// local player's start position. Since then: the map's objects, the game
+// GUI, the script, the 71 ms logic tick and the soldiers' orders (the rest
+// of the game logic: docs/todo.md).
 
 #include <stdlib.h>
 #include <string>
@@ -25,6 +26,7 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
+#include "Main/InputProcessor.h"
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Building/Building.h"
@@ -119,7 +121,24 @@ void EdgeScroll(SCamera &camera, int edgeX, int edgeY)
 }
 
 DWORD gLastFrame;
-unsigned int gTick;                    // port: the script's ticks, see Update
+unsigned int gTick;                    // the logic ticks (0x00A32A04 +0x20)
+DWORD gNextTick;                       // the time of the next logic tick
+
+// 0x004C54A0: a logic tick every 71 ms (CGameRun::Run 0x004E5030: the
+// network's messages, Logic::Update with CMapObjectMgr's logic update
+// 0x00476470, the script, ...). Port: at most 4 ticks to catch up, then
+// the time is dropped; not yet: the AI, tiling, animals, sound, economy
+// sectors, minimap and statistics updates, the trace's seed lines.
+enum { kTickTime = 71, kMaxCatchUp = 4 };
+
+void LogicTick()
+{
+    InputRunMessages();
+    MapObjectsLogicUpdate();
+    if (g_pScriptManager != NULL)
+        g_pScriptManager->Tick(gTick);
+    g_gameLogic.tick = ++gTick;
+}
 
 // The game GUI's dialogs open at the start (s4ref, Tutorial 1: layer 0
 // dialog 0, layer 1 dialog 0x42, layer 2 dialog 9, layer 6 dialog 3).
@@ -211,6 +230,7 @@ void StartScript(const std::string &path)
     }
     g_pScriptManager->StartGame();
     gTick = 0;
+    gNextTick = timeGetTime() + kTickTime;
     BBSupportTracePrintF(1, "game: script started (%lu ms, tables %lu ms)",
                          (unsigned long)(timeGetTime() - start), (unsigned long)(created - start));
 }
@@ -225,14 +245,17 @@ public:
 private:
     // 0x004C75F0, the camera's part: the mouse and the cursor keys.
     void OnMouseMove(int x, int y);
+    void OnLeftDown(int x, int y);
+    void OnLeftUp(int x, int y);
     void OnRightDown(int x, int y);
-    void OnRightUp();
+    void OnRightUp(int x, int y);
 
     bool m_bRunning;
     bool m_bLeftDown;                  // +0xA8
     bool m_bRightDown;                 // +0xA9
     bool m_bDragging;                  // +0xAA: the right button scrolls
     int m_nRightX, m_nRightY;          // +0x98, +0x9C: where the right button went down
+    int m_nLeftX, m_nLeftY;            // where the left button went down
     int m_nCentreX, m_nCentreY;        // +0xA0, +0xA4: the pointer's place while scrolling
     int m_nEdgeX, m_nEdgeY;            // +0xB4 (1 left, 2 right), +0xB8 (3 top, 4 bottom)
 };
@@ -286,6 +309,11 @@ void LoadMapObjects(const std::string &path)
             LoadPiles(data, size);
         delete[] data;
     }
+    // 0x00402790: dark land (landscape flag 0x40) also in the blocking
+    for (int tile = 0; tile < gLandscapeSize * gLandscapeSize; ++tile) {
+        if ((gLandscape[tile].flags & 0x40) != 0)
+            g_pBlocking[tile] |= 4;
+    }
     S4Log("unported: animals");
     g_pGfxEngine->SetObjectLayerAccess(GetEntityGfxInfo, g_pMovingLayer, g_pFixedLayer);
     BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));
@@ -293,7 +321,7 @@ void LoadMapObjects(const std::string &path)
 
 CStateGame::CStateGame()
     : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
-      m_nRightY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0)
+      m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0)
 {
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
     if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
@@ -330,6 +358,7 @@ CStateGame::CStateGame()
 CStateGame::~CStateGame()
 {
     delete g_pScriptManager;
+    InputShutdown();
     if (m_bRunning)
         ShutdownGameGui();
     g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
@@ -347,15 +376,19 @@ bool CStateGame::Update()
         RequestGameState(CreateStateMainMenu, 0);
         return true;
     }
-    if (gLastFrame + 30 < timeGetTime()) {
-        gLastFrame = timeGetTime();
-        // Port: one script tick per frame until the game's tick loop
-        // (0x004E512F) is reconstructed.
+    DWORD now = timeGetTime();
+    if ((int)(now - gNextTick) >= 0) {
         S4_PROF_BEGIN(S4_PROF_LOGIC);
-        if (g_pScriptManager != NULL)
-            g_pScriptManager->Tick(gTick);
-        g_gameLogic.tick = ++gTick;
+        for (int ticks = 0; ticks < kMaxCatchUp && (int)(now - gNextTick) >= 0; ++ticks) {
+            LogicTick();
+            gNextTick += kTickTime;
+        }
+        if ((int)(now - gNextTick) >= 0)
+            gNextTick = now + kTickTime;
         S4_PROF_END(S4_PROF_LOGIC);
+    }
+    if (gLastFrame + 30 < now) {
+        gLastFrame = now;
         // 0x004C553D
         if (BorderScroll())
             EdgeScroll(gCamera, m_nEdgeX, m_nEdgeY);
@@ -394,16 +427,16 @@ bool CStateGame::OnEvent(CEvn_Event &event)
         OnMouseMove(x, y);
         return true;
     case kEvnLeftDown:
-        m_bLeftDown = true;
+        OnLeftDown(x, y);
         return true;
     case kEvnLeftUp:
-        m_bLeftDown = false;
+        OnLeftUp(x, y);
         return true;
     case kEvnRightDown:
         OnRightDown(x, y);
         return true;
     case kEvnRightUp:
-        OnRightUp();
+        OnRightUp(x, y);
         return true;
     case kEvnKeyDown: {
         // six steps per key (the key repeat moves on)
@@ -469,6 +502,34 @@ void CStateGame::OnMouseMove(int x, int y)
     }
 }
 
+// Event 7.
+void CStateGame::OnLeftDown(int x, int y)
+{
+    m_bLeftDown = true;
+    m_nLeftX = x;
+    m_nLeftY = y;
+}
+
+// Event 8: a click selects at the map point (event 0x1DD), a drag of more
+// than 4 pixels in the rectangle (0x1DE). Not yet: the frame while
+// dragging (DrawRectangle, 0x1DF), Shift to add (the event's flags), the
+// minimap, both buttons.
+void CStateGame::OnLeftUp(int x, int y)
+{
+    if (!m_bLeftDown)
+        return;
+    m_bLeftDown = false;
+    if (m_bRightDown || x < kGuiWidth)
+        return;
+    if (abs(x - m_nLeftX) <= 4 && abs(y - m_nLeftY) <= 4) {
+        unsigned int tile;
+        if (IGfxEngine::GetClosestMapPoint(m_nLeftX, m_nLeftY, tile))
+            InputSelectAt(tile, false);
+        return;
+    }
+    InputSelectBox(m_nLeftX, m_nLeftY, x, y, false);
+}
+
 // Event 9. Not yet: the minimap (0x004C6690), both buttons (zoom).
 void CStateGame::OnRightDown(int x, int y)
 {
@@ -480,16 +541,21 @@ void CStateGame::OnRightDown(int x, int y)
     m_nRightY = y;
 }
 
-// Event 10: the end of scrolling puts the pointer back where it was. Not
-// yet: a right click without scrolling (event 0x1E0 to the game logic).
-void CStateGame::OnRightUp()
+// Event 10: the end of scrolling puts the pointer back where it was; a
+// click without scrolling sends the selection to the map point (event
+// 0x1E0, flags 0 without modifier keys).
+void CStateGame::OnRightUp(int x, int y)
 {
     if (!m_bRightDown)
         return;
     m_bRightDown = false;
     m_bLeftDown = false;
     ReleaseCapture();
-    if (m_bDragging) {
+    if (!m_bDragging) {
+        unsigned int tile;
+        if (x >= kGuiWidth && InputSelectionCount() > 0 && IGfxEngine::GetClosestMapPoint(x, y, tile))
+            InputSendSelection(tile, 0);
+    } else {
         POINT where = {m_nRightX, m_nRightY};
 
         m_bDragging = false;

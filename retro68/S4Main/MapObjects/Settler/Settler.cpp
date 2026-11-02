@@ -5,6 +5,8 @@
 #include "CGameType.h"
 #include "GfxManager.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Settler/SettlerRole.h"
+#include "Pathing/Walking.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -25,7 +27,8 @@ int PlayerColour(int player)
 // random; the picture is the type's first job (0x00585FC0; the role sets
 // the job in the original).
 CSettler::CSettler(int x, int y, int type, int player, int id)
-    : IEntity(id), m_nOwner(0), m_nFrame(0), m_nJob(0), m_nDirection(0), m_nProgress(0)
+    : IEntity(id), m_nOwner(0), m_nFrame(0), m_nJob(0), m_nAnimTick(0), m_nDirection(0), m_nProgress(0),
+      m_nAction(0), m_pWalking(NULL), m_pRole(NULL)
 {
     m_nPosition = (unsigned int)(y << 16 | x);
     m_nKind = 1;
@@ -36,6 +39,86 @@ CSettler::CSettler(int x, int y, int type, int player, int id)
     g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
     m_nJob = (unsigned short)g_pGfxManager->GetSettlerFirstJob(m_nOwner & 0xF, type);
     m_fInsideX = m_fInsideY = 0.0f;
+}
+
+CSettler::~CSettler()
+{
+    delete m_pRole;
+    delete m_pWalking;
+}
+
+// 0x00454510. Flag 0x80 (the role's check +0x3C first) is not set by
+// anything reconstructed yet.
+void CSettler::LogicUpdate()
+{
+    if ((m_nFlags & 0x4000000) != 0 || m_pRole == NULL)
+        return;
+    if (!ProcessEvents())
+        m_pRole->LogicUpdate(*this);
+}
+
+// 0x00471130. Not yet: the trace ring's entry ("SetEvent() id %u event
+// %u type %u").
+void CSettler::SetEvent(const SEntityEvent &event)
+{
+    if ((m_nFlags & 0x20000000) == 0)
+        Schedule(1);
+    m_events.push_back(event);
+}
+
+// 0x00470CD0. The role marks an event it took with flag 0x80000000.
+bool CSettler::ProcessEvents()
+{
+    bool left = false;
+
+    while (!m_events.empty()) {
+        SEntityEvent event = m_events.front();
+        m_events.pop_front();
+        m_nFlags &= 0x7FFFFFFF;
+        if (m_pRole != NULL)
+            m_pRole->ConvertEventIntoGoal(*this, event);
+        left = (m_nFlags & 0x80000000) == 0;
+    }
+    return left;
+}
+
+// 0x00454590. Not yet: the fog of war at the new tile (0x00526060), the
+// carriers' tile marks (0x004019E0), the look for a way around a blocked
+// tile (the walking's +0x14/+0x18 on the neighbours; only checks).
+unsigned int CSettler::Step(unsigned int direction)
+{
+    if ((m_nFlags & 0x4000000) != 0)
+        return 0xFFFFFFFF;
+    unsigned int step = direction & 0xF;
+    if (step >= 6)
+        return direction;
+    int x = (int)(m_nPosition & 0xFFFF), y = (int)(m_nPosition >> 16);
+    int here = y * g_nMapSize + x;
+    unsigned int position = m_nPosition + (unsigned int)kDirectionStep[step];
+    int next = (int)(position >> 16) * g_nMapSize + (int)(position & 0xFFFF);
+    // 0x0047A050 walkable, 0x0047A040 free
+    if ((g_pBlocking[next] & 1) != 0 || g_pMovingLayer[next] != 0)
+        return direction | 0x88;
+    g_pMovingLayer[here] = 0;
+    g_pMovingLayer[next] = m_nId;
+    m_nDirection = (unsigned char)step;
+    m_nPosition = position;
+    m_nProgress = 0xFF;
+    return direction;
+}
+
+unsigned int CSettler::WalkStep()
+{
+    if ((m_nFlags & 0x4000000) != 0)
+        return 0xFFFFFFFF;
+    if (m_pWalking == NULL)
+        return 0x48;
+    return Step(m_pWalking->Walk(m_nPosition));
+}
+
+void CSettler::Schedule(int ticks)
+{
+    m_nUpdateSlot = RegisterForLogicUpdate(ticks, m_nId);
 }
 
 // 0x004544B0. Not yet: the role's update before (0x00458CE0).
@@ -57,6 +140,8 @@ SGfxObjectInfo *CSettler::GetGfxInfo()
 {
     if ((m_nFlags & 0x4000000) != 0 || !Shown())
         return NULL;
+    if (m_pRole != NULL)
+        m_pRole->Animate(*this);
     SGfxGuiImage image;
     g_pGfxManager->GetSettlerImage(&image, m_nOwner & 0xF, m_nJob, m_nFrame, (signed char)m_nDirection);
     g_gfxInfo.image = image.image;

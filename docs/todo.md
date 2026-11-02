@@ -383,27 +383,36 @@ per frame on the PowerBook (debug build, full composition).
 
 - [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
       tick 0x5E9): settler directions and tree frames differ until then.
-- [ ] **Moving settlers for performance measurements** (decision
-      2026-11-02, findings "Moving settlers"): soldiers by direct order,
-      not settlers indirectly (the indirect paths need the economy on top
-      of the same walking code). Test map: Tutorial 5 (12 soldiers +
-      squad leader, orders accepted from step 1 in s4ref); campaign
-      roman01/roman03 as the next one (more soldiers, no tutorial script).
-      Steps:
-  - [ ] The logic tick (0x004C54A0: one tick every 71 ms, rendering in
-        between) and the settler update per tick (0x00470CD0 event queue,
-        role vtable +0x6C).
-  - [ ] Walking: `CWalking`/`CWalkingNormal` (Walk, GoalCheck
-        0x00523C90), `CAStar64Normal` and the tiles/sectors of
-        Pathing/TilesAndLinks.cpp; walk jobs and frames; the moving layer
-        and progress (+0x44/+0x45) the object pass interpolates.
-  - [ ] `CSoldierRole` ConvertEventIntoGoal (0x0045C600) case 0x11/0xD and
-        the walk 0x0045BF10; the entry into buildings (0x00454700) later.
-  - [ ] Selection: 0x1DD/0x1DE from 0x004C75F0 (click, box with the
-        frame), the logic's selection list, the military selection panel;
-        0x1E0 order through the command path (the game host in local mode).
-  - [ ] Autotest `m5-soldiers-perf.txt` (select, send across the screen,
-        mark) and the profiler run on the PowerBook.
+- [x] **Moving settlers for performance measurements** (decision
+      2026-11-02, findings "Moving settlers"; done 2026-11-02, verified on
+      the PowerBook with `m5-soldiers-perf.txt`): soldiers by direct order
+      in Tutorial 5. The 71 ms logic tick, the settlers' events and steps,
+      `CSoldierRole`/`CWarriorBehavior` walking, pick/box selection and the
+      right-click order (message 0x1396 queued locally) are in. Open from it:
+  - [ ] Walking speed vs s4ref: the port steps every 9 ticks (0x0045CC70;
+        7 with settler flags & 0xF == 2); a soldier in s4ref covered about
+        2 tiles/s at 1024x768 (roughly 7 ticks per step). Check the tick
+        length and the flags nibble against the original before trusting
+        absolute timings.
+  - [ ] The real path planner (Pathing/TilesAndLinks.cpp, AStarTiling
+        0x00518730, CAStar64Normal 0x005194B0) and sectors (0x004743D0)
+        instead of the port's A* stand-in (Pathing/Walking.cpp).
+  - [ ] Selection markers (flag 0x200: brackets and health bar), the
+        "Militäreinheiten" panel (0x004B0320), the drag frame (0x1DF),
+        Shift to add, groups (0x004A9790); where the original collects the
+        box selection (0x004AC9C0 keeps the rectangle).
+  - [ ] Soldier fighting (enemy search in CWarriorBehavior, states 0x10 /
+        0x22), entering towers at the target (0x00454700, 0x0045CCD0),
+        patrols, CSquadLeaderRole's own parts, the soldier role's
+        constructor state (0x0045B200).
+  - [ ] Tutorial 5's script error every tick ("indexed expression not a
+        table", tutorial_main line 266): it floods S4PPC-Debug.log and
+        makes the PowerBook's logic zone noisy (12-20 ms per frame).
+  - [ ] Performance (PowerBook, profile build, `m5-soldiers-sw`): ~10 fps
+        in game at 800x600 software; compose ~31 ms, blit ~21 ms, render
+        ~14 ms, present ~14 ms, objects ~10 ms; 13 walking soldiers add
+        about 1-2 ms of logic per frame. The frame cost is the renderer,
+        not the walking.
 - [ ] Settler roles (walking, working, carried goods), animals (kind
       0x80, CLandAnimal), waves, border stones, settler icons, the
       object pass's later list.

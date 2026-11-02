@@ -1,0 +1,36 @@
+// S4_Main.exe: CInputProcessor (class name from RTTI; vtable 0x004AA680
+// is its handler table, file name inferred), the game's input state
+// machine (0x004A99F0): the map events of the game state (0x004C75F0)
+// become selections and orders. Reconstructed so far: selecting settlers
+// (states 0 nothing selected, 1 settlers selected) and sending them.
+//
+// Not yet: the state machine's other states and events (buildings,
+// building placement, the GUI's orders), the selection's GUI panel
+// (0x004B0320, "Militäreinheiten") and its markers, groups (0x004A9790),
+// vehicles, ships.
+#ifndef S4MAIN_MAIN_INPUTPROCESSOR_H
+#define S4MAIN_MAIN_INPUTPROCESSOR_H
+
+// The local player (0x007D2080). Port: the single player is player 1.
+extern int g_nLocalPlayer;
+
+// Event 0x1DD (handler 0x1C, 0x004AC6D0): select at the tile (y << 16 |
+// x); add keeps the selection (event flags bit 3).
+void InputSelectAt(unsigned int tile, bool add);
+// Event 0x1DE (handler 0x1B, 0x004AC9C0): select in the screen
+// rectangle; add keeps the selection (bit 31).
+void InputSelectBox(int x0, int y0, int x1, int y1, bool add);
+// Event 0x1E0 in state 1 (handler 0x22, 0x004AE010): the selected settlers
+// to the tile, as the network message 0x1396 for the next tick.
+void InputSendSelection(unsigned int tile, unsigned int eventFlags);
+// 0x004B0240: nothing selected.
+void InputClearSelection();
+int InputSelectionCount();
+
+// Port stand-in for the network engine's local messages (0x0057C980,
+// executed by CNetInputProcessor 0x004B7BB0 at the tick): the queued
+// orders, run at the start of a logic tick.
+void InputRunMessages();
+void InputShutdown();
+
+#endif

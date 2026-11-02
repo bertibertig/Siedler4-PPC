@@ -80,6 +80,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateBriefing.cpp
     S4Main/Main/States/StateTutorial.cpp
     S4Main/Main/States/StateGame.cpp
+    S4Main/Main/InputProcessor.cpp
     S4Main/MapFile.cpp
     S4Main/Gui/GameGui.cpp
     S4Main/Script/GameScriptManager.cpp
@@ -94,6 +95,9 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Building/Building.cpp
     S4Main/MapObjects/Settler/Settler.cpp
     S4Main/MapObjects/Settler/SettlerMgr.cpp
+    S4Main/MapObjects/Settler/SettlerRole.cpp
+    S4Main/MapObjects/Settler/SoldierRole.cpp
+    S4Main/Pathing/Walking.cpp
     S4Main/MapObjects/Pile/Pile.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp

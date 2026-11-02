@@ -115,6 +115,12 @@ public:
     // 0x18C06910: the screen position of tile (x, y) at the current
     // scroll; 3 when it is on the screen, 0 outside the map or the screen.
     static int GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &screenY);
+    // 0x18C05E60 GetClosestMapPoint: the tile whose point is nearest to
+    // the screen position (y << 16 | x in result); false outside the map.
+    // Port: the original estimates the tile, corrects for its height and
+    // takes the nearest of 7; the port searches the rows the heights can
+    // move to that point.
+    static bool GetClosestMapPoint(int screenX, int screenY, unsigned int &result);
     // 0x18C05090: the object layers, one u16 entity id per tile: the
     // moving ones (settlers, animals) and the fixed ones (objects,
     // buildings, piles).

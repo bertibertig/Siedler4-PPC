@@ -4,16 +4,33 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Settler/SoldierRole.h"
+#include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
 
 namespace {
 
 int gSettlers;                         // +0x18: at most 0x7FFF
+bool gValuesLoaded;
+
+// 0x00455E70, the roles reconstructed so far. Port: the soldiers' walking
+// (+0x54) is made with the role, and the selectable flag 0x2000 set with
+// it (where the original sets both is not identified yet).
+void MakeRole(CSettler *settler, int type)
+{
+    int kind = SettlerRoleKind(settler->m_nOwner & 0xF, type);
+
+    if (kind == kRoleSoldier || kind == kRoleSquadLeader) {
+        settler->m_pRole = new CSoldierRole;
+        settler->m_pWalking = new CWalkingNormal;
+        settler->m_nFlags |= 0x2000;
+    }
+}
 
 }  // namespace
 
-// 0x004551D0. Not yet: the role (0x00455E70 / 0x00449C20), the player's
-// settler counts (0x00455740, 0x00455860).
+// 0x004551D0. Not yet: the other roles (0x00455E70 / 0x00449C20), the
+// player's settler counts (0x00455740, 0x00455860).
 int AddSettler(int x, int y, int player, int type)
 {
     if (gSettlers >= 0x7FFF)
@@ -22,13 +39,18 @@ int AddSettler(int x, int y, int player, int type)
     int id = GetFreeSlot();
     if (id <= 0)
         return 0;
-    new CSettler(x, y, type, player, id);
+    CSettler *settler = new CSettler(x, y, type, player, id);
+    MakeRole(settler, type);
     return id;
 }
 
 // 0x00457220
 void LoadSettlers(const unsigned char *chunk, unsigned int size)
 {
+    if (!gValuesLoaded) {
+        LoadSettlerValues();
+        gValuesLoaded = true;
+    }
     gSettlers = 0;
     for (unsigned int at = 0; chunk != NULL && at + 6 <= size; at += 6) {
         int x = S4ReadLE16(chunk + at), y = S4ReadLE16(chunk + at + 2);

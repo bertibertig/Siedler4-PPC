@@ -1,0 +1,35 @@
+# Performance: Tutorial 5 (12 soldiers and a squad leader of player 1),
+# soldiers walking. Idle first, then the soldiers on the screen are boxed
+# (left drag) and sent with a right click across the map and back.
+# Profile build: S4PROF.csv per frame; the markers split the phases.
+timeout 200
+wait 3000
+click 630 184
+wait 2000
+click 630 248
+wait 15000
+mark game_idle
+wait 8000
+down 225 5
+move 500 300
+up 795 595
+wait 500
+down 330 420 right
+up 330 420 right
+mark soldiers_walk
+wait 10000
+shot m5-walk
+wait 10000
+shot m5-arrived
+down 225 300
+move 500 450
+up 600 480
+wait 500
+down 620 150 right
+up 620 150 right
+mark soldiers_back
+wait 20000
+shot m5-back
+mark game_end
+wait 500
+quit

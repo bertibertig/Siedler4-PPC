@@ -218,7 +218,8 @@ int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool poo
 }
 
 // 0x00402790, the objects: row by row; types 0, 0xD1-0xD3 and 0xA2 are
-// not placed here (0x0040292C), byte 3 is the tile's flags.
+// not placed here (0x0040292C), byte 2 is the tile's blocking (the
+// landscape's dark land adds bit 2, StateGame), byte 3 its flags.
 void CLandscapeObjectMgr::LoadMap(const unsigned char *chunk, unsigned int size, int edge)
 {
     if (chunk == NULL || size < (unsigned int)(edge * edge * 4))
@@ -228,6 +229,7 @@ void CLandscapeObjectMgr::LoadMap(const unsigned char *chunk, unsigned int size,
             const unsigned char *tile = chunk + (y * edge + x) * 4;
             int type = tile[0];
 
+            g_pBlocking[y * edge + x] = tile[2];
             if (type != 0 && type != 0xD1 && type != 0xD2 && type != 0xA2 && type != 0xD3)
                 PlaceObject(x, y, type, 0, true);
             if (tile[3] != 0)

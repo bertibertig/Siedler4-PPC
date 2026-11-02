@@ -41,6 +41,12 @@ TABLES = [
     # 0x0072E0FC): {type, class, second class, 0} until type 0; class 2
     # soldiers take a tower's ground places, 3 its top ones (0x00432790).
     ("settlerclasses", 0x005C9120, 31 * 4),
+    # The tiles around a tile, nearest first (0x0066E6EC): {s8 dx, s8 dy,
+    # u8 ring, u8 direction}; entry 0 is the tile itself. The rings' first
+    # and last entries as u16 pairs from ring 2 on (0x0066E5C4: ring 5 ends
+    # at 90, ring 16 at 810); 1600 entries cover ring 22.
+    ("spiral", 0x0066E6EC, 1600 * 4),
+    ("spiralrings", 0x0066E5C4, 42 * 2),
 ]
 
 # Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):
@@ -71,6 +77,11 @@ SCRIPT_TEXT_NAMES = (0x005CC9D8, 0x005D41B8)
 # their entries by them; the lookup behind 0x005994E0): the same format.
 DEFINE_NAMES = (0x005DC724, 0x005DF40C)
 
+# The settler types' names (0x005C8394, SETTLER_NO_SETTLER ...: {char
+# *name, u32}, the type is the index; SettlerValues.xml names the settlers
+# by them): the same format with id = type.
+SETTLER_NAMES = (0x005C8394, 0x43)
+
 
 def main():
     if len(sys.argv) != 4:
@@ -99,6 +110,12 @@ def main():
             end = image.index(b"\0", pointer - base)
             names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
         tables.append((name, bytes(names)))
+    names = bytearray()
+    for index in range(SETTLER_NAMES[1]):
+        pointer = struct.unpack_from("<I", image, SETTLER_NAMES[0] + index * 8 - base)[0]
+        end = image.index(b"\0", pointer - base)
+        names += struct.pack("<I", index) + image[pointer - base:end] + b"\0"
+    tables.append(("settlernames", bytes(names)))
     # the Lua tables of the map scripts (CGameScriptManager)
     tables.append(("lua.consts", lua_tables.constants(pe)))
     tables.append(("lua.funcs", lua_tables.functions(pe)))

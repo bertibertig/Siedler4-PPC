@@ -1315,6 +1315,41 @@ int IGfxEngine::GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &sc
     return 0;
 }
 
+bool IGfxEngine::GetClosestMapPoint(int screenX, int screenY, unsigned int &result)
+{
+    if (gMap == NULL || gMapSize <= 0 || gRow <= 0 || gTriangle <= 0)
+        return false;
+    // the row without height (GetScreenOffsetsByMapIndices backwards), then
+    // the rows below it whose heights can lift a tile to the point
+    int row = gScrollY + 1 + (int)(((long long)(screenY + gFracY) << 16) / gRow);
+    int best = -1, bestX = 0, bestY = 0;
+    for (int y = row - 1; y <= row + 12; ++y) {
+        if (y < 0 || y >= gMapSize)
+            continue;
+        bool even = (y & 1) == 0;
+        long long base = (long long)((((gGuiWidth - (gTriangle * 0x1E >> 16)) - (gTriangle >> 16)) - gFracX)) << 16;
+        if (even)
+            base -= gTriangle / 2;
+        int column = (int)((((long long)screenX << 16) - base) / gTriangle) - 0x1E + gScrollX + y / 2 + (even ? 0 : 1);
+        for (int x = column - 1; x <= column + 1; ++x) {
+            int sx, sy;
+            if (x < 0 || x >= gMapSize)
+                continue;
+            GetScreenOffsetsByMapIndices(x, y, sx, sy);
+            int distance = (sx - screenX) * (sx - screenX) + (sy - screenY) * (sy - screenY);
+            if (best < 0 || distance < best) {
+                best = distance;
+                bestX = x;
+                bestY = y;
+            }
+        }
+    }
+    if (best < 0)
+        return false;
+    result = (unsigned int)(bestY << 16 | bestX);
+    return true;
+}
+
 bool IGfxEngine::InitLandscape(int guiWidth, bool hardware, bool highTextures)
 {
     gGuiWidth = guiWidth;

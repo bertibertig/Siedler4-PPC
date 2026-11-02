@@ -926,3 +926,41 @@ Question: how to get settlers walking for performance measurements.
   (enemy 28), roman03 24, viking02 28, maya02 24 (enemy 126). Free games
   need CStateLobbyGameSettings and the network host first (todo) and give
   the start settlers from the start resources, not from chunk 7.
+
+## Soldiers walking: the reconstructed chain (2026-11-02, Phase 5)
+
+- Role kinds: SettlerValues.xml (game.lib) names each tribe's settlers
+  (`SETTLER_...`, the type is the index in the name table 0x005C8394,
+  S4ExeData "settlernames") and their `<role>`; the role names' values come
+  from the registration at 0x00493E00 (CARRIER_ROLE 1, HOUSE_WORKER_ROLE 4,
+  FREE_WORKER_ROLE 5, PLANTER_ROLE 6, SOLDIER_ROLE 7, HUNTER_ROLE 8, ...,
+  TOWER_SOLDIER_ROLE 0x16, SQUAD_LEADER_ROLE 0x17); 0x00455E70 makes the role
+  of the kind (7: CSoldierRole, constructor 0x0045B200, 100 bytes).
+- CSoldierRole's vtable is 0x005C967C (RTTI offset 0), its CWarriorBehavior
+  at +0x30 has vtable 0x005C9664 (+0 SetTarget 0x0047B350, +4 Step 0x0045CD60,
+  +0x10 Arrived 0x0045CF80); Update 0x0045B8C0 calls the behavior's
+  0x0047B780 with the tick.
+- An order: WalkTo 0x0045BF10 queues a walk goal (type 7; 8 with order flag
+  4, 9 with 8) and a wait goal 0x11 (the order's flags in its x). StartGoal
+  0x0045C1E0 takes the free place nearest the goal (0x00474440 for one
+  settler) and sets the behavior's target with mode 0x100000/0x200000/
+  0x500000. Each step: walking +0xC, the step 0x00454590, then 0x0045CC70
+  schedules the next update after 9 ticks (7 when the settler's flags & 0xF
+  is 2) with progress 0xFF, else after 1 tick. Arrival (walk result & 0x70)
+  sets mode 8; the next update calls Arrived, NextGoal starts the wait goal,
+  which updates every tick (the enemy search, not reconstructed).
+- The picture: 0x00458CE0 (from GetGfxInfo) counts the ticks since +0x2C;
+  for state 0x1B 0x0045BE40 advances the frame by them modulo the walk
+  job's frames (direction 2's count, 0x00585FA0; frame 0 becomes 1) and
+  lowers the progress by ticks * 256 / step ticks (0x00479FF0, 0xFF counts
+  as 256).
+- Selection: 0x1DD maps the click with GfxEngine's GetClosestMapPoint
+  (0x18C05EC0: estimate with half a row, height correction loop, nearest of
+  7), 0x004AED70 collects own entities with flags 0x6000 on the spiral's
+  first 19 tiles and 0x004AEBE0 keeps those whose picture (job frame 1,
+  direction 0, 0x00586860) covers the clicked tile's point, the lowest
+  first. 0x1DE carries screen pixels, not tiles (0x004AC9C0 stores the
+  rectangle).
+- Checked: host and PowerBook (Tutorial 5, `m5-soldiers-perf.txt`): boxed
+  soldiers walk to the target, form up every second tile and walk back.
+
