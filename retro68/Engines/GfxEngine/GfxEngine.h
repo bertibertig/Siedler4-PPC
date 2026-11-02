@@ -106,7 +106,7 @@ public:
     int GetOutputWidth();
     int GetOutputHeight();
 
-    // The landscape (Landscape.cpp; software renderer only so far).
+    // The landscape (Landscape.cpp; software or hardware renderer).
     void SetReloadCallback(GfxReloadCallback callback);              // 0x18C06E10
     void SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements);   // 0x18C05020
     void SetCameraMode(int mode);                                    // 0x18C05120
@@ -121,9 +121,11 @@ public:
     void SetObjectLayerAccess(GfxObjectCallback callback, const unsigned short *moving,
                               const unsigned short *fixed);
     // Port: the landscape's area of the screen (left of it the GUI) and
-    // switching the software landscape on before the first frame
-    // (InitEngine's game mode, 0x18C05220, is not reconstructed yet).
-    bool InitLandscape(int guiWidth);
+    // switching the landscape on before the first frame, in hardware
+    // (GameSettings LandscapeHardware; software when not available) and
+    // with 256x256 hardware textures (TextureQuality) (InitEngine's game
+    // mode, 0x18C05220, is not reconstructed yet).
+    bool InitLandscape(int guiWidth, bool hardware, bool highTextures);
     void ShutdownLandscape();
 
     // The minimap (MiniMap.cpp): 240 x 160 at (x, y) on the screen.

@@ -1,0 +1,16 @@
+# Phase 4 (m4.2): Tutorial 1 with the hardware landscape (RAVE; bundle's
+# Config/GameSettings.cfg LandscapeHardware = 1). Start, then scrolled with
+# the cursor keys (delta scroll: only the uncovered areas drawn and read
+# back). Reference: s4ref with S4REF_HW=lsc at 800x600, same clicks.
+timeout 120
+wait 3000
+click 630 184
+wait 2000
+click 615 116
+wait 8000
+shot m4-tutorial1-hw
+key Right
+wait 700
+key Down
+wait 1500
+shot m4-tutorial1-hw-scrolled

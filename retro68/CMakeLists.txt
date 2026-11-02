@@ -124,7 +124,7 @@ set(S4_INCLUDE_OPTIONS
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include"
     # lapi.h (the script manager compares Lua objects)
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src")
-set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
+set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/rave_mac.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-Wall;-Wextra;-Wno-unused-parameter")
 # The COM interfaces of DirectDraw and DirectSound are C++.
 set_source_files_properties(Platform/ddraw.cpp Platform/dsound.cpp PROPERTIES
@@ -145,6 +145,7 @@ set_source_files_properties(${S4_GAME_SOURCES} PROPERTIES
 add_application(S4PPC
     ${S4_PLATFORM_SOURCES}
     Platform/sdl.c
+    Platform/rave_mac.c
     Platform/s4_autotest.c
     Platform/s4_prof.c
     Platform/sdl2_gl_stub.c
@@ -161,6 +162,23 @@ target_link_sdl2_classic(S4PPC)
 # HideMenuBar/ShowMenuBar (MenusLib, Mac OS 8.5 and later); the Display
 # Manager for display_mode=switch (DisplayLib).
 target_link_libraries(S4PPC MenusLib DisplayLib)
+# QuickDraw 3D RAVE for the hardware landscape (Platform/rave_mac.c),
+# imported weakly: the universal import library's member renamed to
+# "<library>__weak.o", which MakePEF turns into a weak import, so Macs
+# without QuickDraw 3D start and use the software renderer.
+find_library(S4_RAVE_IMPORT QuickDraw3DRAVELib)
+set(S4_RAVE_WEAK "${CMAKE_CURRENT_BINARY_DIR}/rave-weak/libQuickDraw3DRAVEWeak.a")
+add_custom_command(OUTPUT "${S4_RAVE_WEAK}"
+    COMMAND ${CMAKE_COMMAND} -E remove_directory "${CMAKE_CURRENT_BINARY_DIR}/rave-weak"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/rave-weak"
+    COMMAND sh -c "cd rave-weak && \"$0\" x \"$1\" && for f in *.o; do mv \"$f\" \"\${f%.o}__weak.o\"; done && \"$0\" rcs libQuickDraw3DRAVEWeak.a *__weak.o"
+            "${CMAKE_AR}" "${S4_RAVE_IMPORT}"
+    DEPENDS "${S4_RAVE_IMPORT}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+    VERBATIM)
+add_custom_target(S4RaveWeak DEPENDS "${S4_RAVE_WEAK}")
+add_dependencies(S4PPC S4RaveWeak)
+target_link_libraries(S4PPC "${S4_RAVE_WEAK}")
 string(TOUPPER "${S4_LANGUAGE}" S4_LANGUAGE_UPPER)
 target_compile_definitions(S4PPC PRIVATE S4_LANGUAGE_${S4_LANGUAGE_UPPER}=1)
 if(S4_PROFILE)

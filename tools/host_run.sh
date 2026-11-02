@@ -27,7 +27,7 @@ mkdir -p "$OUT/obj"
 
 INC=(-iquote "$P" -iquote "$P/S4Main" -iquote "$P/Engines" -iquote "$P/Platform"
      -iquote "$P/third_party/lua-3.2.1/include" -idirafter "$P/Platform/win32-include"
-     -idirafter "$P/third_party/lua-3.2.1/src")
+     -idirafter "$P/third_party/lua-3.2.1/src" -I "$P/Platform/rave-host")
 DEFS=(-DS4_LANGUAGE_GERMAN=1 -DS4_DEBUG_BUILD=1)
 CFLAGS=(-m32 -g -O0 -std=gnu99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -Wall -Wextra -Wno-unused-parameter)
 CXXFLAGS=(-m32 -g -O0 -std=gnu++98 -fshort-wchar -finput-charset=ISO-8859-1 -Wall -Wno-unused-parameter)
@@ -46,7 +46,7 @@ compile() { # compiler flags-array-name source
     fi
     OBJS+=("$obj")
 }
-for f in "${PLATFORM[@]}" Platform/host.c; do
+for f in "${PLATFORM[@]}" Platform/host.c Platform/rave_host.c; do
     case "$f" in
         Platform/miles.c) compile gcc "$f" "${CFLAGS[@]}" -Wno-sign-compare ;;
         *.cpp) compile g++ "$f" "${CXXFLAGS[@]}" -Wextra ;;

@@ -826,3 +826,48 @@ PowerBook G3 Lombard, profile build, the same scripts on the build before
   speed 1 (0x47 / (speed - 1) otherwise); between ticks it renders as long
   as it is ahead, sleeps the rest, and skips pictures when behind. The
   port still runs one script tick per picture.
+
+## Hardware landscape: D3D7 in the original, RAVE in the port (2026-11-02, Phase 4)
+
+- GfxEngine's hardware init 0x18C0DEA0 ("Begin hardware init"):
+  QueryInterface for D3D7, 44 texture surfaces (256x256, or 128x128 when
+  LandscapeHardware and not HQTextQuality; HQTextQuality is GameSettings
+  `TextureQuality`, s4ref trace), the landscape device on the landscape
+  surface (+0x38) and its render states: SetTexture(0, page 0),
+  CULLMODE NONE, TEXTUREPERSPECTIVE 0, ZENABLE 0, state 0x8E 0, stage 0
+  ADDRESS WRAP, SHADEMODE GOURAUD, SPECULARENABLE 1; no filter state on
+  this device (point sampling). The object device (hardware objects,
+  0x18C3907A) sets its MAG/MINFILTER from `Filtering` (config bit 8).
+- 0x18C0FB50/0x18C0F520: the reload callback's file has a hardware block
+  (flags bit 1 clear): 2.gh5 44 x 0x20000 (256x256 16-bit, 555; .gh6
+  565), 2.gl5 44 x 0x8000 (128x128); the software block of 2.gl5 is
+  128x128 too. Pages are copied into the locked texture surfaces.
+- The walker FUN_18C230F0 is shared: with 0x18C38FCC bit 0 it collects
+  D3DTLVERTEX (32 bytes, FVF 0x1C4) in the buffer at 0x18C664F4 +0 and
+  calls DrawPrimitive(TRIANGLELIST) whenever the page changes
+  (SetTexture first), between BeginScene and EndScene; the delta scroll
+  blits the landscape surface onto itself. Texture coordinates get half
+  a texel (0x18C3A514: 1/512 for 256 pages, 1/256 for 128; the transition
+  table 0x18C27780 always 1/512).
+- Port on RAVE (Mac OS 9 QuickDraw 3D 1.6): on the PowerBook the engine is
+  "ATI 3DRage QD3D Rave Engine" (vendor 1, id 4, optional 0x3F07F2BE: draw
+  buffer access, no-dither; texture memory 6.3 MB), next to Apple's
+  software engine. The library is "QuickDraw(TM) 3D Accelerator", imported
+  weakly (member renamed `__weak` for MakePEF; PEF import flags 0x40).
+- RAVE differences found on the PowerBook: the texture origin is the
+  bottom left (v = 0 is the last row; `kQATexture_FlipOrigin` for top-down
+  images), and the ATI engine snaps vertices to whole pixels (x + 0.5 and
+  x render the same) and samples at the pixel centres, where D3D samples
+  at the integer positions; moving u, v back by half a pixel's gradient
+  per triangle gives the D3D picture. With both: 99.5 % of the landscape
+  equal to a software model of these rules (host), 87 % equal to the
+  original's D3D picture under Proton (rest: moved settlers; the port's
+  camera is (-3, -1) pixels off in both modes). RAVE wants every vertex
+  inside the draw context (D3D clips): edge triangles are clipped.
+- Cost on the PowerBook (Tutorial 1, profile build): walker and RAVE calls
+  ~15-19 ms per update (GPU sync included, the GPU itself is not the
+  limit); reading the draw buffer back ~13 MB/s with 8-byte FPU loads
+  (memcpy: 9 MB/s), 62 ms for the visible picture. The GUI panel hides
+  the landscape left of x 210 (host check), so those columns are not read.
+  Landscape per update 42.6 ms mean / 102.6 ms full vs. software 50.9 /
+  124.2 ms. Composing in video memory (no read back) is the next step.

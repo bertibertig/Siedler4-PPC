@@ -29,8 +29,10 @@ set -euo pipefail
 # GOG's own ddraw.dll wrapper in Exe/; wine: Wine's builtin ddraw),
 # S4REF_TRACE=ddraw,gdi,... counts the Wine API calls per function into
 # $S4REF_DIR/trace-counts.txt (API inventory for the platform layer),
-# S4REF_HW=1 for the D3D7 landscape/object renderer (default: software,
-# like the port; written into Config/GameSettings.cfg).
+# S4REF_HW=1 for the D3D7 landscape/object renderer, S4REF_HW=lsc for
+# the D3D7 landscape only (as the port's hardware mode), S4REF_TEXQ=0|1
+# TextureQuality (default: software, like the port; written into
+# Config/GameSettings.cfg).
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT_DIR/tools/local-env.sh"
@@ -77,14 +79,20 @@ setup_game() {
             [[ -L "$f" ]] && cp --remove-destination "$(readlink "$f")" "$f"
         done
     fi
-    # Renderer: the port uses GfxEngine's software renderer only, so the
-    # reference does too unless S4REF_HW=1 (D3D7 landscape through wined3d).
+    # Renderer: software unless S4REF_HW=1 (D3D7 landscape and objects
+    # through wined3d) or lsc (landscape only, the port's hardware mode).
     # The game writes GameSettings.cfg on its first start; patch it from then on.
-    local hw=0
-    [[ "${S4REF_HW:-0}" == 1 ]] && hw=1
-    [[ -f "$GAME/Config/GameSettings.cfg" ]] &&
-        sed -i -E "s/^([[:space:]]*(LandscapeHardware|ObjectHardware)[[:space:]]*=[[:space:]]*)[0-9]+/\1$hw/" \
+    local lsc=0 obj=0
+    [[ "${S4REF_HW:-0}" == 1 ]] && lsc=1 obj=1
+    [[ "${S4REF_HW:-0}" == lsc ]] && lsc=1
+    if [[ -f "$GAME/Config/GameSettings.cfg" ]]; then
+        sed -i -E -e "s/^([[:space:]]*LandscapeHardware[[:space:]]*=[[:space:]]*)[0-9]+/\1$lsc/" \
+            -e "s/^([[:space:]]*ObjectHardware[[:space:]]*=[[:space:]]*)[0-9]+/\1$obj/" \
             "$GAME/Config/GameSettings.cfg"
+        [[ -n "${S4REF_TEXQ:-}" ]] &&
+            sed -i -E "s/^([[:space:]]*TextureQuality[[:space:]]*=[[:space:]]*)[0-9]+/\1$S4REF_TEXQ/" \
+                "$GAME/Config/GameSettings.cfg"
+    fi
     # Language index (1 = German, 0 = English) in the read-only config.
     sed -i "s/^\([[:space:]]*Language[[:space:]]*=[[:space:]]*\)[0-9]*/\1$LANG_ID/" \
         "$GAME/Config/MiscData1.cfg"

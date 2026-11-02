@@ -32,6 +32,8 @@ enum {
     S4_PROF_LANDSCAPE,/* GfxEngine software landscape (Landscape.cpp) */
     S4_PROF_OBJECTS,  /* GfxEngine object pass (Objects.cpp) */
     S4_PROF_COMPOSE,  /* GfxEngine RenderFrame: landscape copy, minimap, GUI layers */
+    S4_PROF_LANDSCAPE_HW, /* GfxEngine hardware landscape: walker and RAVE calls */
+    S4_PROF_READBACK, /* GfxEngine hardware landscape: sync and draw buffer read back */
     S4_PROF_ZONE_COUNT
 };
 

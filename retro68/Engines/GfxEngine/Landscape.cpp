@@ -1,5 +1,5 @@
-// GfxEngine.dll: the landscape of the software renderer, reconstructed
-// (D3D7 hardware renderer: Phase 4 on the PowerBook). The game hands the
+// GfxEngine.dll: the landscape, software and hardware renderer,
+// reconstructed. The game hands the
 // engine its tile array (SetGfxLayerAccess), the triangle size and the
 // scroll position; FUN_18C230F0 walks the visible rows of the rhombic
 // grid, makes two Gouraud-lit, textured triangles per tile (one texture
@@ -11,6 +11,22 @@
 // table, the class tables); the light colours, the light table and the
 // texture coordinates are computed here as there.
 //
+// The hardware renderer (GameSettings LandscapeHardware, 0x18C38FCC bit 0)
+// shares the walker: the original batches the same vertices (D3DTLVERTEX)
+// per texture page and draws them with IDirect3DDevice7::DrawPrimitive
+// into the landscape surface; the port makes the same calls on RAVE
+// (QuickDraw 3D's engine interface, the ATI driver on the PowerBook):
+// BeginScene -> QARenderStart, SetTexture -> kQATag_Texture,
+// DrawPrimitive(TRIANGLELIST) -> QASubmitVerticesTexture +
+// QADrawTriMeshTexture, EndScene -> QARenderEnd (no swap); the picture is
+// read back into the landscape surface (QAAccessDrawBuffer) for the
+// software object and GUI passes. Textures: the file's 16-bit pages
+// (256x256, TextureQuality 0: 128x128), point sampled, affine, wrapping,
+// Gouraud diffuse x texel + specular (the render states of 0x18C0DEA0).
+// Verified on the PowerBook (ATI Rage LT Pro): 99.5% of the landscape's
+// pixels equal the host engine's within one 5-bit step, 87% equal the
+// original's D3D picture under Proton (the rest: settlers that moved).
+//
 // Not yet: the delta scroll's own row and column skipping (the port clips
 // the triangles to the uncovered areas instead), the fog of war rows, the pixel-exact
 // rasterizer set-up (the original clips polygons and steps x87/MMX fixed
@@ -20,6 +36,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+// RAVE (Toolbox headers on the Mac) before win32.h.
+#include "s4_rave.h"
 #include "win32.h"
 #include "s4_platform.h"
 #include "ddraw.h"
@@ -28,6 +46,7 @@
 #include "GfxEngine/Landscape.h"
 #include "X87.h"
 #include "BB_Support/BBSupport.h"
+#include "s4_prof.h"
 
 namespace {
 
@@ -78,6 +97,28 @@ const unsigned char *gPalette[kPages];      // 0x18C983E4 + page * 0x300
 unsigned short *gTarget;
 int gPitch, gWidth, gHeight;
 bool g555;
+
+// The hardware renderer (0x18C664F4: +0x14 the landscape device, +0x38
+// its surface, +0x48 the 44 texture surfaces).
+bool gHardware;                        // 0x18C38FCC bit 0
+bool gHighTextures;                    // 0x18C38FCC bit 4: 256x256 pages
+float gUvBias;                         // 0x18C3A514: half a texel
+TQAEngine *gEngine;
+TQADrawContext *gContext;
+TQATexture *gTexture[kPages];
+bool gReadAfterEnd;                    // port: the engine gives its buffer only after QARenderEnd
+// The vertex buffer (0x18C664F4 +0: D3DTLVERTEX; the port keeps RAVE's
+// vertices), drawn whenever the page changes or it is full.
+enum { kBatch = 3 * 512 };
+TQAVTexture gBatch[kBatch];
+TQAIndexedTriangle gMesh[kBatch / 3];
+int gBatchCount;
+int gBatchPage = -1;
+// D3D samples a pixel at its integer coordinates, RAVE at the centre
+// (x + 0.5, y + 0.5; the ATI engine also snaps the vertices to whole
+// pixels): the texture coordinates are moved back by half a pixel's
+// gradient instead (see Draw).
+const float kSampleShift = 0.5f;
 
 // The delta scroll (FUN_18C230F0 with 0x18C3906B clear): the old picture
 // is moved by the scroll in whole pixels and only the uncovered areas are
@@ -245,13 +286,18 @@ void CellCorners(float column, float row, int kind, float *uv)
     }
 }
 
-// 0x18C27780 (software: no half texel bias).
-void BuildUv()
+// 0x18C27780: hardware adds half a texel of a 256x256 page (1/512).
+void BuildUv(float bias)
 {
     for (int row = 0; row < 4; ++row)
         for (int column = 0; column < 4; ++column)
-            for (int kind = 0; kind < 6; ++kind)
-                CellCorners((float)column, (float)row, kind, &gUv[column * 144 + row * 36 + kind * 6]);
+            for (int kind = 0; kind < 6; ++kind) {
+                float *uv = &gUv[column * 144 + row * 36 + kind * 6];
+
+                CellCorners((float)column, (float)row, kind, uv);
+                for (int i = 0; i < 6; ++i)
+                    uv[i] += bias;
+            }
 }
 
 bool BuildTables()
@@ -279,27 +325,34 @@ bool BuildTables()
         return false;
     BuildColours();
     BuildLightTable(bright);
-    BuildUv();
     ok = true;
     return true;
 }
 
-// 0x18C0F780 / 0x18C0FB50 / 0x18C0F520: the software pages from the
-// reload callback's file: blocks {u16 flags, u8, u8 pages, u32 size}, the
-// one with flags bit 1 (size 0: up to the end) holds 44 x {256x256
-// indices, 256 RGB}.
+bool HardwareTextures(const unsigned char *data);
+
+// 0x18C0F780 / 0x18C0FB50 / 0x18C0F520: the pages from the reload
+// callback's file: blocks {u16 flags, u8, u8 pages, u32 size}; the one
+// with flags bit 1 (size 0: up to the end) holds the software pages, 44 x
+// {256x256 indices, 256 RGB}, the other the hardware pages, 44 x 16-bit
+// pixels (2.gh5: 256x256, 2.gl5: 128x128), loaded into the texture
+// surfaces.
 bool LoadPages()
 {
     const unsigned char *data;
 
-    // The third argument: the screen is RGB555 (0x18C39024 == 1); the
-    // game's CGfxManager picks its palettes (.p25/.pa5) by it.
-    if (gReload == NULL || (data = (const unsigned char *)gReload(1, true, S4DDrawIsRGB555() != 0)) == NULL)
+    // The second argument picks 2.gh5 or 2.gl5; the third: the screen is
+    // RGB555 (0x18C39024 == 1); the game's CGfxManager picks its palettes
+    // (.p25/.pa5) by it.
+    if (gReload == NULL ||
+        (data = (const unsigned char *)gReload(1, !gHardware || gHighTextures, S4DDrawIsRGB555() != 0)) == NULL)
         return false;
     for (int guard = 0; guard < 16; ++guard) {
         unsigned int flags = S4ReadLE16(data), pages = data[3], size = S4ReadLE32(data + 4);
 
-        if (flags & 2) {
+        if (gHardware && !(flags & 2))
+            return pages >= kPages && HardwareTextures(data + 8);
+        if (!gHardware && (flags & 2)) {
             if (pages < kPages)
                 return false;
             data += 8;
@@ -399,6 +452,21 @@ void Span(unsigned short *out, int count, const int *value, const int *step, con
     }
 }
 
+// Port: whether a triangle reaches into the areas to draw (gClip).
+bool InClip(const SVertex *v0, const SVertex *v1, const SVertex *v2)
+{
+    float top = v0->y < v1->y ? (v0->y < v2->y ? v0->y : v2->y) : (v1->y < v2->y ? v1->y : v2->y);
+    float bottom = v0->y > v1->y ? (v0->y > v2->y ? v0->y : v2->y) : (v1->y > v2->y ? v1->y : v2->y);
+    float left = v0->x < v1->x ? (v0->x < v2->x ? v0->x : v2->x) : (v1->x < v2->x ? v1->x : v2->x);
+    float right = v0->x > v1->x ? (v0->x > v2->x ? v0->x : v2->x) : (v1->x > v2->x ? v1->x : v2->x);
+
+    for (int c = 0; c < gClipCount; ++c)
+        if (CeilToInt(top) < gClip[c].bottom && CeilToInt(bottom) > gClip[c].top && left < (float)gClip[c].right &&
+            right >= (float)gClip[c].left - 1.0f)
+            return true;
+    return false;
+}
+
 // 0x18C2E8CB: fills a triangle with page's texels, lit per pixel by the
 // interpolated diffuse (texel x diffuse) and specular (added) colours.
 void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page)
@@ -414,17 +482,8 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
     float det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
     if (det == 0.0f || y2 <= y0)
         return;
-    if (gClipCount > 0) {
-        // Port: nothing of the triangle in the areas to draw.
-        float left = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
-        float right = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
-        bool hit = false;
-        for (int c = 0; c < gClipCount && !hit; ++c)
-            hit = CeilToInt(y0) < gClip[c].bottom && CeilToInt(y2) > gClip[c].top && left < (float)gClip[c].right &&
-                  right >= (float)gClip[c].left - 1.0f;
-        if (!hit)
-            return;
-    }
+    if (gClipCount > 0 && !InClip(top, mid, bottom))
+        return;
     // The attributes as planes: u, v (texels 16.16), diffuse and specular
     // R, G, B (8.16).
     float a[3][kAttributes];
@@ -495,6 +554,126 @@ void Rasterize(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page
                 moved[k] = value[k] + step[k] * (from - xs);
             Span(line + from, to - from, moved, step, pixels, palette);
         }
+    }
+}
+
+// The vertex buffer's DrawPrimitive (0x18C230F0: D3DPT_TRIANGLELIST,
+// D3DFVF_TLVERTEX, after SetTexture of the batch's page).
+void FlushBatch()
+{
+    if (gBatchCount > 0) {
+        QASetPtr(gContext, kQATag_Texture, gTexture[gBatchPage]);
+        QASubmitVerticesTexture(gContext, (unsigned long)gBatchCount, gBatch);
+        QADrawTriMeshTexture(gContext, (unsigned long)(gBatchCount / 3), gMesh);
+    }
+    gBatchCount = 0;
+}
+
+inline void HardwareVertex(TQAVTexture &out, const SVertex *v)
+{
+    const float scale = 1.0f / 255.0f;
+
+    out.x = v->x;
+    out.y = v->y;
+    out.uOverW = v->u;
+    out.vOverW = v->v;
+    out.kd_r = (float)(v->diffuse >> 16 & 0xFF) * scale;
+    out.kd_g = (float)(v->diffuse >> 8 & 0xFF) * scale;
+    out.kd_b = (float)(v->diffuse & 0xFF) * scale;
+    out.ks_r = (float)(v->specular >> 16 & 0xFF) * scale;
+    out.ks_g = (float)(v->specular >> 8 & 0xFF) * scale;
+    out.ks_b = (float)(v->specular & 0xFF) * scale;
+}
+
+// A triangle of the walker: rasterized, or (hardware) into the vertex
+// buffer, which is drawn first when the page changes.
+void Draw(const SVertex *v0, const SVertex *v1, const SVertex *v2, int page)
+{
+    if (!gHardware) {
+        Rasterize(v0, v1, v2, page);
+        return;
+    }
+    if (page < 0 || page >= kPages || gTexture[page] == NULL || (gClipCount > 0 && !InClip(v0, v1, v2)))
+        return;
+    if (page != gBatchPage || gBatchCount > kBatch - 3 * 7) {
+        FlushBatch();
+        gBatchPage = page;
+    }
+    TQAVTexture *out = &gBatch[gBatchCount];
+    HardwareVertex(out[0], v0);
+    HardwareVertex(out[1], v1);
+    HardwareVertex(out[2], v2);
+    // u, v at the pixel centres as D3D has them at the integer positions
+    float ex1 = v1->x - v0->x, ey1 = v1->y - v0->y, ex2 = v2->x - v0->x, ey2 = v2->y - v0->y;
+    float det = ex1 * ey2 - ex2 * ey1;
+    if (det != 0.0f) {
+        float du1 = v1->u - v0->u, du2 = v2->u - v0->u, dv1 = v1->v - v0->v, dv2 = v2->v - v0->v;
+        float k = kSampleShift / det;
+        float shiftU = k * ((du1 * ey2 - du2 * ey1) + (du2 * ex1 - du1 * ex2));
+        float shiftV = k * ((dv1 * ey2 - dv2 * ey1) + (dv2 * ex1 - dv1 * ex2));
+        for (int i = 0; i < 3; ++i) {
+            out[i].uOverW -= shiftU;
+            out[i].vOverW -= shiftV;
+        }
+    }
+    const float right = (float)gWidth - 0.001f, bottom = (float)gHeight - 0.001f;
+    if (out[0].x >= 0.0f && out[1].x >= 0.0f && out[2].x >= 0.0f && out[0].y >= 0.0f && out[1].y >= 0.0f &&
+        out[2].y >= 0.0f && out[0].x < right && out[1].x < right && out[2].x < right && out[0].y < bottom &&
+        out[1].y < bottom && out[2].y < bottom) {
+        gBatchCount += 3;
+        return;
+    }
+    // Port: RAVE wants every vertex in the draw context (D3D clips): the
+    // triangles on the edges are cut there (all attributes are linear).
+    TQAVTexture polygon[2][9];
+    int count = 3;
+    polygon[0][0] = out[0];
+    polygon[0][1] = out[1];
+    polygon[0][2] = out[2];
+    for (int edge = 0; edge < 4 && count >= 3; ++edge) {
+        const TQAVTexture *in = polygon[edge & 1];
+        TQAVTexture *cut = polygon[(edge & 1) ^ 1];
+        int kept = 0;
+
+        for (int i = 0; i < count; ++i) {
+            const TQAVTexture &a = in[i], &b = in[(i + 1) % count];
+            float da, db;
+
+            switch (edge) {
+            case 0: da = a.x, db = b.x; break;
+            case 1: da = right - a.x, db = right - b.x; break;
+            case 2: da = a.y, db = b.y; break;
+            default: da = bottom - a.y, db = bottom - b.y; break;
+            }
+            if (da >= 0.0f)
+                cut[kept++] = a;
+            if ((da >= 0.0f) != (db >= 0.0f)) {
+                float t = da / (da - db);
+                const float *fa = &a.x, *fb = &b.x;
+                float *fc = &cut[kept].x;
+
+                for (unsigned int f = 0; f < sizeof(TQAVTexture) / sizeof(float); ++f)
+                    fc[f] = fa[f] + (fb[f] - fa[f]) * t;
+                // exactly on the edge, whatever the rounding
+                switch (edge) {
+                case 0: cut[kept].x = 0.0f; break;
+                case 1: cut[kept].x = right; break;
+                case 2: cut[kept].y = 0.0f; break;
+                default: cut[kept].y = bottom; break;
+                }
+                ++kept;
+            }
+        }
+        count = kept;
+    }
+    // the fan (count <= 7 after four edges)
+    const TQAVTexture *result = polygon[0];
+    for (int i = 1; i + 1 < count; ++i) {
+        out[0] = result[0];
+        out[1] = result[i];
+        out[2] = result[i + 1];
+        out += 3;
+        gBatchCount += 3;
     }
 }
 
@@ -689,12 +868,13 @@ void RenderLandscape(int startColumn, int startRow)
         int index = row * size + halfRow + startColumn + odd;
         unsigned int parity = (unsigned int)((column & 1) ^ odd);
         int modRow = abs(row) & 7, modColumn = (column - halfRow) % 8;
-        float v = (float)modRow * kUvStep;           // 0x18C76784
+        float v = (float)modRow * kUvStep + gUvBias; // 0x18C76784
         float u = (float)modColumn * kUvStep;        // 0x18C76788
         if (odd)
             u = u + kUvHalf;
         if (u < kUvZero)
             u = u + kUvOne;
+        u = u + gUvBias;
         bool rowValid = row >= 0 && row < size, nextValid = row + 1 >= 0 && row + 1 < size;
         bool halfValid = halfRow >= 0 && halfRow < size;
         int fogNext = row == gFogRow - 1 ? 15 : fog;
@@ -721,7 +901,7 @@ void RenderLandscape(int startColumn, int startRow)
                         vx[i].u = uv[i * 2];
                         vx[i].v = uv[i * 2 + 1];
                     }
-                    Rasterize(&vx[0], &vx[1], &vx[2], page);
+                    Draw(&vx[0], &vx[1], &vx[2], page);
                 } else {
                     // 0x18C278C0
                     page = gPage[plain] + pageBase;
@@ -732,7 +912,7 @@ void RenderLandscape(int startColumn, int startRow)
                     vx[0].v = v + kUvStep;
                     if (u + kUvStep <= kUvOne || !odd) {
                         vx[0].u = u + kUvStep;
-                        Rasterize(&vx[0], &vx[1], &vx[2], page);
+                        Draw(&vx[0], &vx[1], &vx[2], page);
                     } else {
                         // The page ends between B and C: split there.
                         SVertex m = vx[0];
@@ -741,11 +921,11 @@ void RenderLandscape(int startColumn, int startRow)
                         m.y = (float)((y - (B.height + C.height) / 2 + half) >> 16);
                         m.diffuse = Average(C.diffuse, B.diffuse);
                         m.specular = Average(C.specular, B.specular);
-                        Rasterize(&m, &vx[1], &vx[2], page);
+                        Draw(&m, &vx[1], &vx[2], page);
                         vx[0].u = kUvHalf;
                         vx[2].u = kUvZero;
                         m.u = kUvZero;
-                        Rasterize(&vx[0], &m, &vx[2], page);
+                        Draw(&vx[0], &m, &vx[2], page);
                     }
                 }
             }
@@ -763,7 +943,7 @@ void RenderLandscape(int startColumn, int startRow)
                         vx[i].u = uv[i * 2];
                         vx[i].v = uv[i * 2 + 1];
                     }
-                    Rasterize(&vx[0], &vx[1], &vx[2], page);
+                    Draw(&vx[0], &vx[1], &vx[2], page);
                 } else {
                     // 0x18C27AE0
                     float uA = u, uD = u + kUvStep + kUvHalf;
@@ -786,7 +966,7 @@ void RenderLandscape(int startColumn, int startRow)
                     vx[2].u = kUvHalf + uA;
                     vx[2].v = v;
                     if (!split) {
-                        Rasterize(&vx[0], &vx[1], &vx[2], page);
+                        Draw(&vx[0], &vx[1], &vx[2], page);
                     } else {
                         // The page ends between A and D: split there.
                         SVertex m = vx[0];
@@ -794,11 +974,11 @@ void RenderLandscape(int startColumn, int startRow)
                         m.y = (float)((y - (A.height + D.height) / 2) >> 16);
                         m.diffuse = Average(D.diffuse, A.diffuse);
                         m.specular = Average(D.specular, A.specular);
-                        Rasterize(&m, &vx[1], &vx[2], page);
+                        Draw(&m, &vx[1], &vx[2], page);
                         vx[0].u = kUvHalf;
                         vx[1].u = kUvZero;
                         m.u = kUvZero;
-                        Rasterize(&vx[0], &vx[1], &m, page);
+                        Draw(&vx[0], &vx[1], &m, page);
                     }
                 }
             }
@@ -812,6 +992,210 @@ void RenderLandscape(int startColumn, int startRow)
             ++index;
         }
     }
+}
+
+// 0x18C0F520 (hardware): the file's pages into the texture surfaces
+// (CreateLandscapeTextureSurface, 0x18C0DEA0: 44 surfaces of 256x256 or
+// 128x128 in the screen's 16-bit format; Lock, copy, Unlock). RAVE copies
+// a new texture into its own memory at QATextureDetach. RAVE's texture
+// origin is the bottom left, D3D's the top left: the pages are passed as
+// bottom-up images (kQATexture_FlipOrigin), so v keeps its meaning.
+bool HardwareTextures(const unsigned char *data)
+{
+    const int side = gHighTextures ? 256 : 128;
+    const bool rgb555 = S4DDrawIsRGB555() != 0;
+    unsigned short *pixels = new unsigned short[side * side];
+    long memory = 0;
+
+    QAEngineGestalt(gEngine, kQAGestalt_TextureMemory, &memory);
+    BBSupportTracePrintF(1, "GFX ENGINE: RAVE texture memory %ld, %d pages of %dx%d", memory, kPages, side, side);
+    for (int page = 0; page < kPages; ++page) {
+        const unsigned char *from = data + page * side * side * 2;
+        TQAImage image = {side, side, side * 2, pixels};
+
+        for (int i = 0; i < side * side; ++i)
+            pixels[i] = S4ReadLE16(from + i * 2);
+        if (QATextureNew(gEngine, kQATexture_NoCompression | kQATexture_FlipOrigin,
+                         rgb555 ? kQAPixel_RGB16 : kQAPixel_RGB16_565, &image, &gTexture[page]) != kQANoErr ||
+            QATextureDetach(gEngine, gTexture[page]) != kQANoErr) {
+            BBSupportTracePrintF(1, "GFX ENGINE: RAVE texture page %d failed", page);
+            delete[] pixels;
+            return false;
+        }
+    }
+    delete[] pixels;
+    return true;
+}
+
+void HardwareShutdown()
+{
+    for (int page = 0; page < kPages; ++page) {
+        if (gTexture[page] != NULL)
+            QATextureDelete(gEngine, gTexture[page]);
+        gTexture[page] = NULL;
+    }
+    if (gContext != NULL)
+        QADrawContextDelete(gContext);
+    gContext = NULL;
+    gEngine = NULL;
+}
+
+// 0x18C0DEA0 (hardware init: QueryD3DInterface, CreateLandscapeRenderDevice
+// and the render states) and IsHardwareRenderingAvailable: a RAVE engine
+// that maps textures in hardware, modulates and highlights them, and lets
+// the program read its draw buffer; Apple's software engine does not
+// count (slower than the software renderer).
+bool HardwareInit()
+{
+    TQADevice device;
+
+    if (!S4RaveDevice(&device, gWidth, gHeight)) {
+        BBSupportTracePrintF(1, "GFX ENGINE: no RAVE (QuickDraw 3D)");
+        return false;
+    }
+    for (TQAEngine *engine = QADeviceGetFirstEngine(&device); engine != NULL;
+         engine = QADeviceGetNextEngine(&device, engine)) {
+        long vendor = -1, id = -1, length = 0;
+        unsigned long optional = 0, fast = 0;
+        char name[256] = "";
+
+        QAEngineGestalt(engine, kQAGestalt_VendorID, &vendor);
+        QAEngineGestalt(engine, kQAGestalt_EngineID, &id);
+        QAEngineGestalt(engine, kQAGestalt_OptionalFeatures, &optional);
+        QAEngineGestalt(engine, kQAGestalt_FastFeatures, &fast);
+        if (QAEngineGestalt(engine, kQAGestalt_ASCIINameLength, &length) == kQANoErr && length > 0 &&
+            length < (long)sizeof(name))
+            QAEngineGestalt(engine, kQAGestalt_ASCIIName, name);
+        BBSupportTracePrintF(1, "GFX ENGINE: RAVE engine \"%s\" vendor %ld id %ld optional 0x%08lX fast 0x%08lX", name,
+                             vendor, id, optional, fast);
+        if (gEngine == NULL && !(vendor == kQAVendor_Apple && id == kQAEngine_AppleSW) &&
+            (optional & (kQAOptional_Texture | kQAOptional_TextureColor | kQAOptional_AccessDrawBuffer)) ==
+                (unsigned long)(kQAOptional_Texture | kQAOptional_TextureColor | kQAOptional_AccessDrawBuffer) &&
+            (fast & kQAFast_Texture))
+            gEngine = engine;
+    }
+    if (gEngine == NULL) {
+        BBSupportTracePrintF(1, "GFX ENGINE: Check setup: Hardware-rendering is not possible.");
+        return false;
+    }
+    TQARect rect = {0, gWidth, 0, gHeight};
+    // D3DRENDERSTATE_DITHERENABLE stays 0: no dithering either.
+    if (QADrawContextNew(&device, &rect, NULL, gEngine,
+                         kQAContext_NoZBuffer | kQAContext_DoubleBuffer | kQAContext_NoDither, &gContext) != kQANoErr ||
+        gContext == NULL || gContext->version < kQAVersion_1_6) {
+        BBSupportTracePrintF(1, "GFX ENGINE: RAVE draw context failed");
+        gContext = NULL;
+        HardwareShutdown();
+        return false;
+    }
+    // D3DRENDERSTATE_ZENABLE 0, TEXTUREPERSPECTIVE 0, SHADEMODE GOURAUD,
+    // SPECULARENABLE 1, stage 0 MODULATE, point sampling, CULLMODE NONE
+    // (RAVE does not cull); the picture stays in the back buffer.
+    QASetInt(gContext, kQATag_ZFunction, kQAZFunction_None);
+    QASetInt(gContext, kQATag_PerspectiveZ, kQAPerspectiveZ_Off);
+    QASetInt(gContext, kQATag_TextureFilter, kQATextureFilter_Fast);
+    QASetInt(gContext, kQATag_TextureOp, kQATextureOp_Modulate | kQATextureOp_Highlight);
+    QASetInt(gContext, kQATag_DontSwap, 1);
+    QASetFloat(gContext, kQATag_ColorBG_a, 1.0f);
+    QASetFloat(gContext, kQATag_ColorBG_r, 0.0f);
+    QASetFloat(gContext, kQATag_ColorBG_g, 0.0f);
+    QASetFloat(gContext, kQATag_ColorBG_b, 0.0f);
+    for (int i = 0; i < kBatch; ++i) {
+        TQAVTexture &v = gBatch[i];
+
+        v.z = 0.0f;
+        v.invW = 1.0f;
+        v.r = v.g = v.b = v.a = 1.0f;
+    }
+    for (int t = 0; t < kBatch / 3; ++t) {
+        gMesh[t].triangleFlags = kQATriFlags_None;
+        for (int i = 0; i < 3; ++i)
+            gMesh[t].vertices[i] = (unsigned long)(t * 3 + i);
+    }
+    gBatchCount = 0;
+    gBatchPage = -1;
+    gReadAfterEnd = false;
+    BBSupportTracePrintF(1, "GFX ENGINE: Check setup: Hardware-rendering is possible.");
+    return true;
+}
+
+// One row out of the engine's draw buffer (video memory): 8-byte FPU
+// loads, the widest the G3 has across the bus; 16-bit moves at the ends.
+// Both rows share their alignment (same x, 8-byte aligned row starts).
+void ReadRow(unsigned char *to, const unsigned char *from, long bytes)
+{
+    while (bytes > 0 && ((unsigned long)from & 7) != 0) {
+        *(unsigned short *)to = *(const unsigned short *)from;
+        to += 2, from += 2, bytes -= 2;
+    }
+    if (((unsigned long)to & 7) == 0) {
+        for (; bytes >= 32; to += 32, from += 32, bytes -= 32) {
+            double a = ((const double *)from)[0], b = ((const double *)from)[1];
+            double c = ((const double *)from)[2], d = ((const double *)from)[3];
+            ((double *)to)[0] = a;
+            ((double *)to)[1] = b;
+            ((double *)to)[2] = c;
+            ((double *)to)[3] = d;
+        }
+        for (; bytes >= 8; to += 8, from += 8, bytes -= 8)
+            *(double *)to = *(const double *)from;
+    }
+    for (; bytes > 0; to += 2, from += 2, bytes -= 2)
+        *(unsigned short *)to = *(const unsigned short *)from;
+}
+
+// The landscape surface's Lock (port: from the engine's draw buffer into
+// the system memory surface), the areas drawn or everything.
+bool ReadBack(unsigned short *pixels, int pitch)
+{
+    TQAPixelBuffer buffer;
+
+    if (QAAccessDrawBuffer(gContext, &buffer) != kQANoErr)
+        return false;
+    SClip all = {0, 0, gWidth, gHeight};
+    const SClip *areas = gClipCount > 0 ? gClip : &all;
+    int count = gClipCount > 0 ? gClipCount : 1;
+    // Port: the GUI panel covers the landscape left of its last columns
+    // (host check: only x 210-211 of 212 show through), so those pixels
+    // are not read across the bus (a quarter of the picture).
+    const int hidden = gGuiWidth > 8 ? gGuiWidth - 8 : 0;
+    for (int c = 0; c < count; ++c) {
+        SClip area = areas[c];
+
+        if (area.left < hidden)
+            area.left = hidden;
+        if (area.right <= area.left)
+            continue;
+        for (int y = area.top; y < area.bottom && y < buffer.height; ++y)
+            ReadRow((unsigned char *)pixels + y * pitch + area.left * 2,
+                    (const unsigned char *)buffer.baseAddr + y * buffer.rowBytes + area.left * 2,
+                    (long)(area.right - area.left) * 2);
+    }
+    QAAccessDrawBufferEnd(gContext, NULL);
+    return true;
+}
+
+// FUN_18C230F0's scene: BeginScene, the walker's batches, EndScene; then
+// the picture into the landscape surface.
+void HardwareScene(unsigned short *pixels, int pitch)
+{
+    S4_PROF_BEGIN(S4_PROF_LANDSCAPE_HW);
+    QARenderStart(gContext, NULL, NULL);
+    RenderLandscape(gScrollX, gScrollY);
+    FlushBatch();
+    gBatchPage = -1;
+    if (!gReadAfterEnd)
+        QASync(gContext);
+    S4_PROF_END(S4_PROF_LANDSCAPE_HW);
+    S4_PROF_BEGIN(S4_PROF_READBACK);
+    bool read = !gReadAfterEnd && ReadBack(pixels, pitch);
+    QARenderEnd(gContext, NULL);
+    if (!read) {
+        gReadAfterEnd = true;
+        if (!ReadBack(pixels, pitch))
+            BBSupportTracePrintF(0, "GFX ENGINE: RAVE draw buffer not readable");
+    }
+    S4_PROF_END(S4_PROF_READBACK);
 }
 
 }  // namespace
@@ -931,16 +1315,37 @@ int IGfxEngine::GetScreenOffsetsByMapIndices(int x, int y, int &screenX, int &sc
     return 0;
 }
 
-bool IGfxEngine::InitLandscape(int guiWidth)
+bool IGfxEngine::InitLandscape(int guiWidth, bool hardware, bool highTextures)
 {
     gGuiWidth = guiWidth;
     gWidth = GetOutputWidth();
     gHeight = GetOutputHeight();
+    BBSupportTracePrintF(1, "GFX ENGINE: Hardware(Lsc): %d", hardware ? 1 : 0);
+    BBSupportTracePrintF(1, "GFX ENGINE: HQTextQuality: %d", highTextures ? 1 : 0);
     if (!BuildTables()) {
         S4LogAlways("GfxEngine: landscape tables missing (S4ExeData.dat, tools/make_exedata.py)");
         return false;
     }
-    if (!LoadPages()) {
+    // 0x18C05CD0: a configuration that is not available falls back to
+    // software.
+    gHardware = hardware && HardwareInit();
+    if (hardware && !gHardware)
+        BBSupportTracePrintF(1, "GFX ENGINE: The requested render configuration is not available!");
+    gHighTextures = highTextures;
+    gUvBias = !gHardware ? 0.0f : highTextures ? 0.001953125f : 0.00390625f;
+    BuildUv(gHardware ? 0.001953125f : 0.0f);
+    if (!LoadPages() && gHardware) {
+        // no hardware pages: software
+        HardwareShutdown();
+        gHardware = false;
+        gUvBias = 0.0f;
+        BuildUv(0.0f);
+        if (gReload)
+            gReload(0, true, S4DDrawIsRGB555() != 0);
+        if (!LoadPages())
+            gPagePixels[0] = NULL;
+    }
+    if (!gHardware && gPagePixels[0] == NULL) {
         S4LogAlways("GfxEngine: no landscape textures (Gfx\\2.gh5)");
         return false;
     }
@@ -953,9 +1358,11 @@ void IGfxEngine::ShutdownLandscape()
 {
     gOn = false;
     if (gReload)
-        gReload(0, true, S4DDrawIsRGB555() != 0);
+        gReload(0, !gHardware || gHighTextures, S4DDrawIsRGB555() != 0);
     for (int page = 0; page < kPages; ++page)
         gPagePixels[page] = gPalette[page] = NULL;
+    HardwareShutdown();
+    gHardware = false;
 }
 
 bool LandscapeChanged()
@@ -981,10 +1388,14 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
                  height == gDrawnHeight && abs(dx) < width - gGuiWidth && abs(dy) < height;
 
     if (!delta) {
-        for (int y = 0; y < height; ++y)
-            memset((unsigned char *)pixels + y * pitch, 0, width * 2);
         gClipCount = 0;
-        RenderLandscape(gScrollX, gScrollY);
+        if (gHardware) {
+            HardwareScene(pixels, pitch);
+        } else {
+            for (int y = 0; y < height; ++y)
+                memset((unsigned char *)pixels + y * pitch, 0, width * 2);
+            RenderLandscape(gScrollX, gScrollY);
+        }
         gBaseScrollX = gScrollX;
         gBaseScrollY = gScrollY;
         gBaseFracX = gFracX;
@@ -1016,11 +1427,15 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
             SClip right = {width + dx, keepTop, width, keepBottom};
             gClip[gClipCount++] = right;
         }
-        for (int c = 0; c < gClipCount; ++c)
-            for (int y = gClip[c].top; y < gClip[c].bottom; ++y)
-                memset((unsigned char *)pixels + y * pitch + gClip[c].left * 2, 0,
-                       (size_t)(gClip[c].right - gClip[c].left) * 2);
-        RenderLandscape(gScrollX, gScrollY);
+        if (gHardware) {
+            HardwareScene(pixels, pitch);
+        } else {
+            for (int c = 0; c < gClipCount; ++c)
+                for (int y = gClip[c].top; y < gClip[c].bottom; ++y)
+                    memset((unsigned char *)pixels + y * pitch + gClip[c].left * 2, 0,
+                           (size_t)(gClip[c].right - gClip[c].left) * 2);
+            RenderLandscape(gScrollX, gScrollY);
+        }
         gClipCount = 0;
     }
     gMovedX = movedX;

@@ -12026,7 +12026,7 @@ GfxEngine.dll,0x18C0C5C0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0D140,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0DD10,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0DE80,,?start..end,unknown,gap
-GfxEngine.dll,0x18C0DEA0,,?start..end,unknown,gap
+GfxEngine.dll,0x18C0DEA0,InitHardware,Landscape.cpp,reconstructed,inferred name; HardwareInit: landscape device and render states on RAVE; object device not done
 GfxEngine.dll,0x18C0E910,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0E980,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0EA50,,?start..end,unknown,gap
@@ -12039,7 +12039,7 @@ GfxEngine.dll,0x18C0F400,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F490,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F4E0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F500,,?start..end,unknown,gap
-GfxEngine.dll,0x18C0F520,,?start..end,unknown,gap
+GfxEngine.dll,0x18C0F520,LoadTexturePage,Landscape.cpp,reconstructed,inferred name; hardware pages: HardwareTextures
 GfxEngine.dll,0x18C0F5F0,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0F780,LoadPages,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C0F850,ShowFrame,?start..end,unknown,gap
@@ -12048,7 +12048,7 @@ GfxEngine.dll,0x18C0FA30,GetCursorShape,GfxEngine.cpp,reconstructed, | gap
 GfxEngine.dll,0x18C0FA50,IsCursorVisible,GfxEngine.cpp,reconstructed, | gap
 GfxEngine.dll,0x18C0FA60,FixCursor,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FB40,IsCursorFixed,?start..end,unknown,gap
-GfxEngine.dll,0x18C0FB50,,?start..end,unknown,gap
+GfxEngine.dll,0x18C0FB50,LoadTextureSet,Landscape.cpp,reconstructed,inferred name; LoadPages (software and hardware blocks)
 GfxEngine.dll,0x18C0FC80,,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FC90,IsResolutionPossible,?start..end,unknown,gap
 GfxEngine.dll,0x18C0FE60,CheckRenderConfiguration,?start..end,unknown,gap
@@ -12083,10 +12083,10 @@ GfxEngine.dll,0x18C22550,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22D10,BuildPlayerColours,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,?start..end,unknown,gap
 GfxEngine.dll,0x18C22F30,,?start..end,unknown,gap
-GfxEngine.dll,0x18C230F0,RenderLandscape,Landscape.cpp,reconstructed,full redraw only; delta scroll open
+GfxEngine.dll,0x18C230F0,RenderLandscape,Landscape.cpp,reconstructed,software and hardware (RAVE) paths; delta scroll by clipping
 GfxEngine.dll,0x18C25610,,?start..end,unknown,gap
 GfxEngine.dll,0x18C27750,,?start..end,unknown,gap
-GfxEngine.dll,0x18C27780,BuildUv,Landscape.cpp,reconstructed,
+GfxEngine.dll,0x18C27780,BuildUv,Landscape.cpp,reconstructed,hardware half-texel bias
 GfxEngine.dll,0x18C27890,,?start..end,unknown,gap
 GfxEngine.dll,0x18C278C0,PlainTriangleUpper,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C27AE0,PlainTriangleLower,Landscape.cpp,reconstructed,

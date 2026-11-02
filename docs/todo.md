@@ -401,7 +401,18 @@ per frame on the PowerBook (debug build, full composition).
       uses the configured 1024x768 (GameSettings). The display switch
       handles both; 1024x768 costs ~1.6x per picture.
 - [ ] The tutorial's Lua script API, input.
-- [ ] Hardware renderer (D3D7 landscape) on the PowerBook.
+- [x] Hardware renderer (D3D7 landscape) on the PowerBook: RAVE (m4.2,
+      2026-11-02; findings "Hardware landscape").
+- [ ] Hardware landscape: compose objects/GUI in the RAVE draw buffer and
+      swap instead of reading the picture back (62 ms per full redraw on
+      the PowerBook); measure VRAM write speed for the object pass first.
+- [ ] Hardware objects (`ObjectHardware`, 0x18C3907A: two 512x512 object
+      texture pages, the object device, filtering from `Filtering`).
+- [ ] Hardware landscape on Mac OS 8.6 (DingusPPC has no 3D; needs a real
+      8.6 Mac with RAVE 1.6 or the fallback to software checked).
+- [ ] Hardware landscape: 128x128 pages (TextureQuality 0) not tested on
+      the PowerBook yet; the walker's camera offset (-3, -1 px vs. s4ref)
+      in both modes.
 - [x] tools/s4ref-peek (mingw ReadProcessMemory dumpers peek.c and
       peekm.c for the runtime tables): in the repo, our own code.
 
@@ -414,8 +425,7 @@ per frame on the PowerBook (debug build, full composition).
       wrapper pixel check.
 - [ ] Phase 4: map chunk contents; random-type chunks in S4_Main; exact
       software vs. hardware frame compare from a paused, identical state;
-      choose OpenGL or RAVE on the PowerBook (D3D7 subset: DrawPrimitive,
-      textures with colour keys, few render states).
+      ~~choose OpenGL or RAVE~~ (RAVE, m4.2).
 - [ ] Phase 5: oracle tests for the 137 x87 functions in game logic.
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.

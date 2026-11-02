@@ -300,7 +300,11 @@ CStateGame::CStateGame()
         return;
     // 0x004EC900 / 0x004EC270: the reload callback and the engine.
     g_pGfxEngine->SetReloadCallback(CGfxManager::ReloadLandscape);
-    if (!g_pGfxEngine->InitLandscape(kGuiWidth))
+    // GameSettings.cfg LandscapeHardware / TextureQuality (CGameSettings
+    // hands them to InitEngine; ObjectHardware is not done).
+    if (!g_pGfxEngine->InitLandscape(kGuiWidth,
+                                     CConfigManager::Instance()->GetInt("GAMESETTINGS", "LandscapeHardware", 0) != 0,
+                                     CConfigManager::Instance()->GetInt("GAMESETTINGS", "TextureQuality", 0) != 0))
         return;
     // 0x004EC21A: the minimap in the GUI's top left corner.
     g_pGfxEngine->EnableMiniMap(true, 15, 8, g_hMainWindow);
