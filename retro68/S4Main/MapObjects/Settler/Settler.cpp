@@ -41,7 +41,11 @@ bool PlayerExists(int player)
 
 int PlayerColour(int player)
 {
-    return player >= 1 && player <= 9 ? player - 1 : 0;
+    if (player < 1 || player > kSettingsPlayers)
+        return 0;
+    if (g_pGameSettings == NULL)
+        return player - 1;
+    return g_pGameSettings->m_nColour[player - 1] & 7;
 }
 
 // 0x00453180, the settler's state without its role: the direction is

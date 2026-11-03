@@ -10,6 +10,7 @@
 #include "GfxManager.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
+#include "Pathing/Tiling.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
 
@@ -22,6 +23,7 @@ enum { kTribes = 5, kTypes = 0x53, kMilitary = 10, kCastle = 15, kEyeCatcher = 0
 SBuildingInfo gInfo[kTribes][kTypes];  // 0x0068CFB0
 int gBuildings;                        // +0x18: at most 4000
 unsigned int gRoleReported;           // port: the roles logged as unported, a bit each
+bool gLoading;                         // +0x2ECC: the map's buildings are loading
 
 // 0x004262E0: the military buildings (role 10 or 15). It looks at tribe
 // 0's table whatever the building's tribe.
@@ -320,16 +322,38 @@ void CMilitaryBuildingRole::Init(CBuilding *building)
     m_nInhabitant = (unsigned short)id;
 }
 
+namespace {
+
+// 0x00432430, the first soldier in (an own one): the flag goes up and the
+// building claims its territory; while the map's buildings load only the
+// land the map gave its player is marked. Not yet: a building taken by
+// another player's soldier (its events, 0x00476030, 0x004282D0,
+// 0x0041F570), the messages and 0x00433CF0; a Dark Tribe soldier (the
+// original removes it) is let in.
+void Occupy(CMilitaryBuildingRole *role, CBuilding *building)
+{
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
+
+    role->m_bFlag = true;
+    if (gLoading)
+        MarkTerritory(x, y, building->m_nType, building->m_nOwner >> 4);
+    else
+        UpdateTerritory(x, y);
+}
+
+}  // namespace
+
 // 0x00432790, a soldier taking its place: class 2 the first free ground
 // place, class 3 the first free top one. Port: 0x004329F0 is not read
-// yet; the place and its direction are what s4ref shows, and the flag
-// goes up with the first soldier.
+// yet; the place and its direction are what s4ref shows.
 bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
 {
     CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
 
     if (settler == NULL || m_pInfo == NULL)
         return false;
+    if (!m_bFlag)
+        Occupy(this, building);
     int settlerClass = SettlerClass(settler->m_nType);
     if (settlerClass != 2 && settlerClass != 3)
         return true;
@@ -345,7 +369,6 @@ bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
     }
     settler->m_nPosition = building->m_nPosition;
     settler->m_nFlags &= 0xFFFCFFDF;
-    m_bFlag = true;
     return true;
 }
 
@@ -544,6 +567,7 @@ void LoadBuildings(const unsigned char *chunk, unsigned int size)
 {
     gBuildings = 0;
     gRoleReported = 0;
+    gLoading = true;
     for (unsigned int at = 0; chunk != NULL && at + 0x14 <= size; at += 0x14) {
         const unsigned char *record = chunk + at;
         int type = record[4];
@@ -561,4 +585,5 @@ void LoadBuildings(const unsigned char *chunk, unsigned int size)
                 AddSoldier(id, kind);
         }
     }
+    gLoading = false;
 }

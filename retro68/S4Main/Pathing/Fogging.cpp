@@ -1,8 +1,7 @@
 // S4_Main.exe: CFogging, the fog of war (Fogging.h). Not yet: the saved
 // game's chunk 0x87 (0x0051B750/0x0051B8D0), the explored-map check
-// (0x0051A430/0x0051A450/0x0051A470/0x0051A4C0), the territories' part
-// (0x0051ADE0's first half, 0x0051B4C0 and 0x0051A6E0 from the tiling)
-// and the allies' shared sight (0x00807700).
+// (0x0051A430/0x0051A450/0x0051A470/0x0051A4C0) and the allies' shared
+// sight (0x00807700).
 
 #include <string.h>
 
@@ -13,6 +12,7 @@
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "Pathing/Fogging.h"
+#include "Pathing/Tiling.h"
 
 extern IGfxEngine *g_pGfxEngine;
 
@@ -83,13 +83,138 @@ unsigned int CFogging::PlayerMask() const
     return m_bOwnOnly ? (1u << g_nLocalPlayer) >> 1 : Allies(g_nLocalPlayer);
 }
 
-// 0x0051ADE0: all tiles never seen (7). The original then sets the tiles
-// of the local player's (and allies') territories to 0, their neighbours
-// to 1 and the next rings to their ring's level (spiral entries 7 up to
-// 0x0066E5D6); the territories are not reconstructed yet.
+// 0x0051ADE0: all tiles never seen (7), then in the 16x16 blocks with
+// land of the local player (or allies) its tiles 0; around the land the
+// six neighbours 1 and the spiral entries 7 to 0x0066E5D6 (word 9, ring
+// 6) at most their ring.
 void CFogging::ResetLevels()
 {
+    unsigned int mask = PlayerMask();
+    int blocks = m_nSize >> 4;
+
     memset(m_pLevels, 7, (size_t)(m_nSize * m_nSize));
+    if (g_pTiling == NULL)
+        return;
+    for (int by = 0; by < blocks; ++by) {
+        for (int bx = 0; bx < blocks; ++bx) {
+            if ((g_pTiling->BlockOwners(bx, by) & mask) == 0)
+                continue;
+            for (int y = by * 16; y < by * 16 + 16; ++y) {
+                for (int x = bx * 16; x < bx * 16 + 16; ++x) {
+                    if ((mask & (1u << g_pTiling->Owner(x, y)) >> 1) != 0)
+                        m_pLevels[y * m_nSize + x] = 0;
+                }
+            }
+        }
+    }
+    int last = SpiralLimit(9);
+    for (int by = 0; by < blocks; ++by) {
+        for (int bx = 0; bx < blocks; ++bx) {
+            if (g_pTiling->BlockOwners(bx, by) == 0)
+                continue;
+            for (int y = by * 16; y < by * 16 + 16; ++y) {
+                for (int x = bx * 16; x < bx * 16 + 16; ++x) {
+                    int tile = y * m_nSize + x;
+                    bool changed = false;
+
+                    if (m_pLevels[tile] != 0)
+                        continue;
+                    for (int direction = 0; direction < 6; ++direction) {
+                        unsigned int next = (unsigned int)(tile + DirectionIndexStep(direction));
+
+                        if (next < (unsigned int)(m_nSize * m_nSize) && m_pLevels[next] > 1) {
+                            m_pLevels[next] = 1;
+                            changed = true;
+                        }
+                    }
+                    if (!changed || last <= 6)
+                        continue;
+                    for (int entry = 7; entry <= last; ++entry) {
+                        int dx, dy;
+
+                        if (!SpiralOffset(entry, dx, dy))
+                            break;
+                        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+                        if (tx >= (unsigned int)m_nSize || ty >= (unsigned int)m_nSize)
+                            continue;
+                        unsigned char &level = m_pLevels[ty * (unsigned int)m_nSize + tx];
+                        unsigned char ring = (unsigned char)SpiralRing(entry);
+                        if (ring < level)
+                            level = ring;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// 0x0051A6E0: the kept levels of the spiral entries 1 to 0x0066E5D6 around
+// (x, y) at most their ring.
+void CFogging::Surround(int x, int y)
+{
+    int last = SpiralLimit(9);
+
+    for (int entry = 1; entry <= last; ++entry) {
+        int dx, dy;
+
+        if (!SpiralOffset(entry, dx, dy))
+            break;
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+        if (tx >= (unsigned int)m_nSize || ty >= (unsigned int)m_nSize)
+            continue;
+        unsigned char &level = m_pLevels[ty * (unsigned int)m_nSize + tx];
+        unsigned char ring = (unsigned char)SpiralRing(entry);
+        if (ring < (level & 7))
+            level = (unsigned char)((level & 0x38) | ring);
+    }
+}
+
+// 0x0051B4C0
+void CFogging::OwnerChanged(int x, int y, int player)
+{
+    if (m_pLevels == NULL || (unsigned int)x >= (unsigned int)m_nSize || (unsigned int)y >= (unsigned int)m_nSize)
+        return;
+    unsigned char &level = m_pLevels[y * m_nSize + x];
+
+    if ((PlayerMask() & (1u << player) >> 1) != 0) {
+        if ((level & 7) != 0) {
+            level &= 0x38;
+            Surround(x, y);
+        }
+        return;
+    }
+    if ((level & 7) >= 3)
+        return;
+    level = (unsigned char)((level & 0x38) | 3);
+    // Entry 0 and its 18 neighbours: 1 or 2 next to a seen tile (the
+    // first entry 1-18 with level 0 gives its ring), else 3.
+    int last = SpiralLimit(1);
+    for (int entry = 0; entry <= last; ++entry) {
+        int dx, dy;
+
+        if (!SpiralOffset(entry, dx, dy))
+            break;
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+        if (tx >= (unsigned int)m_nSize || ty >= (unsigned int)m_nSize)
+            continue;
+        unsigned char &near = m_pLevels[ty * (unsigned int)m_nSize + tx];
+        if ((near & 7) == 0)
+            continue;
+        unsigned char ring = 3;
+        for (int k = 1; k <= last; ++k) {
+            int kx, ky;
+
+            if (!SpiralOffset(k, kx, ky))
+                break;
+            unsigned int sx = tx + (unsigned int)kx, sy = ty + (unsigned int)ky;
+            if (sx < (unsigned int)m_nSize && sy < (unsigned int)m_nSize &&
+                (m_pLevels[sy * (unsigned int)m_nSize + sx] & 7) == 0) {
+                ring = (unsigned char)SpiralRing(k);
+                break;
+            }
+        }
+        near = (unsigned char)((near & 0x38) | ring);
+    }
 }
 
 // 0x0051A760: the kept levels as this round's.

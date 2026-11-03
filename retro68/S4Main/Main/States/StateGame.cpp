@@ -33,6 +33,7 @@
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Pile/Pile.h"
 #include "Pathing/Fogging.h"
+#include "Pathing/Tiling.h"
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
@@ -52,6 +53,81 @@ enum { kGuiWidth = 212, kTriangleSize = 0x17DC28 };
 
 T_GFX_MAP_ELEMENT *gLandscape;         // 0x006829A0
 int gLandscapeSize;                    // 0x006829A8
+
+// The minimap's display (0x004F0A60, StateGameII.cpp): per entity kind
+// (0x10 settler 0x16: one with a class) its category (0x007D1790; 5 none)
+// and the bit of the minimap buttons' mask that shows it (0x007D1580);
+// per category whether it is shown (0x007D1508: 0 buildings, 1 the
+// specialists and soldiers, 2 settlers, 3 the territories). The colours
+// (0x007D1470, the MINIMAP_COLORS config vars R/G/B): the local player's,
+// its allies' and the enemies' category-1 dots white (0x007D1404 per
+// player, 0x004F0BC0), the other categories light blue (0x007D1494; the
+// config vars' defaults read 0xBF, s4ref shows 98/186/254 in 565, where
+// the values come from is not found yet).
+struct SMiniMapKind {
+    int kind, category;
+    unsigned int mask;
+};
+const SMiniMapKind kMiniMapKinds[] = {
+    {1, 2, 4}, {2, 1, 2}, {4, 1, 2}, {8, 0, 1}, {10, 0, 1}, {0x16, 1, 2}, {0x7F, 3, 8},
+};
+bool gMiniMapShown[6];                 // 0x007D1508
+SGfxColor gMiniMapPlayer = {0xFF, 0xFF, 0xFF};  // 0x007D1404 + player * 12
+SGfxColor gMiniMapOther = {98, 186, 254};      // 0x007D1494
+SGfxColor gMiniMapColour;              // 0x00681E10: the callback's answer
+
+int MiniMapCategory(int kind)
+{
+    for (unsigned int i = 0; i < sizeof(kMiniMapKinds) / sizeof(kMiniMapKinds[0]); ++i) {
+        if (kMiniMapKinds[i].kind == kind)
+            return kMiniMapKinds[i].category;
+    }
+    return 5;
+}
+
+// 0x004F0B70 (event 0x6A, the minimap's buttons): the categories of mask.
+void SetMiniMapMask(unsigned int mask)
+{
+    for (unsigned int i = 0; i < sizeof(kMiniMapKinds) / sizeof(kMiniMapKinds[0]); ++i)
+        gMiniMapShown[kMiniMapKinds[i].category] = (kMiniMapKinds[i].mask & mask) != 0;
+}
+
+// 0x00402DD0 (SetMiniMapColorCallback): the colour of the settler or
+// building on the tile, else (territories shown) the owner's; NULL for
+// none. Not yet: the territory colours (0x007D1520; category 3 is off by
+// default) and the entity kinds 2 and 4.
+SGfxColor *MiniMapColour(unsigned int tile)
+{
+    if (g_pMovingLayer == NULL)
+        return NULL;
+    IEntity *entity = GetEntity(g_pMovingLayer[tile]);
+    int owner = 0;
+
+    if (entity != NULL && entity->m_nKind == 1)
+        owner = static_cast<CSettler *>(entity)->m_nOwner;
+    else if (entity != NULL && entity->m_nKind == 8)
+        owner = static_cast<CBuilding *>(entity)->m_nOwner;
+    if ((owner & 0xF0) != 0) {
+        int kind = entity->m_nKind;
+
+        if ((entity->m_nFlags & 0x10000000) == 0 && (entity->m_nFlags & 0xF) != 0 && kind == 1)
+            kind = 0x16;
+        int category = MiniMapCategory(kind);
+        if (category < 5 && gMiniMapShown[category]) {
+            gMiniMapColour = category == 1 ? gMiniMapPlayer : gMiniMapOther;
+            return &gMiniMapColour;
+        }
+    }
+    return NULL;
+}
+
+// 0x00402F90 (SetOwnerIDCallback): the tile owner's colour + 1.
+int MiniMapOwner(int tile)
+{
+    if (g_pTiling == NULL || gLandscapeSize <= 0)
+        return 0;
+    return PlayerColour(g_pTiling->Owner(tile % gLandscapeSize, tile / gLandscapeSize)) + 1;
+}
 
 // The camera (the object 0x004CA8C0 works on; class name unknown).
 struct SCamera {
@@ -339,8 +415,13 @@ void LoadMapObjects(const std::string &path)
             S4Log("game: no chunk %d in %s", kChunks[i], path.c_str());
             continue;
         }
-        if (kChunks[i] == kChunkObjects)
+        if (kChunks[i] == kChunkObjects) {
             g_landscapeObjects.LoadMap(data, size, gLandscapeSize);
+            // 0x00402790: the owners (byte 1) into the tiling's start.
+            if (g_pTiling == NULL)
+                g_pTiling = new CTiling;
+            g_pTiling->Init(gLandscape, gLandscapeSize, data, size);
+        }
         else if (kChunks[i] == kChunkBuildings)
             LoadBuildings(data, size);
         else if (kChunks[i] == kChunkSettlers)
@@ -383,7 +464,13 @@ CStateGame::CStateGame()
         return;
     // 0x004EC21A: the minimap in the GUI's top left corner.
     g_pGfxEngine->EnableMiniMap(true, 15, 8, g_hMainWindow);
+    // 0x004EC900: the owners' colours; 0x004F0A60 and the minimap
+    // buttons' first event 0x6A (port: s4ref's start shows the buildings,
+    // specialists and settlers, mask 7; the event's source is not found).
+    g_pGfxEngine->SetOwnerIDCallback(MiniMapOwner);
+    SetMiniMapMask(7);
     // 0x004C64B0
+    g_pGfxEngine->SetMiniMapColorCallback(MiniMapColour);
     g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
     LoadMapObjects(g_pGameSettings->m_mapPath);
     // 0x00522500 (the tiling's start): the fog on the landscape.
@@ -417,10 +504,14 @@ CStateGame::~CStateGame()
     if (m_bRunning)
         ShutdownGameGui();
     g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
+    g_pGfxEngine->SetMiniMapColorCallback(NULL);
+    g_pGfxEngine->SetOwnerIDCallback(NULL);
     g_pGfxEngine->SetObjectLayerAccess(NULL, NULL, NULL);
     // 0x00522660: the tiling's end clears the fog (vtable +0x0C).
     delete g_pFogging;
     g_pFogging = NULL;
+    delete g_pTiling;
+    g_pTiling = NULL;
     MapObjectsShutdown();
     g_pGfxEngine->ShutdownLandscape();
     g_pGfxEngine->SetGfxLayerAccess(0, NULL);

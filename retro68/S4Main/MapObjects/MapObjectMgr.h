@@ -125,6 +125,8 @@ int FormationPlaces(int x, int y, int count, unsigned int flags, unsigned int fr
 // entries at 0x0066E5C4 + word * 2 (word 1: 18, 7: 90, 27: 810).
 bool SpiralOffset(int entry, int &dx, int &dy);
 int SpiralLimit(int word);
+// Entry i's ring (its byte +2), -1 past the table.
+int SpiralRing(int entry);
 enum { kSpiralSmall = 1, kSpiralNear = 7, kSpiralWide = 27 };
 
 // The value of the define name (OBJECT_..., BUILDING_..., the names the

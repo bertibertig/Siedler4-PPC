@@ -1525,3 +1525,61 @@ heights and widths. Against s4ref, text areas now differ: main menu
   (best shift 15 % vs 12 % in a grass area), mean colours within
   0.5/255, sampling at pixel centres 34.4 %: the port's plane-equation
   rasterizer differs from 0x18C2E8CB's edge setup per texel (polish).
+
+## Territories and the minimap's objects (2026-11-03, Phase 4)
+
+- CTiling: vtable 0x005F9210 (RTTI; slots +0x00 Init 0x005225B0, +0x04
+  Clear, +0x08 Tick, +0x0C/+0x10 block/unblock a tile, +0x1C SetOwner
+  0x00522B40, +0x4C retile from owners 0x00523180), object 0x009040F0,
+  pointer 0x005F916C (.rdata; every caller goes through it). Per tile a
+  u16 region id (0x009A4124; ids < 10 are the owners themselves, tiles
+  outside the regions), records 0x14 bytes at 0x009040F8: +0 owner in
+  bits 0-3, size in bits 13-21; per 16x16 block the owners' bits at
+  0x00832828 (2 bytes per block, 0x80 per row), the tiles per owner at
+  0x009A4100. The tiling's flags array 0x009A4140 is 0x00681CF0.
+- Start owners: 0x00402790 reads map chunk 6 (4 bytes per tile: object,
+  owner, flags, 0x00681E0C) and keeps the owner where the terrain type
+  is above 8, else 0; it hands them to the tiling's Init.
+- SetOwner 0x00522B40: counts first, then on land (terrain > 8) the
+  owner, the regions (0x00521910/0x005219B0/0x005222C0, eco sectors via
+  0x004A09E0), the border bits 0x0051F5C0 (tile and its 6 neighbours:
+  0x0051F520 sets light bit 7 on an owned tile with a land neighbour of
+  another owner) and the fog's vtable +0x1C 0x0051B4C0.
+- Claims: CMilitaryBuildingRole's first soldier (0x00432790 ->
+  0x00432430, role +0x1D) runs 0x00401E30(x, y) unless the map's
+  buildings are loading (CBuildingMgr +0x2ECC = 0x006E7E4C, set by
+  0x00426AD0): then 0x00401D60 only marks the player's own tiles in reach
+  (blocking bit 7). 0x00401CF0: types 0x2E/0x2F/0x30 reach 3499/3999/
+  4999 spiral entries, radius 37/40/44. 0x00401E30 (0x1B67C bytes of
+  stack): a 101x101 grid of 11-byte cells (best, influence of players
+  1-8, state, winner); occupied buildings within 100 tiles whose radius
+  + 50 >= hex distance (0x0051BCA0) add 50 - ring per entry (capped
+  0xFE, the building's tile 0xFF), ties keep the first in scan order;
+  then spiral entries up to word 77 (ring 40): the winner takes a tile
+  unless its owner has influence left there; no winner clears blocking
+  bit 7. Role vtable +0x2C (0x00432FD0) reruns it on a building's
+  destruction (0x0041FA60, 0x0041FBA0).
+- Fog (CFogging): ResetLevels 0x0051ADE0 sets the local player's (or the
+  allies') tiles 0 per block with their bit, neighbours of seen land 1
+  and spiral entries 7..word 9 at most their ring; 0x0051B4C0: gained
+  land 0 with entries 1..word 9 ringed (0x0051A6E0), lost land 3 and
+  entries 0..18 recomputed (1/2 next to seen land, else 3).
+- Minimap objects (GfxEngine): SetMiniMapColorCallback 0x18C06B50
+  (game 0x00402DD0), SetOwnerIDCallback 0x18C06E20 (game 0x00402F90:
+  the player table's colour 0x007D19C4 + owner * 0x30, + 1). RenderFrame
+  calls 0x18C10C90 (objects of the phase's tiles) before 0x18C10920
+  (landscape part, skipping samples whose hold 0x18C6D150 is not 0);
+  hold reloads from 0x18C66AC8 (tiles per sample, 0x18C11A40), 0xFF
+  after the full pass 0x18C10EC0. A tile without object colour but
+  with light bit 7 and fog < 3 gets the owner's player colour
+  (0x18C739E0 + index * 12).
+- 0x00402DD0: the moving layer's entity with a player; kind -> category
+  0x007D1790 (settler 2, settler with a class 0x16 -> 1, kinds 2/4 1,
+  buildings 8/10 0, 0x7F territory 3), shown per 0x007D1508 (0x004F0B70
+  from GUI event 0x6A with the buttons' mask, bits per kind 0x007D1580);
+  category 1 in the player's colour of 0x007D1404 (local/ally/enemy,
+  0x004F0BC0, all white), others 0x007D1494; territory fill 0x007D1520.
+  s4ref at the start: mask 7 (white soldiers, light-blue 98/186/254
+  settlers and buildings), territory fill off.
+- Player colours follow the lobby (CGameType +0x134): s4ref's free game
+  (fg.txt) draws player 1 in colour 2 (green); the port used player - 1.

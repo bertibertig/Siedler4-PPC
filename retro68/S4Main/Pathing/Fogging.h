@@ -47,6 +47,10 @@ public:
     // vtable +0x3C (0x0051B6C0): the tile (x, y) seen with radius 0x23
     // until tick for player's allies (the magic "eye" spell).
     void AddSight(int x, int y, unsigned int until, int player);
+    // vtable +0x1C (0x0051B4C0, from CTiling::SetOwner): tile (x, y) now
+    // belongs to player; the local player's land is seen (0), lost land
+    // fades to level 3 with its neighbours ringed around the rest.
+    void OwnerChanged(int x, int y, int player);
 
 private:
     struct SSight {
@@ -57,6 +61,7 @@ private:
 
     unsigned int PlayerMask() const;
     void ResetLevels();                              // 0x0051ADE0
+    void Surround(int x, int y);                     // 0x0051A6E0
     void CopyLevels(int firstRow, int endRow);       // 0x0051A760
     void ClearSight(int firstRow, int endRow);       // 0x0051A7A0
     void See(int x, int y, int radius);              // 0x0051A7D0

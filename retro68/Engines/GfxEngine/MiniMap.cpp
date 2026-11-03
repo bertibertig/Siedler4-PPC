@@ -6,11 +6,12 @@
 // EnableMiniMap gave (on top of the GUI). The colours: per terrain type
 // {r, g, b} (the minimap object's constructor 0x18C11320, from the user's
 // GfxEngine.dll through S4ExeData.dat), lit by the tile's light class,
-// greyed by flag 0x40 and darkened by the fog bits.
-//
-// Not yet: the game's colour and owner callbacks (objects, settlers and
-// territories drawn over the map, 0x18C10C90 and the second half of
-// 0x18C10EC0; SetMiniMapColorCallback / SetOwnerIDCallback).
+// greyed by flag 0x40 and darkened by the fog bits. Over the map the
+// game's callbacks draw what stands on a visible tile (settlers, the
+// territory) and the territories' borders (light bit 7) in the owner's
+// colour; such a sample holds its colour until every tile it covers was
+// asked again (0x18C6D150 counting down from 0x18C66AC8) and the landscape
+// pass leaves it alone meanwhile.
 
 #include <string.h>
 
@@ -43,6 +44,12 @@ float gTileStep8;                      // 0x18C39FA0
 float gSampleStep;                     // 0x18C39F98: samples per map tile
 int gFrameWidth, gFrameHeight;         // 0x18C39FA4 / 0x18C39FA8
 int gPhaseX, gPhaseY;                  // 0x18C737D4 / 0x18C737D8: 0..7
+GfxMiniMapColorCallback gColourCallback;  // 0x18C737DC
+GfxOwnerIdCallback gOwnerCallback;     // 0x18C76768
+// Per sample [column * 162 + row]: the visits its colour still holds
+// (0xFF: drawn by the full pass) and the tiles it covers.
+unsigned char gHold[162 * 162];        // 0x18C6D150
+unsigned char gReload[162 * 162];      // 0x18C66AC8
 
 // fistp as the game runs the x87 (S4Main/X87.h: rounding toward zero; the
 // minimap functions switch to 64-bit precision, _controlfp(0x300, 0x300),
@@ -90,6 +97,101 @@ unsigned short Colour(const T_GFX_MAP_ELEMENT &tile, bool rgb555)
     return (unsigned short)(red << 11 | Fistp((double)g * kSix) << 5 | blue);
 }
 
+int SampleIndex(int tileX, int tileY)
+{
+    return Fistp((double)tileX * gSampleStep + kHalf) * 162 + Fistp((double)tileY * gSampleStep + kHalf);
+}
+
+unsigned short *SamplePixel(unsigned short *pixels, int pitch, int tileX, int tileY)
+{
+    int row = Fistp((double)tileY * gSampleStep + kHalf), column = Fistp((double)tileX * gSampleStep + kHalf);
+
+    return (unsigned short *)((unsigned char *)pixels + row * pitch) + kSide / 2 - row / 2 + column;
+}
+
+// The colour of owner index (0x18C739E0 + index * 12: the player colours
+// one entry before GetPlayerColor's table, entry 0 black).
+unsigned short OwnerColour(int index)
+{
+    unsigned int size;
+    const unsigned char *colours = GetExeTable("gfx.players", &size);
+
+    if (index <= 0 || index > 8 || colours == NULL || size < (unsigned int)index * 12)
+        return IGfxEngine::ConvertRgbToHicol(0, 0, 0);
+    colours += (index - 1) * 12;
+    return IGfxEngine::ConvertRgbToHicol((int)S4ReadLE32(colours), (int)S4ReadLE32(colours + 4),
+                                         (int)S4ReadLE32(colours + 8));
+}
+
+// 0x18C11A40: per sample the tiles it covers.
+void CountTiles(int size)
+{
+    memset(gReload, 0, sizeof(gReload));
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x)
+            ++gReload[SampleIndex(x, y)];
+    }
+}
+
+// The callbacks for tile (x, y): true when they gave the sample a colour.
+bool AskTile(unsigned short *pixels, int pitch, const SLandscapeView &view, int x, int y, unsigned char held)
+{
+    int tile = y * view.size + x, index = SampleIndex(x, y);
+    unsigned char light = view.map[tile].light;
+    SGfxColor *colour = gColourCallback(tile);
+
+    if (colour == NULL) {
+        if ((light & 0x80) == 0 || (light & 0x38) >= 0x18)
+            return false;
+        gHold[index] = gReload[index];
+        *SamplePixel(pixels, pitch, x, y) = OwnerColour(gOwnerCallback(tile));
+        return true;
+    }
+    if ((light & 0x38) >= 0x18)
+        return false;
+    gHold[index] = held != 0 ? held : gReload[index];
+    *SamplePixel(pixels, pitch, x, y) = IGfxEngine::ConvertRgbToHicol(colour->red, colour->green, colour->blue);
+    return true;
+}
+
+// 0x18C10EC0's second half: every tile asked; objects hold the sample
+// until their first visit (0xFF), borders for a whole round.
+void AskAll(unsigned short *pixels, int pitch, const SLandscapeView &view)
+{
+    memset(gHold, 0, sizeof(gHold));
+    if (gColourCallback == NULL || gOwnerCallback == NULL)
+        return;
+    for (int y = 0; y < view.size; ++y) {
+        for (int x = 0; x < view.size; ++x)
+            AskTile(pixels, pitch, view, x, y, 0xFF);
+    }
+}
+
+// 0x18C10C90: the tiles of the phase (every 8th from it in both
+// directions); a sample whose hold runs out (or that the full pass drew)
+// asks again.
+bool AskPart(unsigned short *pixels, int pitch, const SLandscapeView &view)
+{
+    bool changed = false;
+
+    if (gColourCallback == NULL || gOwnerCallback == NULL)
+        return false;
+    for (int y = gPhaseY; y < view.size; y += 8) {
+        for (int x = gPhaseX; x < view.size; x += 8) {
+            unsigned char &hold = gHold[SampleIndex(x, y)];
+            bool ask = hold == 0;
+
+            if (!ask) {
+                --hold;
+                ask = hold == 0 || hold == 0xFE;
+            }
+            if (ask && AskTile(pixels, pitch, view, x, y, 0))
+                changed = true;
+        }
+    }
+    return changed;
+}
+
 // 0x18C10EC0, the map part: every sample.
 void DrawAll(unsigned short *pixels, int pitch, const SLandscapeView &view, bool rgb555)
 {
@@ -107,7 +209,8 @@ void DrawAll(unsigned short *pixels, int pitch, const SLandscapeView &view, bool
 }
 
 // 0x18C10920: every 8th sample in both directions from the phase, one
-// frame's share of a redraw (the fog changes); true when one changed.
+// frame's share of a redraw (the fog changes), but the samples a callback
+// colour holds; true when one changed.
 bool DrawPart(unsigned short *pixels, int pitch, const SLandscapeView &view, bool rgb555)
 {
     bool changed = false;
@@ -117,14 +220,15 @@ bool DrawPart(unsigned short *pixels, int pitch, const SLandscapeView &view, boo
         double tile = (double)gPhaseX * gTileStep +
                       (double)(Fistp((double)row * gTileStep + kHalf) * view.size);
 
-        for (int column = gPhaseX; column < kSide; column += 8) {
+        for (int column = gPhaseX; column < kSide; column += 8, tile += gTileStep8) {
+            if (gHold[column * 162 + row] != 0)
+                continue;
             unsigned short colour = Colour(view.map[Fistp(tile + kHalf)], rgb555);
 
             if (line[column] != colour) {
                 line[column] = colour;
                 changed = true;
             }
-            tile += gTileStep8;
         }
     }
     return changed;
@@ -225,9 +329,23 @@ void IGfxEngine::ForceMiniMapRefresh()
 // From SetGfxLayerAccess (0x18C05020).
 void MiniMapSetMap(int size)
 {
-    if (size > 0)
+    if (size > 0) {
         Scale(size);
+        CountTiles(size);
+    }
     gForce = true;
+}
+
+// 0x18C06B50
+void IGfxEngine::SetMiniMapColorCallback(GfxMiniMapColorCallback callback)
+{
+    gColourCallback = callback;
+}
+
+// 0x18C06E20
+void IGfxEngine::SetOwnerIDCallback(GfxOwnerIdCallback callback)
+{
+    gOwnerCallback = callback;
 }
 
 // From SetScrollOffsets / SetTriangleSize (0x18C119D0, 0x18C11720).
@@ -270,6 +388,7 @@ bool MiniMapUpdate(unsigned short *map, int mapPitch, unsigned short *frame, int
         for (int row = 0; row < kHeight; ++row)
             memset((unsigned char *)map + row * mapPitch, 0, kWidth * 2);
         DrawAll(map, mapPitch, view, rgb555);
+        AskAll(map, mapPitch, view);
         gFrameDirty = true;
         changed = true;
     }
@@ -279,6 +398,8 @@ bool MiniMapUpdate(unsigned short *map, int mapPitch, unsigned short *frame, int
         DrawFrame(frame, framePitch, view);
         changed = true;
     }
+    if (AskPart(map, mapPitch, view))
+        changed = true;
     if (DrawPart(map, mapPitch, view, rgb555))
         changed = true;
     NextPhase();

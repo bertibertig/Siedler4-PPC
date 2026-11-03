@@ -32,9 +32,9 @@ S4_Main.exe,0x004019E0,,Settler.cpp?,unknown,class=CSettler callers
 S4_Main.exe,0x00401AD0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x00401C40,,?class:CStateGame..class:CMilitaryBuildingRole,unknown,gap
 S4_Main.exe,0x00401C90,,?class:CStateGame..class:CMilitaryBuildingRole,unknown,gap
-S4_Main.exe,0x00401CF0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
-S4_Main.exe,0x00401D60,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
-S4_Main.exe,0x00401E30,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
+S4_Main.exe,0x00401CF0,TerritoryInfluence,Pathing/Tiling.cpp,reconstructed,file inferred
+S4_Main.exe,0x00401D60,MarkTerritory,Pathing/Tiling.cpp,reconstructed,file inferred
+S4_Main.exe,0x00401E30,UpdateTerritory,Pathing/Tiling.cpp,reconstructed,file inferred; 0x00425D50 not yet
 S4_Main.exe,0x004022D0,,?class:CMilitaryBuildingRole..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x004025C0,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00402790,LoadLandscape,Main/States/StateGame.cpp,reconstructed,landscape part only
@@ -44,9 +44,10 @@ S4_Main.exe,0x00402D10,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D70,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D90,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402DB0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
-S4_Main.exe,0x00402DD0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
+S4_Main.exe,0x00402DD0,MiniMapColour,Main/States/StateGame.cpp,partial,territory fill and kinds 2/4 not yet
 S4_Main.exe,0x00402F20,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x00402F30,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x00402F90,MiniMapOwner,Main/States/StateGame.cpp,reconstructed,file inferred
 S4_Main.exe,0x00402FC0,,?class:CStateGame..class:E::?$TSparseMap,unknown,gap
 S4_Main.exe,0x00403040,,?class:CStateGame..class:E::?$TSparseMap,unknown,gap
 S4_Main.exe,0x00403060,,E.cpp?,unknown,class=E::?$TSparseMap ctor
@@ -1072,7 +1073,7 @@ S4_Main.exe,0x00431D50,,?class:CManakopterHallRole..class:CMilitaryBuildingRole,
 S4_Main.exe,0x00431D70,,?class:CManakopterHallRole..class:CMilitaryBuildingRole,unknown,gap
 S4_Main.exe,0x00431F90,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
 S4_Main.exe,0x00432270,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
-S4_Main.exe,0x00432430,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
+S4_Main.exe,0x00432430,Occupy,MapObjects/Building/Building.cpp,partial,own soldier only
 S4_Main.exe,0x00432710,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00432790,CMilitaryBuildingRole::Enter,MapObjects/Building/Building.cpp,partial,0x004329F0 inferred from s4ref
 S4_Main.exe,0x004329F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
@@ -4628,7 +4629,7 @@ S4_Main.exe,0x004F09E0,,?class:CConfigVar..Main/States/StateGameII.cpp,unknown,g
 S4_Main.exe,0x004F0A10,,?class:CConfigVar..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004F0A40,,?class:CConfigVar..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x004F0A60,,?class:CConfigVar..Main/States/StateGameII.cpp,unknown,gap
-S4_Main.exe,0x004F0B70,,Main/States/StateGameII.cpp,unknown,callers
+S4_Main.exe,0x004F0B70,SetMiniMapMask,Main/States/StateGame.cpp,reconstructed,StateGameII.cpp in the original
 S4_Main.exe,0x004F0BC0,,?Main/States/StateGameII.cpp..Net/GameHost.cpp,unknown,gap
 S4_Main.exe,0x004F0CA0,,?Main/States/StateGameII.cpp..Net/GameHost.cpp,unknown,gap
 S4_Main.exe,0x004F0CB0,,?Main/States/StateGameII.cpp..Net/GameHost.cpp,unknown,gap
@@ -5768,7 +5769,7 @@ S4_Main.exe,0x0051A470,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A4C0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A650,CFogging::SetAll,Pathing/Fogging.cpp,done,vtable +0x18
 S4_Main.exe,0x0051A6A0,CFogging::Rows,Pathing/Fogging.cpp,done,
-S4_Main.exe,0x0051A6E0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
+S4_Main.exe,0x0051A6E0,CFogging::Surround,Pathing/Fogging.cpp,reconstructed,
 S4_Main.exe,0x0051A760,CFogging::CopyLevels,Pathing/Fogging.cpp,done,
 S4_Main.exe,0x0051A7A0,CFogging::ClearSight,Pathing/Fogging.cpp,done,
 S4_Main.exe,0x0051A7D0,CFogging::See,Pathing/Fogging.cpp,done,
@@ -5777,9 +5778,10 @@ S4_Main.exe,0x0051AB30,CFogging::UpdateRows,Pathing/Fogging.cpp,done,"MMX in the
 S4_Main.exe,0x0051ACD0,CFogging::ShowLevels,Pathing/Fogging.cpp,done,
 S4_Main.exe,0x0051AD30,CFogging::Init,Pathing/Fogging.cpp,partial,vtable +0x08; port allocates the levels
 S4_Main.exe,0x0051AD90,CFogging::Clear,Pathing/Fogging.cpp,done,vtable +0x0C
-S4_Main.exe,0x0051ADE0,CFogging::ResetLevels,Pathing/Fogging.cpp,partial,territories part not yet
+S4_Main.exe,0x0051ADE0,CFogging::ResetLevels,Pathing/Fogging.cpp,reconstructed,
 S4_Main.exe,0x0051B080,CFogging::Reset,Pathing/Fogging.cpp,done,vtable +0x10
 S4_Main.exe,0x0051B130,CFogging::Tick,Pathing/Fogging.cpp,partial,vtable +0x14; explored check 0x0051A470 not yet
+S4_Main.exe,0x0051B4C0,CFogging::OwnerChanged,Pathing/Fogging.cpp,reconstructed,vtable +0x1C
 S4_Main.exe,0x0051B630,CFogging::IsVisible,Pathing/Fogging.cpp,done,vtable +0x20
 S4_Main.exe,0x0051B6C0,CFogging::AddSight,Pathing/Fogging.cpp,partial,vtable +0x3C; no alliances (0x00807700)
 S4_Main.exe,0x0051B9A0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
@@ -5789,7 +5791,7 @@ S4_Main.exe,0x0051B9F0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051BA10,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051BAC0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051BBE0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
-S4_Main.exe,0x0051BCA0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
+S4_Main.exe,0x0051BCA0,HexDistance,Pathing/Tiling.cpp,reconstructed,
 S4_Main.exe,0x0051BD20,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051BD60,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051BD70,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
@@ -5886,8 +5888,8 @@ S4_Main.exe,0x0051F3B0,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F3C0,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F420,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F4F0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F520,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F5C0,,Tiling.cpp?,unknown,class=CTiling range
+S4_Main.exe,0x0051F520,CTiling::Border,Pathing/Tiling.cpp,reconstructed,
+S4_Main.exe,0x0051F5C0,CTiling::Borders,Pathing/Tiling.cpp,reconstructed,
 S4_Main.exe,0x0051F600,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F620,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F6E0,,Tiling.cpp?,unknown,class=CTiling range
@@ -5939,9 +5941,11 @@ S4_Main.exe,0x005222C0,,Tiling.cpp?,unknown,class=CTiling calls
 S4_Main.exe,0x005223B0,,Tiling.cpp?,unknown,class=CTiling calls
 S4_Main.exe,0x00522490,,Tiling.cpp?,unknown,class=CTiling calls
 S4_Main.exe,0x00522500,,Tiling.cpp?,unknown,class=CTiling calls
+S4_Main.exe,0x005225B0,CTiling::Init,Pathing/Tiling.cpp,partial,owners only; regions not yet
 S4_Main.exe,0x005226C0,,Tiling.cpp?,unknown,class=CTiling vtable
 S4_Main.exe,0x005227C0,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x00522A40,,Tiling.cpp?,unknown,class=CTiling range
+S4_Main.exe,0x00522B40,CTiling::SetOwner,Pathing/Tiling.cpp,partial,regions and eco sectors not yet
 S4_Main.exe,0x00522DF0,,Tiling.cpp?,unknown,class=CTiling vtable
 S4_Main.exe,0x00523020,,Tiling.cpp?,unknown,class=CTiling vtable
 S4_Main.exe,0x00523220,,Tiling.cpp?,unknown,class=CTiling range

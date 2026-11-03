@@ -69,6 +69,13 @@ struct SGfxColor {
     int red, green, blue;
 };
 
+// The minimap's game callbacks (__fastcall in the original), asked per
+// map tile: the colour of what stands there (NULL: nothing to show), and
+// for a border tile the index of its owner's colour (1-8: player colours
+// 0-7, 0 black).
+typedef SGfxColor *(*GfxMiniMapColorCallback)(unsigned int tile);
+typedef int (*GfxOwnerIdCallback)(int tile);
+
 class IGfxEngine {
 public:
     // GfxEngine.dll 0x18C06B60 ConvertRgbToHicol (static): 8-bit channels to
@@ -155,6 +162,8 @@ public:
     // The minimap (MiniMap.cpp): 240 x 160 at (x, y) on the screen.
     bool EnableMiniMap(bool on, int x, int y, HWND window);         // 0x18C06AA0
     void ForceMiniMapRefresh();                                      // 0x18C06C00
+    void SetMiniMapColorCallback(GfxMiniMapColorCallback callback);  // 0x18C06B50
+    void SetOwnerIDCallback(GfxOwnerIdCallback callback);            // 0x18C06E20
 
     // Player colours 0-7 (Objects.cpp): the defaults of 0x18C337C0 (the
     // game never calls SetPlayerColor 0x18C069F0); false outside 0-7.

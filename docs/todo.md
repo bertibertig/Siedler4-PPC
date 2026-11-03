@@ -38,17 +38,24 @@ takes (menus -> game start -> playing -> saving).
       tribe's build menu icons (Gfx 9/19/29/39) and the text window
       opening with the first text done (2026-11-03, PowerBook:
       m4-freegame.txt). Open: Lua AI.* functions (stand-ins).
-- [ ] Fog: the territories' part (0x0051ADE0 first half, 0x0051B4C0,
-      0x0051A6E0), alliances (0x00807700), saved games (chunk 0x87),
-      the explored-map check (0x0051A470); Tutorial 1 with fog checked
-      on the host only (PowerBook LaunchAPPL refused, 2026-11-03).
+- [ ] Fog: alliances (0x00807700), saved games (chunk 0x87), the
+      explored-map check (0x0051A470). The territories' part done
+      (2026-11-03, PowerBook: m4-freegame.txt, m4-tutorial1.txt).
+- [ ] Territories (Pathing/Tiling.cpp, 2026-11-03): owners from map
+      chunk 6, claims of occupied towers/castles (0x00401E30), border
+      bits, fog and minimap done. Open: the tiling's regions, links and
+      eco sectors (0x00520270-0x00520B30, AStarTiling), a building that
+      loses its ground (0x00425D50), a building taken by an enemy
+      (0x00432430's other branch), the building's own tiles
+      (0x0041F570), the border stones in the landscape (GfxEngine
+      objects, light bit 7). s4ref's free game shows no border on the
+      right edge of player 1's land (x 75), the port does [polish].
 - [ ] Building roles other than military, castle and eye catcher
       (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
       catchers (picture + PERMANENT patches) [5].
 - [ ] The placement check 0x00427610 (territory, ground, levelling;
-      AddBuildingEx and the build menu) and the territories (0x00681DFC,
-      0x009040F8) that AddPileEx/AddSettlers/PlayerExists (0x008076DC)
-      need [5].
+      AddBuildingEx and the build menu) and PlayerExists (0x008076DC);
+      AddPileEx/AddSettlers can now read the owners (g_pTiling) [5].
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
       stand-in); the rest of 0x00402790 (object layer, flags arrays);
       map chunk contents, the random-type chunks in S4_Main.
@@ -61,9 +68,12 @@ takes (menus -> game start -> playing -> saving).
       gfx.class at run time (does the game change 0x18C33A8C?).
 - [ ] CGfxManager shadow index (.sil 0x00585270) and the other files of
       0x00583D80; the game screen's move/zoom pointers (BlitMoveCursor).
-- [ ] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
-      0x00402F90, player colours 0x18C739E0) once objects and
-      territories exist.
+- [x] Minimap colour/owner callbacks (0x18C10C90, 0x00402DD0, owner
+      0x00402F90) and the players' lobby colours (2026-11-03, PowerBook).
+      Open: the display mask comes from the game loop's first GUI
+      message 0x6A (port: 7, what s4ref shows), the light blue of
+      0x007D1494 (MINIMAP_COLORS defaults read 0xBF), the territory fill
+      colours 0x007D1520, entity kinds 2/4.
 
 ### Playing: game loop, script, GUI, simulation [4/5]
 

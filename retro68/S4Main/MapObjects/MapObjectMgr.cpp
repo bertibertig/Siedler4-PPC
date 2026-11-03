@@ -106,6 +106,16 @@ bool SpiralOffset(int entry, int &dx, int &dy)
     return true;
 }
 
+int SpiralRing(int entry)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("spiral", &size);
+
+    if (table == NULL || entry < 0 || (unsigned int)entry * 4 + 4 > size)
+        return -1;
+    return table[entry * 4 + 2];
+}
+
 int SpiralLimit(int word)
 {
     unsigned int size;
