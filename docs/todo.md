@@ -34,6 +34,12 @@ takes (menus -> game start -> playing -> saving).
       castle, settlers, fog; the build menu shows Roman icons for a
       Viking player; script error "global new_game, line 7: indexed
       expression not a table"), s4ref .s4ref-out/m3/gs-game.png [5].
+      Analysed 2026-11-03 (findings "CGameRun::Init"): the start goods
+      come from Script\Internal\StartResources.txt via 0x004B2800 ->
+      0x0047DB80 (CreateStartResourcesFew/Medium/Many(x, y, player, AI)).
+      Next: the Lua tables Goods/Settlers/Buildings/Game with their
+      constants and AddPileEx, AddSettlers, AddBuildingEx, PlayerRace;
+      then 0x004B2800 in CStateGame; then the rest of 0x004E4710's order.
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
       stand-in); the rest of 0x00402790 (object layer, flags arrays);
       map chunk contents, the random-type chunks in S4_Main.

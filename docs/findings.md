@@ -1404,3 +1404,36 @@ heights and widths. Against s4ref, text areas now differ: main menu
   own runtime, so the music does not touch the game's rand() state.
 - Host (Tutorial 1): menu -> "music group ROMAN, playlist SETTLE",
   snd\romans_settle_01.mp3; Escape -> menu music again.
+
+## CGameRun::Init (0x004E4710), the new game's path (2026-11-03)
+
+- Order: managers (0x00473030 -> 0x00A32A24, 0x00475150 -> 0x00A32A2C,
+  0x00456610, 0x00425D40, 0x0040EAC0, 0x0046C600), CGameScriptManager
+  (0x0047D740 -> 0x007792A0; game mode 3 sets its victory callback
+  +0x638 = 0x00485480), 0x004B2680 -> 0x00A32A28, 0x004AA550, the logic
+  event queue (0x400 events of 0x20 bytes, at 0x00A32A04 +0xB0),
+  0x004E5390, 0x004B8D40, 0x004B12F0, 0x004B6E20. Saved game (+0x294):
+  0x004E55F0 (loads EsMgr, MapObjectMgr, PileMgr, AnimalMgr chunks).
+  New game: 0x004E6360(map path, flag 0x00583A00 || 0x005839F0), then
+  0x004B2800(settings), 0x0049FF10, 0x004A1F30, 0x004BA7A0; both: 
+  0x004E6500, 0x004F1530 (local slot -> settings +0x4A5 if 0xFF),
+  CGameScriptManager::StartGame (0x0047DB40), 0x00415340.
+- 0x004E6360: the map file, 0x004E7240, 0x00402790 (chunk 0xD), 0x00525CE0,
+  buildings 0x00426AD0 (chunk 8), settlers 0x00457220 (7), piles
+  0x0041B940 (9), the script (chunk 0x10, under 4 characters = none)
+  0x0047EC40; fog: 0x007D8940 = 0x10 unless settings +0x361 and +0x2B4 <= 10.
+- 0x004B2800: free game (settings +0x24 == 1): for each player i < +0x58
+  whose start resources (+0x110 - 0xB4 + 4i) are not 0, 0x0047DB80(
+  level 1-3 (+0x28 per game), x (+0xEC + 4i), y (+0x110 + 4i), player
+  i + 1, AI 0 for value 1 else value - 1). 0x0047DB80 runs
+  Script\Internal\StartResources.txt (game.lib) in the map's Lua state
+  and calls CreateStartResourcesFew/Medium/Many(x, y, player, AI). The
+  file uses Goods.AddPileEx (287x), Settlers.AddSettlers (113x),
+  Buildings.AddBuildingEx (GUARDTOWERSMALL), Game.PlayerRace and the
+  Goods/Settlers/Buildings constants, none of which the port has yet:
+  that is why the free game shows only the landscape. (Offsets of
+  0x004B2800 read from the decompiler; check against CGameSettings in
+  CGameType.h before use.)
+- 0x0049FF10: per player (count 0x007D207C), table 0x0072CEE8 stride
+  0x10C: ((n + 9) / 10 + 1) * 10 into +0x1001C. 0x004BA7A0: copies and
+  sums 8 players' statistics blocks (0x112C, stride 0x1128).
