@@ -57,6 +57,9 @@ differential tests. Exit gate at the end of Phase 3: if the measured
 reconstruction rate would put the full game beyond plan, re-evaluate a
 hybrid (recompiled leaf modules such as MapGenerator/EconomyAI behind
 their reconstructed interfaces).
+Gate result (2026-11-03): 13.8 % of the x86 code (library code left
+out) reconstructed in five days, about 31 more days at that pace
+(docs/findings.md); owner's decision: stay on Variante D, no hybrid.
 
 ## Architecture
 

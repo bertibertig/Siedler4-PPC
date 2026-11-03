@@ -25,11 +25,6 @@ takes (menus -> game start -> playing -> saving).
       "GameSettings.cfg"): the hardware probe and fallback of 0x004EC270
       (the port defaults LandscapeHardware to 0); check whether ConfigFile's
       symbolic `<NAME>` values (0x00597DC0) are still missing.
-- [ ] Reconstruction-rate gate: measured 2026-11-03 (13.8 % of the
-      x86 code in 5 days, ~31 more days at that pace; findings
-      "Front-end walk and the reconstruction-rate gate"); the owner
-      decides whether to stay on Variante D or take a hybrid for the
-      leaf DLLs (EconomyAI, MapGenerator).
 - [ ] Random map (event 0x1B69 in the map selection,
       CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
 
@@ -387,6 +382,9 @@ Done:
 - [x] Campaign progress (2026-11-03): cipher, CRC and writing
       (SetCampaignProgress 0x004E9640) reconstructed; oracle test and
       s4ref agree. Called once missions can be won (Phase 5).
+- [x] Reconstruction-rate gate (2026-11-03): 13.8 % of the x86 code in
+      5 days, ~31 more days at that pace; owner's decision: stay on
+      Variante D, no hybrid.
 - [x] m3.6 (2026-11-03, Phase 3 complete): `tests/autotest/m3-frontend.txt`
       through 13 screens on the PowerBook, 97-99.8 % vs. s4ref (briefing
       91.7 %: Wine's text), the same as the host; m3-gamesettings-clicks
