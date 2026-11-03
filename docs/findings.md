@@ -1337,3 +1337,41 @@ heights and widths. Against s4ref, text areas now differ: main menu
   original's except PlayerName and that WebHelpMode (host, 2026-11-03).
   Port deviation: LandscapeHardware defaults to 0 (software) because the
   hardware probe and fallback of 0x004EC270 are not reconstructed.
+
+## Front-end walk and the reconstruction-rate gate (2026-11-03, Phase 3 exit)
+
+- `tests/autotest/m3-frontend.txt`, 13 shots, host vs. s4ref
+  (800x600, compare_screens): menu 98.88 %, tutorial list 98.02 %,
+  single player 99.66 %, three tribes 98.99 %, briefing 91.72 % (Wine's
+  larger text), Dark Tribe 98.94 %, map list 97.03 %, game settings
+  98.36 %, back 97.03 %, menu 98.88 %, credits 99.75 %, menu 98.88 %,
+  load list 99.60 %. The rest is text (Wine's font sizing, the player
+  name), as in the single screen comparisons before.
+- Not in the walk: Mehrspieler (s4ref under Proton finds a network and
+  opens the multiplayer screen; the port shows the original's
+  "Netzwerkfehler" message, multiplayer is Phase 10), Handbuch/Tipps
+  (the browser). In s4ref, leaving the briefing by Escape once ended in
+  "Fatal error: Exception 0xc0000005 at 0x21112257" (outside S4_Main,
+  under Proton; not reproduced in the next run). Neither game leaves the
+  load list by the back gem without a selection.
+- Gate (docs/plan.md "Options"), measured from functions.csv and the
+  Ghidra exports' function sizes, library code left out: 608 of 9184
+  functions done (reconstructed, verified, partial or stand-in, partial
+  counted half by size), 207 KB of 1.50 MB x86 code = 13.8 % (S4_Main
+  10.3 %, GuiEngine2 69 %, RTComp 85 %, MapAccess 45 %, GfxEngine 32 %,
+  EventEngine 33 %; EconomyAI, MapGenerator, SaveGameAccess, Sound,
+  Video, BB_Support 0-3 %). The sources reference 1110 original
+  addresses (functions.csv lags behind them: BB_Support's trace
+  functions, for one, are in the port but not marked). Five days since
+  the start (2026-10-30), Phase 0 included: ~41 KB of x86 code per day,
+  so ~31 more days of the same pace for the rest. The front end was
+  dense in small GUI functions; the simulation (Phase 5) has larger ones.
+
+- PowerBook (2026-11-03): the same walk passes with the same numbers as
+  the host; the PowerBook writes the same GameSettings.cfg. Profile
+  build with yields every 600 ticks: credits 50.75 ms per picture
+  (median; 53 ms with yields every 10 ticks), pointer move 0.9 ms.
+- Music around the briefing (recorded from s4ref_null.monitor): the
+  menu music stops when the briefing opens (its speech plays), the
+  campaign and single player screens after it stay silent, the music
+  starts again on the main menu. The port does the same.

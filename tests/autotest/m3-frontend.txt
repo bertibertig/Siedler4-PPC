@@ -1,0 +1,86 @@
+# Phase 3 exit: one walk through every front-end screen, compared with
+# s4ref per shot (tools/compare_screens.py). Main menu -> Einführung (the
+# tutorial list) -> Einzelspieler -> the three tribes -> Römer 1 (the
+# briefing) -> back -> Dark Tribe -> back -> Freies Spiel (map list) ->
+# Start (game settings) -> back -> main menu -> Credits -> main menu ->
+# Spiel laden (free game saves; neither game leaves the list by its back
+# gem without a selection, so it comes last). Handbuch and Tipps open the browser
+# (m3-manual-tips.txt); Mehrspieler is Phase 10 (without a network the
+# message of m3-loadgame.txt; s4ref under Proton finds one).
+# Reference: s4ref (S4REF_RES=800x600), same clicks: .s4ref-out/m3/fe-*.png.
+timeout 240
+wait 3000
+move 790 590
+wait 500
+shot fe-01-menu
+click 630 184
+wait 2000
+move 790 590
+wait 500
+shot fe-02-tutorials
+key Escape
+wait 2000
+click 630 220
+wait 1500
+move 790 590
+wait 500
+shot fe-03-single
+click 440 160
+wait 1500
+move 790 590
+wait 500
+shot fe-04-tribes
+click 297 164
+wait 3000
+move 790 590
+wait 500
+shot fe-05-briefing
+key Escape
+wait 2000
+click 533 548
+wait 1500
+click 670 150
+wait 1500
+move 790 590
+wait 500
+shot fe-06-dark
+key Escape
+wait 1500
+click 550 420
+wait 3000
+move 790 590
+wait 500
+shot fe-07-maps
+click 700 545
+wait 3000
+move 790 590
+wait 500
+shot fe-08-gamesettings
+key Escape
+wait 3000
+move 790 590
+wait 500
+shot fe-09-back
+key Escape
+wait 2000
+key Escape
+wait 2000
+move 790 590
+wait 500
+shot fe-10-menu
+click 630 394
+wait 2000
+shot fe-11-credits
+click 400 300
+wait 2000
+move 790 590
+wait 500
+shot fe-12-menu
+click 630 359
+wait 2000
+click 360 345
+wait 2000
+move 790 590
+wait 500
+shot fe-13-loadgame
+quit

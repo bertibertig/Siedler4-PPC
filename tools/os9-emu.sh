@@ -41,6 +41,9 @@ EMU_SCREENSHOTS="${EMU_SCREENSHOTS:-20}"
 # Top-level entries of the game bundle beside the app (the Windows install
 # tree plus FMV/ and Music/ from the CD, see tools/extract_cd.py).
 S4_DATA_ITEMS="game.lib gfx.lib Config Gfx Snd Map Save Video Logo"
+# The port's own files from the build (fonts, pointers and the exe tables),
+# small and rebuilt often: copied on every deploy.
+S4_PORT_FILES="S4Fonts.dat S4Cursors.dat S4ExeData.dat"
 INSTALL_CD="${EMU_INSTALL_CD:-}"
 # Mirror the PowerBook G3 Lombard test machine as far as mac99 allows:
 # G3 (750, no AltiVec), PMU, 384 MB, 1024x768 at 16-bit (the LCD panel).
@@ -147,7 +150,7 @@ deploy() {
     local bundle="$BUILD_DIR/S4PPC Bundle" folder options script file
     [[ -f "$WORK_IMAGE" ]] || die "run '$0 prepare' first"
     [[ -f "$BUILD_DIR/S4PPC.bin" ]] || die "missing $BUILD_DIR/S4PPC.bin; build first"
-    [[ -d "$bundle/CFG" ]] || die "missing $bundle/CFG; configure with S4_DATA_DIR"
+    [[ -d "$bundle/Config" ]] || die "missing $bundle/Config; configure with S4_INSTALL_DIR"
     mount_work
     trap unmount_work EXIT
     folder=$(startup_folder)
@@ -184,9 +187,13 @@ deploy() {
         done
         touch "$DATA_STAMP"
     fi
+    for file in $S4_PORT_FILES; do
+        hfs hdel "$folder:$file" 2>/dev/null || true
+        hfs hcopy -r "$bundle/$file" "$folder:$file"
+    done
     # The Finder opens every visible item in Startup Items at boot (text
     # files in SimpleText, folders as windows); only the app may stay visible.
-    for file in options.cfg $S4_DATA_ITEMS ${script:+"$script"}; do
+    for file in options.cfg $S4_DATA_ITEMS $S4_PORT_FILES ${script:+"$script"}; do
         hfs hattrib +i "$folder:$file" 2>/dev/null || true
     done
     unmount_work

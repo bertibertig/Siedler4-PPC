@@ -8,13 +8,11 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-Status 2026-11-03: Phases 0-2 done (m1.1-m1.3, m2.1-m2.3); Phase 3 front
-end nearly complete (m3.1-m3.5: every menu screen through the game
-settings, Start -> briefing -> game); Phase 4 pulled forward (m4.1 map,
+Status 2026-11-03: Phases 0-3 done (m1.1-m1.3, m2.1-m2.3, m3.1-m3.6:
+every front-end screen, scripted and compared on the PowerBook); Phase 4 pulled forward (m4.1 map,
 landscape, objects, GUI in game; m4.2 hardware landscape on RAVE); first
 Phase 5 pieces (logic tick, soldiers walking by order). PowerBook: 60 ms
 per picture in Tutorial 1, 71 ms in Tutorial 5 with moving soldiers.
-PowerBook off since 2026-11-03 (QEMU for smoke tests).
 
 ## 1. Needed for a running/playable port (main focus)
 
@@ -27,16 +25,11 @@ takes (menus -> game start -> playing -> saving).
       "GameSettings.cfg"): the hardware probe and fallback of 0x004EC270
       (the port defaults LandscapeHardware to 0); check whether ConfigFile's
       symbolic `<NAME>` values (0x00597DC0) are still missing.
-- [x] Campaign progress (2026-11-03): cipher, CRC and writing
-      (SetCampaignProgress 0x004E9640) reconstructed; oracle test and
-      s4ref agree. Called once missions can be won (Phase 5).
-- [ ] One navigation script through every front-end screen
-      (`tests/autotest/m3-frontend.txt`) in s4ref, host and PowerBook,
-      compare_screens per screen; the Phase 3 milestone and release.
-- [ ] Reconstruction-rate gate (docs/plan.md "Options"): 2026-11-02
-      ~800 original addresses referenced in the sources, 365 functions
-      marked, 4 days since the start; update functions.csv (it lags:
-      S4_Main 236 reconstructed) and decide.
+- [ ] Reconstruction-rate gate: measured 2026-11-03 (13.8 % of the
+      x86 code in 5 days, ~31 more days at that pace; findings
+      "Front-end walk and the reconstruction-rate gate"); the owner
+      decides whether to stay on Variante D or take a hybrid for the
+      leaf DLLs (EconomyAI, MapGenerator).
 - [ ] Random map (event 0x1B69 in the map selection,
       CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
 
@@ -135,15 +128,13 @@ takes (menus -> game start -> playing -> saving).
 
 ### Verification and tooling
 
-- [ ] Waiting for the PowerBook: fonts sized as Windows (6aa33ae) and the
-      message dialogs: rerun m3-gamesettings-clicks.txt and
-      m4-tutorial1.txt (upload the new S4Fonts.dat first; machw.py does
-      not).
 - [ ] Waiting for the PowerBook: upload the full bundle to the MacSiedler
       root (`upload_bundle.py`).
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
 - [ ] QEMU/DingusPPC smoke test of the current build (`os9-emu`, software
-      renderer forced); verify the adapted test tools (`machw.py`,
+      renderer forced; 2026-11-03 os9-emu.sh checks Config instead of
+      Mana's CFG and copies S4Fonts/S4Cursors/S4ExeData.dat, not run to
+      the end yet); verify the adapted test tools (`machw.py`,
       `os9-emu.sh`, `upload_bundle.py`, `s4prof_report.py`).
 - [ ] LaunchAPPLServer stopped answering once after a profile run
       (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
@@ -194,9 +185,6 @@ gets measured when it lands (memory "performance first").
 ### Measurements and decisions
 
 - [ ] `s4prof_report.py` budgets for S4 scenes.
-- [ ] Waiting for the PowerBook: measure the menus with the new yields
-      (`m3-pointer-perf.txt`, `m3-credits-perf.txt`, s4-profile) and note
-      the numbers in findings.
 - [ ] Yields: check whether RumpusFTP's background share can be lowered
       in its own settings; with it, a shorter `yield_ticks` would be
       kinder to other programs. Check the front end (menus) with 600
@@ -396,6 +384,16 @@ Done (m2.3, 2026-10-31, Phase 2 complete):
 ## Phase 3
 
 Done:
+- [x] Campaign progress (2026-11-03): cipher, CRC and writing
+      (SetCampaignProgress 0x004E9640) reconstructed; oracle test and
+      s4ref agree. Called once missions can be won (Phase 5).
+- [x] m3.6 (2026-11-03, Phase 3 complete): `tests/autotest/m3-frontend.txt`
+      through 13 screens on the PowerBook, 97-99.8 % vs. s4ref (briefing
+      91.7 %: Wine's text), the same as the host; m3-gamesettings-clicks
+      and m4-tutorial1 pass on the PowerBook with the Windows-sized
+      fonts; menus with yields every 600 ticks: credits 50.75 ms per
+      picture, pointer 0.9 ms; music after the briefing silent until the
+      main menu, as in the original.
 - [x] m3.1 (2026-10-31): EventEngine.dll reconstructed (window procedure,
       dispatch to GUI and handles); the state loop with its queue
       (0x004EAB90), CGameStateEventHandle; CStateMainMenu as a state;
