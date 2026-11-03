@@ -11,8 +11,12 @@
 #include <stdio.h>
 
 #include "win32.h"
+#include "S4Main.h"
 #include "ExtraCD.h"
+#include "GfxManager.h"
+#include "BaseLib/FileEx.h"
 #include "BaseLib/LibManager.h"
+#include "GfxEngine/GfxEngine.h"
 
 CExtraCD *g_pMissionCD, *g_pAddOn, *g_pMissionCD2, *g_pMissionCD3;
 
@@ -52,10 +56,50 @@ bool AllFilesThere(const char *const *files)
     return true;
 }
 
+int gGuiSet = -1;                      // 0x00A30E54's set (-1 until a switch)
+
+// 0x00572550: a new GUI engine on another GUI set; its Gfx file (the set
+// number) replaces the old set's.
+bool SwitchGuiSet(int set, unsigned char *data, int dialog, GuiDialogCallback callback)
+{
+    if (g_pGfxManager == NULL || g_pGfxEngine == NULL)
+        return false;
+    if (g_pGuiEngine != NULL) {
+        delete g_pGuiEngine;
+        g_pGuiEngine = NULL;
+        if (gGuiSet >= 0)
+            g_pGfxManager->DisableGfxFile(gGuiSet);
+    }
+    g_pGfxManager->EnableGfxFile(set, 9, true);
+    g_pGuiEngine = new IGuiEngine;
+    if (!g_pGuiEngine->Init(g_pGfxEngine, g_pGfxManager, data, dialog, callback, g_nLanguage))
+        return false;
+    g_pGuiEngine->CloseDialog(dialog);
+    gGuiSet = set;
+    return true;
+}
+
 }  // namespace
 
+void CExtraCD::OpenStartScreens(int dialog, GuiDialogCallback callback)
+{
+    if (m_pGuiSet == NULL) {
+        unsigned int size;
+
+        m_pGuiSet = FileExLoad("Menu\\GuiSetMDStartscreens.dat", &size);
+    }
+    if (gGuiSet != 0x12)
+        SwitchGuiSet(0x12, m_pGuiSet, dialog, callback);
+}
+
+void CExtraCD::CloseStartScreens(int dialog, GuiDialogCallback callback)
+{
+    if (gGuiSet != 0)
+        SwitchGuiSet(0, g_pStartScreensGuiSet, dialog, callback);
+}
+
 CExtraCD::CExtraCD(const char *const *files, const char *registryName)
-    : m_pFiles(files), m_pRegistryName(registryName), m_bChecked(false), m_bAvailable(false)
+    : m_pGuiSet(NULL), m_pFiles(files), m_pRegistryName(registryName), m_bChecked(false), m_bAvailable(false)
 {
 }
 

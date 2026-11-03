@@ -55,7 +55,7 @@ CGameState *CreateStateLobbyMapSettings(int lobby);    // 0x004D18F0
 CGameState *CreateStateLobbyConnect(int argument);     // 0x004CBEF0 (stand-in, name inferred)
 CGameState *CreateStateLobbyGameSettings(int host);    // 0x004CD040 (name inferred)
 int MapSettingsFolder();                         // 0x007B76F4: the map selection's folder
-CGameState *CreateStateMDRandomMapParameters(int argument);  // 0x004DAB20 (stand-in, name inferred)
+CGameState *CreateStateMDRandomMapParameters(int lobby);   // 0x004DAB20 (name inferred)
 // 0x004DC020: the message dialog alone; a text id below 0xEFC or a
 // pointer to the text. "OK" goes on to the next queued state.
 CGameState *CreateStateMessageBox(int text);

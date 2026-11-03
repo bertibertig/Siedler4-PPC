@@ -27,10 +27,44 @@ takes (menus -> game start -> playing -> saving).
       symbolic `<NAME>` values (0x00597DC0) are still missing.
 - [ ] Random map (event 0x1B69 in the map selection,
       CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
-      MapGenerator itself is done and equal to the DLL (2026-11-03,
-      findings "MapGenerator.dll"); open: the screen, the holder
-      0x007D2088 with the host 0x004F1640, LoadMap's "<CODE>" path, the
-      game start.
+      MapGenerator is done and equal to the DLL (2026-11-03). Written
+      2026-11-04, builds, NOT run yet (findings "Random map screen and
+      holder"): S4Main/Main/RandomMap.cpp (holder 0x007D2088, host
+      0x004F1640, code encode/decode, in-memory map file served by
+      MapFileLoadChunk for "<CODE>" paths), CGameSettings::LoadRandomMap,
+      Main/States/StateMDRandomMapParameters.cpp (dialog 7 of
+      GuiSetMDStartscreens.dat), CExtraCD::Open/CloseStartScreens
+      (0x004E4480/0x004E43F0 with 0x00572550), object footprints from
+      ObjectInfo.xml (LoadObjectFootprints), map settings globals in
+      namespace MapSettings (StateLobbyMapSettings.h).
+      Next, in this order:
+      1. s4ref (now with the GOG product keys, S4REF_PRODUCTS): screenshot
+         main menu, map selection (random map button 0x9CB enabled?),
+         random map screen (defaults, preview, code), start -> game
+         settings -> game. Script it as tests/autotest/randommap.txt.
+      2. Same in the port: main menu with products (the registry stand-in
+         now answers Extra1/Extra2: check the menu's product buttons
+         against s4ref; the campaigns behind them are stand-ins),
+         compare_screens per state.
+      3. Same code in both: landscape/objects equal? (oracle is equal for
+         the engine; check the host's PlaceObject/Finish via a dump of
+         chunks 0xD/6 against mapgen_ref.py --raw plus 0x004F1990).
+      4. PowerBook run (mac-hw-test), milestone sub-step, commit, push.
+      Open questions: the game settings screen shows the map name from
+      _splitpath (holder +0x24 "random map" in the original?); the
+      original's player count source in 0x004DBD20 (+0x58, else +0x300);
+      the clipboard buttons use a program-internal string (0x00653FA8 is
+      the Windows clipboard); save games of random maps (holder +0x34);
+      lobby paths only logged.
+- [ ] Products: a GOG install writes HKLM Software\BlueByte\Settlers4\
+      Extra1 (Mission CD, en-US build) and Extra2 (add-on)
+      (goggame-1207659254.script), so the real game has both; s4ref
+      lacked them (findings "Products" was based on that). Since
+      2026-11-04 s4ref adds them (S4REF_PRODUCTS=none for the old state)
+      and the port's RegOpenKeyExA (Platform/win32_misc.c) answers them.
+      Re-check every front end screen that depends on products (main
+      menu buttons, map settings 0x9CB/0x9CC/0x9CD, Mission CD campaign
+      entries) against s4ref.
 
 ### Game start, map and landscape [4]
 

@@ -280,10 +280,14 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   table of 12 slots for 16 product combinations.
 - Products (Mission CD, add-on, Mission CD 2, Mission CD 3; CExtraCD
   0x004E43D0) count when their Gfx files exist and the installer's key
-  `HKLM\SOFTWARE\BlueByte\Settlers4\ExtraN` is there. The s4ref copy has
-  no such keys and shows the base-game menu; the port's empty registry
-  gives the same. A Windows install with the keys would show more buttons
-  ("Mission CD", "Add On", "Die Neue Welt", "Große Feldzüge").
+  `HKLM\SOFTWARE\BlueByte\Settlers4\ExtraN` is there. GOG's installer
+  writes Extra1 (CDVersion 901, en-US build) and Extra2 (1090)
+  (goggame-1207659254.script), so a real GOG install has the Mission CD
+  and the add-on. Until 2026-11-04 the s4ref prefix had no such keys and
+  showed the base-game menu; now tools/s4ref.sh adds them
+  (S4REF_PRODUCTS=none removes them) and the port's RegOpenKeyExA answers
+  the installer's keys. Screens compared before that date were compared
+  without products.
 - Version line " V%d.%02d.%d" from the exe version; copyright "© " + text
   0x466; logo image 0x82 for German, 0x83 otherwise.
 - GuiEngine2 draws a control by restoring the dialog background under it,
@@ -1642,3 +1646,58 @@ heights and widths. Against s4ref, text areas now differ: main menu
   preview, +0x3C the starts chunk). LoadMap (0x004EE590) treats a path
   "<CODE>" as a random map. The map file gets chunks 1, 0xD, 6, 0xDC
   (0x004F1C60).
+
+## Random map screen and holder (2026-11-04, Phase 4)
+
+Written from the analysis, builds, not yet run or compared.
+
+- Holder 0x007D2088 (vtable 0x005E8EF8): +0 Init(params) = Reset, new
+  host 0x004F1640 (0x140), preview 0xC800 bytes, map file 0x00403810,
+  InitRandomMap, CreatePreview(160); +4 Reset; +8 Generate =
+  GenerateRandomMap then chunks via 0x004F1C60 (1: host+0x120 0x18 bytes,
+  +4 players, +0xC size; 0xD landscape; 6 objects; 0xDC: host+0xC4 0x5C
+  bytes [0]=0x5C [1]=1 [2]=9, +0xC size, +0x10 players, +0x14+4p x,
+  +0x38+4p y of player p 1-8); +0xC map file; +0x10/+0x14 decode;
+  +0x18/+0x1C encode; +0x20/+0x24 "<...>" test (else "random map");
+  +0x28 "<CODE>"; +0x38 preview; +0x3C starts record.
+- Code (0x004F2240 / 0x004F1F10): 64-bit value, 8 base-32 digits
+  ('0'+d, 'A'-10+d), least significant first: bits 0-2 players-1, 3-4
+  resources/5-1, 5-8 size/64-4, 9-10 mirror, 11-14 land/10-1, 15-34 seed.
+  Decode uppercases, digits as signed chars; valid: players 1-8, size
+  0x100-0x400 step 0x40, land 10-90 step 10, seed <= 999999, char 7 '0'.
+  Decode zeroes the params first (also on failure), then [0]=0xB8 and
+  +0x28+0x10i = 0x10.
+- Host: ctor clamps size 0x40-0x400 (&~0x3F), players 1-9, loads the
+  object info (0x0040EAC0). Alloc (0x004F1860) resets the starts record
+  (0x004F1820) and allocates landscape (byte 1 = 7) and objects. Finish
+  (0x004F1930): slope nibble of landscape byte 2 (0x004F1760: up - down
+  height, (d>>1)+8, 8 flat, edges use the tile), objects byte 2 |= 1 on
+  terrain with flag 0x10 of 0x004010D0 (types 0-8, 0x50, 0x51, 0x80,
+  0x81). PlaceObject (0x004F1990): footprint records +0x962C + define*8
+  from ObjectInfo.xml (0x004103A0: flag when blocking < 1 and id in
+  0xD1/0xD2/0xD3/0xA2/0xFF: inner 1, outer building+1; else inner
+  blocking, outer blocking+building; 0xD8 building 1); rings by the
+  spiral's ring starts (u16 0x0066E5BC + 4r); inner entries must be on
+  the map, empty, (&0x43)==0 (flat objects: none), outer entries on the
+  map and (&0x43)==0; inner |= 0x41 (flat: own tile |= 0x42), outer |=
+  0x40.
+- LoadMap 0x004EE590 random branch: decode, Init, Generate, starts from
+  chunk 0xDC; no campaign/editor, resources 1, map data 1 (start goods
+  from StartResources.txt), mode 1 with conflict and cooperation, texts
+  empty, setups 1, +0x315-0x318 set, per slot tribe 5 (random), start,
+  team i, human, kind 1 for slot 0 or a network game, else the AI kind;
+  single, multiplayer, teams = players. Then the common tail 0x004EFC12.
+  The game start (0x004E6360) reads the holder's map file (port:
+  MapFileLoadChunk on a "<...>" path).
+- Screen CStateMDRandomMapParameters (factory 0x004DAB20, ctor 0x004DAB80,
+  OnEvent 0x004DAF60, callback 0x00548070, init 0x005472F0, refresh
+  0x005478F0, preview 0x004DBC90/0x004DBD20): gDialog 7 (6 in the
+  lobby); g_pMissionCD vtable +0xC(6, cb) = 0x004E4480 loads
+  Menu\GuiSetMDStartscreens.dat once and 0x00572550(0x12, data, 6, cb):
+  delete IGuiEngine, disable the old set's Gfx file (the set number),
+  enable Gfx file 0x12, new engine Init(data, dialog, cb, language),
+  CloseDialog(dialog); vtable +0x10(0, 0x00540420) switches back to set 0.
+  Event and control tables are in the source comments.
+- Port: the preview drawer 0x004DBD20 equals the map list's 0x004CF690
+  except its player count (+0x58, else +0x300), so the port reuses
+  DrawMapPreview.

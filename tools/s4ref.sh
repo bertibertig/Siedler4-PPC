@@ -32,7 +32,8 @@ set -euo pipefail
 # S4REF_HW=1 for the D3D7 landscape/object renderer, S4REF_HW=lsc for
 # the D3D7 landscape only (as the port's hardware mode), S4REF_TEXQ=0|1
 # TextureQuality (default: software, like the port; written into
-# Config/GameSettings.cfg).
+# Config/GameSettings.cfg), S4REF_PRODUCTS=gog|none (default gog: the
+# Mission CD and add-on keys GOG's installer writes; none: base game only).
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT_DIR/tools/local-env.sh"
@@ -113,6 +114,22 @@ setup_prefix() {
     [[ -f "$WINEPREFIX/system.reg" ]] || die "prefix not created (see $WORK/wineboot.log)"
 }
 
+# The products' keys as GOG's installer writes them (goggame-*.script:
+# Extra1 Mission CD, Extra2 add-on; CExtraCD needs the key and the Gfx
+# files). S4REF_PRODUCTS=none removes them (the plain base game).
+set_products() {
+    local key='HKLM\Software\BlueByte\Settlers4'
+    # Proton's own wine: proton run would wait on its steam.exe wrapper.
+    local wine="${PROTON_DIR}/files/bin/wine"
+    if [[ "${S4REF_PRODUCTS:-gog}" == none ]]; then
+        "$wine" reg delete "$key\Extra1" /f >/dev/null 2>&1 || true
+        "$wine" reg delete "$key\Extra2" /f >/dev/null 2>&1 || true
+        return 0
+    fi
+    "$wine" reg add "$key\Extra1" /v CDVersion /t REG_DWORD /d 901 /f >/dev/null 2>&1
+    "$wine" reg add "$key\Extra2" /v CDVersion /t REG_DWORD /d 1090 /f >/dev/null 2>&1
+}
+
 set_audio() {
     # The reference must never be audible on the desktop (unless
     # S4REF_AUDIO=1): its streams go into the private null sink s4ref_null
@@ -148,6 +165,7 @@ cmd_start() {
     start_x
     setup_game
     setup_prefix
+    set_products
     set_audio
     if game_running; then echo "s4ref: S4_Main.exe already running on $DISP"; return 0; fi
     if [[ -n "${S4REF_TRACE:-}" ]]; then

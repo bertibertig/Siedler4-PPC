@@ -98,6 +98,8 @@ set(S4_GAME_SOURCES
     S4Main/Main/States/StateLobbyMapSettings.cpp
     S4Main/Main/States/StateLobbyGameSettings.cpp
     S4Main/CGameType.cpp
+    S4Main/Main/RandomMap.cpp
+    S4Main/Main/States/StateMDRandomMapParameters.cpp
     S4Main/Net/Fsm.cpp
     S4Main/Net/GameHost.cpp
     S4Main/Net/NetworkEngine.cpp

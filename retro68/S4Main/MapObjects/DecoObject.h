@@ -83,4 +83,16 @@ private:
 
 extern CLandscapeObjectMgr g_landscapeObjects;
 
+// 0x004100E0's footprints (records +0x962C + define * 8, read by
+// 0x0040EAE0 for the random map host): flag set, the object blocks its
+// tile only; inner and outer are spiral rings (blocked, kept free).
+enum { kObjectDefines = 0x123 };
+struct SObjectFootprint {
+    bool flag;                         // +0
+    unsigned char inner;               // +3
+    unsigned char outer;               // +4
+};
+// By define value; false without GameData\ObjectInfo.xml.
+bool LoadObjectFootprints(SObjectFootprint *table);
+
 #endif

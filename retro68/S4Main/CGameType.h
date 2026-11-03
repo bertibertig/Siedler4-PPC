@@ -23,13 +23,14 @@ public:
     // 0x004EE590, the map file part: the map's information, players and
     // teams of the setup, the briefing texts, and with preview its
     // preview image. single: the single player game (the first slot is
-    // the local player). Not yet: save games, random maps, the player
-    // names.
+    // the local player). Not yet: save games, the player names.
     // difficulty: the single player difficulty (0x007B8DF8) the map's
     // human slots get as AI kind (2 easy, 3 hard), -1 for kind 2.
     bool LoadMap(const std::string &path, bool single, unsigned int hostAddress, bool preview,
                  int setup, int difficulty = -1);
     void LoadDescription();            // part of 0x004EE590
+    // 0x004EE590's random map part (a path "<CODE>").
+    bool LoadRandomMap(const std::string &code, bool single, int aiKind);
     // 0x004F00C0: the slot's name, with prefixes "prefix name".
     std::string GetSlotName(int slot) const;
     // 0x00578140, 0x004EFF60: the slot's name prefix (with prefixes only).

@@ -8,6 +8,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "MapFile.h"
+#include "Main/RandomMap.h"
 #include "BaseLib/Unpacker.h"
 
 namespace {
@@ -107,6 +108,10 @@ long ContainerOffset(FILE *file)
 unsigned char *MapFileLoadChunk(const char *path, unsigned int type, unsigned int *size)
 {
     unsigned char head[kChunkHeader], word[4];
+
+    // 0x004E6360: a random map ("<CODE>") is the holder's map file.
+    if (CRandomMap::IsRandom(path, NULL))
+        return g_randomMap.LoadChunk(type, size);
     FILE *file = S4FOpen(path, "rb");
 
     *size = 0;

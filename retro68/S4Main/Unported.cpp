@@ -64,11 +64,6 @@ CGameState *CreateStateLobbyConnect(int argument)
     return UnportedState("CStateLobbyConnect 0x004CBEF0", argument);
 }
 
-CGameState *CreateStateMDRandomMapParameters(int argument)
-{
-    return UnportedState("CStateMDRandomMapParameters 0x004DAB20", argument);
-}
-
 // 0x00582300: trace configuration (Config files, levels).
 void InitTraceSettings()
 {

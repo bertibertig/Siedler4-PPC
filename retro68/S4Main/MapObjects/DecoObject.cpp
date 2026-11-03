@@ -86,19 +86,20 @@ CLandscapeObjectMgr::CLandscapeObjectMgr()
     memset(m_pingPong, 0, sizeof(m_pingPong));
 }
 
-// 0x004100E0. The original reads the whole file with BaseLib's XML
-// reader (blocking, building, repellent, animType, layer, pingPong per
-// object); the port scans for what it uses so far: an object's pingPong,
-// stored by its define value - 1 (the map's object types).
-void CLandscapeObjectMgr::LoadObjectInfo()
+namespace {
+
+// GameData\ObjectInfo.xml's objects: each "<object id="NAME">" with its
+// define value and text up to "</object>" (NULL without the file).
+typedef void (*ObjectVisitor)(int id, const char *from, const char *to, void *context);
+
+bool VisitObjectInfo(ObjectVisitor visit, void *context)
 {
     unsigned int size;
     unsigned char *data = FileExLoad("GameData\\ObjectInfo.xml", &size);
 
-    memset(m_pingPong, 0, sizeof(m_pingPong));
     if (data == NULL) {
         BBSupportTracePrintF(3, "ObjectInfo.xml not found");
-        return;
+        return false;
     }
     const char *text = (const char *)data, *end = text + size;
     const char *object = text;
@@ -117,18 +118,69 @@ void CLandscapeObjectMgr::LoadObjectInfo()
         while (close < end && ((size_t)(end - close) < sizeof(kClose) - 1 ||
                                memcmp(close, kClose, sizeof(kClose) - 1) != 0))
             ++close;
-        int id = GetDefine(name, (size_t)(quote - name));
-        static const char kPingPong[] = "<pingPong>";
-        for (const char *at = quote; at + sizeof(kPingPong) <= close; ++at) {
-            if (memcmp(at, kPingPong, sizeof(kPingPong) - 1) == 0) {
-                if (id > 0 && id < 0x123)
-                    m_pingPong[(id - 1) & 0xFF] = atoi(at + sizeof(kPingPong) - 1) != 0;
-                break;
-            }
-        }
+        visit(GetDefine(name, (size_t)(quote - name)), quote, close, context);
         object = close;
     }
     delete[] data;
+    return true;
+}
+
+// The value of the object's <tag> (atoi of its text), 0 without it.
+int TagValue(const char *from, const char *to, const char *tag)
+{
+    size_t length = strlen(tag);
+
+    for (const char *at = from; at + length < to; ++at)
+        if (memcmp(at, tag, length) == 0)
+            return atoi(at + length);
+    return 0;
+}
+
+void VisitPingPong(int id, const char *from, const char *to, void *context)
+{
+    bool *pingPong = (bool *)context;
+
+    if (id > 0 && id < 0x123)
+        pingPong[(id - 1) & 0xFF] = TagValue(from, to, "<pingPong>") != 0;
+}
+
+// 0x004103A0..0x004104B2: flag for the flat objects (no blocking, ids
+// 0xD1-0xD3, 0xA2, 0xFF): only the tile itself plus building rings;
+// otherwise blocking rings blocked and building rings more kept free.
+// Type 0xD8 keeps one ring free whatever the file says.
+void VisitFootprint(int id, const char *from, const char *to, void *context)
+{
+    SObjectFootprint *table = (SObjectFootprint *)context;
+
+    if (id <= 0 || id >= kObjectDefines)
+        return;
+    int blocking = TagValue(from, to, "<blocking>");
+    unsigned char building = (unsigned char)TagValue(from, to, "<building>");
+    bool flat = id == 0xD1 || id == 0xD2 || id == 0xA2 || id == 0xFF || id == 0xD3;
+
+    if (id == 0xD8)
+        building = 1;
+    table[id].flag = blocking < 1 && flat;
+    table[id].inner = table[id].flag ? 1 : (unsigned char)blocking;
+    table[id].outer = (unsigned char)((table[id].flag ? 1 : blocking) + building);
+}
+
+}  // namespace
+
+// 0x004100E0. The original reads the whole file with BaseLib's XML
+// reader (blocking, building, repellent, animType, layer, pingPong per
+// object); the port scans for what it uses: an object's pingPong,
+// stored by its define value - 1 (the map's object types).
+void CLandscapeObjectMgr::LoadObjectInfo()
+{
+    memset(m_pingPong, 0, sizeof(m_pingPong));
+    VisitObjectInfo(VisitPingPong, m_pingPong);
+}
+
+bool LoadObjectFootprints(SObjectFootprint *table)
+{
+    memset(table, 0, sizeof(SObjectFootprint) * kObjectDefines);
+    return VisitObjectInfo(VisitFootprint, table);
 }
 
 // 0x0040EFD0 for a new object (the original's last two arguments: an id

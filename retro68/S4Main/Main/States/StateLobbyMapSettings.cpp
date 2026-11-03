@@ -22,10 +22,32 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "GfxEngine/GfxEngine.h"
 #include "Main/GameState.h"
+#include "Main/States/StateLobbyMapSettings.h"
 #include "Net/GameHost.h"
 #include "Net/NetworkEngine.h"
 
 CGameSettings *g_pGameSettings;        // 0x007B65C0
+
+// Shared with the random map screen (StateLobbyMapSettings.h).
+namespace MapSettings {
+bool gLobby;                           // 0x007B76EC: the multiplayer host's map selection
+int gPlayers;                          // 0x007B76FC
+int gTeams;                            // 0x007B7700
+int gResources;                        // 0x007B7708
+int gMode;                             // 0x007B770C: 1 conflict, 2 cooperation, 3 free teams, 5 alone
+int gSetup;                            // 0x007B7710
+bool gPlayersAdjustable;               // 0x007B7726
+bool gTeamsAdjustable;                 // 0x007B7727
+std::string gGameName;                 // 0x007B772C (a wide string in the original)
+std::string gPassword;                 // 0x007B773C
+int gDialog;                           // 0x007B774C: 0x12, 3 in the lobby
+unsigned char gGameFlags;              // 0x007B7750
+unsigned char gProducts;               // 0x00A15880: bit 0, an add-on or Mission CD 2/3
+unsigned char gGameFlags2;             // 0x007B7751: the random map's Mission CD 2 flag
+unsigned char gProducts2;              // 0x00A15881
+}  // namespace MapSettings
+
+using namespace MapSettings;
 
 namespace {
 
@@ -86,27 +108,15 @@ struct SMapEntry {
     std::string setupName;             // +0x48
 };
 
-bool gLobby;                           // 0x007B76EC: the multiplayer host's map selection
 bool gEscapeToLobby;                   // 0x007B7788
 int gMapCount;                         // 0x007B76F0
 int gFolder;                           // 0x007B76F4: 0 Singleplayer, 1 Multiplayer, 2 User
 SMapEntry **gMaps;                     // 0x007B76F8
-int gPlayers;                          // 0x007B76FC
-int gTeams;                            // 0x007B7700
 int gSelection = -1;                   // 0x007B7704
-int gResources;                        // 0x007B7708
-int gMode;                             // 0x007B770C: 1 conflict, 2 cooperation, 3 free teams, 5 alone
-int gSetup;                            // 0x007B7710
 std::string gSetupName;                // 0x007B7714
 bool gModeAdjustable;                  // 0x007B7724
 bool gResourcesAdjustable;             // 0x007B7725
-bool gPlayersAdjustable;               // 0x007B7726
-bool gTeamsAdjustable;                 // 0x007B7727
 bool gSetupAdjustable;                 // 0x007B7728
-std::string gGameName;                 // 0x007B772C (a wide string in the original)
-std::string gPassword;                 // 0x007B773C
-int gDialog;                           // 0x007B774C: 0x12, 3 in the lobby
-unsigned char gGameFlags;              // 0x007B7750
 const char *const kFolders[3] = {      // 0x007B7758, 0x007B7768, 0x007B7778
     "Singleplayer", "Multiplayer", "User",
 };
@@ -116,7 +126,6 @@ DWORD gLastFrame;                      // 0x007B7748 (inferred)
 // The dialog callback's state.
 bool gFilling;                         // 0x00A1587A: the callback is filling the dialog
 int gClickedMap;                       // 0x00A1587C
-unsigned char gProducts;               // 0x00A15880: bit 0, an add-on or Mission CD 2/3
 int gScroll;                           // 0x00A15884
 
 void SendEvent(unsigned int type, unsigned int wParam)

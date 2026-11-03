@@ -13,12 +13,32 @@
 
 static unsigned int gControlWord = 0x9001F; /* MSVC default: 53-bit, all masked */
 
+/* The keys GOG's installer creates (goggame-*.script): the game, the
+   Mission CD (Extra1) and the add-on (Extra2), which CExtraCD asks for.
+   Their values are not read. */
+static const char *const kInstalledKeys[] = {
+    "SOFTWARE\\BlueByte\\Settlers4",
+    "SOFTWARE\\BlueByte\\Settlers4\\Extra1",
+    "SOFTWARE\\BlueByte\\Settlers4\\Extra2",
+};
+
 LSTATUS RegOpenKeyExA(HKEY key, LPCSTR subKey, DWORD options, DWORD access, HKEY *result)
 {
-    (void)key; (void)options; (void)access;
-    S4Log("win32: RegOpenKeyExA(%s): no registry", subKey ? subKey : "");
+    unsigned int i;
+
+    (void)options; (void)access;
     if (result)
         *result = NULL;
+    if (key == HKEY_LOCAL_MACHINE && subKey != NULL) {
+        for (i = 0; i < sizeof(kInstalledKeys) / sizeof(kInstalledKeys[0]); ++i) {
+            if (_stricmp(subKey, kInstalledKeys[i]) == 0) {
+                if (result)
+                    *result = (HKEY)(i + 1);
+                return ERROR_SUCCESS;
+            }
+        }
+    }
+    S4Log("win32: RegOpenKeyExA(%s): no such key", subKey ? subKey : "");
     return ERROR_FILE_NOT_FOUND;
 }
 

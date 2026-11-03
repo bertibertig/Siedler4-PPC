@@ -10,6 +10,7 @@
 #include "S4Main.h"
 #include "StringEngineEx.h"
 #include "MapAccess/MapAccess.h"
+#include "Main/RandomMap.h"
 #include "BB_Support/BBSupport.h"
 
 CGameSettings::CGameSettings() : m_pPreview(NULL)
@@ -186,6 +187,69 @@ void CGameSettings::LoadDescription()
         m_tips = tips;
 }
 
+// 0x004EE590's random map part: the holder generates the map of the code
+// (its map file then serves the game), with the starts of its 0xDC chunk;
+// every slot a player of its own team with a tribe of choice, the first
+// one local, the others AIs alone (else humans). Mode conflict and
+// cooperation, start goods from the resource level.
+bool CGameSettings::LoadRandomMap(const std::string &code, bool single, int aiKind)
+{
+    SRandomMapParams params;
+
+    if (!CRandomMap::Decode(code, params))
+        return false;
+    g_randomMap.Init(params);
+    if (!g_randomMap.Generate() || !g_randomMap.HasMapFile())
+        return false;
+    m_bCampaign = false;
+    m_bEditor = false;
+    unsigned int size;
+    unsigned char *starts = g_randomMap.LoadChunk(0xDC, &size);
+
+    if (starts == NULL || size < 0x5C) {
+        delete[] starts;
+        return false;
+    }
+    m_nSize = (int)S4ReadLE32(starts + 0x0C);
+    m_nResources = 1;
+    m_nEditable = 1;
+    m_nMode = 1;
+    m_bCooperation = true;
+    m_bConflict = true;
+    m_goal.erase();
+    m_description.erase();
+    m_tips.erase();
+    m_title.erase();
+    m_nSetups = 1;
+    m_nPlayers = (int)S4ReadLE32(starts + 0x10);
+    m_bFlag0 = m_bFlag1 = m_bNoFlag2 = m_bPreview = true;
+    for (int i = 0; i < m_nPlayers && i < kSettingsPlayers; ++i) {
+        m_bClosed[i] = false;
+        m_nTribe[i] = 5;
+        m_nStartX[i] = (int)S4ReadLE32(starts + 0x18 + i * 4);
+        m_nStartY[i] = (int)S4ReadLE32(starts + 0x3C + i * 4);
+        m_nTeam[i] = i;
+        m_bHuman[i] = true;
+        m_bRandomTribe[i] = true;
+        m_nSlotKind[i] = i == 0 || !single ? 1 : aiKind;
+        if (m_nSlotKind[i] != 1)
+            m_name[i] = GetAIName(i);
+    }
+    delete[] starts;
+    m_bSinglePlayer = true;
+    m_nTeams = m_nPlayers;
+    m_bMultiplayer = true;
+    // 0x004EFC12
+    for (int i = 0; i < m_nPlayers && i < kSettingsPlayers; ++i)
+        m_nColour[i] = i;
+    if (m_nTeams == 1 || (m_bNoFlag2 && m_bFlag1 && !m_bCampaign && m_bSingle))
+        m_bAlone = true;
+    m_bFlag5 = false;
+    m_b4A4 = true;
+    return true;
+}
+
+
 bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int hostAddress,
                             bool preview, int setup, int difficulty)
 {
@@ -198,6 +262,10 @@ bool CGameSettings::LoadMap(const std::string &path, bool single, unsigned int h
     m_bSingle = single;
     m_nHostAddress = hostAddress;
     m_mapPath = path;
+    std::string code;
+
+    if (CRandomMap::IsRandom(path, &code))
+        return LoadRandomMap(code, single, aiKind);
     MA_OpenMapFile(path.c_str(), &checksum, &error, preview);
     if (error != kMaOk) {
         // 0x004F69B0: the game's trace.
