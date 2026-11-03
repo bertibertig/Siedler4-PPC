@@ -142,6 +142,7 @@ set(S4_GAME_SOURCES
     Engines/EventEngine/EventEngine.cpp
     Engines/SoundEngine/SoundEngine.cpp
     Engines/MapAccess/MapAccess.cpp
+    Engines/MapGenerator/MapGenerator.cpp
     Engines/GuiEngine2/GuiEngine.cpp
     Engines/RTComp/RTComp.cpp
     # Stand-in until GfxEngine.dll is reconstructed (GUI-only mode).

@@ -27,6 +27,10 @@ takes (menus -> game start -> playing -> saving).
       symbolic `<NAME>` values (0x00597DC0) are still missing.
 - [ ] Random map (event 0x1B69 in the map selection,
       CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
+      MapGenerator itself is done and equal to the DLL (2026-11-03,
+      findings "MapGenerator.dll"); open: the screen, the holder
+      0x007D2088 with the host 0x004F1640, LoadMap's "<CODE>" path, the
+      game start.
 
 ### Game start, map and landscape [4]
 
@@ -110,9 +114,12 @@ takes (menus -> game start -> playing -> saving).
 - [ ] The real path planner (Pathing/TilesAndLinks.cpp, AStarTiling
       0x00518730, CAStar64Normal 0x005194B0) and sectors (0x004743D0)
       instead of the port's A* stand-in (Pathing/Walking.cpp).
-- [ ] Settler roles (walking, working, carried goods), animals (kind
-      0x80, CLandAnimal), waves, border stones, settler icons, the
-      object pass's later list.
+- [ ] Settler roles (walking, working, carried goods), waves, border
+      stones, settler icons, the object pass's later list.
+- [ ] Animals (kind 0x80, CLandAnimal) and the ambient effects with the
+      EcoManager (findings "Animals"): no map has them, the animal
+      manager's tick 0x00415E80 spawns them from the EcoManager's block
+      statistics (0x007DB3A8) and draws on the game RNG [5].
 - [ ] Buildings: other roles (0x00424AF0), sites/construction, ground
       marks (0x0041F570), door (+0x150), soldier heads (0x00586770),
       free-tile search for new soldiers (0x0066E6EC), 0x004329F0; the

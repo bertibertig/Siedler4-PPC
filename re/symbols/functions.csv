@@ -13367,63 +13367,73 @@ MapAccess.dll,0x19C06850,Unwind@19c06850,,library,region
 MapAccess.dll,0x19C06870,Unwind@19c06870,,library,region
 MapAccess.dll,0x19C06890,Unwind@19c06890,,library,region
 MapAccess.dll,0x19C068B0,Unwind@19c068b0,,library,region
-MapGenerator.dll,0x1A801000,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801630,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8017E0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801B90,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801C90,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801CC0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801CD0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801D10,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801D50,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801D70,,?start..end,unknown,gap
-MapGenerator.dll,0x1A801DC0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8027D0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802A40,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802A80,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802A90,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802AC0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802AF0,,?start..end,unknown,gap
+MapGenerator.dll,0x1A801000,CLandMassFree::CLandMassFree,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801030,CLandMassFree::Place,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801630,CShape::CShape,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8017E0,CShape::Draw,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801A40,CShape::Fill,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801B90,ChooseStep,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801C60,CShape::Outline,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801C90,CGrid16::CGrid16,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801CC0,CGrid16::~CGrid16,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801CD0,CGrid16::Get,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801D10,CGrid16::Set,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801D50,CGrid16::Clear,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801D70,CCoarseMap::CCoarseMap,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A801DC0,CCoarseMap::Build,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8027D0,CCoarseMap::Nearest,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802A40,CGrid8::CGrid8,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802A80,CGrid8::~CGrid8,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802A90,CGrid8::Get,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802AC0,CGrid8::Set,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802AF0,CGrid8::GetAt,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
 MapGenerator.dll,0x1A802B20,,?start..end,unknown,gap
 MapGenerator.dll,0x1A802B30,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802B40,,?start..end,unknown,gap
-MapGenerator.dll,0x1A802F60,,?start..end,unknown,gap
-MapGenerator.dll,0x1A803120,,?start..end,unknown,gap
+MapGenerator.dll,0x1A802B40,CMountainShape::CMountainShape,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802BB0,CMountainShape::Fill,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A802F60,CLandShape::CLandShape,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A803000,CLandShape::Paint,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A803120,CLandShape::Outline,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
 MapGenerator.dll,0x1A803180,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8031A0,InitRandomMap,?start..end,unknown,gap
-MapGenerator.dll,0x1A8035C0,CreatePreview,?start..end,unknown,gap
-MapGenerator.dll,0x1A8042B0,GenerateRandomMap,?start..end,unknown,gap
-MapGenerator.dll,0x1A8059E0,GetRandomMapGeneratorInterfaceVersion,?start..end,unknown,gap
-MapGenerator.dll,0x1A8059F0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A805AF0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A805DB0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A805E10,,?start..end,unknown,gap
-MapGenerator.dll,0x1A805E70,,?start..end,unknown,gap
-MapGenerator.dll,0x1A805EF0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806080,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806380,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8065D0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8067C0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8069D0,,?start..end,unknown,gap
+MapGenerator.dll,0x1A8031A0,InitRandomMap,Engines/MapGenerator/MapGenerator.cpp,reconstructed,
+MapGenerator.dll,0x1A8035C0,CreatePreview,Engines/MapGenerator/MapGenerator.cpp,reconstructed,
+MapGenerator.dll,0x1A8042B0,GenerateRandomMap,Engines/MapGenerator/MapGenerator.cpp,reconstructed,
+MapGenerator.dll,0x1A8059E0,GetRandomMapGeneratorInterfaceVersion,Engines/MapGenerator/MapGenerator.cpp,reconstructed,
+MapGenerator.dll,0x1A8059F0,Border,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A805AF0,Spread,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A805DB0,Replace,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A805E10,MirrorDiagonal,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A805E70,MirrorPoint,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A805EF0,Slopes,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806080,CLandMassMirror::CLandMassMirror,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8060A0,CLandMassMirror::Place,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806380,CLandMassMirror::RandomCell,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8065D0,CMountainShape::CMountainShape (derived),Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806610,CMountainShape::Outline,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806680,CMountainShape::Paint,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8067C0,CObjectShape::CObjectShape,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806820,CObjectShape::Paint,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8069D0,CPlayerSlot::CPlayerSlot,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
 MapGenerator.dll,0x1A806A20,,?start..end,unknown,gap
 MapGenerator.dll,0x1A806A30,,?start..end,unknown,gap
 MapGenerator.dll,0x1A806A50,,?start..end,unknown,gap
 MapGenerator.dll,0x1A806A70,,?start..end,unknown,gap
 MapGenerator.dll,0x1A806A90,,?start..end,unknown,gap
 MapGenerator.dll,0x1A806AB0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806AD0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806B60,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806BB0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A806CF0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807020,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807040,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807080,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807460,,?start..end,unknown,gap
-MapGenerator.dll,0x1A8075F0,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807780,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807A30,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807C90,,?start..end,unknown,gap
-MapGenerator.dll,0x1A807CA0,,?start..end,unknown,gap
+MapGenerator.dll,0x1A806AD0,CPreviewShape::CPreviewShape,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806B60,CPreviewShape::Paint,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806BB0,CRiver::FromStart,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A806CF0,CRiver::FromLand,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807020,CRiver::~CRiver,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807040,CRiver::Run,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807080,RiverReach,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807460,NearestWater,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8075D0,static init: gSpiral,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A8075F0,WaterNeighbours,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807780,JoinWater,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807A30,CHexSpiral::Build,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807C90,CHexSpiral::Reset,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
+MapGenerator.dll,0x1A807CA0,CHexSpiral::Next,Engines/MapGenerator/MapGenerator.cpp,reconstructed,name inferred
 MapGenerator.dll,0x1A807CE0,,?start..end,unknown,gap
 MapGenerator.dll,0x1A807CEC,,,library,region
 MapGenerator.dll,0x1A807D00,,,library,region

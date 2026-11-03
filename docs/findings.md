@@ -1583,3 +1583,62 @@ heights and widths. Against s4ref, text areas now differ: main menu
   settlers and buildings), territory fill off.
 - Player colours follow the lobby (CGameType +0x134): s4ref's free game
   (fg.txt) draws player 1 in colour 2 (green); the port used player - 1.
+
+## Animals (2026-11-03, analysis only; moved to Phase 5)
+
+- No map chunk holds animals (the save game's AnimalMgr chunk does). The
+  animal manager's start 0x00415340 sizes the 16x16 block grid (edge
+  >> 4), the limit from the land share (tiling vtable +0x34) and
+  `ANIMAL_DATA`/`HUNT_PERCENT` (default 50), collects the blocks for the
+  ambient effects (0x0050E010 kinds 0xC, 2, 7, 0xD) and counts the kind
+  0x80 entities already there (loaded games).
+- Its tick 0x00415E80: while fewer animals than the limit (+0x100) it
+  picks a random block (two game RNG calls) and 0x00417070 chooses the
+  animal list from the EcoManager's block statistics (0x007DB3A8, 0x2A
+  bytes per block, filled by EcoManager.cpp 0x004F8CF0..): a building in
+  the block (0x009A4698) list 9, trees/water shares (+0x20/+0x21 > 100)
+  list 8, else by +0xE against three limits lists 1-4. The spawners
+  0x004159E0 / 0x00415C70 / 0x00415D50 search a free tile (0x004177B0)
+  and create CLandAnimal (0x00417240: 0xAC bytes, ctor 0x00417F30, the
+  type table 0x0068C9A0 of 0x28 bytes per type from the Animals config).
+  Every 3rd / 11th tick 0x00417590 / 0x004172D0 start ambient effects
+  near the screen centre (their own RNG at +0x17C); 0x00417860.. play
+  ambient sounds (sound manager +0x20, vtable +0xC, sound group 7).
+- So animals need the EcoManager's statistics first and they consume
+  the game RNG every tick: they come with the economy (Phase 5).
+
+## MapGenerator.dll (2026-11-03, Phase 4)
+
+- Reconstructed in full (`Engines/MapGenerator`, 58 functions) and equal
+  byte for byte to the DLL at its boundary (landscape and objects handed
+  to Finish, every PlaceObject call, the starts, the 160x160 preview) in
+  34 cases: sizes 128-1024, 1-9 players, land 10-90, resources 5/10/15,
+  mirror 0-3, with and without objects (`tools/x86oracle/mapgen_ref.py
+  --raw` against `tools/x86oracle/mapgen_test.cpp`).
+- The DLL sets the x87 to 24 bits and chop in all three exports
+  (_controlfp(0xA031F, 0x30F031F)); every float result is cut toward zero
+  (X87.h). Its RNG: seed = seed * 0x6C078965 + 1, value = seed >> 16,
+  reset to the parameters' seed in CreatePreview and GenerateRandomMap.
+  pow() only squares and cubes small integers.
+- Plan: a land/sea grid of isqrt(size)/4 (players spread by distance
+  sums, or drawn in one half/quarter for mirrored maps), doubled into a
+  coarse map with mountains 0x66, forest 0x68, stone 0x69, desert 0x6A,
+  starts 0x65; each coarse cell becomes overlapping diamond shapes
+  (random-walk outline, flood fill) that raise land, mountains, desert
+  and swamp; terrain borders, rivers (start to the sea, then from random
+  land) with fish, resources near the starts and in the mountains,
+  mirroring, slope clamp, grass around the starts; then trees, stones and
+  decoration through the host.
+- Quirks kept: the river's neighbour test adds dx[j] to both axes
+  (0x1A807347); the coarse BFS treats an off-grid neighbour as the cell
+  itself; Grid8 checks only the upper bounds.
+- The DLL's only static constructor (_initterm table 0x1A809000) builds
+  the hex spiral 0x1A809080 the river mouths search; the oracle has to
+  run it (0x1A8075D0) or the rivers never reach the sea.
+- S4_Main's side: the holder 0x007D2088 (vtable 0x005E8EF8, +0 Init with
+  the parameters, +8 Generate, +0xC the in-memory map file, +0x14 the
+  8-character code -> parameters (0x004F1F10), +0x18/+0x1C parameters ->
+  code, +0x24 "<...>" test, +0x28 parameters -> "<CODE>", +0x38 the
+  preview, +0x3C the starts chunk). LoadMap (0x004EE590) treats a path
+  "<CODE>" as a random map. The map file gets chunks 1, 0xD, 6, 0xDC
+  (0x004F1C60).
