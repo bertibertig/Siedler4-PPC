@@ -3,6 +3,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "CGameType.h"
+#include "ExeData.h"
 #include "GfxManager.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
@@ -16,6 +17,21 @@ int PlayerTribe(int player)
         return 0;
     int tribe = g_pGameSettings->m_nTribe[player - 1];
     return tribe >= 0 && tribe < 5 ? tribe : 0;
+}
+
+// The class of a settler type (S4ExeData.dat "settlerclasses", 0x00454A30
+// copies it to 0x0072E0B4): 2 a soldier for the ground places, 3 one for
+// the top places; 0 a civilian.
+int SettlerClass(int type)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("settlerclasses", &size);
+
+    for (unsigned int at = 0; table != NULL && at + 4 <= size && table[at] != 0; at += 4) {
+        if (table[at] == type)
+            return table[at + 1];
+    }
+    return 0;
 }
 
 bool PlayerExists(int player)
@@ -41,6 +57,9 @@ CSettler::CSettler(int x, int y, int type, int player, int id)
     m_nDirection = (unsigned char)(g_gameLogic.Random() % 6);
     m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
     m_nFlags = (m_nFlags & 0xFFFFD7FF) | 0x2001100;
+    // The type's class (0x0072E0B4) in the low bits. Not yet: a civilian
+    // (class 0) counted to its territory's settlement (0x0049A910).
+    m_nFlags |= (unsigned int)SettlerClass(type);
     g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
     m_nJob = (unsigned short)g_pGfxManager->GetSettlerFirstJob(m_nOwner & 0xF, type);
     m_fInsideX = m_fInsideY = 0.0f;

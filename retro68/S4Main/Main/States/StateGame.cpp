@@ -32,6 +32,7 @@
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Pile/Pile.h"
+#include "Pathing/Fogging.h"
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
@@ -128,16 +129,19 @@ unsigned int gTick;                    // the logic ticks (0x00A32A04 +0x20)
 int g_nGameSpeed = 1;
 
 // CGameRun::Run 0x004E5030, the parts reconstructed so far: the queued
-// orders, CMapObjectMgr's logic update 0x00476470, the script. Not yet:
-// the AI, tiling, animals, sound, economy sectors, minimap and statistics
-// updates, the trace's seed lines, the sync checks of 0x004C54A0 (every
-// 256 ticks, messages 0xFA3/0xFA6).
+// orders, CMapObjectMgr's logic update 0x00476470, the script, the fog
+// (the tiling's tick 0x005226A0; where Run calls it is not identified).
+// Not yet: the AI, tiling, animals, sound, economy sectors, minimap and
+// statistics updates, the trace's seed lines, the sync checks of
+// 0x004C54A0 (every 256 ticks, messages 0xFA3/0xFA6).
 void LogicTick()
 {
     InputRunMessages();
     MapObjectsLogicUpdate();
     if (g_pScriptManager != NULL)
         g_pScriptManager->Tick(gTick);
+    if (g_pFogging != NULL)
+        g_pFogging->Tick(gTick);
     g_gameLogic.tick = ++gTick;
 }
 
@@ -163,9 +167,14 @@ void InitGameGui()
     // surfaces: the front end's keep their sizes otherwise.
     for (int layer = 0; layer < 14; ++layer)
         g_pGfxEngine->DestroyGuiSurface(layer);
-    // 0x004EC900 with a game running: the game GUI's images are Gfx file 9.
-    if (!g_pGfxManager->EnableGfxFile(9, 9, true))
-        S4LogAlways("game: GUI graphics Gfx\\9.gfx not loaded");
+    // 0x004ECC90 with a game running (0x00A32A04): the GUI images of the
+    // local player's tribe, Gfx file 9 (Romans), 19 (Vikings), 29 (Mayas)
+    // or 39 (Trojans); the menu's file 0 is closed until the menu.
+    int gfxFile = tribe == 1 ? 19 : tribe == 2 ? 29 : tribe == 4 ? 39 : 9;
+    if (!g_pGfxManager->EnableGfxFile(gfxFile, 9, true))
+        S4LogAlways("game: GUI graphics Gfx\\%d.gfx not loaded", gfxFile);
+    else
+        g_pGfxManager->DisableGfxFile(0);
     g_pGuiEngine = new IGuiEngine;
     if (g_pStartScreensGuiSet == NULL ||
         !g_pGuiEngine->Init(g_pGfxEngine, g_pGfxManager, g_pStartScreensGuiSet, 0, GameMainCallback,
@@ -174,12 +183,8 @@ void InitGameGui()
         return;
     }
     S4Log("unported: GUI manager 0x0055F7A0 (opens the dialogs on event 0x272)");
-    g_pGuiEngine->OpenDialog(0x42, TextWindowCallback);
-    // 0x00561430 (the GUI manager's layout): the text window at the
-    // bottom, right of the panel.
-    SGuiRect rect;
-    if (g_pGuiEngine->GetDialogRect(0x42, rect))
-        g_pGuiEngine->MoveDialog(0x42, 0xD1, (rect.top - rect.bottom) + g_pGfxEngine->GetOutputHeight() - 1);
+    // The text window (dialog 0x42) opens with the first text
+    // (GameGuiOnEvent, event 0x263).
     g_pGuiEngine->OpenDialog(9, BuildMenuCallback);
     g_pGuiEngine->OpenDialog(3, GameMainCallback);
     // Port: the page the GUI manager starts with (s4ref: the basic page).
@@ -197,6 +202,10 @@ void ShutdownGameGui()
     g_pGuiEngine = NULL;
     for (int layer = 0; layer < 14; ++layer)
         g_pGfxEngine->DestroyGuiSurface(layer);
+    // 0x004ECC90 without a game: the tribes' GUI files closed (0x00587EA0),
+    // the menu's file 0 again.
+    for (int file = 9; file <= 39; file += 10)
+        g_pGfxManager->DisableGfxFile(file);
     g_pGfxManager->EnableGfxFile(0, 9, true);
     delete[] g_pStartScreensGuiSet;
     g_pStartScreensGuiSet = NULL;
@@ -377,6 +386,9 @@ CStateGame::CStateGame()
     // 0x004C64B0
     g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
     LoadMapObjects(g_pGameSettings->m_mapPath);
+    // 0x00522500 (the tiling's start): the fog on the landscape.
+    g_pFogging = new CFogging;
+    g_pFogging->Init(gLandscape, gLandscapeSize);
     gCamera.mapWidth = gLandscapeSize;
     gCamera.margin = 0;
     gCamera.x = gCamera.y = 0;
@@ -389,6 +401,8 @@ CStateGame::CStateGame()
     InitGameGui();
     GuiLockInit();
     StartScript(g_pGameSettings->m_mapPath);
+    // 0x004C64B0's end: the fog from the start resources' sight.
+    g_pFogging->Reset();
     g_pGfxEngine->SetCursorShape(true, 0);
     m_bRunning = true;
     // Port: the original sets +0x1D once the game may start (not found
@@ -404,6 +418,9 @@ CStateGame::~CStateGame()
         ShutdownGameGui();
     g_pGfxEngine->EnableMiniMap(false, 15, 8, g_hMainWindow);
     g_pGfxEngine->SetObjectLayerAccess(NULL, NULL, NULL);
+    // 0x00522660: the tiling's end clears the fog (vtable +0x0C).
+    delete g_pFogging;
+    g_pFogging = NULL;
     MapObjectsShutdown();
     g_pGfxEngine->ShutdownLandscape();
     g_pGfxEngine->SetGfxLayerAccess(0, NULL);

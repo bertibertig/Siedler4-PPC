@@ -926,7 +926,7 @@ S4_Main.exe,0x00429800,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unkn
 S4_Main.exe,0x00429930,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429A30,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429E00,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
-S4_Main.exe,0x0042A160,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
+S4_Main.exe,0x0042A160,RoleInit,MapObjects/Building/Building.cpp,partial,roles common init: flag 0x2000000; 0x00429A30/0x0042A210 not yet; name ours
 S4_Main.exe,0x0042A210,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A3C0,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A630,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
@@ -2350,10 +2350,10 @@ S4_Main.exe,0x00475A37,Catch@00475a37,,library,region
 S4_Main.exe,0x00475A50,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
 S4_Main.exe,0x00475ECB,Catch@00475ecb,,library,region
 S4_Main.exe,0x00475F50,CMapObjectMgr::GetFreeSlot,MapObjects/MapObjectMgr.cpp,reconstructed,name from trace
-S4_Main.exe,0x00475FE0,,Entity.cpp?,unknown,class=IEntity callers
+S4_Main.exe,0x00475FE0,SetEntity,MapObjects/MapObjectMgr.cpp,partial,highest slot 0x00778A50
 S4_Main.exe,0x00476030,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
 S4_Main.exe,0x00476070,,?class:CMilitaryBuildingRole..class:CStateGame,unknown,gap
-S4_Main.exe,0x004763F0,,?class:CMilitaryBuildingRole..class:CStateGame,unknown,gap
+S4_Main.exe,0x004763F0,SetEntity,MapObjects/MapObjectMgr.cpp,partial,removal lowers 0x00778A50
 S4_Main.exe,0x00476470,CMapObjectMgr::LogicUpdate,MapObjects/MapObjectMgr.cpp,partial,checksum and delete list not yet
 S4_Main.exe,0x004767E0,CMapObjectMgr::RegisterForLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,32-slot wheel; trace ring not yet
 S4_Main.exe,0x00476940,CMapObjectMgr::UnregisterLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,
@@ -2536,7 +2536,7 @@ S4_Main.exe,0x00485090,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x004850B0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485230,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485460,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
-S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,unported,Lua; logging stand-in; object 0x0066063C vtable +0x28
+S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D00,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
@@ -4581,7 +4581,7 @@ S4_Main.exe,0x004EC900,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004ECA70,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004ECB50,,BBObject.cpp?,unknown,class=CBBObject callers
 S4_Main.exe,0x004ECBC0,,Main/States/StateGameII.cpp,unknown,callers
-S4_Main.exe,0x004ECC90,,?Main/States/StateGameII.cpp..GameStateHandler.cpp,unknown,gap
+S4_Main.exe,0x004ECC90,,Main/States/StateGame.cpp,partial,engine game mode: tribe GUI Gfx file 9/19/29/39 (InitGameGui)
 S4_Main.exe,0x004ED2B0,,GameStateHandler.cpp,unknown,trace
 S4_Main.exe,0x004ED430,ShowHtml,Main/ShowHtml.cpp,reconstructed,
 S4_Main.exe,0x004ED850,,BBObject.cpp?,unknown,class=CBBObject callers
@@ -5760,21 +5760,28 @@ S4_Main.exe,0x0051A1F0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A220,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A230,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A250,,?class:CWalkingCatapult..class:CFogging,unknown,gap
-S4_Main.exe,0x0051A2A0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
+S4_Main.exe,0x0051A2A0,CFogging::CFogging,Pathing/Fogging.cpp,done,
+S4_Main.exe,0x0051A380,CFogging::NoFog,Pathing/Fogging.cpp,done,vtable +0x24; encoded flag kept plain
+S4_Main.exe,0x0051A3A0,CFogging::SetNoFog,Pathing/Fogging.cpp,done,vtable +0x28; encoded flag kept plain
+S4_Main.exe,0x0051A3F0,CFogging::SetOwnSightOnly,Pathing/Fogging.cpp,done,vtable +0x2C
 S4_Main.exe,0x0051A470,,?class:CWalkingCatapult..class:CFogging,unknown,gap
 S4_Main.exe,0x0051A4C0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
-S4_Main.exe,0x0051A6A0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
+S4_Main.exe,0x0051A650,CFogging::SetAll,Pathing/Fogging.cpp,done,vtable +0x18
+S4_Main.exe,0x0051A6A0,CFogging::Rows,Pathing/Fogging.cpp,done,
 S4_Main.exe,0x0051A6E0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
-S4_Main.exe,0x0051A760,,Fogging.cpp?,unknown,class=CFogging calls
-S4_Main.exe,0x0051A7A0,,Fogging.cpp?,unknown,class=CFogging range
-S4_Main.exe,0x0051A7D0,,Fogging.cpp?,unknown,class=CFogging calls
-S4_Main.exe,0x0051A920,,Fogging.cpp?,unknown,class=CFogging calls
-S4_Main.exe,0x0051AB30,,Fogging.cpp?,unknown,class=CFogging range
-S4_Main.exe,0x0051ACD0,,Fogging.cpp?,unknown,class=CFogging calls
-S4_Main.exe,0x0051AD30,,Fogging.cpp?,unknown,class=CFogging vtable
-S4_Main.exe,0x0051AD90,,Fogging.cpp?,unknown,class=CFogging vtable
-S4_Main.exe,0x0051ADE0,,Fogging.cpp?,unknown,class=CFogging range
-S4_Main.exe,0x0051B080,,Fogging.cpp?,unknown,class=CFogging vtable
+S4_Main.exe,0x0051A760,CFogging::CopyLevels,Pathing/Fogging.cpp,done,
+S4_Main.exe,0x0051A7A0,CFogging::ClearSight,Pathing/Fogging.cpp,done,
+S4_Main.exe,0x0051A7D0,CFogging::See,Pathing/Fogging.cpp,done,
+S4_Main.exe,0x0051A920,CFogging::SeeEntities,Pathing/Fogging.cpp,done,kinds 2/4 have no port entities
+S4_Main.exe,0x0051AB30,CFogging::UpdateRows,Pathing/Fogging.cpp,done,"MMX in the original, per tile in the port"
+S4_Main.exe,0x0051ACD0,CFogging::ShowLevels,Pathing/Fogging.cpp,done,
+S4_Main.exe,0x0051AD30,CFogging::Init,Pathing/Fogging.cpp,partial,vtable +0x08; port allocates the levels
+S4_Main.exe,0x0051AD90,CFogging::Clear,Pathing/Fogging.cpp,done,vtable +0x0C
+S4_Main.exe,0x0051ADE0,CFogging::ResetLevels,Pathing/Fogging.cpp,partial,territories part not yet
+S4_Main.exe,0x0051B080,CFogging::Reset,Pathing/Fogging.cpp,done,vtable +0x10
+S4_Main.exe,0x0051B130,CFogging::Tick,Pathing/Fogging.cpp,partial,vtable +0x14; explored check 0x0051A470 not yet
+S4_Main.exe,0x0051B630,CFogging::IsVisible,Pathing/Fogging.cpp,done,vtable +0x20
+S4_Main.exe,0x0051B6C0,CFogging::AddSight,Pathing/Fogging.cpp,partial,vtable +0x3C; no alliances (0x00807700)
 S4_Main.exe,0x0051B9A0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051B9B0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051B9E0,,?class:CFogging..Pathing/TilesAndLinks.cpp,unknown,gap
@@ -7127,7 +7134,7 @@ S4_Main.exe,0x00589250,UnpackerStep,BaseLib/Unpacker.cpp?,verified,oracle test_u
 S4_Main.exe,0x00589270,UnpackerDestroy,BaseLib/Unpacker.cpp?,reconstructed,gap
 S4_Main.exe,0x00589290,CCrypt::CCrypt,Main/CampaignProgress.cpp?,reconstructed,BaseLib three-LFSR cipher (Schneier); oracle test_progress.py
 S4_Main.exe,0x00589300,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
-S4_Main.exe,0x00589340,CCrypt::SetKey,Main/CampaignProgress.cpp?,reconstructed,key padded to 12 chars; "Default Seed"
+S4_Main.exe,0x00589340,CCrypt::SetKey,Main/CampaignProgress.cpp?,reconstructed,"key padded to 12 chars; ""Default Seed"""
 S4_Main.exe,0x00589600,CCrypt::Apply,Main/CampaignProgress.cpp?,reconstructed,oracle test_progress.py
 S4_Main.exe,0x005896D0,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
 S4_Main.exe,0x00589AC0,,?class:CS4InvalidMapException..LoadSave/CSaveFile.cpp,unknown,gap
@@ -7370,7 +7377,7 @@ S4_Main.exe,0x00595920,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595A30,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595B40,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x00595C80,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
-S4_Main.exe,0x00595CF0,CConfigSection::Write,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,in CConfigManager::Save (sorted keys; "}" without line end)
+S4_Main.exe,0x00595CF0,CConfigSection::Write,BaseLib/ConfigManager/ConfigFile.cpp,reconstructed,"in CConfigManager::Save (sorted keys; ""}"" without line end)"
 S4_Main.exe,0x00596208,Catch@00596208,,library,region
 S4_Main.exe,0x00596270,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
 S4_Main.exe,0x005963C0,,?Xml/reader.cpp..class:CConfigVar,unknown,gap
@@ -12027,9 +12034,9 @@ GfxEngine.dll,0x18C07B20,ConvertMapPositionToWorldScreenOffsets,?start..end,unkn
 GfxEngine.dll,0x18C07B90,Use4444Palettes,?start..end,unknown,gap
 GfxEngine.dll,0x18C07BB0,ShowCachePage,?start..end,unknown,gap
 GfxEngine.dll,0x18C07BE0,SetDarkLand,?start..end,unknown,gap
-GfxEngine.dll,0x18C07C40,SetFoggingFadingStep,?start..end,unknown,gap
-GfxEngine.dll,0x18C07CA0,SetFoggingUpdateMode,?start..end,unknown,gap
-GfxEngine.dll,0x18C07CC0,SetFoggingRange,?start..end,unknown,gap
+GfxEngine.dll,0x18C07C40,IGfxEngine::SetFoggingFadingStep,Engines/GfxEngine/Landscape.cpp,done,dirty rows as a clip band in the port
+GfxEngine.dll,0x18C07CA0,IGfxEngine::SetFoggingUpdateMode,Engines/GfxEngine/Landscape.cpp,done,
+GfxEngine.dll,0x18C07CC0,IGfxEngine::SetFoggingRange,Engines/GfxEngine/Landscape.cpp,done,
 GfxEngine.dll,0x18C07D10,EnableCameraWindow,?start..end,unknown,gap
 GfxEngine.dll,0x18C07D90,SetCameraViewPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E00,SetCameraTriangleSize,?start..end,unknown,gap

@@ -94,6 +94,9 @@ IEntity *GetEntity(unsigned int id);
 // one given, or -1.
 int GetFreeSlot();
 void SetEntity(unsigned int id, IEntity *entity);
+// 0x00778A50: the highest id in use (the loops over all entities end
+// there, inclusive).
+int HighestEntityId();
 // 0x00476D00: GfxEngine's object callback.
 SGfxObjectInfo *GetEntityGfxInfo(unsigned int id, int);
 

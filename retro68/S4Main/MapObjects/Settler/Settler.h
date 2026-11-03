@@ -66,6 +66,9 @@ void LoadSettlers(const unsigned char *chunk, unsigned int size);
 // player n is slot n - 1 and has colour n - 1 (s4ref, Tutorial 1:
 // player 1 is tribe 0, colour 0).
 int PlayerTribe(int player);
+// 0x0072E0B4[type]: the settler type's class (also in the low bits of a
+// settler's flags).
+int SettlerClass(int type);
 int PlayerColour(int player);
 // The player takes part in the game (0x008076DC[player] > 0 in the
 // original; that table is not identified yet). Port: player 1-8 within

@@ -25,6 +25,7 @@ namespace {
 enum { kSlots = 0x10000 };
 
 IEntity *gEntities[kSlots];            // 0x00738A4C
+int gHighestEntity;                    // 0x00778A50: the highest slot in use
 int gNextSlot = 1;                     // 0x0062C978
 
 // The logic update slots (the object 0x00733B00 +4: 32 x 0x30 bytes, each
@@ -231,10 +232,22 @@ IEntity *GetEntity(unsigned int id)
     return id < kSlots ? gEntities[id] : NULL;
 }
 
+// 0x00475FE0 (a new entity raises the highest slot) and 0x004763F0 (the
+// last one's removal lowers it to the next one in use).
 void SetEntity(unsigned int id, IEntity *entity)
 {
-    if (id > 0 && id < kSlots)
-        gEntities[id] = entity;
+    if (id == 0 || id >= kSlots)
+        return;
+    gEntities[id] = entity;
+    if (entity != NULL && (int)id > gHighestEntity)
+        gHighestEntity = (int)id;
+    while (entity == NULL && gHighestEntity > 0 && gEntities[gHighestEntity] == NULL)
+        --gHighestEntity;
+}
+
+int HighestEntityId()
+{
+    return gHighestEntity;
 }
 
 // 0x00475F50
@@ -306,6 +319,7 @@ void MapObjectsShutdown()
     WalkingShutdown();
     g_nMapSize = 0;
     gNextSlot = 1;
+    gHighestEntity = 0;
 }
 
 namespace {

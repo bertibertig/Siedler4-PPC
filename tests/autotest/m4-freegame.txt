@@ -1,7 +1,8 @@
 # Phase 4: the free game's start (AllGreen, Vikings, as
 # m3-gamesettings-clicks.txt): the map's castle with its soldiers
 # (CCastleRole), the big temple on the river island (stand-in role),
-# no script error (Lua table AI).
+# no script error (Lua table AI), the Viking build menu (Gfx file 19),
+# no text window, fog: the minimap black but the start area (CFogging).
 # Reference: s4ref, same clicks: .s4ref-out/m3/gs-game.png.
 timeout 150
 wait 3000
@@ -26,3 +27,5 @@ wait 20000
 move 790 590
 wait 500
 shot m4-freegame
+wait 8000
+shot m4-freegame-later

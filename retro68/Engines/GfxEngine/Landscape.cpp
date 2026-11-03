@@ -77,6 +77,11 @@ bool gOn;
 unsigned char *gRowHeight;             // 0x18C76790: the highest tile per row
 int gFogRow;                           // 0x18C3A510 (Tutorial 1: 256)
 int gFog = 15;                         // 0x18CA11F4
+int gFogStep = -1;                     // 0x18C40A64: the last fading step
+int gFogFirst = 2000, gFogLast = -1;   // 0x18C38700/04: the rows the fog changed
+// 0x18C39080/84 and 0x18C3906C: the rows to draw again for the fog.
+int gFogDirtyFirst = 2000, gFogDirtyLast = -1;
+bool gFogDirty;
 
 // The constructor's object 0x18C76B98.
 unsigned int gColour[32];              // +0x000
@@ -131,7 +136,7 @@ int gBaseFracX, gBaseFracY;            // 0x18C76B90 / 0x18C7678C
 int gMovedX, gMovedY;                  // 0x18CA08C0 / 0x18CA07FC: pixels moved since
 unsigned short *gDrawnPixels;
 int gDrawnPitch, gDrawnWidth, gDrawnHeight;
-enum { kMaxClip = 3 };
+enum { kMaxClip = 4 };
 struct SClip {
     int left, top, right, bottom;
 };
@@ -1224,6 +1229,10 @@ void IGfxEngine::SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements)
         gRowHeight[row] = highest;
     }
     gFogRow = size;
+    gFogStep = -1;
+    gFogFirst = gFogDirtyFirst = 2000;
+    gFogLast = gFogDirtyLast = -1;
+    gFogDirty = false;
     MiniMapSetMap(size);
 }
 
@@ -1402,8 +1411,91 @@ void IGfxEngine::ShutdownLandscape()
 
 bool LandscapeChanged()
 {
-    return gOn && gMap != NULL && gRedraw;
+    return gOn && gMap != NULL && (gRedraw || gFogDirty);
 }
+
+// 0x18C07C40: the fog's fading step (0 the tiles' old levels, 15 the new
+// ones) for all rows; the rows that changed are drawn again.
+void IGfxEngine::SetFoggingFadingStep(int step)
+{
+    gFog = step;
+    gFogRow = -50000;
+    if (step != gFogStep) {
+        if (gFogFirst < gFogDirtyFirst)
+            gFogDirtyFirst = gFogFirst;
+        if (gFogDirtyLast < gFogLast)
+            gFogDirtyLast = gFogLast;
+        gFogStep = step;
+        gFogDirty = true;
+    }
+}
+
+// 0x18C07CA0: while the game computes new levels row by row, the rows
+// above row show the old ones, the others the new ones (no change on the
+// screen).
+void IGfxEngine::SetFoggingUpdateMode(int row)
+{
+    gFog = 15;
+    gFogRow = row;
+}
+
+// 0x18C07CC0: the rows whose levels changed (last < 0: none).
+void IGfxEngine::SetFoggingRange(int first, int last)
+{
+    gFogFirst = first;
+    gFogLast = last;
+    if (last < 0) {
+        gFogFirst = 2000;
+        gFogLast = -1;
+        return;
+    }
+    if (first < gFogDirtyFirst)
+        gFogDirtyFirst = first;
+    if (gFogDirtyLast < last)
+        gFogDirtyLast = last;
+}
+
+namespace {
+
+// Port: the screen rows the fog's dirty map rows cover (the original
+// draws the rows again, FUN_18C230F0 with 0x18C3906C); false when none
+// is on the screen. A row's tiles rise by their height, at most its
+// highest tile's (gRowHeight).
+bool FogBand(int height, SClip &band)
+{
+    int first = gFogDirtyFirst - 1, last = gFogDirtyLast + 1;
+
+    if (gFogDirtyLast < 0 || first > last)
+        return false;
+    if (first < 0)
+        first = 0;
+    if (last > gMapSize - 1)
+        last = gMapSize - 1;
+    int base = -(gFracY * 0x10000 + gRow);
+    int top = 0x7FFFFFFF;
+    for (int row = first; row <= last; ++row) {
+        int lift = (int)((double)gRowHeight[row] * gTriangleF * kHeightScale * kHeightUnit);
+        int y = base + (row - gScrollY) * gRow - lift;
+        if (y < top)
+            top = y;
+    }
+    int bottom = base + (last + 1 - gScrollY) * gRow;
+    top = (top >> 16) - 2;
+    bottom = (bottom >> 16) + 2;
+    if (top < 0)
+        top = 0;
+    if (bottom > height)
+        bottom = height;
+    if (top >= bottom)
+        return false;
+    band.left = gGuiWidth;
+    band.top = top;
+    band.right = gWidth;
+    band.bottom = bottom;
+    return true;
+}
+
+}  // namespace
 
 void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, bool rgb555)
 {
@@ -1422,6 +1514,12 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
     bool delta = !gFullRedraw && pixels == gDrawnPixels && pitch == gDrawnPitch && width == gDrawnWidth &&
                  height == gDrawnHeight && abs(dx) < width - gGuiWidth && abs(dy) < height;
 
+    SClip fogBand;
+    bool fog = gFogDirty && delta && FogBand(height, fogBand);
+
+    gFogDirty = false;
+    gFogDirtyFirst = 2000;
+    gFogDirtyLast = -1;
     if (!delta) {
         gClipCount = 0;
         if (gHardware) {
@@ -1436,11 +1534,11 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
         gBaseFracX = gFracX;
         gBaseFracY = gFracY;
         movedX = movedY = 0;
-    } else if (dx != 0 || dy != 0) {
+    } else if (dx != 0 || dy != 0 || fog) {
         int keepTop = dy > 0 ? dy : 0, keepBottom = dy < 0 ? height + dy : height;
 
         // the old picture moved (rows in the order that keeps the source)
-        for (int i = keepTop; i < keepBottom; ++i) {
+        for (int i = keepTop; (dx != 0 || dy != 0) && i < keepBottom; ++i) {
             int y = dy > 0 ? keepBottom - 1 - (i - keepTop) : i;
             unsigned char *to = (unsigned char *)pixels + y * pitch;
             const unsigned char *from = (const unsigned char *)pixels + (y - dy) * pitch;
@@ -1462,6 +1560,9 @@ void LandscapeRender(unsigned short *pixels, int pitch, int width, int height, b
             SClip right = {width + dx, keepTop, width, keepBottom};
             gClip[gClipCount++] = right;
         }
+        // Port: the rows the fog changed.
+        if (fog)
+            gClip[gClipCount++] = fogBand;
         if (gHardware) {
             HardwareScene(pixels, pitch);
         } else {

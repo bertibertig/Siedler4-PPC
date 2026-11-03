@@ -131,6 +131,7 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Settler/SettlerRole.cpp
     S4Main/MapObjects/Settler/SoldierRole.cpp
     S4Main/Pathing/Walking.cpp
+    S4Main/Pathing/Fogging.cpp
     S4Main/MapObjects/Pile/Pile.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp

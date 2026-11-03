@@ -8,6 +8,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "S4Main.h"
+#include "GfxEngine/GfxEngine.h"
 #include "GuiEngine2/GuiEngine.h"
 #include "Gui/GameGui.h"
 #include "StringEngineEx.h"
@@ -130,15 +131,24 @@ bool TextWindowCallback(int event, int, int)
 }
 
 // The GUI manager's (0x0055F7A0) part for the tutorial window: event
-// 0x263 (Tutorial.ShowText), wParam the text id, lParam the line. Not yet:
-// opening the window when it is closed (event 0x269) and the sound
-// 0x005723D0(1).
+// 0x263 (Tutorial.ShowText), wParam the text id, lParam the line; a
+// closed window opens first (event 0x269; s4ref: a free game starts
+// without it). Not yet: the sound 0x005723D0(1).
 bool GameGuiOnEvent(CEvn_Event &event)
 {
     switch (event.m_event.type) {
     case 0x263:
         if (g_pGuiEngine == NULL || g_pStringEngine == NULL)
             return true;
+        if (g_pGuiEngine->OpenDialog(kTextWindow, TextWindowCallback)) {
+            // 0x00561430 (the GUI manager's layout): the text window at
+            // the bottom, right of the panel.
+            SGuiRect rect;
+
+            if (g_pGuiEngine->GetDialogRect(kTextWindow, rect))
+                g_pGuiEngine->MoveDialog(kTextWindow, 0xD1,
+                                         (rect.top - rect.bottom) + g_pGfxEngine->GetOutputHeight() - 1);
+        }
         g_pGuiEngine->SetText(kTextWindow, event.m_event.position == 0 ? kCtrlTextLine0 : kCtrlTextLine1,
                               g_pStringEngine->GetString((int)event.m_event.flags));
         return true;

@@ -1,6 +1,6 @@
 // S4_Main.exe: the map scripts' Lua table Tutorial (0x00630038; file name
 // inferred) and the lookup of the reconstructed API functions by name
-// (GameScriptManager.h). So far ShowText and DisableExcept.
+// (GameScriptManager.h). So far ShowText, DisableExcept and RWM.
 
 #include <string.h>
 
@@ -13,6 +13,7 @@
 #include "Script/GameScriptManager.h"
 #include "StringEngineEx.h"
 #include "Main/GameState.h"
+#include "Pathing/Fogging.h"
 
 namespace {
 
@@ -72,6 +73,14 @@ void DisableExcept()
     GuiLockRefresh();
 }
 
+// 0x00486AA0: Tutorial.RWM(on): 1 the whole map without fog (CFogging
+// vtable +0x28; shown from the fog's next round).
+void RevealWorldMap()
+{
+    if (g_pFogging != NULL)
+        g_pFogging->SetNoFog(ScriptArgInt(1) == 1);
+}
+
 struct SFunction {
     const char *table, *name;
     ScriptFunction function;
@@ -80,6 +89,7 @@ struct SFunction {
 const SFunction kFunctions[] = {
     {"Tutorial", "ShowText", ShowText},
     {"Tutorial", "DisableExcept", DisableExcept},
+    {"Tutorial", "RWM", RevealWorldMap},
     {"Goods", "AddPileEx", LuaGoodsAddPileEx},
     {"Settlers", "AddSettlers", LuaSettlersAddSettlers},
     {"Buildings", "AddBuildingEx", LuaBuildingsAddBuildingEx},

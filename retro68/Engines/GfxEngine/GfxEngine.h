@@ -121,6 +121,13 @@ public:
     void SetReloadCallback(GfxReloadCallback callback);              // 0x18C06E10
     void SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements);   // 0x18C05020
     void SetCameraMode(int mode);                                    // 0x18C05120
+    // The fog (the tiles' light indices: bits 0-2 the old level, 3-5 the
+    // new one, 7 black): the fading step 0-15 between them, the row above
+    // which the old levels show (fading step 15 below), and the rows
+    // whose levels changed (last < 0: none).
+    void SetFoggingFadingStep(int step);                             // 0x18C07C40
+    void SetFoggingUpdateMode(int row);                              // 0x18C07CA0
+    void SetFoggingRange(int first, int last);                       // 0x18C07CC0
     void SetTriangleSize(int size);                                  // 0x18C05160
     void SetScrollOffsets(int x, int y);                             // 0x18C050B0
     // 0x18C06910: the screen position of tile (x, y) at the current

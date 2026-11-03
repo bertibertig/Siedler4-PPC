@@ -43,20 +43,6 @@ bool IsType1F(int type)
     return (type >= 0x3A && type <= 0x3F) || (type >= 0x4C && type <= 0x4D);
 }
 
-// The class of a settler type (S4ExeData.dat "settlerclasses", 0x00454A30):
-// 2 a soldier for the ground places, 3 one for the top places.
-int SettlerClass(int type)
-{
-    unsigned int size;
-    const unsigned char *table = GetExeTable("settlerclasses", &size);
-
-    for (unsigned int at = 0; table != NULL && at + 4 <= size && table[at] != 0; at += 4) {
-        if (table[at] == type)
-            return table[at + 1];
-    }
-    return 0;
-}
-
 // The XML scanner: the text of the first <tag> in [from, to), or NULL.
 const char *FindTag(const char *from, const char *to, const char *tag)
 {
@@ -177,6 +163,15 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
         }
         at = end;
     }
+}
+
+// 0x0042A160, the roles' common start (all 19 roles' vtable +0x18): the
+// building is on the map (flag 0x2000000, 0x1000000 cleared; CFogging
+// counts its sight). Not yet: 0x00429A30, the role's building info
+// (0x0068CFB0) and 0x0042A210.
+void RoleInit(CBuilding *building)
+{
+    building->m_nFlags = (building->m_nFlags & ~0x1000000u) | 0x2000000u;
 }
 
 }  // namespace
@@ -301,6 +296,8 @@ CMilitaryBuildingRole::CMilitaryBuildingRole()
 // original makes it is not identified yet).
 void CMilitaryBuildingRole::Init(CBuilding *building)
 {
+    m_bFlag = false;
+    RoleInit(building);
     int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
 
     m_pInfo = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
@@ -424,10 +421,10 @@ CEyeCatcherRole::CEyeCatcherRole()
 }
 
 // 0x0042FA60 -> 0x0042A160 (the roles' common part). Port: the PERMANENT
-// patches as the military role takes them; the rest of 0x0042A160 is not
-// read yet.
+// patches as the military role takes them.
 void CEyeCatcherRole::Init(CBuilding *building)
 {
+    RoleInit(building);
     const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
 
     for (int i = 0; info != NULL && i < info->patchCount; ++i) {

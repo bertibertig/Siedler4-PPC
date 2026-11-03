@@ -51,6 +51,8 @@ public:
     virtual void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info) = 0;
     // vtable +0x4C: settler id enters the building.
     virtual bool Enter(CBuilding *building, int id) = 0;
+    // +0x1D of the military roles (CFogging reads it for types 0x2E-0x30).
+    virtual bool FlagShown() const { return false; }
 };
 
 class CMilitaryBuildingRole : public IBuildingRole {
@@ -59,6 +61,7 @@ public:
     void Init(CBuilding *building);                              // vtable +0x18
     void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info);  // 0x00432CA0
     bool Enter(CBuilding *building, int id);                     // 0x00432790
+    bool FlagShown() const { return m_bFlag; }
 
     bool m_bFlag;                      // +0x1D: the flag is shown
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}

@@ -34,10 +34,14 @@ takes (menus -> game start -> playing -> saving).
       soldiers and the big temple, and the script runs (2026-11-03,
       findings "Start resources"); start resources by
       StartResources.txt work but no single player map uses them
-      (random maps, Phase 4 MapGenerator). Open: no fog (minimap fully
-      visible, s4ref black), the build menu shows Roman icons for a
-      Viking player, the dark rectangle at the bottom left of the game
-      picture (also in Tutorial 1?), Lua AI.* functions (stand-ins).
+      (random maps, Phase 4 MapGenerator). Fog of war (CFogging), the
+      tribe's build menu icons (Gfx 9/19/29/39) and the text window
+      opening with the first text done (2026-11-03, PowerBook:
+      m4-freegame.txt). Open: Lua AI.* functions (stand-ins).
+- [ ] Fog: the territories' part (0x0051ADE0 first half, 0x0051B4C0,
+      0x0051A6E0), alliances (0x00807700), saved games (chunk 0x87),
+      the explored-map check (0x0051A470); Tutorial 1 with fog checked
+      on the host only (PowerBook LaunchAPPL refused, 2026-11-03).
 - [ ] Building roles other than military, castle and eye catcher
       (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
       catchers (picture + PERMANENT patches) [5].
@@ -50,7 +54,10 @@ takes (menus -> game start -> playing -> saving).
       map chunk contents, the random-type chunks in S4_Main.
 - [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
       (CGameRun::Init / zoom setting); the camera's +0x30 margin.
-- [ ] Fog rows (0x18C3A510/0x18CA11F4 origin), add-on textures (file 0x29),
+- [ ] Landscape texels (polish): 34.6 % identical in Tutorial 1, the
+      means match; needs 0x18C2E8CB's exact edge/attribute setup
+      (findings "Fog of war").
+- [ ] Add-on textures (file 0x29),
       gfx.class at run time (does the game change 0x18C33A8C?).
 - [ ] CGfxManager shadow index (.sil 0x00585270) and the other files of
       0x00583D80; the game screen's move/zoom pointers (BlitMoveCursor).

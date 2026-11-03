@@ -1481,3 +1481,47 @@ heights and widths. Against s4ref, text areas now differ: main menu
   on AllGreen on the host (temporary switch): tower, settlers and piles
   at the start. Tutorial 1 on the PowerBook unchanged (34.62 % against
   t1-start.png, as the host).
+
+## Fog of war, tribe GUI files, text window (2026-11-03, Phase 4)
+
+- The game's GUI images per tribe (0x004ECC90 with a game running,
+  0x00A32A04): Gfx file 9 Romans, 19 Vikings, 29 Mayas, 39 Trojans
+  (CGfxManager +0x88C + file * 0x10); the menu's file 0 is closed during
+  the game (12 MB) and enabled again with the menu, the tribe files then
+  closed. GUISet<Tribe>.DAT's image ids index that file (the Viking
+  set's 772-852 are Roman pictures in file 9: the earlier Roman icons).
+- The text window (dialog 0x42) opens with the first Tutorial.ShowText
+  (GUI manager, event 0x263 when closed); a free game starts without it.
+- CFogging (vtable 0x005F7DEC, object 0x0081FE48 via 0x0066063C; init
+  from the tiling's 0x00522500, tick from 0x005226A0, reset at the end of
+  0x004C64B0). Per tile a byte: bits 0-2 the kept level (7 never seen;
+  the territories set 0, neighbours 1, rings below), 3-5 this round's
+  (lowered by sight), 6-7 rounds unchanged. Sight (0x0051A7D0): the
+  spiral up to ring r level 0, rings r+1..r+6 levels 1-6 (ring k: spiral
+  words 2k-5..2k-3). Radii (0x0051A920; the player's entities with flag
+  0x2000000): settlers with a class (flags & 0xF) 15, type 0x30 25;
+  kind 2 25, kind 4 20; buildings 0x1F/0x20 20, 0x2D 45, towers 0x2E/0x2F
+  35/40 and castle 0x30 45 when the role's flag (+0x1D) shows; types
+  0x32/0x33 with flag 0x200000 of any player 25.
+- A round is 40 ticks: 32 ticks state 1 (1/32 of the entities' sight
+  each, the fading step 1..15), 8 ticks state 2 (1/8 of the rows each,
+  0x0051AB30 MMX): per tile the kept level restarts this round's, the
+  landscape light byte gets old = previous new, new = min(this round,
+  limit) with limit 7 for a black tile, else max(new, 3): a tile seen
+  once stays at most at level 3. Rows that changed go to
+  SetFoggingRange; GfxEngine draws them again while the step fades.
+- Flag 0x2000000 on buildings comes from the roles' common init
+  0x0042A160 (all 19 role inits call it); settlers get their class
+  (0x0072E0B4[type]) in flags bits 0-3 in the constructor 0x00453180.
+- Tutorial.RWM(1) sets the no-fog flag (kept encoded with the map size
+  and 0x008076C8 against cheats); from the next round two rounds clear
+  all levels, then the fog stops updating.
+- Checked: AllGreen's start on host and PowerBook (m4-freegame.txt):
+  minimap black but the castle's surroundings, same shape and size as
+  s4ref (gs-game.png; s4ref's minimap adds the territory border and the
+  settlers, the colour callback). Tutorial 1 on the host: whole map
+  after RWM as s4ref.
+- Landscape texels: Tutorial 1 34.6 % identical pixels; no offset
+  (best shift 15 % vs 12 % in a grass area), mean colours within
+  0.5/255, sampling at pixel centres 34.4 %: the port's plane-equation
+  rasterizer differs from 0x18C2E8CB's edge setup per texel (polish).
