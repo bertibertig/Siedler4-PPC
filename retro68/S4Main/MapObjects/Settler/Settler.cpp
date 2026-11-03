@@ -18,6 +18,11 @@ int PlayerTribe(int player)
     return tribe >= 0 && tribe < 5 ? tribe : 0;
 }
 
+bool PlayerExists(int player)
+{
+    return player >= 1 && player <= 8 && (g_pGameSettings == NULL || player <= g_pGameSettings->m_nPlayerSlots);
+}
+
 int PlayerColour(int player)
 {
     return player >= 1 && player <= 9 ? player - 1 : 0;

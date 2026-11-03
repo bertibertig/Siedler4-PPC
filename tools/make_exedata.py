@@ -48,9 +48,11 @@ TABLES = [
     # The tiles around a tile, nearest first (0x0066E6EC): {s8 dx, s8 dy,
     # u8 ring, u8 direction}; entry 0 is the tile itself. The rings' first
     # and last entries as u16 pairs from ring 2 on (0x0066E5C4: ring 5 ends
-    # at 90, ring 16 at 810); 1600 entries cover ring 22.
-    ("spiral", 0x0066E6EC, 1600 * 4),
-    ("spiralrings", 0x0066E5C4, 42 * 2),
+    # at 90, ring 16 at 810). The whole table: 20000 entries (AddSettlers
+    # 0x00455370 walks all of them, AddPileEx 0x0041B6F0 10000), the ring
+    # pairs up to the table (ring 0x4A, AddBuildingEx 0x00424940).
+    ("spiral", 0x0066E6EC, 20000 * 4),
+    ("spiralrings", 0x0066E5C4, (0x0066E6EC - 0x0066E5C4)),
     # The campaign progress cipher's key (0x004E98C0), 20 characters.
     ("progresskey", 0x00655598, 20),
 ]

@@ -202,6 +202,26 @@ void ShutdownGameGui()
     g_pStartScreensGuiSet = NULL;
 }
 
+// 0x004B2800: the start goods of a map that asks for them (settings
+// +0x24 == 1, the free maps): for each slot of the game with a player
+// (kind 1 a human, 2/3 an AI), the game's resources level (1 few - 3
+// many) at its start position; AI 0 for a human, else kind - 1.
+void CreateStartResources(const CGameSettings &settings)
+{
+    BBSupportTracePrintF(1, "game: start resources (map data %d, level %d, %d slots)", settings.m_nEditable,
+                         settings.m_nResources, settings.m_nPlayerSlots);
+    if (settings.m_nEditable != 1)
+        return;
+    for (int i = 0; i < settings.m_nPlayerSlots && i < kSettingsPlayers; ++i) {
+        int kind = settings.m_nSlotKind[i];
+
+        if (kind == 0)
+            continue;
+        g_pScriptManager->CreateStartResources(settings.m_nResources, settings.m_nStartX[i], settings.m_nStartY[i],
+                                               i + 1, kind == 1 ? 0 : kind - 1);
+    }
+}
+
 // 0x004E480D, 0x0047EC40 (the map's script chunk) and 0x004E4A01: the
 // map's Lua script, started with the game.
 void StartScript(const std::string &path)
@@ -229,6 +249,8 @@ void StartScript(const std::string &path)
     } else {
         S4Log("game: no script (chunk 0x10) in %s", path.c_str());
     }
+    if (g_pGameSettings != NULL)
+        CreateStartResources(*g_pGameSettings);
     g_pScriptManager->StartGame();
     gTick = 0;
     BBSupportTracePrintF(1, "game: script started (%lu ms, tables %lu ms)",

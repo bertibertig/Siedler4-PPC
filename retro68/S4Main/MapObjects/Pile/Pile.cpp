@@ -57,6 +57,51 @@ int AddPile(int x, int y, int good, int count, int kind)
     return id;
 }
 
+// 0x0041B6F0: count of good on the tiles nearest (x, y): entry k of the
+// spiral tops up a pile of the same good (kind 3) there to 8, entry
+// k - 50 takes a new pile with the rest (blocking & 0x39 clear, no
+// object or settler there); k up to 9999. Not yet: the territory's tribe
+// changing the good (0x0041B9D0) and the new pile's territory check
+// (0x009040FC), the goods reserved on a pile (+0x47).
+void AddPilesAround(int x, int y, int good, int count)
+{
+    for (int k = 0; count != 0 && k <= 9999; ++k) {
+        int dx, dy;
+
+        if (SpiralOffset(k, dx, dy)) {
+            unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+            if (tx < (unsigned int)g_nMapSize && ty < (unsigned int)g_nMapSize) {
+                IEntity *entity = GetEntity(g_pFixedLayer[ty * g_nMapSize + tx]);
+
+                if (entity != NULL && entity->m_nKind == 0x10) {
+                    CPile *pile = static_cast<CPile *>(entity);
+
+                    if (pile->m_nGood == good && pile->m_nPileKind == 3 && pile->m_nCount < 8) {
+                        // 0x0041A500
+                        int added = 8 - pile->m_nCount < count ? 8 - pile->m_nCount : count;
+
+                        pile->m_nCount = (unsigned char)(pile->m_nCount + added);
+                        count -= added;
+                    }
+                }
+            }
+        }
+        if (count != 0 && k >= 50 && SpiralOffset(k - 50, dx, dy)) {
+            unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+            if (tx < (unsigned int)g_nMapSize && ty < (unsigned int)g_nMapSize) {
+                int tile = (int)ty * g_nMapSize + (int)tx;
+
+                if ((g_pBlocking[tile] & 0x39) == 0 && g_pFixedLayer[tile] == 0 && g_pMovingLayer[tile] == 0) {
+                    AddPile((int)tx, (int)ty, good, count, 3);
+                    count = 0;
+                }
+            }
+        }
+    }
+}
+
 // 0x0041B940
 void LoadPiles(const unsigned char *chunk, unsigned int size)
 {

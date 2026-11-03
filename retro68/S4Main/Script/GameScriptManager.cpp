@@ -8,6 +8,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "ExeData.h"
+#include "BaseLib/FileEx.h"
 #include "Script/GameScriptManager.h"
 
 extern "C" {
@@ -265,6 +266,12 @@ bool ScriptHasArg(int n)
     return Arg(n) != LUA_NOOBJECT;
 }
 
+void ScriptReturnNumber(double value)
+{
+    lua_state = gState;
+    lua_pushnumber(value);
+}
+
 // 0x0047D740 / 0x0047D7F0
 CGameScriptManager::CGameScriptManager()
     : m_nState(0), m_nPrevState(0), m_pScript(NULL), m_nScriptSize(0), m_nRefs(0),
@@ -342,6 +349,36 @@ void CGameScriptManager::CallGlobal(const char *name)
     lua_Object function = lua_getglobal((char *)name);
     if (lua_isfunction(function))
         lua_callfunction(function);
+}
+
+void CGameScriptManager::CreateStartResources(int level, int x, int y, int player, int ai)
+{
+    static const char *const kFunction[3] = {
+        "CreateStartResourcesFew", "CreateStartResourcesMedium", "CreateStartResourcesMany",
+    };
+    unsigned int size;
+    // 0x004878D0: the file read and run (lua_dobuffer).
+    unsigned char *text = FileExLoad("Script\\Internal\\StartResources.txt", &size);
+
+    lua_state = gState;
+    if (text != NULL) {
+        lua_dobuffer((char *)text, (int)size, NULL);
+        delete[] text;
+    } else {
+        S4LogAlways("script: Script\\Internal\\StartResources.txt missing");
+    }
+    if (level < 1 || level > 3)
+        return;
+    lua_state = gState;
+    lua_beginblock();
+    lua_pushnumber(x);
+    lua_pushnumber(y);
+    lua_pushnumber(player);
+    lua_pushnumber(ai);
+    lua_Object function = lua_getglobal((char *)kFunction[level - 1]);
+    if (!lua_isnil(function) && lua_isfunction(function))
+        lua_callfunction(function);
+    lua_endblock();
 }
 
 // 0x0047DB40

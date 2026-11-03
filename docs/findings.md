@@ -1422,18 +1422,62 @@ heights and widths. Against s4ref, text areas now differ: main menu
   buildings 0x00426AD0 (chunk 8), settlers 0x00457220 (7), piles
   0x0041B940 (9), the script (chunk 0x10, under 4 characters = none)
   0x0047EC40; fog: 0x007D8940 = 0x10 unless settings +0x361 and +0x2B4 <= 10.
-- 0x004B2800: free game (settings +0x24 == 1): for each player i < +0x58
-  whose start resources (+0x110 - 0xB4 + 4i) are not 0, 0x0047DB80(
-  level 1-3 (+0x28 per game), x (+0xEC + 4i), y (+0x110 + 4i), player
-  i + 1, AI 0 for value 1 else value - 1). 0x0047DB80 runs
+- 0x004B2800: when settings +0x24 == 1 (MA_GetMapData's last value: the
+  map has neither settlers nor buildings (chunks 7/8), and the random map
+  path sets it), for each slot i < +0x58 whose kind (+0x5C + 4i) is not 0,
+  0x0047DB80(this, level +0x28 (1-3), x +0xEC + 4i, y +0x110 + 4i, player
+  i + 1, AI 0 for kind 1 (a human), else kind - 1). 0x0047DB80 runs
   Script\Internal\StartResources.txt (game.lib) in the map's Lua state
   and calls CreateStartResourcesFew/Medium/Many(x, y, player, AI). The
   file uses Goods.AddPileEx (287x), Settlers.AddSettlers (113x),
   Buildings.AddBuildingEx (GUARDTOWERSMALL), Game.PlayerRace and the
-  Goods/Settlers/Buildings constants, none of which the port has yet:
-  that is why the free game shows only the landscape. (Offsets of
-  0x004B2800 read from the decompiler; check against CGameSettings in
-  CGameType.h before use.)
+  Goods/Settlers/Buildings constants. Every Singleplayer map has chunks
+  7/8, so in the single player free game only random maps use it; the
+  Multiplayer maps have none (not listed in single player).
+- The free game's "landscape only" (AllGreen) had other causes: the
+  script's `AI.SetPlayerVar` (the table AI is registered by CAIScripting,
+  vtable 0x005F6F78, method 0x0050FEC0, outside 0x00487750) and the
+  castle without a role.
 - 0x0049FF10: per player (count 0x007D207C), table 0x0072CEE8 stride
   0x10C: ((n + 9) / 10 + 1) * 10 into +0x1001C. 0x004BA7A0: copies and
   sums 8 players' statistics blocks (0x112C, stride 0x1128).
+
+## Start resources, Lua AI table, building kinds (2026-11-03)
+
+- CAIScripting::0x0050FEC0 registers the global table AI: {name, int}
+  constants at 0x005F6E60 (DIFFICULTY_LEVEL_*, ATTACK_MODE_*, CMD_*),
+  functions {name, function} at 0x005F6EC0 (DbgTst ... ) and 0x005F6EE8
+  (SetPlayerVar, AttackNow, ..., NewSquad). tools/lua_tables.py reads
+  them from the code (push of "AI" at 0x0050FEE9, mov esi lists).
+- Goods.AddPileEx 0x00485670 (x, y < size, good 1-0x2A, count 1-8) ->
+  0x0041B6F0: spiral entry k tops up a pile of the good (kind 3) to 8,
+  entry k - 50 takes a new pile (blocking & 0x39, fixed and moving layer
+  free, a territory record), k <= 9999; the territory's tribe changes
+  the good (0x0041B9D0, table 0x00627770). Settlers.AddSettlers
+  0x0047FAE0 (player with 0x008076DC[player] > 0, type 1-0x42, count
+  1-1000) -> 0x00455370: every spiral entry (20000) with moving layer 0
+  and blocking & 0x39 clear gets one via 0x004551D0(..., 1).
+  Buildings.AddBuildingEx 0x00482E60 (type 1-0x52) -> 0x00424940(x, y,
+  player, type, 0, -1): radius 0x18, entries up to u16 0x0066E5BE + 4r,
+  the placement check 0x00427610 counts as success for every result
+  but 0 (its -1 "impossible" included); military ones get a soldier
+  (0x00426C20, kind 0). Game.PlayerRace 0x00484170: the player table's
+  tribe.
+- Building kinds (the XML loader compares HOUSE_KIND_* names, 0x00492xxx):
+  BUILDINGSITE 0, SIMPLE 1, PRODUCTION 4, WORKSHOP 5, GATHER 6, MINE 7,
+  FARM 8, LOOKOUTTOWER 9, MILITARY 10, BARRACK 0xB, STORAGE 0xC, TRADE
+  0xD, RESIDENCE 0xE, CASTLE 0xF, SMALLTEMPLE 0x10, BIGTEMPLE 0x11,
+  DARKTEMPLE 0x12, EYECATCHER 0x13, MUSHROOMFARM 0x14, MANAKOPTERHALL
+  0x15 (WORKUP/ANIMALRANCH set other fields). Map building type = the
+  BUILDING_* define - 1 (castle 0x30, big temple 0x2C).
+- CCastleRole (vtable 0x005C4A94) derives from CMilitaryBuildingRole:
+  Enter is the same (0x00432790); its picture 0x0042DA30 takes patch
+  0xAD (static list 0x0072C290) as the main image, the rest is the
+  military picture. CEyeCatcherRole (0x005C498C): picture and patches
+  (0x0042FAA0).
+- Checks: host and PowerBook (m4-freegame.txt): AllGreen shows the
+  Viking castle with its soldiers and the big temple as s4ref
+  (.s4ref-out/m3/gs-game.png); no script error. Start resources forced
+  on AllGreen on the host (temporary switch): tower, settlers and piles
+  at the start. Tutorial 1 on the PowerBook unchanged (34.62 % against
+  t1-start.png, as the host).

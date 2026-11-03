@@ -17,11 +17,11 @@ extern CGfxManager *g_pGfxManager;
 
 namespace {
 
-enum { kTribes = 5, kTypes = 0x53, kMilitary = 10 };
+enum { kTribes = 5, kTypes = 0x53, kMilitary = 10, kCastle = 15, kEyeCatcher = 0x13 };
 
 SBuildingInfo gInfo[kTribes][kTypes];  // 0x0068CFB0
 int gBuildings;                        // +0x18: at most 4000
-bool gRoleReported;
+unsigned int gRoleReported;           // port: the roles logged as unported, a bit each
 
 // 0x004262E0: the military buildings (role 10 or 15). It looks at tribe
 // 0's table whatever the building's tribe.
@@ -110,6 +110,33 @@ int TagDefine(const char *text, const char *to)
     return GetDefine(text, (size_t)(end - text));
 }
 
+// The XML loader's kind names (0x00492xxx, compared one by one) and
+// their numbers; the number selects the role (0x00424AF0).
+int HouseKind(const char *text, const char *to)
+{
+    static const struct {
+        const char *name;
+        int kind;
+    } kKinds[] = {
+        {"BUILDINGSITE", 0}, {"SIMPLE", 1}, {"PRODUCTION", 4}, {"WORKSHOP", 5}, {"GATHER", 6},
+        {"MINE", 7}, {"FARM", 8}, {"LOOKOUTTOWER", 9}, {"MILITARY", 10}, {"BARRACK", 0xB},
+        {"STORAGE", 0xC}, {"TRADE", 0xD}, {"RESIDENCE", 0xE}, {"CASTLE", 0xF}, {"SMALLTEMPLE", 0x10},
+        {"BIGTEMPLE", 0x11}, {"DARKTEMPLE", 0x12}, {"EYECATCHER", 0x13}, {"MUSHROOMFARM", 0x14},
+        {"MANAKOPTERHALL", 0x15},
+    };
+    const char *end = text;
+
+    while (end < to && *end != '<')
+        ++end;
+    if (end - text < 11 || strncmp(text, "HOUSE_KIND_", 11) != 0)
+        return 0;
+    for (unsigned int i = 0; i < sizeof(kKinds) / sizeof(kKinds[0]); ++i)
+        if (strlen(kKinds[i].name) == (size_t)(end - text - 11) && strncmp(text + 11, kKinds[i].name, end - text - 11) == 0)
+            return kKinds[i].kind;
+    // WORKUP and ANIMALRANCH set other fields in the original (0x86/0x88).
+    return 0;
+}
+
 void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
 {
     int x, y;
@@ -126,8 +153,7 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     info.doorY = (signed char)y;
     TagOffset(from, to, "miniflag", &info.miniflagX, &info.miniflagY);
     const char *kind = FindTag(from, to, "kind");
-    if (kind != NULL && strncmp(kind, "HOUSE_KIND_MILITARY<", 20) == 0)
-        info.kind = kMilitary;
+    info.kind = kind != NULL ? (unsigned char)HouseKind(kind, to) : 0;
     for (const char *at = from; (at = FindTag(at, to, "settler")) != NULL;) {
         const char *end = TagEnd(at, to, "settler");
         if (info.placeCount < 8) {
@@ -372,6 +398,52 @@ void CMilitaryBuildingRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info
     info->flagY = m_pInfo != NULL ? m_pInfo->miniflagY : 0;
 }
 
+// 0x0042DA00: the military part, and four values of 100 (+0x1B9..+0x1BF,
+// not used by the port yet).
+void CCastleRole::Init(CBuilding *building)
+{
+    CMilitaryBuildingRole::Init(building);
+}
+
+// 0x0042DA30: the castle's picture is its patch 0xAD (the static patch
+// list 0x0072C290); the rest as a military building's.
+void CCastleRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
+{
+    static unsigned int patches[10][2] = {{0xAD, 0}};  // 0x0072C290
+
+    patches[0][0] = 0xAD;
+    g_pGfxManager->GetBuildingImage(info, building->m_nOwner & 0xF, building->m_nType, 1, &patches[0][0]);
+    const unsigned char *image = info->parts[0];
+    CMilitaryBuildingRole::GetGfxInfo(building, info);
+    info->image = image;
+}
+
+CEyeCatcherRole::CEyeCatcherRole()
+{
+    memset(m_patches, 0, sizeof(m_patches));
+}
+
+// 0x0042FA60 -> 0x0042A160 (the roles' common part). Port: the PERMANENT
+// patches as the military role takes them; the rest of 0x0042A160 is not
+// read yet.
+void CEyeCatcherRole::Init(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    for (int i = 0; info != NULL && i < info->patchCount; ++i) {
+        const SBuildingInfo::SPatch &patch = info->patches[i];
+        if (patch.slot >= 0 && patch.slot < 10 && patch.job > 0)
+            m_patches[patch.slot][0] = (unsigned int)patch.job;
+    }
+}
+
+// 0x0042FAA0: the picture and its patches. Not yet: the update before
+// (vtable +0x10) and the head (+0x164, 0x00586770).
+void CEyeCatcherRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
+{
+    g_pGfxManager->GetBuildingImage(info, building->m_nOwner & 0xF, building->m_nType, 1, &m_patches[0][0]);
+}
+
 // 0x00424750 for a new finished building (the original's last argument:
 // from a save, 0 here). Not yet: the Manakopter hall (type 0x50).
 int AddBuilding(int x, int y, int player, int type)
@@ -385,9 +457,16 @@ int AddBuilding(int x, int y, int player, int type)
     // 0x00424AF0
     if (info != NULL && info->kind == kMilitary) {
         role = new CMilitaryBuildingRole();
-    } else if (!gRoleReported) {
-        gRoleReported = true;
-        S4Log("unported: building role %d of type 0x%X (0x00424AF0)", info != NULL ? info->kind : -1, type);
+    } else if (info != NULL && info->kind == kCastle) {
+        role = new CCastleRole();
+    } else if (info != NULL) {
+        // Port: the roles not reconstructed yet draw as the eye catcher
+        // (the picture and its PERMANENT patches).
+        role = new CEyeCatcherRole();
+        if (info->kind != kEyeCatcher && (gRoleReported & (1u << (info->kind & 31))) == 0) {
+            gRoleReported |= 1u << (info->kind & 31);
+            S4Log("unported: building role %d (type 0x%X) drawn as an eye catcher (0x00424AF0)", info->kind, type);
+        }
     }
     int id = GetFreeSlot();
     if (id <= 0) {
@@ -426,11 +505,48 @@ void AddSoldier(int buildingId, int kind)
 
 }  // namespace
 
+// 0x00424940: a finished building of type for player on the first tile
+// near (x, y) where it may stand, within ring radius (-1: 0x18, at most
+// 0x4A) of the spiral; a military one gets a soldier (0x00426C20 with
+// kind 0). Its id or 0.
+// Port: the placement check 0x00427610 (territory, ground, levelling) is
+// not reconstructed. AddBuildingEx takes every result but 0 as success,
+// the check's -1 ("not possible") included, so the original places the
+// building on the first tile inside the map unless the levelling cost
+// (0x00426D90) is 0; the port places it on the first tile inside the map.
+int AddBuildingAround(int x, int y, int player, int type, int radius)
+{
+    if (radius < 0)
+        radius = 0x18;
+    else if (radius > 0x4A)
+        radius = 0x4A;
+    // 0x0066E5BE + radius * 4: the ring's last entry (spiralrings word
+    // radius * 2 - 3).
+    int limit = SpiralLimit(radius * 2 - 3);
+    bool military = IsMilitary(type);
+
+    for (int entry = 0; entry < limit; ++entry) {
+        int dx, dy;
+
+        if (!SpiralOffset(entry, dx, dy))
+            break;
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        int id = AddBuilding((int)tx, (int)ty, player, type);
+        if (military && id != 0)
+            AddSoldier(id, 0);
+        return id;
+    }
+    return 0;
+}
+
 // 0x00426AD0
 void LoadBuildings(const unsigned char *chunk, unsigned int size)
 {
     gBuildings = 0;
-    gRoleReported = false;
+    gRoleReported = 0;
     for (unsigned int at = 0; chunk != NULL && at + 0x14 <= size; at += 0x14) {
         const unsigned char *record = chunk + at;
         int type = record[4];

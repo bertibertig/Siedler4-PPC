@@ -24,6 +24,8 @@ public:
 
 // 0x0041B1D0: a new pile; its id or 0.
 int AddPile(int x, int y, int good, int count, int kind);
+// 0x0041B6F0: count (1-8) of good on piles on the tiles nearest (x, y).
+void AddPilesAround(int x, int y, int good, int count);
 // 0x0041B940: the piles of the map's chunk 9 (8 bytes each: x, y, good,
 // count, 0xFE for kind 3).
 void LoadPiles(const unsigned char *chunk, unsigned int size);

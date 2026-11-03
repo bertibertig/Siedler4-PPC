@@ -44,6 +44,27 @@ int AddSettler(int x, int y, int player, int type)
     return id;
 }
 
+// 0x00455370: count settlers of type for player on the free tiles
+// nearest (x, y) (the spiral, every entry): no settler there, the tile
+// walkable (blocking & 0x39 clear). The original's last argument (1) goes
+// to 0x004551D0.
+void AddSettlersAround(int x, int y, int player, int type, int count)
+{
+    int dx, dy;
+
+    for (int entry = 0; count != 0 && SpiralOffset(entry, dx, dy); ++entry) {
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        int tile = (int)ty * g_nMapSize + (int)tx;
+        if (g_pMovingLayer[tile] != 0 || (g_pBlocking[tile] & 0x39) != 0)
+            continue;
+        if (AddSettler((int)tx, (int)ty, player, type) != 0)
+            --count;
+    }
+}
+
 // 0x00457220
 void LoadSettlers(const unsigned char *chunk, unsigned int size)
 {

@@ -11,6 +11,12 @@ data behind it:
     0x0047F540 (table, {char *name, u32 pad, double value}[] up to name 0)
     0x0047F490 (table, {char *name, function}[] up to name or function 0)
 
+CAIScripting (vtable 0x005F6F78, RTTI .?AVCAIScripting@@) registers the
+table AI in its own method 0x0050FEC0 with the Lua API directly: the
+table name pushed at 0x0050FEE9, then three lists loaded with mov esi:
+{char *name, int value}[] (0x0050FEFD), {char *name, function}[]
+(0x0050FF34, 0x0050FF6D), each up to name 0.
+
 constants() returns the records table NUL key NUL double (little-endian),
 functions() table NUL name NUL u32 address: the port registers its
 reconstructed functions under these names and a logging stand-in for the
@@ -23,6 +29,8 @@ CONSTANTS = (0x004875F0, 0x00487750)
 FUNCTIONS = (0x00487750, 0x00487845)
 
 ENUM, CONST, LIST, FUNCS = 0x0047F580, 0x0047F4D0, 0x0047F540, 0x0047F490
+
+AI_TABLE, AI_CONSTANTS, AI_FUNCTIONS = 0x0050FEE9, 0x0050FEFD, (0x0050FF34, 0x0050FF6D)
 
 
 def _calls(image, base, start, stop):
@@ -58,6 +66,17 @@ def _string(image, base, address):
     return image[address - base:end]
 
 
+def _ai(image, base):
+    """CAIScripting's table name and list addresses (see above)."""
+    def operand(at, opcode):
+        if image[at - base] != opcode:
+            raise ValueError(f"lua_tables: no opcode 0x{opcode:02X} at 0x{at:08X} (CAIScripting)")
+        return struct.unpack_from("<I", image, at - base + 1)[0]
+
+    return (operand(AI_TABLE, 0x68), operand(AI_CONSTANTS, 0xBE),
+            [operand(at, 0xBE) for at in AI_FUNCTIONS])
+
+
 def constants(pe):
     base = pe.OPTIONAL_HEADER.ImageBase
     image = pe.get_memory_mapped_image()
@@ -91,6 +110,14 @@ def constants(pe):
                 at += 16
         else:
             raise ValueError(f"lua_tables: call 0x{target:08X} in the constants")
+    table, entries, _ = _ai(image, base)
+    at = entries - base
+    while True:
+        name, value = struct.unpack_from("<Ii", image, at)
+        if name == 0:
+            break
+        add(table, _string(image, base, name), float(value))
+        at += 8
     return bytes(out)
 
 
@@ -107,6 +134,16 @@ def functions(pe):
         while True:
             name, function = struct.unpack_from("<II", image, at)
             if name == 0 or function == 0:
+                break
+            out += _string(image, base, table) + b"\0" + _string(image, base, name) + b"\0"
+            out += struct.pack("<I", function)
+            at += 8
+    table, _, lists = _ai(image, base)
+    for entries in lists:
+        at = entries - base
+        while True:
+            name, function = struct.unpack_from("<II", image, at)
+            if name == 0:
                 break
             out += _string(image, base, table) + b"\0" + _string(image, base, name) + b"\0"
             out += struct.pack("<I", function)

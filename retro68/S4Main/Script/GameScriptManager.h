@@ -30,6 +30,10 @@ public:
     // 0x0047DB40: the game starts: the script runs again, then
     // register_functions and (a new game) new_game.
     void StartGame();
+    // 0x0047DB80: Script\Internal\StartResources.txt run in the map's
+    // Lua state, then CreateStartResourcesFew/Medium/Many (level 1-3)
+    // with (x, y, player, AI).
+    void CreateStartResources(int level, int x, int y, int player, int ai);
     // 0x0047DD10: one game tick.
     void Tick(unsigned int tick);
     bool Wants(int event) const;       // the event's slot is not empty
@@ -71,6 +75,14 @@ extern CGameScriptManager *g_pScriptManager;  // 0x007792A4
 int ScriptArgInt(int n);
 const char *ScriptArgString(int n);
 bool ScriptHasArg(int n);
+// lua_pushnumber: the function's result.
+void ScriptReturnNumber(double value);
+
+// ScriptObjects.cpp
+void LuaGoodsAddPileEx();              // 0x00485670
+void LuaSettlersAddSettlers();         // 0x0047FAE0
+void LuaBuildingsAddBuildingEx();      // 0x00482E60
+void LuaGamePlayerRace();              // 0x00484170
 
 // The reconstructed functions of the game's Lua tables, by table and
 // name (ScriptTutorial.cpp, ...); NULL: a logging stand-in.

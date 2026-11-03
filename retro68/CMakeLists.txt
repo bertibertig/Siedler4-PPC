@@ -117,6 +117,7 @@ set(S4_GAME_SOURCES
     S4Main/Gui/GameGui.cpp
     S4Main/Script/GameScriptManager.cpp
     S4Main/Script/ScriptTutorial.cpp
+    S4Main/Script/ScriptObjects.cpp
     S4Main/Main/TextBox.cpp
     S4Main/Main/CampaignProgress.cpp
     S4Main/Main/SoundManager.cpp

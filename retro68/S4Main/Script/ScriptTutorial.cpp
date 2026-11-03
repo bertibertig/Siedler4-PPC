@@ -80,6 +80,10 @@ struct SFunction {
 const SFunction kFunctions[] = {
     {"Tutorial", "ShowText", ShowText},
     {"Tutorial", "DisableExcept", DisableExcept},
+    {"Goods", "AddPileEx", LuaGoodsAddPileEx},
+    {"Settlers", "AddSettlers", LuaSettlersAddSettlers},
+    {"Buildings", "AddBuildingEx", LuaBuildingsAddBuildingEx},
+    {"Game", "PlayerRace", LuaGamePlayerRace},
 };
 
 }  // namespace

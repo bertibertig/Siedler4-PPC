@@ -3,8 +3,8 @@
 // (CMilitaryBuildingRole, vtable 0x005C4B9C) and CBuildingMgr (the object
 // whose 0x00426AD0 loads the map's buildings; class and file names
 // inferred). Reconstructed so far: the finished buildings of the map's
-// chunk 8 with their pictures, and the military buildings with their
-// soldiers.
+// chunk 8 with their pictures, the military buildings and the castle
+// with their soldiers, and the decorations (eye catchers).
 //
 // Not yet: the other roles (0x00424AF0's cases other than 10), building
 // sites and construction, the ground the buildings take (0x0041F570),
@@ -67,6 +67,26 @@ public:
     unsigned short m_soldiers[8];      // +0x1AC: per place the soldier's id
 };
 
+// CCastleRole (RTTI, vtable 0x005C4A94): a military building whose
+// picture is a patch of its own (kind 15, HOUSE_KIND_CASTLE).
+class CCastleRole : public CMilitaryBuildingRole {
+public:
+    void Init(CBuilding *building);                              // 0x0042DA00
+    void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info);  // 0x0042DA30
+};
+
+// CEyeCatcherRole (RTTI, vtable 0x005C498C): the decorations (kind 0x13,
+// HOUSE_KIND_EYECATCHER), a picture without settlers.
+class CEyeCatcherRole : public IBuildingRole {
+public:
+    CEyeCatcherRole();
+    void Init(CBuilding *building);                              // 0x0042FA60
+    void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info);  // 0x0042FAA0
+    bool Enter(CBuilding *, int) { return false; }
+
+    unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
+};
+
 class CBuilding : public IEntity {
 public:
     // 0x0041EBB0
@@ -89,6 +109,9 @@ void LoadBuildingInfo();
 // 0x00424750: a finished building of type for player at (x, y); its id
 // or 0.
 int AddBuilding(int x, int y, int player, int type);
+// 0x00424940: a finished building of type for player on the first tile
+// near (x, y) where it may stand (radius -1: ring 0x18); its id or 0.
+int AddBuildingAround(int x, int y, int player, int type, int radius);
 // 0x00426AD0: the buildings of the map's chunk 8 (0x14 bytes each: x, y,
 // type, player, soldiers?, the soldier counts per kind).
 void LoadBuildings(const unsigned char *chunk, unsigned int size);

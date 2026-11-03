@@ -55,6 +55,8 @@ public:
 
 // 0x004551D0: a new settler of type for player at (x, y); its id or 0.
 int AddSettler(int x, int y, int player, int type);
+// 0x00455370: count settlers on the free tiles nearest (x, y).
+void AddSettlersAround(int x, int y, int player, int type, int count);
 // 0x00457220: the settlers of the map's chunk 7 (6 bytes each: x, y,
 // type, player).
 void LoadSettlers(const unsigned char *chunk, unsigned int size);
@@ -65,5 +67,9 @@ void LoadSettlers(const unsigned char *chunk, unsigned int size);
 // player 1 is tribe 0, colour 0).
 int PlayerTribe(int player);
 int PlayerColour(int player);
+// The player takes part in the game (0x008076DC[player] > 0 in the
+// original; that table is not identified yet). Port: player 1-8 within
+// the game's slots.
+bool PlayerExists(int player);
 
 #endif

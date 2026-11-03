@@ -30,16 +30,21 @@ takes (menus -> game start -> playing -> saving).
 
 ### Game start, map and landscape [4]
 
-- [ ] The free game's game: CGameRun::Init is "landscape only" (no
-      castle, settlers, fog; the build menu shows Roman icons for a
-      Viking player; script error "global new_game, line 7: indexed
-      expression not a table"), s4ref .s4ref-out/m3/gs-game.png [5].
-      Analysed 2026-11-03 (findings "CGameRun::Init"): the start goods
-      come from Script\Internal\StartResources.txt via 0x004B2800 ->
-      0x0047DB80 (CreateStartResourcesFew/Medium/Many(x, y, player, AI)).
-      Next: the Lua tables Goods/Settlers/Buildings/Game with their
-      constants and AddPileEx, AddSettlers, AddBuildingEx, PlayerRace;
-      then 0x004B2800 in CStateGame; then the rest of 0x004E4710's order.
+- [ ] The free game's game: AllGreen now shows the castle with its
+      soldiers and the big temple, and the script runs (2026-11-03,
+      findings "Start resources"); start resources by
+      StartResources.txt work but no single player map uses them
+      (random maps, Phase 4 MapGenerator). Open: no fog (minimap fully
+      visible, s4ref black), the build menu shows Roman icons for a
+      Viking player, the dark rectangle at the bottom left of the game
+      picture (also in Tutorial 1?), Lua AI.* functions (stand-ins).
+- [ ] Building roles other than military, castle and eye catcher
+      (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
+      catchers (picture + PERMANENT patches) [5].
+- [ ] The placement check 0x00427610 (territory, ground, levelling;
+      AddBuildingEx and the build menu) and the territories (0x00681DFC,
+      0x009040F8) that AddPileEx/AddSettlers/PlayerExists (0x008076DC)
+      need [5].
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
       stand-in); the rest of 0x00402790 (object layer, flags arrays);
       map chunk contents, the random-type chunks in S4_Main.
