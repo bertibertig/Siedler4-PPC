@@ -116,7 +116,8 @@ takes (menus -> game start -> playing -> saving).
       0x004F38D0). Music playlists per tribe done 2026-11-03 (game start
       plays the local tribe's SETTLE playlist); open: switching to
       FIGHT/SEA/DARK in the game (who calls ChangePlaylist), Fade and the
-      FADETIME sections, verify on the PowerBook (m4-game-music.txt).
+      FADETIME sections. PowerBook 2026-11-03 (m4-game-music.txt): the
+      log shows the switch MENU -> ROMAN SETTLE -> MENU; audible check open.
 
 ### Save games and full content [7]
 
