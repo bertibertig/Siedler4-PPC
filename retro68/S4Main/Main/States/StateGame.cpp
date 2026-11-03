@@ -340,6 +340,8 @@ CStateGame::CStateGame()
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
     if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
         return;
+    // 0x004C7230: the sound settings and the local player's tribe's music.
+    StartGameMusic(PlayerTribe(g_nLocalPlayer));
     // 0x004EC900 / 0x004EC270: the reload callback and the engine.
     g_pGfxEngine->SetReloadCallback(CGfxManager::ReloadLandscape);
     // GameSettings.cfg LandscapeHardware / TextureQuality (CGameSettings

@@ -104,9 +104,13 @@ takes (menus -> game start -> playing -> saving).
 
 - [ ] CStateVideo (0x004DDE70) on a ported Bink decoder (VideoEngine):
       the logo videos before the main menu, intro, cut scenes, extro.
-- [ ] Sound variant table 0x005F47A0, per-sound volumes, music playlists
-      per tribe (settle/fight/sea), EOS events, sound settings, campaign
-      speech in the game, own-music folder `Snd/User`.
+- [ ] Sound variant table 0x005F47A0, per-sound volumes, EOS events,
+      sound settings (effects volume 0x004F3840, voice chat), campaign
+      speech in the game, own-music folder `Snd/User` (0x004F38B0/
+      0x004F38D0). Music playlists per tribe done 2026-11-03 (game start
+      plays the local tribe's SETTLE playlist); open: switching to
+      FIGHT/SEA/DARK in the game (who calls ChangePlaylist), Fade and the
+      FADETIME sections, verify on the PowerBook (m4-game-music.txt).
 
 ### Save games and full content [7]
 
@@ -133,7 +137,8 @@ takes (menus -> game start -> playing -> saving).
       `os9-emu.sh`, `upload_bundle.py`, `s4prof_report.py`).
 - [ ] LaunchAPPLServer stopped answering once after a profile run
       (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
-      Watch whether it happens again.
+      Again 2026-11-03: port 1984 open in test_connection, then
+      "Connection refused" on execute_binary (exit -13).
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.
 

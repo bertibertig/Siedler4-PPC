@@ -1,6 +1,8 @@
 // SoundEngine.dll, reconstructed in part (see SoundEngine.h).
 
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "win32.h"
 #include "s4_platform.h"
@@ -14,11 +16,19 @@ ISoundEngine::ISoundEngine()
     m_pSlots = NULL;
     m_hMusic = NULL;
     m_hFile = NULL;
+    memset(m_playlists, 0, sizeof(m_playlists));
+    m_nPlaylists = 0;
+    m_nPlaylist = -1;
+    m_nMusicVolume = 0;
+    // 0x1900165A: srand(time(NULL)) of MSVCRT.dll, whose rand() only the
+    // engine uses (S4_Main links its own runtime).
+    m_nRandom = (unsigned long)time(NULL);
 }
 
 ISoundEngine::~ISoundEngine()
 {
     StopStreams();
+    CreatePlaylists(0);
     for (int i = 0; i < m_nSamples && m_pSlots != NULL; ++i)
         AIL_release_sample_handle(m_pSlots[i].sample);
     delete[] m_pSlots;
@@ -110,14 +120,102 @@ bool ISoundEngine::PlaySoundFile(const char *path, int volume, int flags)
     return true;
 }
 
-bool ISoundEngine::PlayMusic(const char *path, int volume)
+int ISoundEngine::Random()
+{
+    m_nRandom = m_nRandom * 214013UL + 2531011UL;
+    return (int)((m_nRandom >> 16) & 0x7FFF);
+}
+
+// 0x19002459: the old playlists go, count empty ones take their place.
+void ISoundEngine::CreatePlaylists(int count)
 {
     StopStreams();
-    if (m_hDriver == NULL || (m_hMusic = AIL_open_stream(m_hDriver, path, 0)) == NULL)
+    for (int i = 0; i < kPlaylists; ++i)
+        InitPlaylist(i);
+    m_nPlaylists = count < kPlaylists ? count : kPlaylists;
+}
+
+// 0x190020D4 -> 0x19002A84: the playlist emptied.
+void ISoundEngine::InitPlaylist(int playlist)
+{
+    if (playlist < 0 || playlist >= kPlaylists)
+        return;
+    for (int i = 0; i < m_playlists[playlist].count; ++i)
+        delete[] m_playlists[playlist].titles[i];
+    memset(&m_playlists[playlist], 0, sizeof(m_playlists[playlist]));
+}
+
+// 0x190020EF -> 0x19002A9F: the title appended (the original keeps a
+// fade time with it, which only Fade uses).
+bool ISoundEngine::AddTitleToPlaylist(int playlist, const char *path)
+{
+    SPlaylist *list;
+
+    if (playlist < 0 || playlist >= m_nPlaylists || path == NULL)
         return false;
-    AIL_set_stream_volume(m_hMusic, volume);
-    AIL_start_stream(m_hMusic);
+    list = &m_playlists[playlist];
+    if (list->count >= kTitles)
+        return false;
+    list->titles[list->count] = new char[strlen(path) + 1];
+    strcpy(list->titles[list->count], path);
+    ++list->count;
     return true;
+}
+
+// 0x19002B60: with one title the next is past the end (it starts again);
+// with more a random one of the others.
+void ISoundEngine::NextTitle(SPlaylist &list)
+{
+    if (list.count < 2)
+        ++list.current;
+    else
+        list.current += Random() % (list.count - 1) + 1;
+    if (list.current >= list.count)
+        list.current -= list.count;
+}
+
+// 0x190019C6 for the music: the playlist's current title as the stream.
+bool ISoundEngine::OpenTitle()
+{
+    SPlaylist &list = m_playlists[m_nPlaylist];
+
+    if (m_hMusic != NULL)
+        AIL_close_stream(m_hMusic);
+    m_hMusic = NULL;
+    if (m_hDriver == NULL || list.count == 0)
+        return false;
+    if ((m_hMusic = AIL_open_stream(m_hDriver, list.titles[list.current], 0)) == NULL)
+        return false;
+    AIL_set_stream_volume(m_hMusic, m_nMusicVolume);
+    AIL_set_stream_pan(m_hMusic, 0x40);
+    AIL_set_stream_position(m_hMusic, 0);
+    if (m_nMusicVolume != 0)
+        AIL_start_stream(m_hMusic);
+    S4Log("sound: music title %s", list.titles[list.current]);
+    return true;
+}
+
+// 0x1900250E: the playlist from its first title.
+unsigned int ISoundEngine::StartPlaylist(int playlist, int volume)
+{
+    if (playlist < 0 || playlist >= m_nPlaylists)
+        return 0;
+    m_nPlaylist = playlist;
+    m_playlists[playlist].current = 0;
+    m_nMusicVolume = volume;
+    return OpenTitle() ? 1 : 0;
+}
+
+void ISoundEngine::ChangeStreamVolume(int volume)
+{
+    if (m_hMusic != NULL) {
+        if (volume == 0)
+            AIL_pause_stream(m_hMusic, 1);
+        else if (m_nMusicVolume == 0)
+            AIL_pause_stream(m_hMusic, 0);
+        AIL_set_stream_volume(m_hMusic, volume);
+    }
+    m_nMusicVolume = volume;
 }
 
 void ISoundEngine::StopStreams()
@@ -125,13 +223,15 @@ void ISoundEngine::StopStreams()
     if (m_hMusic != NULL)
         AIL_close_stream(m_hMusic);
     m_hMusic = NULL;
+    m_nPlaylist = -1;
 }
 
-// The playlists move on here; the stand-in repeats its one title.
+// The end of a title (the original's stream callback 0x19001611 ->
+// 0x19002709): the playlist's next one.
 void ISoundEngine::Perform()
 {
-    if (m_hMusic != NULL && AIL_stream_status(m_hMusic) == SMP_DONE) {
-        AIL_set_stream_position(m_hMusic, 0);
-        AIL_start_stream(m_hMusic);
+    if (m_hMusic != NULL && m_nPlaylist >= 0 && AIL_stream_status(m_hMusic) == SMP_DONE) {
+        NextTitle(m_playlists[m_nPlaylist]);
+        OpenTitle();
     }
 }

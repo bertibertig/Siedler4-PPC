@@ -1375,3 +1375,32 @@ heights and widths. Against s4ref, text areas now differ: main menu
   menu music stops when the briefing opens (its speech plays), the
   campaign and single player screens after it stay silent, the music
   starts again on the main menu. The port does the same.
+
+## Music in the game (2026-11-03)
+
+- CStateGame's constructor (0x004C4950) calls 0x004C66F0 (copies the
+  GameSettings values: +0x118 MusicVolume, +0x124 MusicEnabled, +0x127
+  MP3UserFolder, ...) and 0x004C7230 ("StateGame: Applying new sound
+  settings"): music volume (0x004F37D0: master * volume / 100, 0..127,
+  ISoundEngine::ChangeStreamVolume; 0 pauses the streams), then either
+  the user folder (0x004F38B0 "Snd\User") or, if Snd\Romans*.mp3 exists,
+  PlayMusic(tribe of the local player (0x007D19B4 + 0x30 * 0x007D2080),
+  playlist 0 = SETTLE). The port never did this, so the menu music went
+  on into the game.
+- CSoundManager::PlayMusic 0x004F43D0 (group, playlist, folder):
+  only when the group (+0x0C) changes: 0x004F3C10 stops the music,
+  CreatePlaylists, loads the group's playlists and the menu's (group 5)
+  (0x004F3C80), then StartPlaylist(playlist). 0x004F3C80: for each kind
+  0-5 whose section "<GROUP>SOUNDTRACKS_<KIND>" has variables (config
+  vtable +0x28 0x00598E50 = count), InitPlaylist(kind) and the titles
+  "<GROUP>%d" for i < count whose file opens. SoundTracks.cfg has typos
+  that leave playlists empty (MAYA keys in [VIKINGSOUNDTRACKS_SEA], ROMAN
+  keys in [MAYASOUNDTRACKS_DARK]); the port keeps them.
+- SoundEngine playlists: StartPlaylist (0x1900250E) plays title 0; at a
+  title's end (stream callback 0x19001611 -> 0x19002709) 0x19002B60
+  moves on: count < 2: +1, else + rand() % (count - 1) + 1, modulo count
+  (never the same title twice in a row). rand() is MSVCRT.dll's, seeded
+  with time() in the engine's constructor (0x1900165A); S4_Main links its
+  own runtime, so the music does not touch the game's rand() state.
+- Host (Tutorial 1): menu -> "music group ROMAN, playlist SETTLE",
+  snd\romans_settle_01.mp3; Escape -> menu music again.

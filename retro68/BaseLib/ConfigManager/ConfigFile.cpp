@@ -286,6 +286,16 @@ const char *CConfigManager::GetString(const char *section, const char *key)
     return variable->text;
 }
 
+int CConfigManager::CountVariables(const char *section)
+{
+    SSection *found = FindSection(section, false);
+    int count = 0;
+
+    for (SVariable *variable = found ? found->variables : NULL; variable != NULL; variable = variable->next)
+        ++count;
+    return count;
+}
+
 void CConfigManager::SetInt(const char *section, const char *key, int value)
 {
     SVariable *variable = FindVariable(FindSection(section, true), key, true);

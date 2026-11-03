@@ -16,6 +16,7 @@
 #include "S4Main.h"
 #include "SoundEngine/SoundEngine.h"
 #include "BaseLib/ConfigManager/ConfigManager.h"
+#include "BB_Support/BBSupport.h"
 
 namespace {
 
@@ -43,15 +44,20 @@ public:
     bool LoadSoundBank();
     unsigned int PlaySoundFX(int id);  // 0x004F3640
     unsigned int Play(int id, int volumePercent, int pan, int ratePercent, bool notifyEnd);  // 0x004F3680
-    bool PlayMusic(int group, int kind);  // 0x004F43D0 (stand-in for the playlists)
+    unsigned int PlayMusic(int group, int playlist);  // 0x004F43D0
     void StopMusic();                  // 0x004F4450
+    void SetMusicVolume(int volume);   // 0x004F37D0
 
 private:
     int Volume(int a, int b, int c);   // 0x004F35B0
+    bool LoadPlaylists(int group);     // 0x004F3C10
+    bool LoadGroup(int group);         // 0x004F3C80
     const unsigned char *Entry(int index, unsigned int *size);
 
     int m_nPan;                        // +0x00: 64, the centre
-    int m_nMusic;                      // +0x0C: the music playing (group * 6 + kind), -2 none
+    int m_nMusicVolume;                // +0x04: master * music / 100, 0..127
+    int m_nMusic;                      // +0x0C: the group whose playlists are loaded, -2 none
+    int m_nMusicSetting;               // +0x10: the music volume setting
     int m_nSoundVolume;                // +0x14
     int m_nMasterVolume;               // +0x18
     int m_nEntries;                    // +0x24
@@ -67,6 +73,7 @@ CSoundManager::CSoundManager()
 {
     m_nPan = 0x40;
     m_nMusic = -2;
+    m_nMusicVolume = m_nMusicSetting = 100;
     m_nSoundVolume = m_nMasterVolume = 100;
     m_nEntries = 0;
     m_pOffsets = NULL;
@@ -179,7 +186,7 @@ unsigned int CSoundManager::Play(int id, int volumePercent, int pan, int ratePer
         S4Log("unported: sound %d (variant table 0x005F47A0)", id);
         return 0;
     }
-    index = rand() % variants->count + variants->first;
+    index = S4Rand() % variants->count + variants->first;
     if (index > m_nEntries)
         return 0;
     if ((image = Entry(index, &size)) == NULL) {
@@ -191,37 +198,104 @@ unsigned int CSoundManager::Play(int id, int volumePercent, int pan, int ratePer
                                              pan, ratePercent, notifyEnd);
 }
 
-// The music of a group (tribe or menu) and kind: the original loads every
-// kind of the group into the engine's playlists and starts one; the
-// stand-in plays the section's first title in a loop.
-bool CSoundManager::PlayMusic(int group, int kind)
+// 0x004F3C80: the playlists of a group: for each kind whose section
+// "<GROUP>SOUNDTRACKS_<KIND>" has variables, playlist <kind> gets the
+// titles "<GROUP>0", "<GROUP>1", ... (as many as the section has
+// variables; SoundTracks.cfg names some wrongly, e.g. MAYA keys in
+// [VIKINGSOUNDTRACKS_SEA], and those playlists stay empty) whose files
+// exist. Not yet: the user folder ("%s\\%s", MP3UserFolder).
+bool CSoundManager::LoadGroup(int group)
 {
     char section[64], key[32], path[260];
-    const char *title;
+    CConfigManager *config = CConfigManager::Instance();
 
-    if (gSoundEngine == NULL || group < 0 || group > 5 || kind < 0 || kind > 5)
+    if (group < 0 || group > 5)
         return false;
-    if (m_nMusic == group * 6 + kind)
-        return true;
-    _snprintf(section, sizeof(section), "%sSOUNDTRACKS_%s", kMusicGroup[group], kMusicKind[kind]);
-    section[sizeof(section) - 1] = 0;
-    _snprintf(key, sizeof(key), "%s0", kMusicGroup[group]);
-    key[sizeof(key) - 1] = 0;
-    title = CConfigManager::Instance()->GetString(section, key);
-    if (title == NULL || title[0] == 0) {
-        S4Log("sound: no title %s in [%s]", key, section);
-        return false;
+    for (int kind = 0; kind < 6; ++kind) {
+        int count;
+
+        _snprintf(section, sizeof(section), "%sSOUNDTRACKS_%s", kMusicGroup[group], kMusicKind[kind]);
+        section[sizeof(section) - 1] = 0;
+        if ((count = config->CountVariables(section)) <= 0)
+            continue;
+        gSoundEngine->InitPlaylist(kind);
+        for (int i = 0; i < count; ++i) {
+            const char *title;
+            FILE *file;
+
+            _snprintf(key, sizeof(key), "%s%d", kMusicGroup[group], i);
+            key[sizeof(key) - 1] = 0;
+            title = config->GetString(section, key);
+            if (title == NULL || title[0] == 0)
+                continue;
+            strncpy(path, title, sizeof(path) - 1);
+            path[sizeof(path) - 1] = 0;
+            for (char *c = path; *c; ++c)
+                if (*c == '/')
+                    *c = '\\';
+            // 0x00588EF0: the title only if its file opens.
+            if ((file = S4FOpen(path, "rb")) == NULL) {
+                S4Log("sound: music title %s missing", path);
+                continue;
+            }
+            fclose(file);
+            gSoundEngine->AddTitleToPlaylist(kind, path);
+        }
     }
-    strncpy(path, title, sizeof(path) - 1);
-    path[sizeof(path) - 1] = 0;
-    for (char *c = path; *c; ++c)
-        if (*c == '/')
-            *c = '\\';
-    S4Log("sound: music [%s] %s (playlist stand-in: looped)", section, path);
-    if (!gSoundEngine->PlayMusic(path, 100))
-        return false;
-    m_nMusic = group * 6 + kind;
     return true;
+}
+
+// 0x004F3C10: new playlists for a group and the menu's (group 5), or
+// for every group (group < 0).
+bool CSoundManager::LoadPlaylists(int group)
+{
+    if (gSoundEngine == NULL)
+        return false;
+    StopMusic();
+    gSoundEngine->CreatePlaylists(6);
+    if (group < 0) {
+        for (int i = 0; i < 6; ++i)
+            LoadGroup(i);
+        return true;
+    }
+    LoadGroup(group);
+    LoadGroup(5);
+    return true;
+}
+
+// The music of a group (tribe 0-4 or the menu 5): its playlists are
+// loaded when the group changes, then one of them starts. Not yet: the
+// user folder (group -1 with a folder, 0x004F38D0).
+unsigned int CSoundManager::PlayMusic(int group, int playlist)
+{
+    static unsigned int started;       // 0x0065D830
+
+    if (gSoundEngine == NULL)
+        return 0;
+    if (m_nMusic != group) {
+        if (!LoadPlaylists(group))
+            return 0;
+        m_nMusic = group;
+        S4Log("sound: music group %s, playlist %s", group >= 0 && group < 6 ? kMusicGroup[group] : "?",
+              playlist >= 0 && playlist < 6 ? kMusicKind[playlist] : "?");
+        started = gSoundEngine->StartPlaylist(playlist, m_nMusicVolume);
+    }
+    return started;
+}
+
+// 0x004F37D0: the music volume setting (0 = off), times the master
+// volume, for the running streams too.
+void CSoundManager::SetMusicVolume(int volume)
+{
+    if (gSoundEngine == NULL)
+        return;
+    m_nMusicSetting = volume;
+    m_nMusicVolume = m_nMasterVolume * volume / 100;
+    if (m_nMusicVolume > 0x7F)
+        m_nMusicVolume = 0x7F;
+    else if (m_nMusicVolume < 0)
+        m_nMusicVolume = 0;
+    gSoundEngine->ChangeStreamVolume(m_nMusicVolume);
 }
 
 void CSoundManager::StopMusic()
@@ -277,6 +351,31 @@ void StartMenuMusic()
         gSoundManager->PlayMusic(5, 4);
     } else {
         gSoundManager->StopMusic();
+    }
+}
+
+// CStateGame (0x004C7230, "StateGame: Applying new sound settings", the
+// music's part; settings copied by 0x004C66F0): the music volume (0 when
+// the music is off), then the user folder or, if the music is installed,
+// the local player's tribe's playlist 0 (SETTLE). Not yet: the sound
+// effects' volume (0x004F3840), the voice chat, the user folder.
+void StartGameMusic(int tribe)
+{
+    WIN32_FIND_DATAA found;
+    HANDLE find;
+
+    if (gSoundManager == NULL)
+        return;
+    BBSupportTracePrintF(1, "StateGame: Applying new sound settings (music %d)", g_bMusicEnabled ? g_nMusicVolume : 0);
+    gSoundManager->SetMusicVolume(g_bMusicEnabled ? g_nMusicVolume : 0);
+    if (g_bMP3UserFolder) {
+        S4Log("unported: music from Snd\\User (0x004F38B0)");
+        return;
+    }
+    find = FindFirstFileA("Snd\\Romans*.mp3", &found);
+    if (find != INVALID_HANDLE_VALUE) {
+        FindClose(find);
+        gSoundManager->PlayMusic(tribe, 0);
     }
 }
 

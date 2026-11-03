@@ -43,6 +43,9 @@ extern IGuiEngine *g_pGuiEngine;   // 0x00A32A0C: NULL until the main menu creat
 extern CGfxManager *g_pGfxManager; // 0x00A32A1C
 extern int g_nDifficulty;          // 0x007B8DF8: single player difficulty (GameSettings AILevel)
 extern int g_bCampaignVideos;      // 0x007B8E28: videos before campaign missions (ADVGAMESETTINGS ShowVideos)
+extern int g_nMusicVolume;         // 0x007B8E48: GameSettings MusicVolume
+extern int g_bMusicEnabled;        // 0x007B8CC8: GameSettings MusicEnabled
+extern int g_bMP3UserFolder;       // 0x007B8BA0: GameSettings MP3UserFolder (Snd\User)
 
 // Main/CampaignProgress.cpp
 int GetCampaignProgress(int campaign);                 // 0x004E9470
@@ -54,6 +57,7 @@ void ShutdownSound();
 void PlayGuiSound(int sound);                          // 0x005723D0: 0/1 press, 2 click
 void StartMenuMusic();                                 // CStateMainMenu (0x004D505F)
 void StartCreditsMusic();                              // CStateCredits (0x004C3690)
+void StartGameMusic(int tribe);                        // CStateGame (0x004C7230)
 void StopMusic();                                      // 0x004F4450
 void PlaySoundFile(const char *path, int volume, int flags);  // 0x004F37A0
 void StopSounds();                                     // 0x004F4470

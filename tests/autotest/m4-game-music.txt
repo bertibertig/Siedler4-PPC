@@ -1,0 +1,15 @@
+# Phase 4: the music in the game (CStateGame 0x004C7230): Tutorial 1
+# (Romans) switches from the menu music to the Romans' SETTLE playlist;
+# Escape back to the main menu brings the menu music back.
+# Check S4PPC-Debug.log for "music group ROMAN, playlist SETTLE" and then
+# "music group MENU, playlist STARTMENU".
+timeout 120
+wait 3000
+click 630 184
+wait 2000
+click 615 116
+wait 15000
+shot m4-game-music
+key Escape
+wait 5000
+shot m4-game-music-menu

@@ -24,6 +24,9 @@ public:
     int GetInt(const char *section, const char *key, int defaultValue);
     // A string variable ("" if missing).
     const char *GetString(const char *section, const char *key);
+    // vtable +0x28 (0x00598E50): the number of variables in a section
+    // (0 if there is none).
+    int CountVariables(const char *section);
     // Through the variable vtable +0x18 (0x00596790) returns: its int
     // (type 1) or string (type 4) value is replaced.
     void SetInt(const char *section, const char *key, int value);

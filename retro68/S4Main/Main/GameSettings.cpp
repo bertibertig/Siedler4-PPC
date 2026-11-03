@@ -14,6 +14,9 @@ int g_nWindowWidth = 1024;    // 0x007B8DC8
 int g_nWindowHeight = 768;    // 0x007B8CB0
 int g_nDifficulty;            // 0x007B8DF8: AILevel
 int g_bCampaignVideos = 1;    // 0x007B8E28: ADVGAMESETTINGS ShowVideos (Config\Video.cfg)
+int g_nMusicVolume = 100;     // 0x007B8E48
+int g_bMusicEnabled = 1;      // 0x007B8CC8
+int g_bMP3UserFolder;         // 0x007B8BA0
 
 namespace {
 
@@ -33,14 +36,11 @@ int gScrollStepValue = 10;    // 0x007B8D78
 int gChatMessageFilter = -1;  // 0x007B8C70
 int gWebHelpMode = 1;         // 0x007B8D58
 int gPopupAllMsgs;            // 0x007B8DE8
-int gMusicVolume = 100;       // 0x007B8E48
-int gMusicEnabled = 1;        // 0x007B8CC8
 int gSoundFXVolume = 100;     // 0x007B8CD8
 int gSoundFXEnabled = 1;      // 0x007B8C50
 int gVoiceChatEnabled = 1;    // 0x007B8DA8
 int gVoiceChatVolume = 100;   // 0x007B8DD8
 int gVoiceChatMicro = 100;    // 0x007B8D38
-int gMP3UserFolder;           // 0x007B8BA0
 int gTutorial;                // 0x007B8C60
 
 struct SSetting {
@@ -68,14 +68,14 @@ const SSetting kSettings[] = {
     {"WebHelpMode", &gWebHelpMode},
     {"AILevel", &g_nDifficulty},
     {"PopupAllMsgs", &gPopupAllMsgs},
-    {"MusicVolume", &gMusicVolume},
-    {"MusicEnabled", &gMusicEnabled},
+    {"MusicVolume", &g_nMusicVolume},
+    {"MusicEnabled", &g_bMusicEnabled},
     {"SoundFXVolume", &gSoundFXVolume},
     {"SoundFXEnabled", &gSoundFXEnabled},
     {"VoiceChatEnabled", &gVoiceChatEnabled},
     {"VoiceChatVolume", &gVoiceChatVolume},
     {"VoiceChatMicro", &gVoiceChatMicro},
-    {"MP3UserFolder", &gMP3UserFolder},
+    {"MP3UserFolder", &g_bMP3UserFolder},
     {"Tutorial", &gTutorial},
 };
 

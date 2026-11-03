@@ -970,9 +970,9 @@ void CStateLobbyGameSettings::RandomTribes()
         if (settings->m_nTribe[i] != 5)
             continue;
         if ((settings->m_nGameFlags & 1) == 0 || !TrojansAvailable()) {
-            settings->m_nTribe[i] = rand() % 3;
+            settings->m_nTribe[i] = S4Rand() % 3;
         } else {
-            settings->m_nTribe[i] = rand() & 3;
+            settings->m_nTribe[i] = S4Rand() & 3;
             if (settings->m_nTribe[i] == 3)
                 settings->m_nTribe[i] = 4;
         }
