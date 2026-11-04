@@ -206,6 +206,7 @@ cmd_view() {
 #   trace OUT.txt [SECONDS]: the original's trace ring to a text file
 #   rngwatch OUT.txt [WRITES]: every write to the logic RNG's seed
 #   entities OUT.txt: the entity table now
+#   bpwatch OUT.txt HEXADDRESS [HITS]: every call of a function, with its callers
 # Start them at the menu, before the game starts, in the background: they end
 # by themselves.
 cmd_tool() {
@@ -284,6 +285,7 @@ case "${1:-}" in
     trace) shift; cmd_tool s4trace "$@" ;;
     rngwatch) shift; cmd_tool s4rngwatch "$@" ;;
     entities) shift; cmd_tool s4entities "$@" ;;
+    bpwatch) shift; cmd_tool s4bpwatch "$@" ;;
     log) tail -n "${2:-60}" "$WORK/proton.log" ;;
     status) if running; then echo "Xvfb $DISP up"; p=$(ref_pids); [[ -n "$p" ]] && echo "S4_Main.exe pid $p" || echo "S4_Main.exe not running"; else echo "stopped"; fi ;;
     stop) cmd_stop ;;

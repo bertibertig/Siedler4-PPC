@@ -273,8 +273,25 @@ int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool poo
 // not placed here (0x0040292C), byte 2 is the tile's blocking (the
 // landscape's dark land adds bit 2) and the ground for the walkers (a
 // road's terrain types 0x1C, 0x1D), byte 3 its flags.
-void CLandscapeObjectMgr::LoadMap(const unsigned char *chunk, unsigned int size, int edge,
-                                  const T_GFX_MAP_ELEMENT *landscape)
+void CLandscapeObjectMgr::LoadMapTiles(const unsigned char *chunk, unsigned int size, int edge,
+                                       const T_GFX_MAP_ELEMENT *landscape)
+{
+    if (chunk == NULL || size < (unsigned int)(edge * edge * 4))
+        return;
+    for (int tile = 0; tile < edge * edge; ++tile) {
+        const T_GFX_MAP_ELEMENT &land = landscape[tile];
+        unsigned char blocking = (unsigned char)(chunk[tile * 4 + 2] | ((land.flags & 0x40) != 0 ? 4 : 0));
+
+        g_pBlocking[tile] = blocking;
+        if ((blocking & 2) != 0)
+            g_pWalkFlags[tile] = 7;
+        else
+            g_pWalkFlags[tile] = land.type == 0x1C ? 1 : land.type == 0x1D ? 0 : 2;
+    }
+}
+
+// 0x00402790's second part, after the tiling's start.
+void CLandscapeObjectMgr::LoadMapObjects(const unsigned char *chunk, unsigned int size, int edge)
 {
     if (chunk == NULL || size < (unsigned int)(edge * edge * 4))
         return;
@@ -283,14 +300,6 @@ void CLandscapeObjectMgr::LoadMap(const unsigned char *chunk, unsigned int size,
             const unsigned char *tile = chunk + (y * edge + x) * 4;
             int type = tile[0];
 
-            const T_GFX_MAP_ELEMENT &land = landscape[y * edge + x];
-            unsigned char blocking = (unsigned char)(tile[2] | ((land.flags & 0x40) != 0 ? 4 : 0));
-
-            g_pBlocking[y * edge + x] = blocking;
-            if ((blocking & 2) != 0)
-                g_pWalkFlags[y * edge + x] = 7;
-            else
-                g_pWalkFlags[y * edge + x] = land.type == 0x1C ? 1 : land.type == 0x1D ? 0 : 2;
             if (type != 0 && type != 0xD1 && type != 0xD2 && type != 0xA2 && type != 0xD3)
                 PlaceObject(x, y, type, 0, true);
             if (tile[3] != 0)

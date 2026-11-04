@@ -218,9 +218,8 @@ void TakeGround(CBuilding *building, const SBuildingInfo &info)
                         g_pBlocking[tile] |= 0x80;
                         g_pTiling->SetOwner(tx, ty, player);
                     }
-                } else if (tx >= 2 && ty >= 2 && tx < edge - 2 && ty < edge - 2) {
-                    // the tiling's +0x0C
-                    g_pBlocking[tile] |= 1;
+                } else {
+                    g_pTiling->Block(tx, ty);
                 }
             }
         }

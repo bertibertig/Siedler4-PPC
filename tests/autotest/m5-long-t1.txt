@@ -1,0 +1,14 @@
+# Phase 5: Tutorial 1 without input over the reference's 967 ticks: logic trace
+# and entity table against .s4ref-out/t1-trace.txt and t1-entities.txt.
+timeout 400
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 116
+tick 300
+shot m5-long-tick300
+tick 967
+shot m5-long-tick967
+entities m5-long.txt
+quit

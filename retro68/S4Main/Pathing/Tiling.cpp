@@ -2,9 +2,7 @@
 // buildings' claim on them (0x00401CF0-0x00401E30, CWorldManager's area of
 // the executable, kept here with the tiling they write). Not yet: a
 // building that loses its ground to another player (0x00425D50 from
-// 0x00401E30, blocking bit 3 is not set by the port yet), the regions and
-// the eco sectors behind the owners (0x005222C0, 0x00522010, 0x004A09E0)
-// and the building's tiles taken when it is placed (0x0041F570).
+// 0x00401E30, blocking bit 3 is not set by the port yet) and the building's tiles taken when it is placed (0x0041F570).
 
 #include <string.h>
 
@@ -13,6 +11,7 @@
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Building/Building.h"
 #include "Pathing/Fogging.h"
+#include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
 
 CTiling *g_pTiling;
@@ -32,16 +31,6 @@ enum {
 
 // 0x00401E30's grid (on its stack, 0x1B67C bytes).
 unsigned char gGrid[kSide * kSide * kCell];
-
-// 0x0051BCA0: the hex distance of the offset (dx, dy).
-int HexDistance(int dx, int dy)
-{
-    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-
-    if ((dx ^ dy) < 0)
-        return ax + ay;
-    return ay > ax ? ay : ax;
-}
 
 // 0x00402D90 with the role's +0x1D: an occupied building at the tile's
 // moving layer.
@@ -74,7 +63,7 @@ bool InWindow(int d)
 
 }  // namespace
 
-CTiling::CTiling() : m_pLandscape(NULL), m_nSize(0), m_pOwners(NULL), m_pBlockCounts(NULL)
+CTiling::CTiling() : m_pLandscape(NULL), m_nSize(0), m_pBlockCounts(NULL)
 {
     memset(m_owned, 0, sizeof(m_owned));
 }
@@ -85,30 +74,37 @@ CTiling::~CTiling()
 }
 
 // 0x005225B0 (from 0x00402790, which reads the owners: byte 1 of the
-// object chunk where the terrain type is above 8, else 0). The original
-// then builds the regions; 0x0051F620 sets the border bits of the blocks
-// with owners (the others keep the map's light bytes).
+// object chunk where the terrain type is above 8, else 0). 0x00520270 blocks
+// the map's edge. 0x0051F620 sets the border bits of the blocks with owners
+// (the others keep the map's light bytes).
 void CTiling::Init(T_GFX_MAP_ELEMENT *landscape, int size, const unsigned char *objects, unsigned int objectsSize)
 {
     Clear();
     m_pLandscape = landscape;
     m_nSize = size;
-    m_pOwners = new unsigned char[size * size];
-    memset(m_pOwners, 0, (size_t)(size * size));
+    TilesAllocate(size);
     int blocks = size / kBlock;
     m_pBlockCounts = new unsigned short[blocks * blocks * 16];
     memset(m_pBlockCounts, 0, sizeof(unsigned short) * (size_t)(blocks * blocks * 16));
     for (int tile = 0; tile < size * size; ++tile) {
         int owner = 0;
 
-        if (objects != NULL && (unsigned int)tile * 4 + 4 <= objectsSize && landscape[tile].type >= 9)
+        if (landscape[tile].type < 9)
+            g_pBlocking[tile] |= 1;
+        else if (objects != NULL && (unsigned int)tile * 4 + 4 <= objectsSize)
             owner = objects[tile * 4 + 1] & 0xF;
-        m_pOwners[tile] = (unsigned char)owner;
-        ++m_owned[owner];
+        g_pTileLayer[0][tile] = (unsigned short)owner;
         int x = tile % size, y = tile / size;
         if (x / kBlock < blocks && y / kBlock < blocks)
             ++m_pBlockCounts[((y / kBlock) * blocks + x / kBlock) * 16 + owner];
     }
+    for (int i = 0; i < size; ++i) {
+        g_pBlocking[i] |= 1;
+        g_pBlocking[(size - 1) * size + i] |= 1;
+        g_pBlocking[i * size] |= 1;
+        g_pBlocking[i * size + size - 1] |= 1;
+    }
+    TilesBuild(size, m_owned);
     for (int by = 0; by < blocks; ++by) {
         for (int bx = 0; bx < blocks; ++bx) {
             if (BlockOwners(bx, by) == 0)
@@ -124,8 +120,7 @@ void CTiling::Init(T_GFX_MAP_ELEMENT *landscape, int size, const unsigned char *
 // 0x00522660
 void CTiling::Clear()
 {
-    delete[] m_pOwners;
-    m_pOwners = NULL;
+    TilesRelease();
     delete[] m_pBlockCounts;
     m_pBlockCounts = NULL;
     m_pLandscape = NULL;
@@ -135,9 +130,9 @@ void CTiling::Clear()
 
 int CTiling::Owner(int x, int y) const
 {
-    if (m_pOwners == NULL || (unsigned int)x >= (unsigned int)m_nSize || (unsigned int)y >= (unsigned int)m_nSize)
+    if (g_pTileRegions == NULL || (unsigned int)x >= (unsigned int)m_nSize || (unsigned int)y >= (unsigned int)m_nSize)
         return 0;
-    return m_pOwners[y * m_nSize + x];
+    return (int)(g_pTileRegions[g_pTileLayer[0][y * m_nSize + x]].flags & 0xF);
 }
 
 unsigned char CTiling::BlockOwners(int bx, int by) const
@@ -165,18 +160,23 @@ int CTiling::OwnedTiles(int player) const
 // owner, the counts notwithstanding).
 void CTiling::SetOwner(int x, int y, int player)
 {
-    if (m_pOwners == NULL || (unsigned int)x >= (unsigned int)m_nSize || (unsigned int)y >= (unsigned int)m_nSize)
+    if (g_pTileRegions == NULL || (unsigned int)x >= (unsigned int)m_nSize || (unsigned int)y >= (unsigned int)m_nSize)
         return;
-    int tile = y * m_nSize + x, old = m_pOwners[tile];
+    int tile = y * m_nSize + x, old = Owner(x, y);
 
     player &= 0xF;
     if (old == player)
         return;
     --m_owned[old];
     ++m_owned[player];
-    if (m_pLandscape[tile].type <= 8)
+    bool inRegion = (g_pBlocking[tile] & 1) == 0;
+
+    if (inRegion)
+        TileChangeOwner(x, y, player);
+    else if (m_pLandscape[tile].type > 8)
+        g_pTileLayer[0][tile] = (unsigned short)player;
+    else
         return;
-    m_pOwners[tile] = (unsigned char)player;
     int blocks = m_nSize / kBlock;
     if (x / kBlock < blocks && y / kBlock < blocks) {
         unsigned short *counts = m_pBlockCounts + ((y / kBlock) * blocks + x / kBlock) * 16;
@@ -184,8 +184,146 @@ void CTiling::SetOwner(int x, int y, int player)
         ++counts[player];
     }
     Borders(x, y);
+    if (inRegion)
+        EnclosedLand(x, y);
     if (g_pFogging != NULL)
         g_pFogging->OwnerChanged(x, y, player);
+}
+
+// 0x005226C0
+void CTiling::Block(int x, int y)
+{
+    if ((unsigned int)(y - 2) >= (unsigned int)(m_nSize - 4) || (unsigned int)(x - 2) >= (unsigned int)(m_nSize - 4))
+        return;
+    int tile = m_nSize * y + x;
+
+    if ((g_pBlocking[tile] & 1) != 0)
+        return;
+    g_pBlocking[tile] |= 1;
+    TileRemove(0, x, y);
+    for (int entry = 0; entry < 19; ++entry) {
+        int dx = 0, dy = 0;
+
+        SpiralOffset(entry, dx, dy);
+        TileRemove(1, x + dx, y + dy);
+    }
+    Borders(x, y);
+}
+
+// 0x005228D0
+void CTiling::Unblock(int x, int y)
+{
+    if ((unsigned int)(y - 2) >= (unsigned int)(m_nSize - 4) || (unsigned int)(x - 2) >= (unsigned int)(m_nSize - 4))
+        return;
+    int tile = m_nSize * y + x;
+
+    if (m_pLandscape[tile].type <= 8 || (g_pBlocking[tile] & 1) == 0)
+        return;
+    g_pBlocking[tile] &= 0xFE;
+    TileAdd(0, x, y);
+    for (int entry = 0; entry < 19; ++entry) {
+        int dx = 0, dy = 0;
+
+        SpiralOffset(entry, dx, dy);
+        bool blocked = false;
+        for (int around = 0; around < 19 && !blocked; ++around) {
+            int ax = 0, ay = 0;
+
+            SpiralOffset(around, ax, ay);
+            blocked = (g_pBlocking[(y + dy + ay) * m_nSize + x + dx + ax] & 1) != 0;
+        }
+        if (!blocked)
+            TileAdd(1, x + dx, y + dy);
+    }
+    Borders(x, y);
+}
+
+// 0x005232F0: the changed tile may have closed a ring of land: blocked land
+// inside it that belongs to another owner comes to the owner. It walks along
+// the blocked land next to the tile; only a walk around that land (more
+// turns to one side than the other) counts.
+void CTiling::EnclosedLand(int x, int y)
+{
+    static const int kDx[6] = {1, 1, 0, -1, -1, 0}, kDy[6] = {0, 1, 1, 0, -1, -1};
+    static const unsigned int kStep[6] = {0x00001, 0x10001, 0x10000, 0xFFFFFFFFu, 0xFFFEFFFFu, 0xFFFF0000u};
+    const int here = m_nSize * y + x;
+    const int owner = Owner(x, y);
+    int side = -1, blocked = 0;
+
+    for (int direction = 0; direction < 6; ++direction) {
+        int next = here + DirectionIndexStep(direction);
+
+        if ((g_pBlocking[next] & 1) != 0) {
+            ++blocked;
+            if (m_pLandscape[next].type > 8)
+                side = direction;
+        }
+    }
+    if (side < 0 || blocked > 5)
+        return;
+    int turns = 1, direction = side == 5 ? 0 : side + 1, cx = x, cy = y;
+    bool closed = false;
+
+    for (int step = 0; step < 0x40000 && !closed; ++step) {
+        int ny = kDy[direction] + cy, nx = kDx[direction] + cx, next = m_nSize * ny + nx;
+
+        if ((g_pBlocking[next] & 1) != 0) {
+            if (m_pLandscape[next].type < 9)
+                return;
+            ++turns;
+            direction = direction == 5 ? 0 : direction + 1;
+            continue;
+        }
+        if (Owner(nx, ny) != owner)
+            return;
+        --turns;
+        direction = direction != 0 ? direction - 1 : 5;
+        cx = nx;
+        cy = ny;
+        closed = ny == y && nx == x;
+    }
+    if (!closed || turns > -1)
+        return;
+    static unsigned int queue[0x1000];
+    do {
+        int ny, nx;
+
+        for (;;) {
+            ny = kDy[side] + cy;
+            nx = kDx[side] + cx;
+            if ((g_pBlocking[m_nSize * ny + nx] & 1) == 0)
+                break;
+            if (Owner(nx, ny) != owner) {
+                unsigned int head = 0, tail = 1;
+
+                queue[0] = (unsigned int)ny * 0x10000 + (unsigned int)nx;
+                do {
+                    unsigned int position = queue[head];
+                    int px = (int)(position & 0xFFFF), py = (int)position >> 16;
+
+                    head = (head + 1) & 0xFFF;
+                    if ((unsigned int)px >= (unsigned int)m_nSize || (unsigned int)py >= (unsigned int)m_nSize)
+                        continue;
+                    int tile = py * m_nSize + px;
+
+                    if ((g_pBlocking[tile] & 1) != 0 && m_pLandscape[tile].type > 8 && Owner(px, py) != owner) {
+                        g_pTileLayer[0][tile] = (unsigned short)owner;
+                        if (g_pFogging != NULL)
+                            g_pFogging->OwnerChanged(px, py, owner);
+                        for (int i = 0; i < 6; ++i) {
+                            queue[tail] = position + kStep[i];
+                            tail = (tail + 1) & 0xFFF;
+                        }
+                    }
+                } while (head != tail);
+            }
+            Borders(nx, ny);
+            side = side == 5 ? 0 : side + 1;
+        }
+        side = side != 0 ? side - 1 : 5;
+        cx = nx;
+        cy = ny;
+    } while (cy != y || cx != x);
 }
 
 // 0x0051F520: light bit 7 (a border stone) on an owned tile inside the
@@ -195,11 +333,12 @@ void CTiling::Border(int x, int y)
     int tile = y * m_nSize + x;
 
     if ((unsigned int)(y - 1) < (unsigned int)(m_nSize - 2) && (unsigned int)(x - 1) < (unsigned int)(m_nSize - 2) &&
-        m_pOwners[tile] != 0) {
+        Owner(x, y) != 0) {
         for (int direction = 0; direction < 6; ++direction) {
             int next = tile + DirectionIndexStep(direction);
 
-            if (m_pOwners[next] != m_pOwners[tile] && m_pLandscape[next].type > 8) {
+            if (((g_pTileRegions[g_pTileLayer[0][next]].flags ^ g_pTileRegions[g_pTileLayer[0][tile]].flags) & 0xF) != 0 &&
+                m_pLandscape[next].type > 8) {
                 m_pLandscape[tile].light |= 0x80;
                 return;
             }

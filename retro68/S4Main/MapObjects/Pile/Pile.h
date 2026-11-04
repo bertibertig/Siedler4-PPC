@@ -33,6 +33,9 @@ public:
     unsigned char m_nPileKind;         // +0x54: 2, or 3 for the map's (0xFE)
 
     void UpdateListed();               // the role's +0x08, +0x0C, +0x14, +0x18
+    // 0x0041AB70, 0x0041ABD0, 0x0041AC00 (0x0041AAE0): the tile changes its eco
+    // sector: the stock and the list follow.
+    void SectorChanged(class CEcoSector *from, class CEcoSector *to);
 
 private:
     struct SReservation {

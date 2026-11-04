@@ -37,6 +37,7 @@
 #include "Pathing/Fogging.h"
 #include "Pathing/Tiling.h"
 #include "Economy/EcoSector.h"
+#include "BaseLib/LibManager.h"
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
@@ -410,6 +411,54 @@ void CreateStartResources(const CGameSettings &settings)
     }
 }
 
+// 0x0047EC40: the script file Script\<folder><map>.txt (game.lib, or loose)
+// goes before the map's chunk; a chunk "$folder\$" names only the folder.
+unsigned char *ScriptFile(const std::string &path, const unsigned char *chunk, unsigned int size,
+                          unsigned int *scriptSize)
+{
+    std::string name = "Script\\";
+    unsigned int end = size, start = 0;
+
+    while (chunk != NULL && end > 0 && chunk[end - 1] <= 0x20)
+        --end;
+    while (chunk != NULL && start < end && chunk[start] <= 0x20)
+        ++start;
+    if (end - start > 2 && chunk[start] == '$' && chunk[end - 1] == '$' && end - start - 2 < 0x40 &&
+        chunk[end - 2] == '\\')
+        name.append((const char *)chunk + start + 1, end - start - 2);
+    // 0x0047EF90
+    std::string::size_type slash = path.find_last_of("\\/");
+    std::string file = slash == std::string::npos ? path : path.substr(slash + 1);
+
+    if (file.size() <= 4 || (_stricmp(file.c_str() + file.size() - 4, ".map") != 0 &&
+                             _stricmp(file.c_str() + file.size() - 4, ".edm") != 0))
+        return NULL;
+    name += file.substr(0, file.size() - 3) + "txt";
+
+    FILE *loose = S4FOpen(name.c_str(), "rb");
+    unsigned char *script = NULL;
+
+    if (loose != NULL) {
+        fseek(loose, 0, SEEK_END);
+        *scriptSize = (unsigned int)ftell(loose);
+        fseek(loose, 0, SEEK_SET);
+        script = new unsigned char[*scriptSize];
+        if (fread(script, 1, *scriptSize, loose) != *scriptSize) {
+            delete[] script;
+            script = NULL;
+        }
+        fclose(loose);
+    } else if (const SLibFile *entry = LibFind(name.c_str())) {
+        *scriptSize = entry->size;
+        script = new unsigned char[*scriptSize];
+        if (!LibRead(entry, script)) {
+            delete[] script;
+            script = NULL;
+        }
+    }
+    return script;
+}
+
 // 0x004E480D, 0x0047EC40 (the map's script chunk) and 0x004E4A01: the
 // map's Lua script, started with the game.
 void StartScript(const std::string &path)
@@ -422,21 +471,30 @@ void StartScript(const std::string &path)
     delete g_pScriptManager;
     g_pScriptManager = new CGameScriptManager;
     DWORD created = timeGetTime();
-    if (data != NULL) {
-        // 0x0047EC40: without the blanks and control bytes at both ends
-        // (the chunk ends with a NUL). Not yet: a "$name$" chunk naming a
-        // script file.
+    unsigned int scriptSize = 0;
+    unsigned char *script = ScriptFile(path, data, size, &scriptSize);
+
+    if (script != NULL) {
+        g_pScriptManager->LoadScript(script, scriptSize);
+        delete[] script;
+    } else if (data != NULL) {
+        // Without the blanks and control bytes at both ends (the chunk ends
+        // with a NUL).
         unsigned int start = 0;
 
         while (size > 0 && data[size - 1] <= 0x20)
             --size;
         while (start < size && data[start] <= 0x20)
             ++start;
-        g_pScriptManager->LoadScript(data + start, size - start);
-        delete[] data;
+        if (size - start > 2 && data[start] == '$' && data[size - 1] == '$') {
+            S4Log("game: no script file for %s", path.c_str());
+        } else {
+            g_pScriptManager->LoadScript(data + start, size - start);
+        }
     } else {
         S4Log("game: no script (chunk 0x10) in %s", path.c_str());
     }
+    delete[] data;
     if (g_pGameSettings != NULL)
         CreateStartResources(*g_pGameSettings);
     g_pScriptManager->StartGame();
@@ -522,11 +580,12 @@ void LoadMapObjects(const std::string &path)
             continue;
         }
         if (kChunks[i] == kChunkObjects) {
-            g_landscapeObjects.LoadMap(data, size, gLandscapeSize, gLandscape);
+            g_landscapeObjects.LoadMapTiles(data, size, gLandscapeSize, gLandscape);
             // 0x00402790: the owners (byte 1) into the tiling's start.
             if (g_pTiling == NULL)
                 g_pTiling = new CTiling;
             g_pTiling->Init(gLandscape, gLandscapeSize, data, size);
+            g_landscapeObjects.LoadMapObjects(data, size, gLandscapeSize);
         }
         else if (kChunks[i] == kChunkBuildings)
             LoadBuildings(data, size);

@@ -140,6 +140,8 @@ set(S4_GAME_SOURCES
     S4Main/Pathing/Walking.cpp
     S4Main/Pathing/Fogging.cpp
     S4Main/Pathing/Tiling.cpp
+    S4Main/Pathing/TilesAndLinks.cpp
+    S4Main/Pathing/AStarTiling.cpp
     S4Main/MapObjects/Pile/Pile.cpp
     S4Main/MapObjects/Animal/Animal.cpp
     S4Main/MapObjects/Animal/AnimalMgr.cpp

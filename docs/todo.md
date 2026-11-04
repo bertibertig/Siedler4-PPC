@@ -25,24 +25,27 @@ tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 299 --ignore 
 python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/build-german-debug
 ```
 
-- Progress measure: "ticks whose start agree" (111 now, m5.4; m5.3: 16) and the first
-  differing line (941 of Init, the pile below). Once the first ticks agree,
-  `tools/compare_entities.py` at the same tick checks flags, positions and slots too.
+- Progress measure: Tutorial 1 now agrees over all 967 reference ticks (m5.5, PowerBook);
+  add ticks by a longer reference trace or by giving the game orders.
 - Next, in this order:
-  1. The real path planner (block "Playing": `Pathing/TilesAndLinks.cpp`, AStarTiling
-     0x00518730, CAStar64Normal 0x005194B0, regions 0x00520270-0x00520B30, 0x005227C0,
-     about 38 KB of code). The port's A* takes other tiles: tick 52 carrier 407 waits
-     one tick for 408 (the reference's do not meet), tick 105 builder 396 steps aside
-     in the port only, from tick 112 the numbers differ. Comparing further ticks makes
-     little sense before. The regions give the real sectors too (`EcoSectorAt` is one
-     sector per player now).
-  2. Pile 416 (108, 82; reference only, made after the map's 7 piles and before tick
-     1): callers of AddPile 0x0041B1D0 are 0x0041B6F0, 0x0041B940, 0x0042CEE0 and four
-     vtable entries; a breakpoint tool like `tools/s4ref-peek/s4rngwatch.c` on 0x0041B1D0
-     shows who. It draws nothing, but the update lists' CRC differs until it is there.
-  3. The economy behind the workers' tools: transports (0x0049CD00, 0x0049B360,
+  1. Tutorial 5's start (`.s4ref-out/t5-trace.txt`): the original's counter is 397, the
+     port's 391; id 553 in the reference is the port's 507 (building type 5 at 118, 240),
+     then a pile the port lacks: 46 entities are missing. The buildings' start piles
+     (candidates 0x00429800, 0x00440DF0).
+  2. The economy behind the workers' tools: transports (0x0049CD00, 0x0049B360,
      0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980), the
      specialists' requests (0x0049BF80), the strike (0x004A1190), building sites.
+  3. Performance: T5 with soldiers has a median of 78 ms per picture on the PowerBook
+     (m5.5, profile build), m5.1 had 71 ms: compose 38.8 ms (~31), objects 19 ms (~10),
+     logic 14 ms (9-12). Find out which milestone added what.
+  4. Small differences from m5.5: tick 712 settler 402 is updated without a new
+     registration in the original; flags bit 0x40000000 on 382-384 (in the tower at
+     115, 90) at tick 967.
+  5. Planner, not in yet: cases 3-6 (alliances), danger cost 0x00518F80 (flag 0x20), path
+     0x00519160 (flag 0x80), block lists 0x0083DC2C / 0x00522F50, water blocking 0x00522750,
+     0x005229C0, EcoSectorSplit, followers and walk kinds 3/4. Assumptions to check when
+     they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
+     0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
 - Animals, still to do: ambient effects (own generator +0x17C, draw nothing from the
   logic's), sounds, events/hunting; compare their pictures with s4ref. The resource
   map's updates during the game (AI messages 0x0050B0A0: 0x0050E9A0, 0x0050EAC0;
@@ -162,9 +165,9 @@ takes (menus -> game start -> playing -> saving).
       SetZoom, SetWorldCursor, Map.*, Buildings.*, Effects.*,
       Game.LocalPlayer; events SPACE/COMMAND/DRAG_BUILDING from input
       (0x004BC040).
-- [ ] Tutorial 5's script error every tick ("indexed expression not a
-      table", tutorial_main line 266): it floods S4PPC-Debug.log and
-      makes the PowerBook's logic zone noisy (12-20 ms per frame).
+- [ ] Tutorial 5's script error every tick (now from the real script file: "unexpected
+      type in comparison", tutorial_main line 248, a function of the script API not there
+      yet): it floods S4PPC-Debug.log and makes the logic zone noisy.
 - [ ] Text window: event 0x276 on open, the buttons (event 3), opening
       it on 0x263 when closed (0x269), the sound 0x005723D0.
 - [ ] Build page answer from the game logic (event 0x1AC: the local

@@ -69,7 +69,8 @@ public:
     int PlaceObject(int x, int y, int type, int stage, bool pooled);
     // 0x00402790, the object part: map chunk 6 (4 bytes per tile: the
     // object type, ..., the tile's object flags).
-    void LoadMap(const unsigned char *chunk, unsigned int size, int edge, const T_GFX_MAP_ELEMENT *landscape);
+    void LoadMapTiles(const unsigned char *chunk, unsigned int size, int edge, const T_GFX_MAP_ELEMENT *landscape);
+    void LoadMapObjects(const unsigned char *chunk, unsigned int size, int edge);
 
 private:
     struct SPool {                     // +0x20 + type * 0x84

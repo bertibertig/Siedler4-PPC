@@ -5,8 +5,7 @@
 // are listed by type and good; every 16 ticks it hands out work.
 //
 // Port so far: the workers' tools (a free carrier fetches one and changes
-// its job). One sector per player: the regions of the tiling that divide
-// a player's land into sectors are not reconstructed (Tiling.h).
+// its job). The sectors are the tiling's (TilesAndLinks.h).
 //
 // Not yet: the transports (0x0049CD00, 0x0049B360, 0x0049B780, the request
 // lists +0x18C), the specialists' requests (0x0049BF80, +0x2A4), the
@@ -43,6 +42,8 @@ public:
     void RequestStartWorkers();
     // 0x0049C3F0: one worker per type from the requests.
     void UpdateWorkers();
+    // 0x004A0F30: other's lists and counts join this sector.
+    void TakeOver(CEcoSector &other);
 
     unsigned char m_nPlayer;                  // +0x12
 
@@ -61,7 +62,22 @@ CEcoSector *EcoSectorAt(unsigned int position);
 // The sector at position when it is player's (the check all the settlers'
 // functions do), NULL otherwise.
 CEcoSector *EcoSectorOfPlayer(unsigned int position, int player);
-// Port: the sectors of a new map (the original creates them with the land).
+// 0x004A09C0 (0x004A0C80, 0x004A0040): a new sector of player, its number.
+int EcoSectorCreate(int player);
+// 0x004A0C70 (0x004A0D10)
+void EcoSectorDestroy(int sector);
+// 0x004A09E0: tile goes from sector from to sector to (0 none): the settler
+// on it and the pile.
+void EcoSectorTileChanged(int tile, int from, int to);
+// 0x004A09D0: the tiles of a sector follow; its settlers stay in the lists
+// for 0x004A0F30.
+void EcoSectorMergeStart();
+// 0x004A0F30
+void EcoSectorMerge(int keep, int gone);
+// 0x004A0D70: part of the sector's land became sector other; it has its
+// settlers by the tiles. The buildings' numbers are not in the port yet.
+void EcoSectorSplit(int sector, int other);
+// Port: no sectors before a new map.
 void EcoSectorsInit();
 // 0x004A1F30
 void EcoSectorsStart();

@@ -75,6 +75,22 @@ void CPile::UpdateListed()
         sector->ListPile(m_nGood, m_nId);
 }
 
+void CPile::SectorChanged(CEcoSector *from, CEcoSector *to)
+{
+    bool listed = (m_nFlags & 0x40) != 0;
+
+    if (from != NULL) {
+        from->AddStock(m_nGood, -(int)m_nCount);
+        if (listed)
+            from->UnlistPile(m_nGood, m_nId);
+    }
+    if (to != NULL) {
+        to->AddStock(m_nGood, m_nCount);
+        if (m_bListable && m_nCount > m_nReserved)
+            to->ListPile(m_nGood, m_nId);
+    }
+}
+
 // 0x0041A910 (0x0041BAC0, 0x0041A5F0)
 void CPile::Reserve(unsigned short carrier, int slot)
 {

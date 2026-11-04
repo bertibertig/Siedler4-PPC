@@ -2,26 +2,34 @@
 // file name inferred), a settler's way to its target (CSettler +0x54):
 // SetTarget, then one Walk per step gives the direction of the next tile.
 //
-// Port stand-in: the original plans with Pathing/TilesAndLinks.cpp
-// (AStarTiling::FindPath 0x00518730 over the map's sectors and links) and
-// a local A* of up to 16 steps (CAStar64Normal, 0x005194B0); neither is
-// reconstructed yet. The port searches the hex grid directly (A* over the
-// tiles without blocking bit 0), keeps the way and plans again when it is
-// blocked. The results keep the original's encoding. The rest of the
-// original's states (no target: the settler stands and steps aside,
-// 0x00524700) are reconstructed; the sectors there are approximated: the
-// original's regions are not in the port, the owner of the tile (kind 1)
-// or the ground (kind 0) stands in for them.
+// Port: the followers of a leader (+0xB4-+0xBC, 0x00523B20) and the kinds 3
+// and 4 (ships, vehicles) are not in yet.
 #ifndef S4MAIN_PATHING_WALKING_H
 #define S4MAIN_PATHING_WALKING_H
-
-#include <vector>
 
 // Walk's results besides a direction 0-5.
 enum {
     kWalkArrived = 0x28,               // at the target (bit 0x20)
     kWalkFailed = 0x48,                // no target or no way (bit 0x40)
     kWalkDone = 0x70,                  // the bits that end a walk
+};
+
+// +0x48: the waypoints FindPath finds. The last one pushed comes first.
+struct SWaypoints {
+    int end;                           // +0x00: the end of the way, -1 none
+    int cost;                          // +0x04
+    int total;                         // +0x08: pushed
+    int count;                         // +0x0C: left, up to 16
+    int head;                          // +0x10
+    int ring[16];                      // +0x14
+    bool overflow;                     // +0x54: the last push had room
+};
+
+// +0xA0: the local search's steps.
+struct SLocalWay {
+    unsigned char count;
+    unsigned char head;
+    unsigned char direction[16];
 };
 
 class CWalkingNormal {
@@ -45,27 +53,45 @@ public:
     // +0x10 (0x00524700): without a way: a neighbour to step to, or 8.
     unsigned int Wander(unsigned int position, unsigned int arg);
 
+    // Walk's state: 6 walks to the next tile.
+    int State() const { return m_nState; }
+    unsigned int NextTile() const { return m_nNext; }
+
 private:
-    bool Plan(int from, bool avoidSettlers);
     // +0x1C: the tile's sector for the walking's kind.
     int Sector(int tile) const;
-    unsigned int Arrived();
+    // 0x00523C90
+    void GoalCheck(unsigned int position);
 
     int m_nKind;
     int m_nPlayer;
     int m_nState;                      // +0x08
     unsigned int m_nLast;              // +0x0C: the last direction Wander chose
     int m_nTarget;                     // +0x10
+    int m_nGoal;                       // +0x14: the target, or the tile next to it reached
+    int m_nFirstTarget;                // +0x18
     int m_nOffTarget;                  // +0x1C: Wander's way off blocked ground
+    int m_nTargetTile;                 // +0x20
+    int m_nWaited;                     // +0x24
+    unsigned int m_nNext;              // +0x28: the next tile
+    int m_nWaypoint;                   // +0x2C
     unsigned int m_nFlags;             // +0x30
-    std::vector<unsigned char> m_way;  // the directions, the last first
-    int m_nNext;                       // the tile the way expects the settler on
-    int m_nBlocked;                    // steps blocked by other settlers in a row
+    unsigned int m_nBaseFlags;         // +0x34
+    SWaypoints m_way;                  // +0x48
+    SLocalWay m_local;                 // +0xA0
 };
 
 // Hex distance in steps between two tiles (y << 16 | x).
 int TileDistance(unsigned int from, unsigned int to);
+
+// AStarTiling.cpp. 0x00518730: the waypoints from start to goal over the
+// regions: 1 found, 0 none, -1 with flag 0x40 as far as it goes.
+int FindPath(int start, int goal, SWaypoints &out, unsigned int flags);
+// 0x005194B0: the steps from start to target (less than 64 tiles apart); kind
+// as CWalkingNormal's.
+bool LocalPath(int kind, int start, int target, SLocalWay &way);
+void AStarTilingInit();
 // Port: the search's buffers, released at the end of a map.
-void WalkingShutdown();
+void AStarTilingShutdown();
 
 #endif

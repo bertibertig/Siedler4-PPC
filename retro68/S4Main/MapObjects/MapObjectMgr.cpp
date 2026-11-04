@@ -569,7 +569,7 @@ void MapObjectsShutdown()
     }
     gUpdateSlot = 0;
     AnimalMgrShutdown();
-    WalkingShutdown();
+    AStarTilingShutdown();
     JobInfoShutdown();
     g_nMapSize = 0;
     gNextSlot = 1;

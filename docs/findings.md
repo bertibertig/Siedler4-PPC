@@ -1905,3 +1905,27 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   the sector's stock; kind 3's role (0x004194D0) lists it per good. An empty kind 3 goes
   (0x00419550).
 
+## The path planner and the script files (m5.5, 2026-11-04)
+
+- Regions: every 16x16 block is split into connected tiles of one key (owner, terrain
+  class 0x00681CF8, parity). Layer 0 is the ground; layer 1 the land with nothing blocked
+  within two tiles, in water the words from 0xC000 (distance from the shore). Region
+  records from id 10; below 10 a tile holds its owner. A record's +0x04 is ground sector
+  (low 16) and eco sector (high 16). Blocking bit 0 is set only by the tiling (0x005226C0,
+  0x005228D0); water and the map's edge get it in Init. Details per function in
+  `retro68/S4Main/Pathing/TilesAndLinks.cpp`.
+- `FindPath` 0x00518730 searches over the regions' links (masks by flags, cost 0x00518F20)
+  and gives waypoints; `LocalPath` 0x005194B0 walks tile by tile between them. Both take
+  the walking machine 0x00523EA0's states 0-9. The port's stand-in A* took other tiles.
+- The script of a map: 0x0047EC40 takes the map's file name, changes `.map`/`.edm` to
+  `.txt` and loads `Script\<folder><name>` if it exists (game.lib or loose; without a file the
+  chunk is used, the port's reading of the function's exception frame, not tested in s4ref). `<folder>` is empty, or from a chunk `$folder\$`;
+  then nothing else of the chunk counts. Tutorial 1's file differs from its chunk: its
+  `new_game` adds a pickaxe at (108, 82), the entity 416 the port had missed. Who adds what
+  at a map's start must therefore be read from the file, not from chunk 0x10.
+- `tools/s4ref.sh bpwatch OUT ADDRESS [HITS [DUMP]]` logs every call of a function in the
+  original with its return address (the callers further up are stack scans and can be
+  stale); DUMP saves
+  the memory given by its first two arguments (a buffer and its size). Output stays
+  outside the repository.
+

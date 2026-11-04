@@ -5,11 +5,8 @@
 // every 16x16 block of the map into regions of connected tiles (per tile
 // a u16 region id at 0x009A4124, records of 0x14 bytes at 0x009040F8 with
 // the owner in the low 4 bits of +0), links the regions for the path
-// finder (AStarTiling) and keeps the territories in the same records.
-//
-// Port: only the territories so far, as one owner per tile; the regions,
-// links and eco sectors (0x00520270-0x00520B30, 0x005227C0, the AStar
-// search) are not reconstructed.
+// finder (AStarTiling) and keeps the territories in the same records; the
+// regions themselves are in TilesAndLinks.h.
 #ifndef S4MAIN_PATHING_TILING_H
 #define S4MAIN_PATHING_TILING_H
 
@@ -34,14 +31,19 @@ public:
     int OwnedTiles(int player) const;
     // vtable +0x1C (0x00522B40): tile (x, y) to player; the fog follows.
     void SetOwner(int x, int y, int player);
+    // vtable +0x0C (0x005226C0): the land at (x, y) is blocked (a building)
+    // and out of the regions, layer 1 around it as well.
+    void Block(int x, int y);
+    // vtable +0x14 (0x005228D0): free again.
+    void Unblock(int x, int y);
 
 private:
     void Border(int x, int y);         // 0x0051F520
     void Borders(int x, int y);        // 0x0051F5C0
+    void EnclosedLand(int x, int y);   // 0x005232F0
 
     T_GFX_MAP_ELEMENT *m_pLandscape;   // 0x009A413C
     int m_nSize;                       // 0x009A4134
-    unsigned char *m_pOwners;          // port: one owner per tile
     unsigned short *m_pBlockCounts;    // port: per block and player the tiles
     int m_owned[16];                   // 0x009A4100
 };

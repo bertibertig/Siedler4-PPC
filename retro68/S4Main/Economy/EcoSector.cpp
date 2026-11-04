@@ -7,6 +7,8 @@
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "s4_platform.h"
+#include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
 #include "Economy/EcoSector.h"
 
@@ -14,7 +16,11 @@ namespace {
 
 enum { kSettlerCarrier = 1, kSettlerDigger = 2, kSettlerBuilder = 3, kGoodHammer = 0x12, kGoodShovel = 0x1F };
 
-CEcoSector *gSectors[9];               // port: 0x007798A4 per player
+enum { kSectors = 0x4000, kSettlerTypes = 0x43, kGoods = 0x2B };
+
+CEcoSector *gSectors[kSectors];        // 0x007798A4
+int gSearchFrom;                       // +4
+bool gMerging;                         // +0
 
 // 0x0064FFE0: {type, request}. The builders come first.
 const int kWorkerTypes[2] = {kSettlerBuilder, kSettlerDigger};
@@ -255,13 +261,44 @@ void CEcoSector::UpdateWorkers()
     }
 }
 
+// 0x004A0F30
+void CEcoSector::TakeOver(CEcoSector &other)
+{
+    for (int type = 0; type < kSettlerTypes; ++type) {
+        while (other.m_settlerHead[type] != 0) {
+            int id = other.m_settlerHead[type];
+
+            other.UnlistSettler(id);
+            ListSettler(type, id);
+        }
+        m_settlerCount[type] = (unsigned short)(m_settlerCount[type] + other.m_settlerCount[type]);
+    }
+    for (int good = 0; good < kGoods; ++good) {
+        while (other.m_pileHead[good] != 0) {
+            int id = other.m_pileHead[good];
+
+            other.UnlistPile(good, id);
+            ListPile(good, id);
+        }
+    }
+    m_nWorkersOnWay = (unsigned short)(m_nWorkersOnWay + other.m_nWorkersOnWay);
+    for (int i = 0; i < 2; ++i) {
+        if (m_workerRequest[i] < other.m_workerRequest[i])
+            m_workerRequest[i] = other.m_workerRequest[i];
+    }
+}
+
 CEcoSector *EcoSectorAt(unsigned int position)
 {
-    if (g_pTiling == NULL)
+    if (g_pTileRegions == NULL)
         return NULL;
-    int owner = g_pTiling->Owner((int)(position & 0xFFFF), (int)(position >> 16));
+    int x = (int)(position & 0xFFFF), y = (int)position >> 16;
 
-    return owner > 0 && owner < 9 ? gSectors[owner] : NULL;
+    if ((unsigned int)x >= (unsigned int)g_nMapSize || (unsigned int)y >= (unsigned int)g_nMapSize)
+        return NULL;
+    unsigned int sector = RegionEco(g_pTileRegions[g_pTileLayer[0][y * g_nMapSize + x]]);
+
+    return sector != 0 ? gSectors[sector] : NULL;
 }
 
 CEcoSector *EcoSectorOfPlayer(unsigned int position, int player)
@@ -271,18 +308,89 @@ CEcoSector *EcoSectorOfPlayer(unsigned int position, int player)
     return sector != NULL && sector->m_nPlayer == player ? sector : NULL;
 }
 
+int EcoSectorCreate(int player)
+{
+    int sector = gSearchFrom < 1 ? 1 : gSearchFrom;
+
+    while (sector < kSectors && gSectors[sector] != NULL)
+        ++sector;
+    gSearchFrom = sector;
+    if (sector >= kSectors) {
+        S4Log("EcoSector: out of sectors");
+        return 0;
+    }
+    gSectors[sector] = new CEcoSector(player);
+    return sector;
+}
+
+void EcoSectorDestroy(int sector)
+{
+    if (sector > 0 && sector < kSectors && gSectors[sector] != NULL) {
+        delete gSectors[sector];
+        gSectors[sector] = NULL;
+        if (sector < gSearchFrom)
+            gSearchFrom = sector;
+    }
+}
+
+void EcoSectorTileChanged(int tile, int from, int to)
+{
+    CEcoSector *oldSector = from != 0 ? gSectors[from] : NULL, *newSector = to != 0 ? gSectors[to] : NULL;
+    IEntity *fixed = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+    if (fixed != NULL && fixed->m_nKind == 0x10)
+        static_cast<CPile *>(fixed)->SectorChanged(oldSector, newSector);
+    if (oldSector == NULL || (newSector != NULL && (gMerging || oldSector->m_nPlayer != newSector->m_nPlayer)))
+        return;
+    IEntity *moving = g_pMovingLayer[tile] != 0 ? GetEntity(g_pMovingLayer[tile]) : NULL;
+
+    if (moving == NULL || moving->m_nKind != 1 || (moving->m_nFlags & 0xF) != 0)
+        return;
+    CSettler *settler = static_cast<CSettler *>(moving);
+
+    if ((settler->m_nOwner >> 4) != oldSector->m_nPlayer)
+        return;
+    bool listed = (settler->m_nFlags & 0x40) != 0;
+
+    if (listed)
+        oldSector->UnlistSettler(settler->m_nId);
+    oldSector->AddSettlerCount(settler->m_nType, -1);
+    if (newSector != NULL) {
+        newSector->AddSettlerCount(settler->m_nType, 1);
+        if (listed)
+            newSector->ListSettler(settler->m_nType, settler->m_nId);
+    }
+}
+
+void EcoSectorMergeStart()
+{
+    gMerging = true;
+}
+
+void EcoSectorMerge(int keep, int gone)
+{
+    gMerging = false;
+    gSectors[keep]->TakeOver(*gSectors[gone]);
+}
+
+void EcoSectorSplit(int sector, int other)
+{
+}
+
 void EcoSectorsInit()
 {
-    for (int i = 1; i < 9; ++i) {
+    for (int i = 1; i < kSectors; ++i) {
         delete gSectors[i];
-        gSectors[i] = new CEcoSector(i);
+        gSectors[i] = NULL;
     }
+    gSearchFrom = 0;
+    gMerging = false;
 }
 
 // 0x004A1F30
 void EcoSectorsStart()
 {
-    for (int i = 1; i < 9; ++i) {
+    for (int i = 1; i < kSectors; ++i) {
         if (gSectors[i] != NULL)
             gSectors[i]->RequestStartWorkers();
     }
@@ -294,7 +402,7 @@ void EcoSectorsUpdate()
 {
     if ((g_gameLogic.tick & 0xF) != 0xF)
         return;
-    for (int i = 1; i < 9; ++i) {
+    for (int i = 1; i < kSectors; ++i) {
         if (gSectors[i] != NULL)
             gSectors[i]->UpdateWorkers();
     }

@@ -42,7 +42,7 @@ S4_Main.exe,0x00402970,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x004029C0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D10,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D70,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
-S4_Main.exe,0x00402D90,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
+S4_Main.exe,0x00402D90,,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00402DB0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402DD0,MiniMapColour,Main/States/StateGame.cpp,partial,territory fill and kinds 2/4 not yet
 S4_Main.exe,0x00402F20,,StateGame.cpp?,unknown,class=CStateGame callers
@@ -789,7 +789,7 @@ S4_Main.exe,0x0041EFF0,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x0041F160,,Building.cpp?,unknown,class=CBuilding vtable
 S4_Main.exe,0x0041F270,,Building.cpp?,unknown,class=CBuilding vtable
 S4_Main.exe,0x0041F3D0,,Building.cpp?,unknown,class=CBuilding range
-S4_Main.exe,0x0041F570,CBuilding::TakeGround,MapObjects/Building/Building.cpp,partial,"regions, water not yet"
+S4_Main.exe,0x0041F570,CBuilding::TakeGround,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0041F880,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x0041F8E0,CBuilding::GetGfxInfo,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x0041F960,,Building.cpp?,unknown,class=CBuilding range
@@ -2505,10 +2505,10 @@ S4_Main.exe,0x0047EA20,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x0047EAF0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047EB70,,GameScriptManager.cpp?,unknown,class=CGameScriptManager vtable
 S4_Main.exe,0x0047EBE0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager vtable
-S4_Main.exe,0x0047EC40,LoadMapScript,Script/GameScriptManager.cpp,partial,name inferred; trim only (StateGame.cpp); $name$ files open
+S4_Main.exe,0x0047EC40,LoadMapScript,Main/States/StateGame.cpp,reconstructed,"name inferred; Script\<map>.txt before the chunk, $folder\$ chunks"
 S4_Main.exe,0x0047EF1A,Catch@0047ef1a,,library,region
 S4_Main.exe,0x0047EF22,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
-S4_Main.exe,0x0047EF90,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047EF90,FileNamePart,Main/States/StateGame.cpp,reconstructed,name inferred; inline in ScriptFile
 S4_Main.exe,0x0047EFF0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F000,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047F030,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
@@ -5763,18 +5763,18 @@ S4_Main.exe,0x00518640,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,ga
 S4_Main.exe,0x00518650,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
 S4_Main.exe,0x00518680,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
 S4_Main.exe,0x00518690,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
-S4_Main.exe,0x00518730,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
-S4_Main.exe,0x00518F20,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
+S4_Main.exe,0x00518730,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00518F20,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00519050,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
 S4_Main.exe,0x00519160,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
 S4_Main.exe,0x005193C0,,?class:CAIWatchTowers..class:CWalkingCatapult,unknown,gap
-S4_Main.exe,0x005194B0,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
-S4_Main.exe,0x00519920,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
-S4_Main.exe,0x00519B10,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
-S4_Main.exe,0x00519B70,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
+S4_Main.exe,0x005194B0,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00519920,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00519B10,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00519B70,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00519F80,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult range
-S4_Main.exe,0x0051A010,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult range
-S4_Main.exe,0x0051A060,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult range
+S4_Main.exe,0x0051A010,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051A060,,Pathing/AStarTiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051A0D0,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
 S4_Main.exe,0x0051A120,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult callers
 S4_Main.exe,0x0051A1A0,,?class:CWalkingCatapult..class:CFogging,unknown,gap
@@ -5872,39 +5872,39 @@ S4_Main.exe,0x0051E3F0,,?class:CFleeRole..Pathing/TilesAndLinks.cpp,unknown,gap
 S4_Main.exe,0x0051E410,,Pathing/TilesAndLinks.cpp,unknown,callers
 S4_Main.exe,0x0051E500,,,library,region
 S4_Main.exe,0x0051E510,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051E570,,Pathing/TilesAndLinks.cpp,unknown,range
+S4_Main.exe,0x0051E570,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051E5A0,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051E650,,Pathing/TilesAndLinks.cpp,unknown,calls
 S4_Main.exe,0x0051E6D0,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051E710,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051E790,,Pathing/TilesAndLinks.cpp,unknown,path
-S4_Main.exe,0x0051E880,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051E8D0,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051E920,,Pathing/TilesAndLinks.cpp,unknown,range
+S4_Main.exe,0x0051E790,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051E880,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051E8D0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051E920,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051E9F0,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051EA00,,Pathing/TilesAndLinks.cpp,unknown,range
+S4_Main.exe,0x0051EA00,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051EA40,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EAA0,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051EAC0,,Pathing/TilesAndLinks.cpp,unknown,range
+S4_Main.exe,0x0051EAC0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051EB10,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EB50,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EC10,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EC60,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051ECA0,,Pathing/TilesAndLinks.cpp,unknown,range
-S4_Main.exe,0x0051ED30,,Pathing/TilesAndLinks.cpp,unknown,range
+S4_Main.exe,0x0051ECA0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051ED30,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051EDD0,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EDE0,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EDF0,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051EE50,,Pathing/TilesAndLinks.cpp,unknown,range
 S4_Main.exe,0x0051F030,,Pathing/TilesAndLinks.cpp,unknown,path
-S4_Main.exe,0x0051F0B0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x0051F100,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F190,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x0051F1D0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x0051F1F0,,Tiling.cpp?,unknown,class=CTiling callers
+S4_Main.exe,0x0051F0B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F100,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F190,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F1D0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F1F0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051F230,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x0051F270,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x0051F2B0,,Tiling.cpp?,unknown,class=CTiling callers
+S4_Main.exe,0x0051F270,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F2B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051F370,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F380,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F3B0,,Tiling.cpp?,unknown,class=CTiling range
@@ -5916,64 +5916,64 @@ S4_Main.exe,0x0051F5C0,CTiling::Borders,Pathing/Tiling.cpp,reconstructed,
 S4_Main.exe,0x0051F600,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F620,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x0051F6E0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F720,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F7E0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F850,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051F980,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051FAE0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051FB90,,Tiling.cpp?,unknown,class=CTiling callers
+S4_Main.exe,0x0051F720,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F7E0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F850,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051F980,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051FAE0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x0051FB90,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0051FD20,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x0051FD80,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x005200B0,,Tiling.cpp?,unknown,class=CTiling range
+S4_Main.exe,0x0051FD80,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005200B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00520270,,Tiling.cpp?,unknown,class=CTiling range
 S4_Main.exe,0x005202F0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00520720,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00520980,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00520AB0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00520B30,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00520C60,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00520CC0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00520D20,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00520E60,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00520EC0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521030,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x005210F0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00521330,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521420,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521570,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521640,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00521700,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x005217D0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521890,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521910,,Tiling.cpp?,unknown,class=CTiling callers
+S4_Main.exe,0x00520720,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520980,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520AB0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520B30,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520C60,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520CC0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520D20,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520E60,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00520EC0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521030,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005210F0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521330,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521420,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521570,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521640,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521700,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005217D0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521890,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521910,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00521980,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x005219B0,,Tiling.cpp?,unknown,class=CTiling callers
+S4_Main.exe,0x005219B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00521A30,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521A60,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521B60,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521BA0,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521D60,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521E90,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521ED0,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x00521F30,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x00521FB0,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x00522010,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x005221B0,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x00522260,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x005222C0,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x005223B0,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x00522490,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x00522500,,Tiling.cpp?,unknown,class=CTiling calls
-S4_Main.exe,0x005225B0,CTiling::Init,Pathing/Tiling.cpp,partial,owners only; regions not yet
-S4_Main.exe,0x005226C0,,Tiling.cpp?,unknown,class=CTiling vtable
-S4_Main.exe,0x005227C0,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00522A40,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00522B40,CTiling::SetOwner,Pathing/Tiling.cpp,partial,regions and eco sectors not yet
+S4_Main.exe,0x00521A60,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521B60,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521BA0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521D60,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521E90,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521ED0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521F30,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00521FB0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522010,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005221B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522260,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005222C0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005223B0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522490,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522500,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005225B0,CTiling::Init,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005226C0,,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005227C0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522A40,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00522B40,CTiling::SetOwner,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00522DF0,,Tiling.cpp?,unknown,class=CTiling vtable
 S4_Main.exe,0x00523020,,Tiling.cpp?,unknown,class=CTiling vtable
-S4_Main.exe,0x00523220,,Tiling.cpp?,unknown,class=CTiling range
-S4_Main.exe,0x00523280,,Tiling.cpp?,unknown,class=CTiling callers
-S4_Main.exe,0x005232F0,,?class:CTiling..class:CWalkingBase,unknown,gap
+S4_Main.exe,0x00523220,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00523280,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x005232F0,,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00523670,,?class:CTiling..class:CWalkingBase,unknown,gap
 S4_Main.exe,0x00523680,,?class:CTiling..class:CWalkingBase,unknown,gap
 S4_Main.exe,0x005236B0,,?class:CTiling..class:CWalkingBase,unknown,gap
@@ -5989,16 +5989,16 @@ S4_Main.exe,0x005239F0,,?class:CWalkingBase..class:CWalkingNormal,unknown,gap
 S4_Main.exe,0x00523A20,CWalkingNormal::SetTarget,Pathing/Walking.cpp,reconstructed,
 S4_Main.exe,0x00523AA0,,?class:CWalkingBase..class:CWalkingNormal,unknown,gap
 S4_Main.exe,0x00523B20,,?class:CWalkingBase..class:CWalkingNormal,unknown,gap
-S4_Main.exe,0x00523C90,,?class:CWalkingBase..class:CWalkingNormal,unknown,gap
-S4_Main.exe,0x00523EA0,CWalkingNormal::Walk,Pathing/Walking.cpp,stand-in,states 0-5 reconstructed; 6-9 A* over tiles instead of TilesAndLinks
-S4_Main.exe,0x00524700,CWalkingNormal::Wander,Pathing/Walking.cpp,partial,sectors approximated
-S4_Main.exe,0x00524D90,,WalkingNormal.cpp?,unknown,class=CWalkingNormal ctor
+S4_Main.exe,0x00523C90,,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00523EA0,CWalkingNormal::Walk,Pathing/Walking.cpp,reconstructed,states 0-9; followers and kinds 3/4 open
+S4_Main.exe,0x00524700,CWalkingNormal::Wander,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
+S4_Main.exe,0x00524D90,,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00524DD0,,WalkingNormal.cpp?,unknown,class=CWalkingNormal vtable
 S4_Main.exe,0x00524DF0,,,library,region
-S4_Main.exe,0x00524E00,,WalkingWorker.cpp?,unknown,class=CWalkingWorker ctor
+S4_Main.exe,0x00524E00,,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00524E50,,WalkingWorker.cpp?,unknown,class=CWalkingWorker vtable
 S4_Main.exe,0x00524E70,,,library,region
-S4_Main.exe,0x00524E80,CWalkingNormal::Allowed,Pathing/Walking.cpp,stand-in,kind 1: tile owner instead of region
+S4_Main.exe,0x00524E80,CWalkingNormal::Allowed,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00524F00,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult ctor
 S4_Main.exe,0x00524F50,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult vtable
 S4_Main.exe,0x00524F70,,,library,region
@@ -6038,7 +6038,7 @@ S4_Main.exe,0x005265A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00526660,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00526710,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00526750,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00526790,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00526790,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00526AA0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00526AD0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00526AE0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
