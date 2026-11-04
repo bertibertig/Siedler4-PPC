@@ -45,6 +45,9 @@ python3 tools/machw.py autotest tests/autotest/smoke.txt \
 - Outputs land in `.hw-out/`: `S4AUTOTEST.log` (with `result=pass|...`),
   `S4PPC-Debug.log`, `S4PROF.csv` (profile builds), one PNG per `shot`
   (exact window surface, including the game cursor), `capture.mp4`.
+- machw.py runs `LaunchAPPL` itself and stays connected until the app quits;
+  use it rather than the MCP's `execute_binary` for anything over 45 s (the
+  MCP kills its client then, and the Mac's port 1984 closes for 8-12 minutes).
 - Exit code 0 only on `result=pass`. Afterwards the bundle's normal
   `options.cfg` is restored on the Mac, so a manual start is not scripted.
 - Keep reusable scripts in `tests/autotest/`; write a new one per feature
@@ -90,6 +93,7 @@ ffmpeg -y -f v4l2 -framerate 30 -video_size 1024x768 -i /dev/video0 \
   -t 45 -an -c:v libx264 -preset ultrafast -crf 18 $OUT/run.mp4
 ```
 
+For a run under 45 s only (longer ones through machw.py):
 `execute_binary(machine="powerbook-g3-s4", platform="ppc",
 binary_path="<abs path>/retro68/build-german-debug/S4PPC.bin")`
 

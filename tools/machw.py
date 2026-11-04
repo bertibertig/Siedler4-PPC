@@ -12,7 +12,8 @@ into --out, and restores the bundle's normal options.cfg. Exit code 0 means
 the script reported result=pass.
 
 The MCP server reads the machine list (with the FTP password) from
-~/.config/classic-mac-hardware/machines.json itself; this tool never sees it.
+~/.config/classic-mac-hardware/machines.json itself; this tool takes only the
+Mac's LaunchAPPL address from that file.
 """
 
 import argparse
@@ -114,40 +115,43 @@ def remote_shots(mcp, machine):
     return re.findall(r"\s(\S+\.bmp)$", listing, re.MULTILINE)
 
 
-def wait_for_result(mcp, machine, staging, max_wait):
-    probe = os.path.join(staging, "probe.log")
-    deadline = time.time() + max_wait
-    while time.time() < deadline:
-        time.sleep(10)
-        if os.path.exists(probe):
-            os.remove(probe)
-        mcp.call("download_file", check=False, machine=machine,
-                 remote_path="/S4AUTOTEST.log", local_path=probe)
-        if os.path.exists(probe):
-            with open(probe, encoding="latin-1") as handle:
-                if "result=" in handle.read():
-                    # Give the app time to write its shutdown logs and exit.
-                    time.sleep(5)
-                    return
-    print(f"no result= after {max_wait} s; the app may still be running on the Mac")
+def launchappl_path():
+    toolchain = os.environ.get("RETRO68_TOOLCHAIN")
+    if not toolchain:
+        env = os.path.join(ROOT, "local.env")
+        if os.path.exists(env):
+            with open(env, encoding="utf-8") as handle:
+                for line in handle:
+                    if line.startswith("RETRO68_TOOLCHAIN="):
+                        toolchain = line.split("=", 1)[1].strip().strip('"')
+    path = os.path.join(toolchain or "", "bin", "LaunchAPPL")
+    if not os.path.exists(path):
+        sys.exit(f"LaunchAPPL not found ({path}); set RETRO68_TOOLCHAIN in local.env")
+    return path
 
 
-def launch(mcp, machine, binary, attempts=30, pause=30):
-    """LaunchAPPLServer keeps running, but its port is not always reachable: it
-    refuses connections for a while (exit -13) although the Mac answers FTP.
-    Waiting brings it back, so a refusal is not a failed test."""
+def launchappl_host(machine):
+    with open(os.path.expanduser("~/.config/classic-mac-hardware/machines.json"), encoding="utf-8") as handle:
+        return json.load(handle)[machine]["launchappl"]["host"]
+
+
+def launch(machine, binary, max_wait, attempts=30, pause=30):
+    """Runs the app with LaunchAPPL itself, connected until the app quits. The
+    MCP's execute_binary kills its client after 45 s, and LaunchAPPLServer then
+    refuses connections for 8-12 minutes (docs/findings.md). A refused start
+    (the client dies of SIGPIPE, exit -13) is retried."""
+    command = [launchappl_path(), "-e", "tcp", "--tcp-address", launchappl_host(machine), binary]
     for attempt in range(1, attempts + 1):
-        started = time.time()
-        launched = mcp.call("execute_binary", check=False, machine=machine, platform="ppc",
-                            binary_path=binary)
-        if "exit -13" not in launched:
-            if attempt > 1:
-                print(f"LaunchAPPL answered on attempt {attempt}")
-            return launched
-        print(f"LaunchAPPL refused (attempt {attempt}/{attempts}, {time.time() - started:.0f} s); waiting {pause} s")
-        if attempt < attempts:
-            time.sleep(pause)
-    return launched
+        try:
+            run = subprocess.run(command, cwd=tempfile.gettempdir(), timeout=max_wait,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        except subprocess.TimeoutExpired:
+            return f"LaunchAPPL still connected after {max_wait} s; the app may hang on the Mac"
+        if run.returncode != -13:
+            return f"LaunchAPPL exit {run.returncode} (attempt {attempt})"
+        print(f"LaunchAPPL refused (attempt {attempt}/{attempts}); waiting {pause} s")
+        time.sleep(pause)
+    return "LaunchAPPL refused every attempt"
 
 
 def run_autotest(args):
@@ -192,12 +196,7 @@ def run_autotest(args):
                  "-video_size", "1024x768", "-i", args.video_device, "-t", str(args.capture),
                  "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
                  os.path.join(args.out, "capture.mp4")])
-        launched = launch(mcp, machine, binary)
-        print(launched.splitlines()[0])
-        if "Timed out" in launched:
-            # LaunchAPPL gives up after 45 s but the app keeps running on the
-            # Mac; the script's own result line marks the real end.
-            wait_for_result(mcp, machine, staging, args.max_wait)
+        print(launch(machine, binary, args.max_wait))
         for remote in REMOTE_OUTPUTS:
             mcp.call("download_file", check=False, machine=machine, remote_path=remote,
                      local_path=os.path.join(args.out, remote.lstrip("/")))
@@ -242,7 +241,7 @@ def main():
                           help="record the Cam Link in parallel")
     autotest.add_argument("--video-device", default="/dev/video0")
     autotest.add_argument("--max-wait", type=int, default=900, metavar="SECONDS",
-                          help="how long to poll for result= after LaunchAPPL times out")
+                          help="how long the app may run before it counts as hung")
     args = parser.parse_args()
     if args.command == "call":
         run_call(args)

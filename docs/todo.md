@@ -196,15 +196,9 @@ takes (menus -> game start -> playing -> saving).
       with Tutorial 1 passes (2026-11-04, m4-tutorial1.txt). Verify the
       adapted test tools (`machw.py`,
       `os9-emu.sh`, `upload_bundle.py`, `s4prof_report.py`).
-- [ ] LaunchAPPLServer stopped answering once after a profile run
-      (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
-      Again 2026-11-03: port 1984 open in test_connection, then
-      "Connection refused" on execute_binary (exit -13). 2026-11-04 narrowed
-      down (findings "LaunchAPPLServer"): the server keeps running, the
-      port closes after a run over 45 s, when the MCP kills its client.
-      for 8-12 minutes. `machw.py` retries 15 minutes. Fix to decide: a
-      client that stays connected until the app quits (AGENTS.md names the
-      MCP as the only deployment path).
+- [x] LaunchAPPLServer "stopped answering" (2026-11-04, findings
+      "LaunchAPPLServer"): the MCP's client abort after 45 s closed the port
+      for 8-12 minutes. `machw.py` now runs `LaunchAPPL` itself.
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.
 

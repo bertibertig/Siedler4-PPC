@@ -1808,11 +1808,13 @@ are equal in all 4491 lines of 299 ticks (QEMU too).
 
 ## LaunchAPPLServer "stops answering" (2026-11-04)
 
-It does not crash. Measured: after autotests under 45 s the port stays open
-(two in a row, probed for 15 s after each). After `randommap` (82 s) it was open
-for one probe, then closed for 8-12 minutes (closed 12:03:09, closed at the
-probe of 12:13:26, open 12:15:26) and came back by itself. The classic-mac-hardware
-MCP kills its LaunchAPPL client after 45 s (LAUNCHAPPL_TIMEOUT) while the app
-keeps running on the Mac; that abandoned connection is the likely cause, its
-length looks like a TCP timeout on the Mac (neither proven). `machw.py` retries for
-15 minutes, so a long run only delays the next one.
+It does not crash. The classic-mac-hardware MCP kills its LaunchAPPL client after
+45 s (LAUNCHAPPL_TIMEOUT) while the app keeps running on the Mac. After such a
+run (`randommap`, 82 s) the port was open for one probe, then closed for 8-12
+minutes (closed 12:03:09, still at 12:13:26, open 12:15:26) and came back by
+itself. Runs under 45 s leave it open. With a client that stays connected until
+the app quits, two `randommap` and one `m5-soldiers-perf` in a row started
+at the first attempt and the port stayed open (probed for 30 s after each).
+So `tools/machw.py` runs `LaunchAPPL` itself; the MCP does the files. Exit -13
+was the client's SIGPIPE on a refused connection; machw.py retries that for 15
+minutes, for a port left closed by an earlier MCP run.
