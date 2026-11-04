@@ -14,6 +14,8 @@
 #include "miles.h"
 #include "s4_platform.h"
 #include "S4Main.h"
+#include "BaseLib/ConfigManager/ConfigManager.h"
+#include "MapObjects/MapObjectMgr.h"
 #include "GfxManager.h"
 #include "ExtraCD.h"
 #include "StringEngineEx.h"
@@ -90,6 +92,7 @@ void InitGameData()
 {
     StandIn("InitGameData 0x005825A0");
     OpenGameLibs();
+    CConfigManager::SetDefineLookup(GetDefine);
     LoadConfigs();
     g_nLanguage = GetLanguage();
     LoadWebSettings();

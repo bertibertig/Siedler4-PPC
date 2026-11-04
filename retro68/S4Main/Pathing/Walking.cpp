@@ -6,6 +6,7 @@
 #include <algorithm>
 
 #include "MapObjects/MapObjectMgr.h"
+#include "Pathing/Tiling.h"
 #include "Pathing/Walking.h"
 
 namespace {
@@ -87,18 +88,168 @@ void WalkingShutdown()
     std::vector<SOpen>().swap(gOpen);
 }
 
-CWalkingNormal::CWalkingNormal()
-    : m_nTarget(-1), m_nFlags(0), m_nNext(-1), m_nBlocked(0)
+CWalkingNormal::CWalkingNormal(int kind, int player)
+    : m_nKind(kind), m_nPlayer(player), m_nState(0), m_nLast(0), m_nTarget(-1), m_nOffTarget(-1),
+      m_nFlags((unsigned int)player | (kind == 1 ? 0x10u : 0u)), m_nNext(-1), m_nBlocked(0)
 {
 }
 
+// 0x00523A20
 void CWalkingNormal::SetTarget(int target, unsigned int flags)
 {
+    if (target < 0) {
+        m_nState = target != -1 ? 1 : 0;
+        target = -1;
+    } else {
+        m_nState = 8;
+    }
     m_nTarget = target;
-    m_nFlags = flags;
+    m_nFlags = (unsigned int)m_nPlayer | (m_nKind == 1 ? 0x10u : 0u) | (flags & 0xFFF43060u);
     m_way.clear();
     m_nNext = -1;
     m_nBlocked = 0;
+}
+
+bool CWalkingNormal::Allowed(int tile) const
+{
+    if (tile < 0 || tile >= g_nMapSize * g_nMapSize)
+        return false;
+    if ((g_pBlocking[tile] & 1) != 0)
+        return false;
+    return m_nKind == 0 || g_pTiling == NULL || g_pTiling->Owner(tile % g_nMapSize, tile / g_nMapSize) == m_nPlayer;
+}
+
+bool CWalkingNormal::Free(int tile) const
+{
+    if (tile < 0 || tile >= g_nMapSize * g_nMapSize)
+        return false;
+    return (g_pBlocking[tile] & 1) != 0 || g_pMovingLayer[tile] == 0;
+}
+
+int CWalkingNormal::Sector(int tile) const
+{
+    if (m_nKind == 1 && g_pTiling != NULL)
+        return g_pTiling->Owner(tile % g_nMapSize, tile / g_nMapSize);
+    return (g_pBlocking[tile] & 1) == 0 ? 1 : 0;
+}
+
+// 0x00524700
+unsigned int CWalkingNormal::Wander(unsigned int position, unsigned int arg)
+{
+    const int edge = g_nMapSize;
+    int x = (int)(position & 0xFFFF), y = (int)position >> 16;
+    int here = y * edge + x;
+    int weight[7];
+    int free = 0, notAllowed = 0, occupied = 0, near = 0;
+
+    for (int direction = 0; direction < 6; ++direction) {
+        int tile = here + DirectionIndexStep(direction);
+
+        if (!Allowed(tile)) {
+            weight[direction] = 0;
+            ++notAllowed;
+        } else if (!Free(tile)) {
+            weight[direction] = 0;
+            ++occupied;
+        } else if ((g_pWalkFlags[tile] & 7) < 7) {
+            weight[direction] = 4;
+            ++near;
+            ++free;
+        } else {
+            weight[direction] = 1;
+            ++free;
+        }
+    }
+    weight[6] = weight[0];
+    if ((occupied == 0 || (notAllowed == 0 && occupied < 3)) && (g_pWalkFlags[here] & 7) == 7) {
+        // on an object's ground: off to the nearest good tile
+        int sector = Sector(here);
+
+        if ((m_nFlags & 0x20000) == 0)
+            m_nOffTarget = -1;
+        m_nFlags &= ~0x20000u;
+        if (m_nOffTarget >= 0) {
+            int tile = (m_nOffTarget >> 16) * edge + (m_nOffTarget & 0xFFFF);
+
+            if ((g_pWalkFlags[tile] & 7) == 7 || Sector(tile) < 1 || Sector(tile) != sector)
+                m_nOffTarget = -1;
+        }
+        if (m_nOffTarget < 0) {
+            int dx, dy;
+
+            for (int entry = 0;; ++entry) {
+                if (!NearSpiralOffset(entry, dx, dy))
+                    return 8;
+                unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+                if (tx >= (unsigned int)edge || ty >= (unsigned int)edge)
+                    continue;
+                int tile = (int)ty * edge + (int)tx;
+                if (Sector(tile) == sector && Free(tile) && (g_pWalkFlags[tile] & 7) < 7) {
+                    m_nOffTarget = (int)(ty << 16 | tx);
+                    break;
+                }
+            }
+        }
+        int direction = DirectionTo((m_nOffTarget & 0xFFFF) - x, (m_nOffTarget >> 16) - y);
+        int before = direction != 0 ? direction - 1 : 5;
+        if (weight[direction] < weight[before]) {
+            g_gameLogic.Random();
+            direction = before;
+        }
+        if (weight[direction] < 1) {
+            m_nOffTarget = -1;
+            return 8;
+        }
+        return (unsigned int)direction;
+    }
+    m_nOffTarget = -1;
+    if (free > 0 && (((arg >> 0x1C) & 1) != 0 || occupied > 0)) {
+        // the second ring, entries 7-18 of the near spiral (0x00681E58)
+        int ring[14];
+
+        for (int i = 0; i < 12; ++i) {
+            int dx = 0, dy = 0;
+            NearSpiralOffset(i + 7, dx, dy);
+            int tile = here + dy * edge + dx;
+            if (Allowed(tile) && Free(tile))
+                ring[i + 1] = (g_pWalkFlags[tile] & 7) < 7 ? 2 : 1;
+            else
+                ring[i + 1] = 0;
+        }
+        ring[0] = ring[12];
+        ring[13] = ring[1];
+        if (near > 2 && near < free) {
+            for (int i = 0; i < 7; ++i) {
+                if (weight[i] == 1)
+                    weight[i] = 0;
+            }
+        }
+        int previous = weight[5];
+        for (int i = 0; i < 6; ++i) {
+            int own = weight[i];
+            weight[i] = (ring[i * 2] + ring[i * 2 + 1] + ring[i * 2 + 2] + own * 2 + weight[i + 1] + previous) * own;
+            previous = own;
+        }
+        int sum = 0;
+        for (int i = 0; i < 6; ++i) {
+            if (weight[i] > 0) {
+                sum += weight[i];
+                weight[i] = sum;
+            }
+        }
+        int random = sum;
+        if (sum > 0)
+            random = (int)(g_gameLogic.Random() % (unsigned int)sum);
+        for (int i = 0; i < 6; ++i) {
+            if (random < weight[i]) {
+                m_nFlags |= 0x20000;
+                m_nLast = (unsigned int)i;
+                return (unsigned int)i;
+            }
+        }
+    }
+    m_nFlags &= ~0x20000u;
+    return 8;
 }
 
 // The way from tile from to the target (or to the reached tile nearest to
@@ -168,17 +319,46 @@ bool CWalkingNormal::Plan(int from, bool avoidSettlers)
     return true;
 }
 
+// 0x00523EA0, state 3
+unsigned int CWalkingNormal::Arrived()
+{
+    if ((m_nFlags & 0x40000) != 0) {
+        m_nState = 0;
+        return 0x18;
+    }
+    m_nState = (m_nFlags & 0x4000) != 0 ? 4 : 5;
+    return kWalkArrived;
+}
+
+// 0x00523EA0; states 6-9 (the way) are the port's search.
 unsigned int CWalkingNormal::Walk(unsigned int position)
 {
-    if (m_nTarget < 0)
+    switch (m_nState) {
+    case 0:
+        return Wander(position, 0) | 0x10;
+    case 1:
+        m_nState = 2;
         return kWalkFailed;
-    if ((int)position == m_nTarget)
+    case 2:
+        return Wander(position, 0) | 0x50;
+    case 3:
+        return Arrived();
+    case 4:
         return kWalkArrived;
+    case 5:
+        return Wander(position, 0) | 0x30;
+    default:
+        break;
+    }
+    if ((int)position == m_nTarget)
+        return Arrived();
     int edge = g_nMapSize;
     int here = (int)(position >> 16) * edge + (int)(position & 0xFFFF);
     if (here != m_nNext || m_way.empty()) {
-        if (!Plan(here, false))
+        if (!Plan(here, false)) {
+            m_nState = 2;
             return kWalkFailed;
+        }
     }
     int direction = m_way.back();
     int next = here + DirectionIndexStep(direction);
@@ -187,10 +367,14 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
         // standing on the target ends the walk next to it
         ++m_nBlocked;
         if (m_nBlocked >= 3 && next == (m_nTarget >> 16) * edge + (m_nTarget & 0xFFFF))
-            return kWalkArrived;
+            return Arrived();
         if (m_nBlocked == 2 || m_nBlocked % 8 == 0) {
-            if (!Plan(here, true))
-                return m_nBlocked > 24 ? kWalkFailed : (unsigned int)direction;
+            if (!Plan(here, true)) {
+                if (m_nBlocked <= 24)
+                    return (unsigned int)direction;
+                m_nState = 2;
+                return kWalkFailed;
+            }
             direction = m_way.back();
             next = here + DirectionIndexStep(direction);
         }

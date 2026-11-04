@@ -4,8 +4,8 @@
 // 0x005970A0 variables, 0x00596C20/0x00596E70 line reader, 0x00597600 the
 // value's type. The original keeps sections and variables in STL maps of
 // typed variable objects; the port keeps simple lists with the same
-// lookups (case-insensitive names). Open: symbolic "<NAME>" values
-// (0x00597DC0, stored as 0 for now).
+// lookups (case-insensitive names). Symbolic "<NAME>" values (0x00597DC0) go
+// through the game's defines (CConfigManager::SetDefineLookup).
 
 #include <ctype.h>
 #include <stdio.h>
@@ -36,6 +36,8 @@ struct CConfigManager::SSection {
 };
 
 namespace {
+
+int (*gDefineLookup)(const char *name, size_t length);
 
 char *Copy(const char *text, size_t length)
 {
@@ -92,6 +94,11 @@ bool Is(const SLine &line, const char *text)
 CConfigManager::CConfigManager()
     : m_pSections(NULL)
 {
+}
+
+void CConfigManager::SetDefineLookup(int (*lookup)(const char *name, size_t length))
+{
+    gDefineLookup = lookup;
 }
 
 CConfigManager *CConfigManager::Instance()
@@ -203,14 +210,10 @@ bool CConfigManager::Load(const char *path, const char *only)
             variable->type = 4;
             variable->text = Copy(text + 1, close ? (size_t)(close - text - 1) : strlen(text + 1));
         } else if (text[0] == '<') {
-            static bool logged;
+            const char *close = strchr(text, '>');
 
             variable->type = 1;
-            variable->value = 0;
-            if (!logged) {
-                S4Log("unported: ConfigFile symbolic value %s (0x00597DC0)", text);
-                logged = true;
-            }
+            variable->value = gDefineLookup != NULL && close != NULL ? gDefineLookup(text + 1, (size_t)(close - text - 1)) : 0;
         } else if (strchr(text, '.') != NULL) {
             variable->type = 3;
             variable->floatValue = (float)atof(text);

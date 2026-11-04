@@ -133,10 +133,17 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Settler/SettlerMgr.cpp
     S4Main/MapObjects/Settler/SettlerRole.cpp
     S4Main/MapObjects/Settler/SoldierRole.cpp
+    S4Main/MapObjects/Settler/CarrierRole.cpp
+    S4Main/MapObjects/Settler/WorkerRoles.cpp
+    S4Main/MapObjects/Settler/TowerRoles.cpp
+    S4Main/MapObjects/Settler/JobInfo.cpp
     S4Main/Pathing/Walking.cpp
     S4Main/Pathing/Fogging.cpp
     S4Main/Pathing/Tiling.cpp
     S4Main/MapObjects/Pile/Pile.cpp
+    S4Main/MapObjects/Animal/Animal.cpp
+    S4Main/MapObjects/Animal/AnimalMgr.cpp
+    S4Main/AI/AI_ResourceMap.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp
     BaseLib/FileEx.cpp

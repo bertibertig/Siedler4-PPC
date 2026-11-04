@@ -1,6 +1,8 @@
 // S4_Main.exe: CSoldierRole and CWarriorBehavior (SoldierRole.h; file
 // name inferred).
 
+#include <string.h>
+
 #include "win32.h"
 #include "s4_platform.h"
 #include "GfxManager.h"
@@ -13,23 +15,11 @@ extern CGfxManager *g_pGfxManager;
 
 namespace {
 
-// 0x00479FF0: the step's progress down by amount (0xFF counts as 256).
-void ProgressDown(CSettler &settler, unsigned int amount)
-{
-    unsigned char progress = settler.m_nProgress;
-
-    if (progress <= amount)
-        settler.m_nProgress = 0;
-    else if (progress != 0xFF)
-        settler.m_nProgress = (unsigned char)(progress - amount);
-    else
-        settler.m_nProgress = (unsigned char)(0 - amount);
-}
-
 SSettlerGoal Goal(int type, int x, int y, int job, int frames)
 {
     SSettlerGoal goal;
 
+    memset(&goal, 0, sizeof(goal));
     goal.type = (unsigned char)type;
     goal.direction = -1;
     goal.stepTicks = -1;
@@ -108,10 +98,22 @@ void CWarriorBehavior::Update(CSoldierRole &role, CSettler &settler, unsigned in
 CSoldierRole::CSoldierRole()
     : m_bRestart(false), m_nCurrent(0)
 {
-    // Port: the constructor's state is not reconstructed yet; a soldier
-    // stands (no picture advance) until its first order.
+}
+
+// 0x0045CFF0: the walking, without a Reset.
+void CSoldierRole::MakeWalking(CSettler &settler)
+{
+    settler.m_pWalking = new CWalkingNormal(0, settler.m_nOwner >> 4);
+}
+
+// 0x0045B7D0. Not yet: +0x60, the type's values.
+void CSoldierRole::Init(CSettler &settler)
+{
+    m_nSelf = settler.m_nId;
+    m_bRestart = false;
+    settler.m_nFlags |= 0x32000 | (unsigned int)SettlerClass(settler.m_nType);
+    m_behavior.SetTarget(*this, settler, -1, 0);
     m_nState = 0x1B;
-    m_nResult = 0x48;
 }
 
 // 0x0045B8C0. Not yet: the fight states 0x10 and 0x22, the medics'
@@ -145,7 +147,7 @@ void CSoldierRole::UpdateJob(CSettler &settler)
             if (settler.m_nFrame == 0)
                 settler.m_nFrame = 1;
             if (m_nStepTicks != 0)
-                ProgressDown(settler, (unsigned int)((int)((unsigned int)m_nTicks << 8) / (int)m_nStepTicks));
+                settler.ProgressDown((unsigned int)((int)((unsigned int)m_nTicks << 8) / (int)m_nStepTicks));
         } else {
             settler.m_nFrame = 0;
         }
@@ -195,9 +197,9 @@ void CSoldierRole::NextGoal(CSettler &settler)
 // (die).
 void CSoldierRole::StartGoal(CSettler &settler)
 {
-    if (m_nCurrent >= m_goals.size())
+    if (!m_goals.empty() && m_nCurrent >= m_goals.size())
         return;
-    const SSettlerGoal &goal = m_goals[m_nCurrent];
+    const SSettlerGoal &goal = m_goals.empty() ? settler.CurrentGoal() : m_goals[m_nCurrent];
     unsigned short job = settler.m_nJob;
     unsigned char frame = settler.m_nFrame;
     TakeGoal(settler, goal);

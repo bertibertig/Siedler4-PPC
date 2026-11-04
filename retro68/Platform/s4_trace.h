@@ -26,6 +26,8 @@ extern unsigned int g_nS4LogicTick;
 /* The entity table as text, the lines of tools/s4ref-peek/s4entities.c
    (MapObjectMgr.cpp; the script's "entities" command). */
 void S4DumpEntities(const char *path);
+// The camera on the index-th entity of kind (StateGame.cpp).
+void S4ViewEntity(int kind, int index);
 
 
 #ifdef __cplusplus

@@ -25,10 +25,32 @@ tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 299 --ignore 
 python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/build-german-debug
 ```
 
-- Progress measure: "ticks whose start agree" (0 now) and the first differing line
-  (842 of Init now, with `--ignore PostAIEvent`; tick 1 starts at counter 220, the
-  original's at 249). Once the first ticks agree, `tools/compare_entities.py` at
-  the same tick checks flags, positions and slots too.
+- Progress measure: "ticks whose start agree" (16 now, m5.3; m5.2: tick 1 has the
+  original's seed and counter 249) and the first differing line (941 of Init, the
+  pile below). Once the first ticks agree, `tools/compare_entities.py` at the same
+  tick checks flags, positions and slots too.
+- Next, in this order:
+  1. The transport: tick 15 of the reference `SetEvent(): id 408, event 21` (data 2,
+     411, 0 in `ConvertEventIntoGoal`), a carrier's order for pile 411. It comes from
+     the economy (`EcoSector::Update` 0x004F4C60 in the tick). Tick 17 differs by
+     one number after it.
+  2. Pile 416 (108, 82; reference only, made after the map's 7 piles and before tick
+     1): callers of AddPile 0x0041B1D0 are 0x0041B6F0, 0x0041B940, 0x0042CEE0 and four
+     vtable entries; a breakpoint tool like `tools/s4ref-peek/s4rngwatch.c` on 0x0041B1D0
+     shows who. It draws nothing, but the update lists' CRC differs until it is there.
+  3. `tools/compare_entities.py` at tick 16.
+- Animals, still to do: ambient effects (own generator +0x17C, draw nothing from the
+  logic's), sounds, events/hunting; compare their pictures with s4ref. The resource
+  map's updates during the game (AI messages 0x0050B0A0: 0x0050E9A0, 0x0050EAC0;
+  needs `PostAIEvent`), its neighbour sums and steepness split for the AI.
+- Fleeing (`CLandAnimal::Think`) needs the settlers in the block lists; door settlers
+  and vehicles' lists follow 0x00526010's callers only roughly (ctors; a tower's
+  soldier leaves on Enter). Check them when a fleeing animal differs.
+- Stand-ins to replace when the trace asks: the sectors in `CWalkingNormal` (the
+  tile's owner / ground instead of the regions), the blocked branch of 0x00524700's
+  random draw (only read from a confused decompile, check with objdump), the default
+  job lists per tribe (the original shares tribe 0's; JobInfo.h), AddSoldier's free
+  tile test (0x00426C20), carrier wear (0x004019E0), goal triggers.
 - `tools/s4ref.sh rngwatch` shows which code draws from the RNG, per call.
 - Input: `tick <n>` in a port script, ticks of the original's orders from
   `tools/trace_events.py` (Tutorial 5: ref-trace-t5.txt). The tick a click takes

@@ -278,6 +278,29 @@ int CGfxManager::GetSettlerFirstJob(int tribe, int type)
 
 // 0x00586160. The original follows the relocated pointers; the port the
 // offsets they come from (an empty job or direction is the first entry).
+int CGfxManager::GetAnimalFirstJob(int type)
+{
+    const int file = 8;
+
+    if (!Ready(file) || m_typeIndex[file] == NULL)
+        return 0;
+    return (int)((Entry(m_typeIndex[file], m_typeIndexSize[file], 0x14 + type * 4) - 0x14) >> 2);
+}
+
+void CGfxManager::GetAnimalImage(SGfxGuiImage *out, unsigned int job, int direction, unsigned int frame)
+{
+    const int file = 8;
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (!Ready(file))
+        return;
+    if (frame >= GetJobFrameCount(file, job, 2))
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)direction), frame);
+    out->palette = JobPalette(file, job);
+}
+
 unsigned int CGfxManager::GetJobFrameCount(int file, unsigned int job, unsigned int direction)
 {
     if (file == m_nGuiFile || file < 0 || file >= kFiles)

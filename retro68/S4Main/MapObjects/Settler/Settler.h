@@ -1,8 +1,9 @@
 // S4_Main.exe: CSettler (class name from RTTI and its trace; vtable
 // 0x005C8238) and CSettlerMgr (MapObjects\Settler\SettlerMgr.cpp, from an
 // assert string). Reconstructed so far: the settlers of the map's chunk 7
-// at their places with their first job's picture, their logic update and
-// events, the steps and the soldiers' role (SoldierRole.h).
+// at their places with their job lists (JobInfo.h), their logic update and
+// events, the steps and the roles of SoldierRole.h, CarrierRole.h,
+// WorkerRoles.h and TowerRoles.h.
 //
 // Not yet: the other roles (+0x64: the job logic, working), the settlers' icons and carried goods, the vehicles of chunk 7 (types
 // 200 and up, 0x0046BD00), the add-on's special pictures (0x004540A0's
@@ -14,13 +15,19 @@
 
 #include "MapObjects/MapObjectMgr.h"
 
+#include "MapObjects/Settler/JobInfo.h"
+
 class CWalkingNormal;
 class ISettlerRole;
 
 class CSettler : public IEntity {
 public:
-    // 0x00453180
-    CSettler(int x, int y, int type, int player, int id);
+    // 0x00453180; the settler takes over role (the role's walking, its
+    // Init and the type's job list follow).
+    CSettler(int x, int y, int type, int player, int id, ISettlerRole *role);
+    // 0x004534D0: a building's door (type 0x45), no direction and no
+    // walking.
+    CSettler(int x, int y, int player, int id, ISettlerRole *role);
     ~CSettler();
     SGfxObjectInfo *GetGfxInfo();      // 0x004540A0
     void LogicUpdate();                // 0x00454510
@@ -35,6 +42,17 @@ public:
     unsigned int WalkStep();
     // 0x00470C70: the next logic update in ticks.
     void Schedule(int ticks);
+    // 0x00453FB0: the settler goes on with the job list at list index
+    // index, from its first goal.
+    void SetJob(const SSettlerGoalList *list, int index);
+    // 0x00454010: the type's default list.
+    void AssignJob();
+    // 0x00453AF0: role instead of the current one, with its walking and
+    // Init (not while the current role is running).
+    void ReplaceRole(ISettlerRole *role);
+    // 0x00479FF0: the step's progress down by amount (0xFF counts as 256).
+    void ProgressDown(unsigned int amount);
+    const SSettlerGoal &CurrentGoal() const { return (*m_pGoals)[m_nGoal]; }
     // 0x004544B0: the picture of a settler inside a building (a soldier
     // in its tower) at its place there.
     void GetInsideGfxInfo(SGfxObjectPart *part);
@@ -47,7 +65,10 @@ public:
     unsigned char m_nDirection;        // +0x44: 0-5
     unsigned char m_nProgress;         // +0x45: 0xFF at a step's start, down to 0
     unsigned char m_nAction;           // +0x46
+    unsigned short m_nListIndex;       // +0x48
     CWalkingNormal *m_pWalking;        // +0x54
+    const SSettlerGoalList *m_pGoals;  // +0x58
+    unsigned int m_nGoal;              // +0x5C
     ISettlerRole *m_pRole;             // +0x64
     // the role's (+0x64) place in a building, +0x24 / +0x28
     float m_fInsideX, m_fInsideY;
@@ -55,6 +76,8 @@ public:
 
 // 0x004551D0: a new settler of type for player at (x, y); its id or 0.
 int AddSettler(int x, int y, int player, int type);
+// 0x00455420: a building's door at (x, y); its id or 0.
+int AddDoor(int x, int y, int player);
 // 0x00455370: count settlers on the free tiles nearest (x, y).
 void AddSettlersAround(int x, int y, int player, int type, int count);
 // 0x00457220: the settlers of the map's chunk 7 (6 bytes each: x, y,

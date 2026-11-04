@@ -49,12 +49,11 @@ int PlayerColour(int player)
     return g_pGameSettings->m_nColour[player - 1] & 7;
 }
 
-// 0x00453180, the settler's state without its role: the direction is
-// random; the picture is the type's first job (0x00585FC0; the role sets
-// the job in the original).
-CSettler::CSettler(int x, int y, int type, int player, int id)
+// 0x00453180. Not yet: a civilian (class 0) counted to its territory's
+// settlement (0x0049A910, 0x0049A730), +0x21 from the type's table.
+CSettler::CSettler(int x, int y, int type, int player, int id, ISettlerRole *role)
     : IEntity(id), m_nOwner(0), m_nFrame(0), m_nJob(0), m_nAnimTick(0), m_nDirection(0), m_nProgress(0),
-      m_nAction(0), m_pWalking(NULL), m_pRole(NULL)
+      m_nAction(0), m_nListIndex(0), m_pWalking(NULL), m_pGoals(NULL), m_nGoal(0), m_pRole(role)
 {
     m_nPosition = (unsigned int)(y << 16 | x);
     m_nKind = 1;
@@ -63,12 +62,33 @@ CSettler::CSettler(int x, int y, int type, int player, int id)
     m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
     S4TRACE("CSettler::CSettler(): entity id %u, player %u, settler type %u, position (%u, %u)", id, player, type, x, y);
     m_nFlags = (m_nFlags & 0xFFFFD7FF) | 0x2001100;
-    // The type's class (0x0072E0B4) in the low bits. Not yet: a civilian
-    // (class 0) counted to its territory's settlement (0x0049A910).
     m_nFlags |= (unsigned int)SettlerClass(type);
     g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
-    m_nJob = (unsigned short)g_pGfxManager->GetSettlerFirstJob(m_nOwner & 0xF, type);
     m_fInsideX = m_fInsideY = 0.0f;
+    if (m_pRole == NULL) {
+        // Port: a role not reconstructed yet stands with its first picture.
+        m_nJob = (unsigned short)g_pGfxManager->GetSettlerFirstJob(m_nOwner & 0xF, type);
+        return;
+    }
+    m_pRole->MakeWalking(*this);
+    m_pRole->Init(*this);
+    AssignJob();
+}
+
+// 0x004534D0
+CSettler::CSettler(int x, int y, int player, int id, ISettlerRole *role)
+    : IEntity(id), m_nOwner(0), m_nFrame(0), m_nJob(0), m_nAnimTick(0), m_nDirection(0), m_nProgress(0),
+      m_nAction(10), m_nListIndex(0), m_pWalking(NULL), m_pGoals(NULL), m_nGoal(0), m_pRole(role)
+{
+    m_nPosition = (unsigned int)(y << 16 | x);
+    g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
+    m_nKind = 1;
+    m_nType = 0x45;
+    m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
+    m_nFlags = (m_nFlags & 0xFFFDD6FF) | 0x201000D;
+    m_fInsideX = m_fInsideY = 0.0f;
+    m_pRole->Init(*this);
+    SetJob(GetJobList(m_nOwner & 0xF, 1), 1);
 }
 
 CSettler::~CSettler()
@@ -113,8 +133,7 @@ bool CSettler::ProcessEvents()
 }
 
 // 0x00454590. Not yet: the fog of war at the new tile (0x00526060), the
-// carriers' tile marks (0x004019E0), the look for a way around a blocked
-// tile (the walking's +0x14/+0x18 on the neighbours; only checks).
+// carriers' tile marks (0x004019E0).
 unsigned int CSettler::Step(unsigned int direction)
 {
     if ((m_nFlags & 0x4000000) != 0)
@@ -126,14 +145,15 @@ unsigned int CSettler::Step(unsigned int direction)
     int here = y * g_nMapSize + x;
     unsigned int position = m_nPosition + (unsigned int)kDirectionStep[step];
     int next = (int)(position >> 16) * g_nMapSize + (int)(position & 0xFFFF);
-    // 0x0047A050 walkable, 0x0047A040 free
-    if ((g_pBlocking[next] & 1) != 0 || g_pMovingLayer[next] != 0)
+    // 0x0047A050, 0x0047A040: the walking's +0x14 and +0x18
+    if (m_pWalking == NULL || !m_pWalking->Allowed(next) || !m_pWalking->Free(next))
         return direction | 0x88;
     g_pMovingLayer[here] = 0;
     g_pMovingLayer[next] = m_nId;
     m_nDirection = (unsigned char)step;
     m_nPosition = position;
     m_nProgress = 0xFF;
+    BlockListMove(this);
     return direction;
 }
 
@@ -149,6 +169,55 @@ unsigned int CSettler::WalkStep()
 void CSettler::Schedule(int ticks)
 {
     m_nUpdateSlot = RegisterForLogicUpdate(ticks, m_nId);
+}
+
+// 0x00453FB0
+void CSettler::SetJob(const SSettlerGoalList *list, int index)
+{
+    if ((m_nFlags & 0x4000000) != 0)
+        return;
+    if (list == NULL) {
+        AssignJob();
+        return;
+    }
+    m_pGoals = list;
+    m_nListIndex = (unsigned short)index;
+    m_nGoal = 0;
+    m_pRole->StartGoal(*this);
+}
+
+// 0x00454010. Port: a type without a list (0x00585FC0 found no job) stays
+// as it is; the original would go on with a NULL list.
+void CSettler::AssignJob()
+{
+    const SSettlerGoalList *list = GetJobList(m_nOwner & 0xF, m_nType);
+
+    if (list != NULL)
+        SetJob(list, m_nType);
+}
+
+// 0x00453AF0
+void CSettler::ReplaceRole(ISettlerRole *role)
+{
+    delete m_pRole;
+    delete m_pWalking;
+    m_pWalking = NULL;
+    m_pRole = role;
+    m_pRole->MakeWalking(*this);
+    m_pRole->Init(*this);
+}
+
+// 0x00479FF0
+void CSettler::ProgressDown(unsigned int amount)
+{
+    unsigned char progress = m_nProgress;
+
+    if (progress <= amount)
+        m_nProgress = 0;
+    else if (progress != 0xFF)
+        m_nProgress = (unsigned char)(progress - amount);
+    else
+        m_nProgress = (unsigned char)(0 - amount);
 }
 
 // 0x004544B0. Not yet: the role's update before (0x00458CE0).

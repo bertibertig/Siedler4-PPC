@@ -242,7 +242,7 @@ Milestones per phase (the "Demo" of each phase in the table below):
 | m2.3 | Phase 2 complete: English main menu (language from `MiscData1.cfg`), mouse hover and clicks |
 | m3.x | Each front-end screen as it is reconstructed (single player, tutorial list, options, load), navigable by mouse — m3.1-m3.4 done 2026-10-31; m3.5 (game settings, logos, start) done 2026-11-02 (PowerBook); the Phase 3 milestone is the scripted run through all screens |
 | m4.1 - m4.4 | Tutorial 1 map in software mode (QEMU + PowerBook), then in hardware mode (PowerBook) — m4.1 done 2026-11-01 (PowerBook; QEMU run 2026-11-04); m4.2 done 2026-11-02 (PowerBook, RAVE); m4.3 done 2026-11-03 (PowerBook: free game start, fog of war, tribe GUI); m4.4 done 2026-11-04 (PowerBook: random maps, edit fields, products) |
-| m5.x | Settlers walking and working; first playable tutorial — m5.1 done 2026-11-02 (PowerBook, software and RAVE: soldiers walk on orders in Tutorial 5, the original's game loop) |
+| m5.x | Settlers walking and working; first playable tutorial — m5.3 done 2026-11-04 (PowerBook: wild animals, ticks 1-16 equal to the original); m5.2 done 2026-11-04 (PowerBook: the map's start draws the original's random numbers); m5.1 done 2026-11-02 (PowerBook, software and RAVE: soldiers walk on orders in Tutorial 5, the original's game loop) |
 | m6.x | Intro video, full sound |
 | m7.x | Save/load, campaigns |
 

@@ -37,6 +37,8 @@ public:
     virtual void LogicUpdate() {}
     // vtable +0x50 (0x00471130 for the settlers): queues an event.
     virtual void SetEvent(const SEntityEvent &) {}
+    // vtable +0x10: out of the map at its Kill (KillEntity).
+    virtual void OnKilled() {}
 
     unsigned short m_nId;              // +0x08
     unsigned char m_nKind;             // +0x0A: 1 settler, 8 building, 0x10 pile, 0x20 object, 0x80 animal
@@ -47,7 +49,11 @@ public:
     // registered for a logic update, 0x80000000 its events are done
     unsigned int m_nFlags;
     unsigned int m_nPosition;          // +0x18: y << 16 | x
+    unsigned short m_nBlockPrev;       // +0x1C: the block's list (BlockListAdd), 0xFFFF in none
+    unsigned short m_nBlockNext;       // +0x1E
+    unsigned int m_nBlockAt;           // 0x009B8CAC[id]: the place it was listed for
     int m_nUpdateSlot;                 // +0x30: the slot of the logic update, -1 none
+    bool m_bKilled;                    // +0x04: bit 0x20000000
 
     bool Shown() const { return (m_nFlags & 0x80100) == 0x100; }
 };
@@ -79,15 +85,29 @@ extern unsigned short *g_pMovingLayer;  // 0x00681E08
 extern unsigned short *g_pFixedLayer;   // 0x006829A4
 extern unsigned char *g_pObjectFlags;   // 0x00681E0C
 // The tiles' blocking (0x00681CF0; from byte 2 of the map's object chunk,
-// 0x00402790): bit 0 not walkable, bit 1 an object, bit 2 dark land.
+// 0x00402790): bit 0 not walkable, bit 1 an object, bit 2 dark land, bit 3
+// a building's ground, bit 7 defended land.
 extern unsigned char *g_pBlocking;
+// The tiles' ground for the walkers (0x00681E04): the low 3 bits how good
+// (0 best, 2 plain land, 7 an object on it), the high 5 the path's wear.
+extern unsigned char *g_pWalkFlags;
 extern int g_nMapSize;                  // 0x006829A8
+extern T_GFX_MAP_ELEMENT *gLandscape;   // 0x006829A0: the map's ground
 
 // The step to the neighbour in direction 0-5 (0x005F7FC8, y << 16 | x:
 // east, south-east, south-west, west, north-west, north-east) and as a
 // tile index (0x00681E20, made for the map's edge).
 extern const int kDirectionStep[6];
 int DirectionIndexStep(int direction);
+
+// 0x0051BBE0: the direction of the tile (dx, dy) away.
+int DirectionTo(int dx, int dy);
+// Entry i of the near spiral (0x005F8130, S4ExeData "nearspiral"); false
+// past the table.
+bool NearSpiralOffset(int entry, int &dx, int &dy);
+// 0x00401C40: pile id into the fixed layer at tile (0: the tile is free
+// again), with the tile's ground.
+void SetFixedTile(int tile, unsigned short id);
 
 IEntity *GetEntity(unsigned int id);
 // 0x00475F50 CMapObjectMgr::GetFreeSlot: the next free id from the last
@@ -109,6 +129,22 @@ int RegisterForLogicUpdate(int ticks, unsigned int id);
 void UnregisterLogicUpdate(int slot, unsigned int id);
 // 0x00476470 LogicUpdate: the current slot's entities, then the next slot.
 void MapObjectsLogicUpdate();
+// 0x00476070 CMapObjectMgr::Kill: the entity is removed; its id stays taken
+// for the next 31 ticks.
+void KillEntity(unsigned int id);
+
+// The entities per 16x16 block of the map (0x009A4690), by kind: settlers,
+// vehicles, buildings, animals, piles.
+enum { kBlockListSettlers = 0, kBlockListBuildings = 2, kBlockListAnimals = 3 };
+// 0x00526010, 0x00526040: the entity into and out of its block's list.
+void BlockListAdd(IEntity *entity);
+void BlockListRemove(IEntity *entity);
+// 0x00526060: after a step.
+void BlockListMove(IEntity *entity);
+// The first id of the list (the next ones: m_nBlockNext), 0 none or outside
+// the map.
+unsigned int BlockListHead(int blockX, int blockY, int list);
+unsigned int BlockListCount(int blockX, int blockY, int list);
 
 // 0x00474C70 (vtable 0x005CC298 +0x28; CNetInputProcessor's message
 // 0x1396): sends count settlers to the tile (x, y) as event 0x11/0xD,

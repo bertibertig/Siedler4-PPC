@@ -1,0 +1,22 @@
+# Phase 5: Tutorial 1's animals after 2000 ticks. entities lists them; view
+# brings the camera to some of them.
+timeout 400
+wait 3000
+click 630 149
+wait 2000
+click 615 116
+tick 2000
+entities m5-animals.txt
+view 128 0
+wait 1000
+shot m5-animals-a
+view 128 6
+wait 1000
+shot m5-animals-b
+view 128 9
+wait 1000
+shot m5-animals-c
+view 128 16
+wait 1000
+shot m5-animals-d
+quit

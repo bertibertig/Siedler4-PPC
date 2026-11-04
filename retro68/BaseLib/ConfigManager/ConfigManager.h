@@ -12,9 +12,14 @@
 #ifndef BASELIB_CONFIGMANAGER_H
 #define BASELIB_CONFIGMANAGER_H
 
+#include <stddef.h>
+
 class CConfigManager {
 public:
     static CConfigManager *Instance();            // 0x005994E0
+    // The values "<NAME>" of the config files (0x00597DC0). A variable has
+    // its value from the file's load on.
+    static void SetDefineLookup(int (*lookup)(const char *name, size_t length));
 
     // vtable +0x40 (0x005966F0): reads a file; section (if not NULL) keeps
     // only that section of it.

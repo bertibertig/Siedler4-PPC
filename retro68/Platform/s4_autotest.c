@@ -25,6 +25,7 @@
  *                        platform's path mapping, HFS short names)
  *   trace                the logic trace on (S4TRACE.txt), before the game
  *                        starts to have its CGameRun::Init lines too
+ *   view <kind> <n>      the camera on the n-th entity of the kind (128: animals)
  *   entities <file>      the entity table as text (tools/compare_entities.py)
  *   tick <n>             pause the script until logic tick n has run, so that
  *                        the next input reaches the same tick as in the
@@ -306,6 +307,10 @@ static int RunCommand(char *line)
     }
     if (strcmp(command, "entities") == 0) {
         S4DumpEntities(argument);
+        return 0;
+    }
+    if (strcmp(command, "view") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+        S4ViewEntity(x, y);
         return 0;
     }
     if (strcmp(command, "tick") == 0) {

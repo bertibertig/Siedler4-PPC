@@ -57,6 +57,11 @@ public:
     // of settler type in the tribe's file (0x14 + tribe); 0 for an empty
     // job, 1 when the file is not loaded.
     int GetSettlerFirstJob(int tribe, int type);
+    // 0x00586050: the first job of animal type in Gfx file 8.
+    int GetAnimalFirstJob(int type);
+    // 0x005866B0: image frame (0 past the end) of job, direction direction
+    // (0-based) of the animals (file 8) and the job's palette.
+    void GetAnimalImage(SGfxGuiImage *out, unsigned int job, int direction, unsigned int frame);
     // 0x00586160: the number of images of job (direction direction) of
     // file; 1 for an empty job.
     unsigned int GetJobFrameCount(int file, unsigned int job, unsigned int direction);

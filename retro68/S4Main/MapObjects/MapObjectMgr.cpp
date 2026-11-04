@@ -3,11 +3,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <deque>
+#include <vector>
 
 #include "win32.h"
 #include "s4_platform.h"
 #include "ExeData.h"
 #include "MapObjects/MapObjectMgr.h"
+#include "MapObjects/Animal/AnimalMgr.h"
+#include "MapObjects/Settler/JobInfo.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
 #include "s4_trace.h"
@@ -19,6 +22,7 @@ unsigned short *g_pMovingLayer;
 unsigned short *g_pFixedLayer;
 unsigned char *g_pObjectFlags;
 unsigned char *g_pBlocking;
+unsigned char *g_pWalkFlags;
 int g_nMapSize;
 
 const int kDirectionStep[6] = {0x1, 0x10001, 0x10000, -1, -0x10001, -0x10000};
@@ -36,6 +40,8 @@ int gNextSlot = 1;                     // 0x0062C978
 // them from the front) and the current slot (+0x10).
 enum { kUpdateSlots = 32 };
 std::deque<unsigned short> gUpdates[kUpdateSlots];
+// The second list per slot (+0x18): the ids to delete.
+std::vector<unsigned short> gKilled[kUpdateSlots];
 int gUpdateSlot;
 unsigned int gUpdateCrc = 1;           // 0x0062C980 (zlib's adler32, little-endian data)
 // The trace ring's last entry, while it is the LogicUpdate line of this id.
@@ -48,6 +54,39 @@ int DirectionIndexStep(int direction)
     static const int kX[6] = {1, 1, 0, -1, -1, 0}, kY[6] = {0, 1, 1, 0, -1, -1};
 
     return kY[direction] * g_nMapSize + kX[direction];
+}
+
+// 0x0051BBE0
+int DirectionTo(int dx, int dy)
+{
+    static const unsigned char kDirections[8] = {0, 1, 2, 2, 5, 3, 4, 3};  // 0x005F8000
+
+    return kDirections[((dx < -dy) ? 4 : 0) | ((dx * 2 <= dy) ? 2 : 0) | ((dx <= dy * 2) ? 1 : 0)];
+}
+
+bool NearSpiralOffset(int entry, int &dx, int &dy)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("nearspiral", &size);
+
+    if (table == NULL || entry < 0 || (unsigned int)entry * 4 + 2 > size)
+        return false;
+    dx = (signed char)table[entry * 4];
+    dy = (signed char)table[entry * 4 + 1];
+    return true;
+}
+
+// 0x00401C40
+void SetFixedTile(int tile, unsigned short id)
+{
+    g_pFixedLayer[tile] = id;
+    if (id != 0) {
+        g_pWalkFlags[tile] |= 7;
+        g_pBlocking[tile] |= 2;
+    } else {
+        g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xFA) | 2);
+        g_pBlocking[tile] &= 0xFD;
+    }
 }
 
 // 0x004767E0
@@ -129,8 +168,7 @@ void UpdateChecksum(const std::deque<unsigned short> &list)
 
 }  // namespace
 
-// 0x00476470. Not yet: the second list (+0x18: the ids to delete,
-// 0x004763F0). The checksum feeds the trace only; the sync checks do not
+// 0x00476470. The checksum feeds the trace only; the sync checks do not
 // read it, so it runs with the trace alone.
 void MapObjectsLogicUpdate()
 {
@@ -152,7 +190,104 @@ void MapObjectsLogicUpdate()
         }
         entity->LogicUpdate();
     }
+    std::vector<unsigned short> &killed = gKilled[gUpdateSlot];
+    for (size_t i = 0; i < killed.size(); ++i)
+        delete gEntities[killed[i]];
+    killed.clear();
     gUpdateSlot = (gUpdateSlot + 1) & 0x1F;
+}
+
+// 0x00476070: at once off the map, deleted when the slot before the current
+// one comes round again.
+void KillEntity(unsigned int id)
+{
+    IEntity *entity = GetEntity(id);
+
+    if (entity == NULL || entity->m_bKilled)
+        return;
+    entity->m_bKilled = true;
+    S4TRACE("CMapObjectMgr::Kill(): id %u, type %u / %u, 0", id, entity->m_nKind, entity->m_nType);
+    unsigned int flags = entity->m_nFlags;
+
+    flags = (flags & 0x1000000) == 0 ? flags & ~0x100000u : flags | 0x100000;
+    entity->m_nFlags = (flags & 0xFCFFFFFF) | 0x4000000;
+    BlockListRemove(entity);
+    entity->OnKilled();
+    gKilled[(gUpdateSlot - 1) & 0x1F].push_back((unsigned short)id);
+}
+
+// 0x00525DA0, 0x00525ED0, 0x00526040, 0x00526060 (0x009A4690: per block five
+// lists {u16 head, u16 count}; an entity's +0x1C, +0x1E link it). Not yet:
+// the entities' part of the players' block counts (0x0051BE00).
+namespace {
+
+int BlockListOfKind(unsigned char kind)
+{
+    return ((kind & 0x50) != 0 ? 4 : 0) | ((kind & 0x88) != 0 ? 2 : 0) | ((kind & 0x86) != 0 ? 1 : 0);
+}
+
+struct SBlockList {
+    unsigned short head, count;
+};
+SBlockList gBlockLists[0x40 * 0x40 * 5];
+
+SBlockList &BlockList(unsigned int position, unsigned char kind)
+{
+    return gBlockLists[((position >> 4 & 0xFFF) + ((int)position >> 20) * 0x40) * 5 + BlockListOfKind(kind)];
+}
+
+}  // namespace
+
+void BlockListAdd(IEntity *entity)
+{
+    if ((entity->m_nKind & 0xDF) == 0 || entity->m_nBlockPrev != 0xFFFF)
+        return;
+    SBlockList &list = BlockList(entity->m_nPosition, entity->m_nKind);
+
+    entity->m_nBlockPrev = 0;
+    entity->m_nBlockNext = list.head;
+    entity->m_nBlockAt = entity->m_nPosition;
+    list.head = entity->m_nId;
+    if (entity->m_nBlockNext != 0)
+        gEntities[entity->m_nBlockNext]->m_nBlockPrev = entity->m_nId;
+    ++list.count;
+}
+
+void BlockListRemove(IEntity *entity)
+{
+    if (entity->m_nBlockPrev == 0xFFFF)
+        return;
+    SBlockList &list = BlockList(entity->m_nBlockAt, entity->m_nKind);
+
+    --list.count;
+    if (entity->m_nBlockPrev == 0)
+        list.head = entity->m_nBlockNext;
+    else
+        gEntities[entity->m_nBlockPrev]->m_nBlockNext = entity->m_nBlockNext;
+    if (entity->m_nBlockNext != 0)
+        gEntities[entity->m_nBlockNext]->m_nBlockPrev = entity->m_nBlockPrev;
+    entity->m_nBlockPrev = 0xFFFF;
+    entity->m_nBlockNext = 0;
+}
+
+void BlockListMove(IEntity *entity)
+{
+    if (entity->m_nBlockPrev == 0xFFFF)
+        return;
+    if (((entity->m_nPosition ^ entity->m_nBlockAt) & 0xFFF0FFF0) != 0) {
+        BlockListRemove(entity);
+        BlockListAdd(entity);
+    }
+}
+
+unsigned int BlockListHead(int blockX, int blockY, int list)
+{
+    return blockX < 0 || blockY < 0 || blockX >= 0x40 || blockY >= 0x40 ? 0 : gBlockLists[(blockX + blockY * 0x40) * 5 + list].head;
+}
+
+unsigned int BlockListCount(int blockX, int blockY, int list)
+{
+    return gBlockLists[(blockX + blockY * 0x40) * 5 + list].count;
 }
 
 bool SpiralOffset(int entry, int &dx, int &dy)
@@ -287,7 +422,8 @@ void SendSettlers(int count, const unsigned short *ids, int x, int y, unsigned i
 
 // 0x004724C0, the fields the port has.
 IEntity::IEntity(int id)
-    : m_nId((unsigned short)id), m_nKind(0), m_nType(0), m_nFlags(0), m_nPosition(0), m_nUpdateSlot(-1)
+    : m_nId((unsigned short)id), m_nKind(0), m_nType(0), m_nFlags(0), m_nPosition(0), m_nBlockPrev(0xFFFF),
+      m_nBlockNext(0), m_nUpdateSlot(-1), m_bKilled(false)
 {
     SetEntity((unsigned int)id, this);
 }
@@ -388,7 +524,9 @@ void MapObjectsInit(int size)
     g_pFixedLayer = new unsigned short[size * size];
     g_pObjectFlags = new unsigned char[size * size];
     g_pBlocking = new unsigned char[size * size];
+    g_pWalkFlags = new unsigned char[size * size];
     memset(g_pBlocking, 0, size * size);
+    memset(g_pWalkFlags, 0, size * size);
     memset(g_pMovingLayer, 0, size * size * sizeof(unsigned short));
     memset(g_pFixedLayer, 0, size * size * sizeof(unsigned short));
     memset(g_pObjectFlags, 0, size * size);
@@ -403,6 +541,7 @@ void MapObjectsInit(int size)
     for (int slot = 0; slot < kUpdateSlots; ++slot)
         gUpdates[slot].clear();
     gUpdateSlot = 0;
+    memset(gBlockLists, 0, sizeof(gBlockLists));
     for (int spare = 0; spare < 6; ++spare)
         new CSpareEntity(GetFreeSlot());
 }
@@ -420,12 +559,18 @@ void MapObjectsShutdown()
     delete[] g_pFixedLayer;
     delete[] g_pObjectFlags;
     delete[] g_pBlocking;
+    delete[] g_pWalkFlags;
+    g_pWalkFlags = NULL;
     g_pMovingLayer = g_pFixedLayer = NULL;
     g_pObjectFlags = g_pBlocking = NULL;
-    for (int slot = 0; slot < kUpdateSlots; ++slot)
+    for (int slot = 0; slot < kUpdateSlots; ++slot) {
         gUpdates[slot].clear();
+        gKilled[slot].clear();
+    }
     gUpdateSlot = 0;
+    AnimalMgrShutdown();
     WalkingShutdown();
+    JobInfoShutdown();
     g_nMapSize = 0;
     gNextSlot = 1;
     gHighestEntity = 0;
@@ -454,10 +599,40 @@ int LookupName(const char *tableName, const char *name, size_t length)
 
 }  // namespace
 
-// The lookup behind 0x005994E0 (S4ExeData.dat "defines").
+// The lookup behind 0x005994E0 (S4ExeData.dat "defines", sorted by name; the
+// job lists alone look up thousands of names at the game's start).
 int GetDefine(const char *name, size_t length)
 {
-    return LookupName("defines", name, length);
+    static const unsigned char *table;
+    static std::vector<unsigned int> offsets;
+    unsigned int size;
+    const unsigned char *data = GetExeTable("defines", &size);
+
+    if (data == NULL)
+        return 0;
+    if (data != table) {
+        table = data;
+        offsets.clear();
+        for (unsigned int at = 0; at + 5 <= size; at += 4 + (unsigned int)strlen((const char *)data + at + 4) + 1)
+            offsets.push_back(at);
+    }
+    size_t low = 0, high = offsets.size();
+
+    while (low < high) {
+        size_t middle = (low + high) / 2;
+        const char *entry = (const char *)table + offsets[middle] + 4;
+        int order = strncmp(entry, name, length);
+
+        if (order == 0)
+            order = entry[length] != 0 ? 1 : 0;
+        if (order == 0)
+            return (int)S4ReadLE32(table + offsets[middle]);
+        if (order < 0)
+            low = middle + 1;
+        else
+            high = middle;
+    }
+    return 0;
 }
 
 // S4ExeData.dat "settlernames" (0x005C8394).

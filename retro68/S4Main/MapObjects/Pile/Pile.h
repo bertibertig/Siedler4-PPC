@@ -4,7 +4,7 @@
 // and their picture.
 //
 // Not yet: the pile's role (+0x58: who may take it), the economy
-// (0x0041AAE0), the tile flags (0x00681E04, 0x00681CF0).
+// (0x0041AAE0, 0x0041AA00, 0x0049D980).
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 
@@ -15,6 +15,7 @@ public:
     // 0x00419AD0
     CPile(int x, int y, int good, int count, int kind, int id);
     SGfxObjectInfo *GetGfxInfo();      // 0x0041A230
+    void LogicUpdate();                // 0x00419D10 -> 0x00419530
 
     unsigned char m_nGood;             // +0x44: 1-0x2A
     unsigned char m_nCount;            // +0x45: 1-8

@@ -1602,8 +1602,8 @@ heights and widths. Against s4ref, text areas now differ: main menu
   0x80 entities already there (loaded games).
 - Its tick 0x00415E80: while fewer animals than the limit (+0x100) it
   picks a random block (two game RNG calls) and 0x00417070 chooses the
-  animal list from the EcoManager's block statistics (0x007DB3A8, 0x2A
-  bytes per block, filled by EcoManager.cpp 0x004F8CF0..): a building in
+  animal list from the AI's resource map (0x007DB3A8, 0x2A bytes per block,
+  AI_ResourceMap.cpp, 0x0050E280; see the m5.3 section): a building in
   the block (0x009A4698) list 9, trees/water shares (+0x20/+0x21 > 100)
   list 8, else by +0xE against three limits lists 1-4. The spawners
   0x004159E0 / 0x00415C70 / 0x00415D50 search a free tile (0x004177B0)
@@ -1818,3 +1818,60 @@ at the first attempt and the port stayed open (probed for 30 s after each).
 So `tools/machw.py` runs `LaunchAPPL` itself; the MCP does the files. Exit -13
 was the client's SIGPIPE on a refused connection; machw.py retries that for 15
 minutes, for a port left closed by an earlier MCP run.
+
+## The map's start in the logic (m5.2, 2026-11-04)
+
+What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref):
+
+- `AddSettler` 0x004551D0 makes the role first (0x00455E70), then takes the slot, then
+  the settler: a carrier's constructor draws `r % 300 + 300` (its idle timer) before
+  the settler's direction (`r % 6`), and the role's `StartGoal` for goal 0x11 draws
+  `(r & 3) + 1` as the first update for a carrier; digger, builder, free worker and
+  soldier schedule 1.
+- Job lists 0x00473030: `tribe * 0x10B + index`; index 1-0x42 a type's default (one
+  goal 0x11 with the type's first job), 0x43-0x83 a second default (0x0A, 0x18), the
+  JOB_ defines (the "defines" table holds them and the job parts) from
+  `GameData\JobInfo.xml`, `duration` 0 meaning the job's frames. Other tribes share
+  tribe 0's default lists if tribe 0 has the type; making them needs all 20.gfx-24.gfx
+  (20 MB each) loaded, so the port makes a tribe's lists at its first use with its own
+  file's values.
+- A door is a settler: 0x00455420 in the military role's Init, right after the
+  building's slot (type 0x45, no random number, hidden, in the moving layer at the door
+  tile). The building then schedules 16, afterwards 15 for ever (0x00432C00; below full
+  health it draws a number and may repair). Map piles schedule 31 for ever.
+- Tower soldiers: `AddSoldier` 0x00426C20 makes a normal soldier on the first free tile
+  around the flag (spiral up to word 0x0066E5FA), takes it off the map and the update
+  list, `Enter` 0x00432790 replaces its role. Kind 0 (the tower's foot) never updates
+  again, kinds 1 and 2 (on top) look out every `31 - (r & 3)` ticks.
+- Stepping aside 0x00524700: a settler without work tries it every update. Without an
+  occupied neighbour it stays (result 8, without a random number): a carrier then
+  waits `(r & 3) + 1` ticks. With one it picks a neighbour by weights over the two rings
+  around it (one number); that is why crowds spread out. Workers (walking kind 1) stay
+  on their player's land.
+- Logic::Update 0x004B2860 calls 0x004B2DE0 after the objects: `edge * edge / 2000`
+  tiles per tick, every 13th, one number each (32 on a 256 map): the path's wear fades,
+  fish spread, objects 0xC1-0xD0 may go and bushes grow.
+
+## Animals and the define table (m5.3, 2026-11-04)
+
+- The define table 0x005DC720..0x005E8798 is {u32 value, char *name} (6159 entries)
+  and holds, in groups each starting at 0: EFFECT_, ACCESSORY_, ANIMAL_ (types, jobs,
+  ANIMAL_LAND_), BUILDING_, OBJECT_, GOOD_, SETTLER_, the job parts (from DUMMY_NONE),
+  VEHICLE_, SOUND_, then texts mixed with JOB_ (values 67-266). SOUND_ANIMAL_* of
+  Animals.cfg are not in it: they stay 0, so the original's animals have no such sound.
+- 0x009A4690: per 16x16 block five lists {u16 head, u16 count}, linked through an
+  entity's +0x1C/+0x1E. List = (kind & 0x50 ? 4 : 0) | (kind & 0x88 ? 2 : 0) |
+  (kind & 0x86 ? 1 : 0): settlers 0, vehicles 1, buildings 2, animals 3, piles 4. So
+  0x009A4698 is the buildings' head, 0x009A469C/E the animals' head and count.
+- AI\AI_ResourceMap.cpp 0x0050E280 fills 0x007DB3A8 (0x2A per block): +0 per high nibble
+  of 0x00681E0C the sum of the low nibbles (nibble 7: trees, so +0xE), +0x10 the sums over
+  the neighbour blocks, +0x20 tiles per land class (0: blocking bit 2, dark land; else
+  0x00805E74[type >> 4]: 1 -> 1, 4 -> 2, 9 -> 3, 2 -> 4, others 7), +0x27 the ground's flags.
+- The tiling's land count (vtable 0x005F9210 +0x34, 0x00522F10) is size * size minus the
+  tiles whose 0x00681CF8[type] (0x004010D0) has bit 0 clear; it bounds the animals:
+  LAND_POP * land% * blocks * blocks / 10000.
+- `CMapObjectMgr::Kill` 0x00476070 takes the entity off at once and puts its id on the
+  second list of the slot before the current one; it is deleted, and its id free, when
+  that slot comes round after 31 ticks.
+- GfxEngine 0x18C11BB0 draws kind 0x80 as kind 1 is placed (the step's interpolation),
+  with the common image routine.

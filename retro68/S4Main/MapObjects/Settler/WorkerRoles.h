@@ -1,0 +1,31 @@
+// S4_Main.exe: the workers without a house: CDiggerRole (vtable 0x005C6720,
+// constructor 0x00444A60), CBuilderRole (0x005C6BBC, 0x004475C0) and
+// CFreeWorkerRole (0x005C715C, 0x0044A1D0); class and file names inferred
+// from the role kinds. So far they stand and step aside until they get
+// work; building sites and the free workers' jobs are not reconstructed.
+#ifndef S4MAIN_MAPOBJECTS_SETTLER_WORKERROLES_H
+#define S4MAIN_MAPOBJECTS_SETTLER_WORKERROLES_H
+
+#include "MapObjects/Settler/SettlerRole.h"
+
+// The three start the same as far as the port has them.
+class CIdleWorkerRole : public ISettlerRole {
+public:
+    void MakeWalking(CSettler &settler);           // +0x14
+    void NextGoal(CSettler &settler);              // +0x24
+    void StartGoal(CSettler &settler);             // +0x28
+    void Init(CSettler &settler);                  // +0x2C
+};
+
+class CDiggerRole : public CIdleWorkerRole {       // 0x00444CE0, 0x00444E60, 0x00444DB0, 0x00444CC0
+};
+
+class CBuilderRole : public CIdleWorkerRole {      // 0x00447750 and following, 0x00447A10, 0x004477F0
+};
+
+class CFreeWorkerRole : public CIdleWorkerRole {   // 0x0044A520 and following, 0x0044B0B0, 0x0044AB80
+public:
+    void StartGoal(CSettler &settler);
+};
+
+#endif

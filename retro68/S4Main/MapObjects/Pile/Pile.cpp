@@ -24,8 +24,17 @@ CPile::CPile(int x, int y, int good, int count, int kind, int id)
     m_nKind = 0x10;
     m_nFlags = (m_nFlags & 0xDFFFFFFF) | 0x1100;
     m_nPosition = (unsigned int)(y << 16 | x);
-    // 0x00401C40
-    g_pFixedLayer[y * g_nMapSize + x] = (unsigned short)id;
+    SetFixedTile(y * g_nMapSize + x, (unsigned short)id);
+    // the role's +0x24: 0x004194D0 for kind 3 (the map's piles, they wait
+    // for the economy), the other kinds wait for a carrier
+    if (m_nPileKind == 3)
+        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+void CPile::LogicUpdate()
+{
+    if (m_nPileKind == 3)
+        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
 }
 
 // 0x0041A230

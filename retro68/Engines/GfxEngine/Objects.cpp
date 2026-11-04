@@ -571,7 +571,8 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
             if (info == NULL || !info->visible)
                 continue;
             switch (info->kind) {
-            case 1: {
+            case 1:
+            case 0x80: {
                 // on the way from the neighbour tile in its direction
                 int px = x, py = top;
                 if (info->progress != 0 && info->direction < 6) {
@@ -587,13 +588,15 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                         py = top - (((top - ny) * (int)info->progress) >> 8);
                     }
                 }
-                DrawSettler(light, px, py, info);
+                if (info->kind == 1)
+                    DrawSettler(light, px, py, info);
+                else
+                    DrawObject(light, px, py, info);
                 break;
             }
             case 8:
                 DrawBuilding(light, x, top, info);
                 break;
-            case 0x80:
             case 2:
             case 4:
                 if (!gReported) {

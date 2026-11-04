@@ -7,13 +7,15 @@
 // with their soldiers, and the decorations (eye catchers).
 //
 // Not yet: the other roles (0x00424AF0's cases other than 10), building
-// sites and construction, the ground the buildings take (0x0041F570),
-// the players' building counts (0x00426100, 0x00426250), the soldier
-// stock checks (0x00433180), the soldiers' heads over the tower
-// (0x00586770, role +0x190), the door opening (role +0x150), the
-// animated patches (0x00429E00), loading saved games.
+// sites and construction, the players' building counts (0x00426100,
+// 0x00426250), the soldier stock checks (0x00433180), the soldiers' heads
+// over the tower (0x00586770, role +0x190), the door opening (role +0x150),
+// the animated patches (0x00429E00), a damaged building's repair (0x00432C00),
+// the soldiers called in (0x004332C0, 0x004338D0), loading saved games.
 #ifndef S4MAIN_MAPOBJECTS_BUILDING_BUILDING_H
 #define S4MAIN_MAPOBJECTS_BUILDING_BUILDING_H
+
+#include <vector>
 
 #include "MapObjects/MapObjectMgr.h"
 
@@ -37,6 +39,11 @@ struct SBuildingInfo {
         int slot;                      // 0-9
         int job;                       // a direction entry of the tribe's building file
     } patches[10];                     // the PERMANENT ones
+    int hotX, hotY;                    // +0x00, +0x01
+    // the ground as lines of bits (bit 31 the leftmost tile); 0x0041F570
+    std::vector<unsigned int> buildingLines;   // +0x2D4
+    std::vector<unsigned int> blockLines;      // +0x2F4
+    std::vector<unsigned int> repealingLines;  // +0x304
 };
 
 class CBuilding;
@@ -49,6 +56,8 @@ public:
     virtual void Init(CBuilding *building) = 0;
     // vtable +0x14: the building's picture into info.
     virtual void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info) = 0;
+    // vtable +0x0C: the building's logic update.
+    virtual void LogicUpdate(CBuilding *) {}
     // vtable +0x4C: settler id enters the building.
     virtual bool Enter(CBuilding *building, int id) = 0;
     // +0x1D of the military roles (CFogging reads it for types 0x2E-0x30).
@@ -58,14 +67,16 @@ public:
 class CMilitaryBuildingRole : public IBuildingRole {
 public:
     CMilitaryBuildingRole();
-    void Init(CBuilding *building);                              // vtable +0x18
+    void Init(CBuilding *building);                              // vtable +0x18, 0x00432270
     void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info);  // 0x00432CA0
+    void LogicUpdate(CBuilding *building);                       // 0x00432C00
     bool Enter(CBuilding *building, int id);                     // 0x00432790
     bool FlagShown() const { return m_bFlag; }
 
     bool m_bFlag;                      // +0x1D: the flag is shown
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
-    unsigned short m_nInhabitant;      // +0x184: the building's own settler (not drawn)
+    unsigned short m_nDoor;            // +0x182: the door, a hidden settler
+    unsigned short m_nInhabitant;      // +0x184: the settler living here
     const SBuildingInfo *m_pInfo;      // +0x178
     unsigned short m_soldiers[8];      // +0x1AC: per place the soldier's id
 };
@@ -96,6 +107,9 @@ public:
     CBuilding(int x, int y, int type, int player, int id, IBuildingRole *role);
     ~CBuilding();
     SGfxObjectInfo *GetGfxInfo();      // 0x0041F8E0
+    void LogicUpdate();                // 0x004203B0
+    // 0x00470C70: the next logic update in ticks.
+    void Schedule(int ticks);
 
     unsigned char m_nOwner;            // +0x20: player << 4 | tribe
     unsigned char m_nBuildingType;     // +0x44

@@ -53,6 +53,10 @@ TABLES = [
     # pairs up to the table (ring 0x4A, AddBuildingEx 0x00424940).
     ("spiral", 0x0066E6EC, 20000 * 4),
     ("spiralrings", 0x0066E5C4, (0x0066E6EC - 0x0066E5C4)),
+    # The near spiral (0x005F8130, bound 0x005F8C74): {s8 dx, s8 dy, ...}
+    # around a tile, nearest first; the walking's way off blocked ground
+    # (0x00524700) and its ring 2 (0x00681E58, entries 7-18).
+    ("nearspiral", 0x005F8130, 721 * 4),
     # The campaign progress cipher's key (0x004E98C0), 20 characters.
     ("progresskey", 0x00655598, 20),
 ]
@@ -81,9 +85,13 @@ TEXT_NAMES = (0x005EABD0, 0x005EE7C4)
 # 0x00484B90): the same format, 0xEFC entries, id = index.
 SCRIPT_TEXT_NAMES = (0x005CC9D8, 0x005D41B8)
 
-# The game's define names (EFFECT_, ..., OBJECT_, ...: the XML files name
-# their entries by them; the lookup behind 0x005994E0): the same format.
-DEFINE_NAMES = (0x005DC724, 0x005DF40C)
+# The game's define names (the XML and config files name their entries by
+# them; the lookup behind 0x005994E0): {u32 value, char *name}. The table also
+# holds the texts' names; DEFINE_PREFIXES keeps the rest (the job parts are
+# the group after SETTLER_ up to VEHICLE_, from 0x005DF8C0). Stored sorted by
+# name: the port searches it by bisection.
+DEFINE_NAMES = (0x005DC720, 0x005E8798)
+DEFINE_TEXTS = (0x005E0978, 0x005E8798)
 
 # The settler types' names (0x005C8394, SETTLER_NO_SETTLER ...: {char
 # *name, u32}, the type is the index; SettlerValues.xml names the settlers
@@ -107,17 +115,23 @@ def main():
         if len(data) != size:
             sys.exit(f"table {name} outside the image")
         tables.append((name, data))
-    for name, (start, stop) in (("textnames", TEXT_NAMES), ("scripttexts", SCRIPT_TEXT_NAMES),
-                                  ("defines", DEFINE_NAMES)):
+    for name, (start, stop) in (("textnames", TEXT_NAMES), ("scripttexts", SCRIPT_TEXT_NAMES)):
         names = bytearray()
         for at in range(start, stop, 8):
             text_id, pointer = struct.unpack_from("<II", image, at - base)
-            if name == "defines":
-                # {char *name, u32 value}
-                pointer, text_id = text_id, pointer
             end = image.index(b"\0", pointer - base)
             names += struct.pack("<I", text_id) + image[pointer - base:end] + b"\0"
         tables.append((name, bytes(names)))
+    defines = []
+    for at in range(*DEFINE_NAMES, 8):
+        value, pointer = struct.unpack_from("<II", image, at - base)
+        text = image[pointer - base:image.index(b"\0", pointer - base)]
+        if not DEFINE_TEXTS[0] <= at < DEFINE_TEXTS[1] or text.startswith(b"JOB_"):
+            defines.append((bytes(text), value))
+    names = bytearray()
+    for text, value in sorted(defines):
+        names += struct.pack("<I", value) + text + b"\0"
+    tables.append(("defines", bytes(names)))
     names = bytearray()
     for index in range(SETTLER_NAMES[1]):
         pointer = struct.unpack_from("<I", image, SETTLER_NAMES[0] + index * 8 - base)[0]

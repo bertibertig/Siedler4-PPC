@@ -156,6 +156,8 @@ static void ScriptStep(void)
             S4TraceOpen();
         } else if (strcmp(command, "entities") == 0) {
             S4DumpEntities(argument);
+        } else if (strcmp(command, "view") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+            S4ViewEntity(x, y);
         } else if (strcmp(command, "tick") == 0) {
             gScriptTick = (unsigned int)atoi(argument);
         } else if (strcmp(command, "wait") == 0) {

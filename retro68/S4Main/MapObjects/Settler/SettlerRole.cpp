@@ -9,6 +9,7 @@
 #include "BB_Support/BBSupport.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "Pathing/Walking.h"
 
 namespace {
 
@@ -16,17 +17,17 @@ enum { kTribes = 5, kTypes = 0x46 };
 
 signed char gRoleKind[kTribes][kTypes];
 
-// The role names SettlerValues.xml uses and their kinds (0x00493E00;
-// DIGGER_ROLE, BUILDER_ROLE and SABOTEUR_ROLE are registered with values
-// in registers, not read yet).
+// The role names SettlerValues.xml uses and their kinds (0x00493E00; the
+// values of DIGGER_ROLE, BUILDER_ROLE and SOLDIER_ROLE are in registers
+// there, these follow from the order and from 0x00455E70's cases).
 struct SRoleName {
     const char *name;
     int kind;
 };
 const SRoleName kRoleNames[] = {
-    {"CARRIER_ROLE", 1}, {"HOUSE_WORKER_ROLE", 4},
-    {"FREE_WORKER_ROLE", 5}, {"PLANTER_ROLE", 6}, {"SOLDIER_ROLE", kRoleSoldier}, {"HUNTER_ROLE", 8},
-    {"PRIEST_ROLE", 9}, {"PIONEER_ROLE", 0xB}, {"GEOLOGIST_ROLE", 0xC},
+    {"CARRIER_ROLE", kRoleCarrier}, {"DIGGER_ROLE", kRoleDigger}, {"BUILDER_ROLE", kRoleBuilder},
+    {"HOUSE_WORKER_ROLE", kRoleHouseWorker}, {"FREE_WORKER_ROLE", kRoleFreeWorker}, {"PLANTER_ROLE", 6}, {"SOLDIER_ROLE", kRoleSoldier}, {"HUNTER_ROLE", 8},
+    {"PRIEST_ROLE", 9}, {"SABOTEUR_ROLE", 0xA}, {"PIONEER_ROLE", 0xB}, {"GEOLOGIST_ROLE", 0xC},
     {"GARDENER_ROLE", 0xD}, {"DARK_GARDENER_ROLE", 0xE}, {"MUSHROOMFARMER_ROLE", 0xF},
     {"SHAMAN_ROLE", 0x10}, {"SLAVE_ROLE", 0x11}, {"FLEE_ROLE", 0x12}, {"THIEF_ROLE", 0x13},
     {"DONKEY_ROLE", 0x14}, {"DOOR_ROLE", 0x15}, {"TOWER_SOLDIER_ROLE", 0x16},
@@ -102,31 +103,110 @@ void LoadSettlerValues()
 }
 
 ISettlerRole::ISettlerRole()
-    : m_nState(0), m_nResult(0), m_nStepTicks(0), m_nFrames(1), m_nTicks(0), m_nFrameZero(0), m_nX(0), m_nY(0)
+    : m_nState(0), m_nResult(0), m_nStepTicks(0), m_nFrames(1), m_nTicks(0), m_nFrameZero(0), m_nGood(0), m_nX(0),
+      m_nY(0), m_nSelf(0), m_nHome(0), m_nTarget(0)
 {
 }
 
-// 0x00458C10. Not yet: state 0x11, the civil roles' walk (the walking's
-// direction, then the goal's pictures as the step's ticks).
+// 0x00458C10
 void ISettlerRole::LogicUpdate(CSettler &settler)
 {
-    Update(settler);
+    if (m_nState != 0x11) {
+        Update(settler);
+        return;
+    }
+    settler.m_nProgress = 0;
+    m_nFrames = 1;
+    settler.m_pWalking->SetTarget(-1, 0);
+    m_nResult = (unsigned char)settler.Step(settler.m_pWalking->Walk(settler.m_nPosition));
+    settler.m_nFrame = 0;
+    if ((m_nResult & 0xF) >= 6) {
+        settler.Schedule((int)(g_gameLogic.Random() & 3) + 1);
+        return;
+    }
+    m_nFrames = settler.CurrentGoal().frames;
+    settler.m_nProgress = 0xFF;
+    settler.Schedule(m_nFrames < 2 ? 1 : m_nFrames - 1);
 }
 
-// 0x00458CE0. Not yet: the civil roles' states (1, 3, 6, 0x0D, 0x10, 0x11,
-// 0x19, 0x1C-0x1F: the job's pictures and sounds).
+// 0x00458F20
+void ISettlerRole::UpdateWalk(CSettler &settler)
+{
+    m_nResult = (unsigned char)settler.WalkStep();
+    if ((m_nResult & 0x20) != 0) {
+        NextGoal(settler);
+        return;
+    }
+    if ((m_nResult & 0x40) != 0) {
+        Abort(settler);
+        return;
+    }
+    if ((m_nResult & 0xF) > 5) {
+        settler.Schedule(1);
+        return;
+    }
+    settler.m_nProgress = 0xFF;
+    m_nStepTicks = 9;
+    if (settler.m_nType == 1 || settler.m_nType == 0x3C) {
+        int ground = g_pWalkFlags[(settler.m_nPosition >> 16) * (unsigned int)g_nMapSize + (settler.m_nPosition & 0xFFFF)] & 7;
+
+        if (ground == 1)
+            m_nStepTicks = 8;
+        else if (ground == 0)
+            m_nStepTicks = 7;
+    }
+    settler.Schedule(m_nStepTicks);
+}
+
+// 0x00459470. Not yet: what the settler holds (its home's slot, a good),
+// a civilian outside its land flees.
+void ISettlerRole::Abort(CSettler &settler)
+{
+    settler.AssignJob();
+}
+
+// 0x00458CE0
 void ISettlerRole::Animate(CSettler &settler)
 {
     m_nTicks = (unsigned short)(g_gameLogic.tick - settler.m_nAnimTick);
     if (m_nTicks == 0)
         return;
     settler.m_nAnimTick = g_gameLogic.tick;
-    UpdateJob(settler);
+    switch (m_nState) {
+    case 1: case 3: case 0xD: case 0x10: case 0x19: case 0x1C: case 0x1D: case 0x1E: case 0x1F: {
+        unsigned int frames = m_nFrames != 0 ? m_nFrames : 1;
+
+        if (m_nFrameZero != 0) {
+            settler.m_nFrame = (unsigned char)((m_nTicks + settler.m_nFrame) % frames);
+        } else {
+            unsigned int back = m_nTicks % frames;
+
+            settler.m_nFrame = back <= settler.m_nFrame ? (unsigned char)(settler.m_nFrame - back)
+                                                        : (unsigned char)((settler.m_nFrame - back + frames) % frames);
+        }
+        return;
+    }
+    case 6:
+    case 0x11:
+        if ((m_nResult & 8) != 0) {
+            settler.m_nFrame = 0;
+            return;
+        }
+        settler.m_nFrame = (unsigned char)((m_nTicks + settler.m_nFrame) % (m_nFrames != 0 ? m_nFrames : 1));
+        if (settler.m_nFrame == 0)
+            settler.m_nFrame = 1;
+        if (m_nState == 6)
+            settler.ProgressDown((unsigned int)((int)((unsigned int)m_nTicks << 8) / (m_nStepTicks != 0 ? m_nStepTicks : 1)));
+        else
+            settler.ProgressDown((unsigned int)((int)((unsigned int)m_nTicks << 8) / (m_nFrames < 2 ? 1 : m_nFrames - 1)));
+        return;
+    default:
+        UpdateJob(settler);
+        return;
+    }
 }
 
-// 0x00459020. Not yet: the building the settler is in (goal +0x09,
-// 0x0042A3C0), the goal's target entity (+0x10 into role +0x22) and +0x05
-// (into role +0x0B).
+// 0x00459020
 void ISettlerRole::TakeGoal(CSettler &settler, const SSettlerGoal &goal)
 {
     switch (goal.type) {
@@ -150,6 +230,10 @@ void ISettlerRole::TakeGoal(CSettler &settler, const SSettlerGoal &goal)
     m_nState = goal.type;
     m_nStepTicks = goal.stepTicks;
     m_nFrames = goal.frames;
+    if (goal.target != 0)
+        m_nTarget = goal.target;
+    if (goal.entity != 0)
+        m_nGood = goal.entity;
     settler.m_nFrame = 0;
     settler.m_nJob = goal.job;
     m_nFrameZero = goal.frameZero;

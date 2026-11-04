@@ -29,6 +29,7 @@
 #include "Main/GameState.h"
 #include "Main/InputProcessor.h"
 #include "MapObjects/MapObjectMgr.h"
+#include "MapObjects/Animal/AnimalMgr.h"
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
@@ -38,6 +39,8 @@
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
+
+T_GFX_MAP_ELEMENT *gLandscape;
 
 namespace {
 
@@ -52,7 +55,6 @@ enum {
 // takes it from is not reconstructed yet).
 enum { kGuiWidth = 212, kTriangleSize = 0x17DC28 };
 
-T_GFX_MAP_ELEMENT *gLandscape;         // 0x006829A0
 int gLandscapeSize;                    // 0x006829A8
 
 // The minimap's display (0x004F0A60, StateGameII.cpp): per entity kind
@@ -170,6 +172,24 @@ void CentreCamera(SCamera &camera, int x, int y)
     ApplyCamera(camera);
 }
 
+}  // namespace
+
+// Not in the original: the autotests' "view", the camera on the index-th
+// entity of kind.
+extern "C" void S4ViewEntity(int kind, int index)
+{
+    for (int id = 1; id <= HighestEntityId(); ++id) {
+        IEntity *entity = GetEntity((unsigned int)id);
+
+        if (entity != NULL && entity->m_nKind == kind && index-- == 0) {
+            CentreCamera(gCamera, (int)(entity->m_nPosition & 0xFFFF), (int)(entity->m_nPosition >> 16));
+            return;
+        }
+    }
+}
+
+namespace {
+
 // The settings the scrolling reads (GameSettings.cfg [GAMESETTINGS], the
 // config variables 0x007B8D70 ScrollStepValue (10), 0x007B8E30
 // BorderScroll (0), 0x007B8D90 Fullscreen (1)): the pointer at the
@@ -205,6 +225,63 @@ unsigned int gTick;                    // the logic ticks (0x00A32A04 +0x20)
 // shows one more picture and pauses.
 int g_nGameSpeed = 1;
 
+namespace {
+
+// The tile update's walk over the map (the logic object +0x28, +0x2C).
+int gGroundX, gGroundY;
+
+// 0x00401AD0: a path's wear fades. Not yet: a worn path turning back into
+// its ground (at wear 0x50 terrain type 0x1C, at 0x30 type 0x10;
+// IGfxEngine::CanChangeGround, UpdateWorldPosition); the port's settlers
+// don't wear paths yet (0x004019E0).
+void FadePath(int tile)
+{
+    if ((gLandscape[tile].type & 0xF0) != 0x10 || (g_pWalkFlags[tile] >> 3) == 0)
+        return;
+    g_pWalkFlags[tile] = (unsigned char)(((g_pWalkFlags[tile] >> 3) + 0x1F) * 8 | (g_pWalkFlags[tile] & 7));
+}
+
+// 0x004B2DE0: per tick edge * edge / 2000 tiles, every 13th: a path's wear
+// fades, a fish (the tile's objects flags, low nibble, high nibble clear)
+// moves to a random neighbour with water and fish, and the tile's object
+// may age. Not yet: 0x0040FC80 / 0x0040FCC0, the objects 0xC1-0xD0 removed
+// and the bushes' growth.
+void UpdateGround()
+{
+    const int edge = gLandscapeSize;
+
+    for (int count = edge * edge / 2000; count > 0; --count) {
+        gGroundX += 13;
+        if (gGroundX >= edge) {
+            gGroundX -= edge;
+            if (++gGroundY >= edge)
+                gGroundY -= edge;
+        }
+        int tile = gGroundY * edge + gGroundX;
+        FadePath(tile);
+        unsigned char flags = g_pObjectFlags[tile];
+        if ((flags & 0xF0) == 0 && (flags & 0xF) != 0) {
+            int direction = (int)((g_gameLogic.Random() & 0xFF) % 6);
+            unsigned int nx = (unsigned int)gGroundX + (direction == 0 || direction == 1 ? 1 : 0) -
+                              (direction == 3 || direction == 4 ? 1 : 0);
+            unsigned int ny = (unsigned int)gGroundY + (direction == 1 || direction == 2 ? 1 : 0) -
+                              (direction == 4 || direction == 5 ? 1 : 0);
+            if (nx < (unsigned int)edge && ny < (unsigned int)edge) {
+                int next = (int)ny * edge + (int)nx;
+                unsigned char other = g_pObjectFlags[next];
+
+                if (gLandscape[next].type < 9 && (other & 0xF0) == 0 && (other & 0xF) != 0) {
+                    g_pObjectFlags[next] = (unsigned char)(other + 1);
+                    g_pObjectFlags[tile] = (unsigned char)(flags - 1);
+                }
+            }
+        }
+        g_gameLogic.Random();
+    }
+}
+
+}  // namespace
+
 static void TraceRun(const char *text)
 {
     S4TRACE("--> %s: seed 0x%08x, counter %u", text, g_gameLogic.seed, g_gameLogic.calls);
@@ -226,6 +303,7 @@ void LogicTick()
     TraceRun("Logic::Update()");
     InputRunMessages();
     MapObjectsLogicUpdate();
+    UpdateGround();
     TraceRun("AI::Update()");
     TraceRun("Tiling::Update()");
     if (g_pFogging != NULL)
@@ -234,6 +312,7 @@ void LogicTick()
     if (g_pScriptManager != NULL)
         g_pScriptManager->Tick(gTick);
     TraceRun("Animal::Update()");
+    AnimalMgrUpdate();
     TraceRun("Sound::Update()");
     TraceRun("EcoSector::Update()");
     TraceRun("Minimap::Update()");
@@ -426,9 +505,11 @@ void LoadMapObjects(const std::string &path)
 
     g_pGfxManager->EnableGameFiles();
     MapObjectsInit(gLandscapeSize);
+    gGroundX = gGroundY = 0;
     g_landscapeObjects = CLandscapeObjectMgr();
     g_landscapeObjects.LoadObjectInfo();
     LoadBuildingInfo();
+    LoadSettlerValues();
     for (unsigned int i = 0; i < sizeof(kChunks) / sizeof(kChunks[0]); ++i) {
         unsigned int size;
         unsigned char *data = MapFileLoadChunk(path.c_str(), kChunks[i], &size);
@@ -438,7 +519,7 @@ void LoadMapObjects(const std::string &path)
             continue;
         }
         if (kChunks[i] == kChunkObjects) {
-            g_landscapeObjects.LoadMap(data, size, gLandscapeSize);
+            g_landscapeObjects.LoadMap(data, size, gLandscapeSize, gLandscape);
             // 0x00402790: the owners (byte 1) into the tiling's start.
             if (g_pTiling == NULL)
                 g_pTiling = new CTiling;
@@ -452,12 +533,7 @@ void LoadMapObjects(const std::string &path)
             LoadPiles(data, size);
         delete[] data;
     }
-    // 0x00402790: dark land (landscape flag 0x40) also in the blocking
-    for (int tile = 0; tile < gLandscapeSize * gLandscapeSize; ++tile) {
-        if ((gLandscape[tile].flags & 0x40) != 0)
-            g_pBlocking[tile] |= 4;
-    }
-    S4Log("unported: animals");
+    AnimalMgrInit();
     g_pGfxEngine->SetObjectLayerAccess(GetEntityGfxInfo, g_pMovingLayer, g_pFixedLayer);
     BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));
 }

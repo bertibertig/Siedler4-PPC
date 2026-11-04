@@ -41,6 +41,8 @@ public:
 class CSoldierRole : public ISettlerRole {
 public:
     CSoldierRole();
+    void MakeWalking(CSettler &settler);                                     // +0x14, 0x0045CFF0
+    void Init(CSettler &settler);                                            // +0x2C, 0x0045B7D0
     void Update(CSettler &settler);                                          // +0x1C, 0x0045B8C0
     void UpdateJob(CSettler &settler);                                       // +0x20, 0x0045BE40
     void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event); // +0x38, 0x0045C600
