@@ -8,6 +8,8 @@
 #include "GfxManager.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "MapObjects/Pile/Pile.h"
+#include "Economy/EcoSector.h"
 #include "Pathing/Walking.h"
 
 extern CGfxManager *g_pGfxManager;
@@ -63,6 +65,15 @@ CSettler::CSettler(int x, int y, int type, int player, int id, ISettlerRole *rol
     S4TRACE("CSettler::CSettler(): entity id %u, player %u, settler type %u, position (%u, %u)", id, player, type, x, y);
     m_nFlags = (m_nFlags & 0xFFFFD7FF) | 0x2001100;
     m_nFlags |= (unsigned int)SettlerClass(type);
+    if ((m_nFlags & 0xF) == 0) {
+        CEcoSector *sector = EcoSectorOfPlayer(m_nPosition, player);
+
+        if (sector != NULL) {
+            sector->AddSettlerCount(type, 1);
+            if (type != 1)
+                sector->ListSettler(type, id);
+        }
+    }
     g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
     m_fInsideX = m_fInsideY = 0.0f;
     if (m_pRole == NULL) {
@@ -110,7 +121,7 @@ void CSettler::LogicUpdate()
 // 0x00471130
 void CSettler::SetEvent(const SEntityEvent &event)
 {
-    S4TRACE("SetEvent(): id %u, event %u, type %u", m_nId, event.type, event.data[0]);
+    S4TRACE("SetEvent(): id %u, event %u, type %u", m_nId, event.event, event.type);
     if ((m_nFlags & 0x20000000) == 0)
         Schedule(1);
     m_events.push_back(event);
@@ -125,6 +136,7 @@ bool CSettler::ProcessEvents()
         SEntityEvent event = m_events.front();
         m_events.pop_front();
         m_nFlags &= 0x7FFFFFFF;
+        S4TRACE("ConvertEventIntoGoal(): event %u, type %u, data %u, %u, %u", event.event, event.type, event.data[0], event.data[1], event.data[2]);
         if (m_pRole != NULL)
             m_pRole->ConvertEventIntoGoal(*this, event);
         left = (m_nFlags & 0x80000000) == 0;
@@ -205,6 +217,34 @@ void CSettler::ReplaceRole(ISettlerRole *role)
     m_pRole = role;
     m_pRole->MakeWalking(*this);
     m_pRole->Init(*this);
+}
+
+// 0x00453C50
+void CSettler::ChangeType(int type, bool assign, bool list)
+{
+    if ((m_nFlags & 0x4000000) != 0)
+        return;
+    CEcoSector *sector = EcoSectorOfPlayer(m_nPosition, m_nOwner >> 4);
+
+    if (sector == NULL)
+        return;
+    if (type == 1 && SettlerTool(m_nOwner & 0xF, m_nType) != 0)
+        AddPilesAround((int)(m_nPosition & 0xFFFF), (int)(m_nPosition >> 16), SettlerTool(m_nOwner & 0xF, m_nType), 1);
+    if ((m_nFlags & 0xF) == 0)
+        sector->AddSettlerCount(m_nType, -1);
+    BlockListRemove(this);
+    m_nType = (unsigned short)type;
+    m_nFlags = (unsigned int)SettlerClass(type) | (m_nFlags & 0xEFFFFFF0);
+    BlockListAdd(this);
+    ISettlerRole *role = MakeSettlerRole(m_nOwner & 0xF, type);
+    ReplaceRole(role);
+    if (assign)
+        AssignJob();
+    if ((m_nFlags & 0xF) == 0) {
+        sector->AddSettlerCount(type, 1);
+        if (list)
+            sector->ListSettler(type, m_nId);
+    }
 }
 
 // 0x00479FF0

@@ -16,6 +16,7 @@ namespace {
 enum { kTribes = 5, kTypes = 0x46 };
 
 signed char gRoleKind[kTribes][kTypes];
+unsigned char gTool[kTribes][kTypes];
 
 // The role names SettlerValues.xml uses and their kinds (0x00493E00; the
 // values of DIGGER_ROLE, BUILDER_ROLE and SOLDIER_ROLE are in registers
@@ -60,6 +61,7 @@ void LoadSettlerValues()
     static const char *const kRaces[kTribes] = {"RACE_ROMAN", "RACE_VIKING", "RACE_MAYA", "RACE_DARK",
                                                 "RACE_TROJAN"};
     memset(gRoleKind, -1, sizeof(gRoleKind));
+    memset(gTool, 0, sizeof(gTool));
     unsigned int size;
     unsigned char *data = FileExLoad("GameData\\SettlerValues.xml", &size);
     if (data == NULL) {
@@ -71,7 +73,7 @@ void LoadSettlerValues()
     text[size] = 0;
     delete[] data;
     int known = 0, tribe = -1;
-    static const char kRace[] = "<race id", kSettler[] = "<settler id=\"", kRole[] = "<role>";
+    static const char kRace[] = "<race id", kSettler[] = "<settler id=\"", kRole[] = "<role>", kTool[] = "<tool>";
     for (const char *at = text; (at = strchr(at, '<')) != NULL; ++at) {
         if (strncmp(at, kRace, sizeof(kRace) - 1) == 0) {
             const char *quote = strchr(at, '"');
@@ -95,11 +97,25 @@ void LoadSettlerValues()
                 if (kind >= 0)
                     ++known;
             }
+            const char *tool = strstr(at, kTool);
+            if (tool != NULL && tool < end && type > 0 && type < kTypes) {
+                tool += sizeof(kTool) - 1;
+                const char *toolEnd = strchr(tool, '<');
+                if (toolEnd != NULL)
+                    gTool[tribe][type] = (unsigned char)GetDefine(tool, (size_t)(toolEnd - tool));
+            }
             at = end;
         }
     }
     delete[] text;
     BBSupportTracePrintF(1, "SettlerValues.xml: %d settler roles (%u bytes)", known, size);
+}
+
+int SettlerTool(int tribe, int type)
+{
+    if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes)
+        return 0;
+    return gTool[tribe][type];
 }
 
 ISettlerRole::ISettlerRole()

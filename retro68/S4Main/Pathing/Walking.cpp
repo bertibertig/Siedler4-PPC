@@ -352,6 +352,14 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
     }
     if ((int)position == m_nTarget)
         return Arrived();
+    if ((m_nFlags & 0x1000) != 0) {
+        // 0x00523C90: next to the target is enough (0x0051BCA0 < 2).
+        int dx = (m_nTarget & 0xFFFF) - (int)(position & 0xFFFF), dy = (m_nTarget >> 16) - (int)(position >> 16);
+        int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+
+        if (((dx ^ dy) < 0 ? ax + ay : ax > ay ? ax : ay) < 2)
+            return Arrived();
+    }
     int edge = g_nMapSize;
     int here = (int)(position >> 16) * edge + (int)(position & 0xFFFF);
     if (here != m_nNext || m_way.empty()) {

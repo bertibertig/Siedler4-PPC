@@ -50,6 +50,11 @@ public:
     // 0x00453AF0: role instead of the current one, with its walking and
     // Init (not while the current role is running).
     void ReplaceRole(ISettlerRole *role);
+    // 0x00453C50: the settler becomes type: with a new role, its default
+    // list when assign, into its sector's list when list. Not yet: the
+    // player's settler counts (0x004558A0, 0x00455860), the settlers with
+    // a class (0x004557C0, 0x00455740), +0x21.
+    void ChangeType(int type, bool assign, bool list);
     // 0x00479FF0: the step's progress down by amount (0xFF counts as 256).
     void ProgressDown(unsigned int amount);
     const SSettlerGoal &CurrentGoal() const { return (*m_pGoals)[m_nGoal]; }
@@ -76,6 +81,9 @@ public:
 
 // 0x004551D0: a new settler of type for player at (x, y); its id or 0.
 int AddSettler(int x, int y, int player, int type);
+// 0x00455E70, the roles reconstructed so far; NULL for the others. It may
+// draw from the random generator (the carrier's constructor).
+ISettlerRole *MakeSettlerRole(int tribe, int type);
 // 0x00455420: a building's door at (x, y); its id or 0.
 int AddDoor(int x, int y, int player);
 // 0x00455370: count settlers on the free tiles nearest (x, y).

@@ -16,10 +16,11 @@ namespace {
 int gSettlers;                         // +0x18: at most 0x7FFF
 unsigned int gRoleReported;            // port: the role kinds logged as unported, a bit each
 
-// 0x00455E70, the roles reconstructed so far. It runs before the settler
-// gets its slot: the carrier's constructor draws from the random
-// generator.
-ISettlerRole *MakeRole(int tribe, int type)
+}  // namespace
+
+// 0x00455E70. It runs before the settler gets its slot: the carrier's
+// constructor draws from the random generator.
+ISettlerRole *MakeSettlerRole(int tribe, int type)
 {
     int kind = SettlerRoleKind(tribe, type);
 
@@ -44,8 +45,6 @@ ISettlerRole *MakeRole(int tribe, int type)
     }
 }
 
-}  // namespace
-
 // 0x004551D0. Not yet: a carrier outside its player's land flees (the role
 // 0x00449C20), the player's settler counts (0x00455740, 0x00455860).
 int AddSettler(int x, int y, int player, int type)
@@ -53,7 +52,7 @@ int AddSettler(int x, int y, int player, int type)
     if (gSettlers >= 0x7FFF)
         return 0;
     ++gSettlers;
-    ISettlerRole *role = MakeRole(PlayerTribe(player), type);
+    ISettlerRole *role = MakeSettlerRole(PlayerTribe(player), type);
     int id = GetFreeSlot();
     if (id <= 0) {
         delete role;

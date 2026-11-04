@@ -43,7 +43,7 @@ public:
     unsigned short m_nId;              // +0x08
     unsigned char m_nKind;             // +0x0A: 1 settler, 8 building, 0x10 pile, 0x20 object, 0x80 animal
     unsigned short m_nType;            // +0x0C
-    // +0x14: 0x100 shown (with 0x80000 clear), 0x200 selected, 0x2000
+    // +0x14: 0x40 in a sector's list, 0x100 shown (with 0x80000 clear), 0x200 selected, 0x2000
     // selectable (a settler with an ISelectableSettlerRole), 0x8000 dead,
     // 0x2000000 a settler on the map, 0x4000000 removed, 0x20000000
     // registered for a logic update, 0x80000000 its events are done
@@ -52,6 +52,8 @@ public:
     unsigned short m_nBlockPrev;       // +0x1C: the block's list (BlockListAdd), 0xFFFF in none
     unsigned short m_nBlockNext;       // +0x1E
     unsigned int m_nBlockAt;           // 0x009B8CAC[id]: the place it was listed for
+    unsigned short m_nSectorPrev;      // +0x28: the sector's list (EcoSector.h)
+    unsigned short m_nSectorNext;      // +0x2A
     int m_nUpdateSlot;                 // +0x30: the slot of the logic update, -1 none
     bool m_bKilled;                    // +0x04: bit 0x20000000
 

@@ -618,7 +618,7 @@ S4_Main.exe,0x00419D30,,Pile.cpp?,unknown,class=CPile range
 S4_Main.exe,0x00419EF0,,Pile.cpp?,unknown,class=CPile vtable
 S4_Main.exe,0x0041A080,,?class:CPile..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0041A0F0,,?class:CPile..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x0041A130,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0041A130,CPile::OnKilled,MapObjects/Pile/Pile.cpp,done,m5.4
 S4_Main.exe,0x0041A220,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x0041A230,CPile::GetGfxInfo,MapObjects/Pile/Pile.cpp,reconstructed,
 S4_Main.exe,0x0041A2A0,,?class:CPile..class:CThiefRole,unknown,gap
@@ -637,8 +637,9 @@ S4_Main.exe,0x0041A690,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0041A6F0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0041A760,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0041A790,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x0041A8C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0041A910,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0041A890,CPile::CancelReserved,MapObjects/Pile/Pile.cpp,done,m5.4
+S4_Main.exe,0x0041A8C0,CPile::TakeReserved,MapObjects/Pile/Pile.cpp,done,m5.4
+S4_Main.exe,0x0041A910,CPile::Reserve,MapObjects/Pile/Pile.cpp,done,m5.4
 S4_Main.exe,0x0041A950,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x0041AA00,,AnyWherePileRole.cpp?,unknown,class=CAnyWherePileRole callers
 S4_Main.exe,0x0041AA50,,?class:CAnyWherePileRole..class:CTradePileRole,unknown,gap
@@ -669,7 +670,7 @@ S4_Main.exe,0x0041B4C0,,PileRole.cpp?,unknown,class=IPileRole ctor
 S4_Main.exe,0x0041B4D0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B5E0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B620,,PileRole.cpp?,unknown,class=IPileRole range
-S4_Main.exe,0x0041B630,,PileRole.cpp?,unknown,class=IPileRole range
+S4_Main.exe,0x0041B630,CEcoSector::NearestPile,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0041B6F0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041B940,LoadPiles,MapObjects/Pile/Pile.cpp,reconstructed,
 S4_Main.exe,0x0041B9D0,,PileRole.cpp?,unknown,class=IPileRole range
@@ -679,7 +680,7 @@ S4_Main.exe,0x0041BA60,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BA90,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BAA0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BAC0,,PileRole.cpp?,unknown,class=IPileRole range
-S4_Main.exe,0x0041BB10,,PileRole.cpp?,unknown,class=IPileRole range
+S4_Main.exe,0x0041BB10,CPile::RemoveReservation,MapObjects/Pile/Pile.cpp,done,m5.4
 S4_Main.exe,0x0041BB60,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BBA0,,PileRole.cpp?,unknown,class=IPileRole range
 S4_Main.exe,0x0041BBF0,,PileRole.cpp?,unknown,class=IPileRole range
@@ -1391,6 +1392,10 @@ S4_Main.exe,0x004455F0,CCarrierRole::Update,MapObjects/Settler/CarrierRole.cpp,p
 S4_Main.exe,0x00445880,CCarrierRole::StartGoal,MapObjects/Settler/CarrierRole.cpp,partial,transports not yet
 S4_Main.exe,0x00445DC0,CCarrierRole::NextGoal,MapObjects/Settler/CarrierRole.cpp,reconstructed,
 S4_Main.exe,0x00445DF0,,CarrierRole.cpp?,unknown,class=CCarrierRole calls
+S4_Main.exe,0x00445E80,CCarrierRole::Abort,MapObjects/Settler/CarrierRole.cpp,done,m5.4
+S4_Main.exe,0x00445FE0,CCarrierRole::ConvertEventIntoGoal,MapObjects/Settler/CarrierRole.cpp,done,m5.4
+S4_Main.exe,0x004465E0,CCarrierRole::SetSlot,MapObjects/Settler/CarrierRole.cpp,done,m5.4
+S4_Main.exe,0x004466A0,CCarrierRole::SetWorkerType,MapObjects/Settler/CarrierRole.cpp,done,m5.4
 S4_Main.exe,0x004466C0,,?class:CCarrierRole..class:CDarkGardenerRole,unknown,gap
 S4_Main.exe,0x00446730,,?class:CCarrierRole..class:CDarkGardenerRole,unknown,gap
 S4_Main.exe,0x00446770,,?class:CCarrierRole..class:CDarkGardenerRole,unknown,gap
@@ -1660,7 +1665,7 @@ S4_Main.exe,0x004536F0,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x004538D0,,Settler.cpp?,unknown,class=CSettler vtable
 S4_Main.exe,0x004539D0,,Settler.cpp?,unknown,class=CSettler vtable
 S4_Main.exe,0x00453AF0,CSettler::ReplaceRole,MapObjects/Settler/Settler.cpp,partial,
-S4_Main.exe,0x00453C50,,Settler.cpp?,unknown,class=CSettler range
+S4_Main.exe,0x00453C50,CSettler::ChangeType,MapObjects/Settler/Settler.cpp,done,m5.4
 S4_Main.exe,0x00453FB0,CSettler::SetJob,MapObjects/Settler/Settler.cpp,reconstructed,
 S4_Main.exe,0x00454010,CSettler::AssignJob,MapObjects/Settler/Settler.cpp,reconstructed,
 S4_Main.exe,0x00454040,,Settler.cpp?,unknown,class=CSettler range
@@ -2773,25 +2778,25 @@ S4_Main.exe,0x00497530,,?class:CDestructor..class:CEcoSector,unknown,gap
 S4_Main.exe,0x00497540,,?class:CDestructor..class:CEcoSector,unknown,gap
 S4_Main.exe,0x00497570,,?class:CDestructor..class:CEcoSector,unknown,gap
 S4_Main.exe,0x00497580,,?class:CDestructor..class:CEcoSector,unknown,gap
-S4_Main.exe,0x004975A0,,?class:CDestructor..class:CEcoSector,unknown,gap
+S4_Main.exe,0x004975A0,CEcoSector::CEcoSector,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x00497DA0,,?class:CDestructor..class:CEcoSector,unknown,gap
 S4_Main.exe,0x00497EA0,,EcoSector.cpp?,unknown,class=CEcoSector ctor
 S4_Main.exe,0x00498070,,?class:CEcoSector..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x0049A700,,?class:CEcoSector..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x0049A710,,?class:CEcoSector..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x0049A720,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
-S4_Main.exe,0x0049A730,,?class:CUserLogoChunk..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x0049A730,CEcoSector::ListSettler,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A790,,?class:CUserLogoChunk..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0049A7C0,,?class:CUserLogoChunk..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x0049A7E0,,?class:CUserLogoChunk..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x0049A8A0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x0049A8D0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049A7E0,CEcoSector::UnlistSettler,Economy/EcoSector.cpp,done,m5.4
+S4_Main.exe,0x0049A8A0,CEcoSector::StartWorker,Economy/EcoSector.cpp,done,m5.4
+S4_Main.exe,0x0049A8D0,CEcoSector::EndWorker,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A900,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049A910,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049A910,CEcoSector::AddSettlerCount,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A960,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049A9A0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049A9C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049AA20,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049A9C0,CEcoSector::ListPile,Economy/EcoSector.cpp,done,m5.4
+S4_Main.exe,0x0049AA20,CEcoSector::UnlistPile,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049AB10,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049AD10,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049ADA0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -2812,9 +2817,9 @@ S4_Main.exe,0x0049BEB0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BF00,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BF80,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x0049C2C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049C310,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049C310,CEcoSector::ChangeWorkerRequest,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049C370,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049C3F0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0049C3F0,CEcoSector::UpdateWorkers,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049C5D0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x0049C6E0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049C8A0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -2825,9 +2830,9 @@ S4_Main.exe,0x0049CCE0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x0049CD00,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x0049D980,,?class:CStateGame..class:CTiling,unknown,gap
 S4_Main.exe,0x0049D9B0,,?class:CStateGame..class:CTiling,unknown,gap
-S4_Main.exe,0x0049DA10,,?class:CStateGame..class:CTiling,unknown,gap
+S4_Main.exe,0x0049DA10,CEcoSector::AddStock,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049DA90,,?class:CStateGame..class:CTiling,unknown,gap
-S4_Main.exe,0x0049DAE0,,?class:CStateGame..class:CTiling,unknown,gap
+S4_Main.exe,0x0049DAE0,CEcoSector::RequestStartWorkers,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049DB70,,?class:CStateGame..class:CTiling,unknown,gap
 S4_Main.exe,0x0049DB90,,Tiling.cpp?,unknown,class=CTiling callers
 S4_Main.exe,0x0049DBB0,,?class:CTiling..class:CEntityEvent,unknown,gap
@@ -2920,7 +2925,7 @@ S4_Main.exe,0x004A1BA0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x004A1D00,,?class:CEntityEvent..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x004A1E10,,?class:CEntityEvent..class:CUserLogoChunk,unknown,gap
 S4_Main.exe,0x004A1E40,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
-S4_Main.exe,0x004A1F30,,?class:CUserLogoChunk..class:CPlayerManager,unknown,gap
+S4_Main.exe,0x004A1F30,EcoSectorsStart,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x004A1F60,,PlayerManager.cpp?,unknown,class=CPlayerManager callers
 S4_Main.exe,0x004A1FA0,,PlayerManager.cpp?,unknown,class=CPlayerManager callers
 S4_Main.exe,0x004A1FF0,,?class:CPlayerManager..class:CEffects,unknown,gap

@@ -3,18 +3,29 @@
 #include "win32.h"
 #include "MapObjects/Settler/CarrierRole.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Pile/Pile.h"
+#include "Economy/EcoSector.h"
 #include "Pathing/Walking.h"
 
 CCarrierRole::CCarrierRole()
-    : m_nIdleTimer(0), m_nIdleAfter((unsigned short)(g_gameLogic.Random() % 300 + 300))
+    : m_nPile(0), m_nOrigin(0), m_nCarried(0), m_nWorkerType(0), m_nIdleTimer(0), m_nIdleAfter((unsigned short)(g_gameLogic.Random() % 300 + 300))
 {
 }
 
-// 0x00445450. Not yet: the sector's carrier count.
+// 0x00445450
 void CCarrierRole::Init(CSettler &settler)
 {
     m_nSelf = settler.m_nId;
+    m_nCarried = 0;
+    m_nWorkerType = 0;
+    m_nPile = 0;
+    BlockListRemove(&settler);
+    BlockListAdd(&settler);
     settler.m_nFlags &= 0xFFFCDDFF;
+    CEcoSector *sector = EcoSectorOfPlayer(settler.m_nPosition, settler.m_nOwner >> 4);
+
+    if (sector != NULL)
+        sector->ListSettler(settler.m_nType, settler.m_nId);
 }
 
 void CCarrierRole::MakeWalking(CSettler &settler)
@@ -53,6 +64,25 @@ void CCarrierRole::Update(CSettler &settler)
     case 0x10:
         NextGoal(settler);
         return;
+    case 0x16: {
+        // Half of the picture down, the good, the other half up.
+        int half = m_nFrames >> 1;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - half);
+        if (m_nStepTicks < half) {
+            NextGoal(settler);
+            return;
+        }
+        if (m_nPile == 0) {
+            Abort(settler);
+            return;
+        }
+        CPile *pile = static_cast<CPile *>(GetEntity(m_nPile));
+        m_nCarried = pile->m_nGood;
+        pile->TakeReserved(settler.m_nId);
+        settler.Schedule(half);
+        return;
+    }
     default:
         return;
     }
@@ -75,6 +105,35 @@ void CCarrierRole::StartGoal(CSettler &settler)
     settler.m_nFlags &= 0xFFEFFFFF;
     TakeGoal(settler, settler.CurrentGoal());
     switch (m_nState) {
+    case 0x12:
+        if (m_nPile == 0) {
+            Abort(settler);
+            return;
+        }
+        m_nOrigin = settler.m_nPosition;
+        settler.m_pWalking->SetTarget((int)GetEntity(m_nPile)->m_nPosition, 0x1000);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x16:
+        settler.m_nAction = 10;
+        settler.Schedule(m_nStepTicks / 2 - 1);
+        return;
+    case 0x1A:
+        if (m_nWorkerType != 0) {
+            // 0x004466C0. The role is gone afterwards.
+            int type = m_nWorkerType;
+            CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+            if (sector != NULL)
+                sector->EndWorker(settler.m_nId);
+            m_nWorkerType = 0;
+            settler.ChangeType(type, true, true);
+            return;
+        }
+        Abort(settler);
+        return;
     case 0x10:
         settler.m_nAction = 10;
         settler.m_nFrame = 0;
@@ -88,4 +147,76 @@ void CCarrierRole::StartGoal(CSettler &settler)
         settler.Schedule(3);
         return;
     }
+}
+
+// 0x00445FE0. Not yet: the events of the transports (1, 0x0A, 0x0B, 0x16,
+// 0x17, 0x18, 0x19, 0x1A) and the strike (0x1B).
+void CCarrierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    switch (event.event) {
+    case 7:
+    case 9:
+        if (m_nHome == 0 || event.event != 7)
+            Abort(settler);
+        else
+            settler.Schedule(1);
+        return;
+    case 0x14:
+        if (m_nWorkerType != 0) {
+            int type = m_nWorkerType;
+            CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+            if (sector != NULL)
+                sector->EndWorker(settler.m_nId);
+            m_nWorkerType = 0;
+            settler.ChangeType(type, true, false);
+            return;
+        }
+        break;
+    case 0x15:
+        if (m_nWorkerType != 0 && m_nPile != 0) {
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x97), 0x97);
+            return;
+        }
+        break;
+    default:
+        if ((settler.m_nFlags & 0x20000000) == 0)
+            settler.Schedule(1);
+        return;
+    }
+    Abort(settler);
+}
+
+// 0x00445E80, 0x00459470. Not yet: the strike's list (0x004A16C0), the
+// tile marks, a carrier outside its land (0x00449C20).
+void CCarrierRole::Abort(CSettler &settler)
+{
+    CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+    if (m_nCarried != 0) {
+        AddPilesAround((int)(settler.m_nPosition & 0xFFFF), (int)(settler.m_nPosition >> 16), m_nCarried, 1);
+        m_nCarried = 0;
+    }
+    if (m_nWorkerType != 0 && sector != NULL && (m_nWorkerType == 2 || m_nWorkerType == 3))
+        sector->ChangeWorkerRequest(m_nWorkerType, 1);
+    m_nWorkerType = 0;
+    if (m_nPile != 0)
+        static_cast<CPile *>(GetEntity(m_nPile))->CancelReserved(settler.m_nId);
+    if ((settler.m_nFlags & 0x40) == 0 && sector != NULL && sector->m_nPlayer == settler.m_nOwner >> 4)
+        sector->ListSettler(settler.m_nType, settler.m_nId);
+    settler.AssignJob();
+}
+
+// 0x004465E0
+void CCarrierRole::SetSlot(int slot, unsigned short id)
+{
+    if (slot == kRoleSlotPile)
+        m_nPile = id;
+}
+
+// 0x004466A0
+bool CCarrierRole::SetWorkerType(int type)
+{
+    m_nWorkerType = (unsigned char)type;
+    return true;
 }

@@ -7,6 +7,9 @@
 #include "s4_platform.h"
 #include "GfxManager.h"
 #include "MapObjects/Pile/Pile.h"
+#include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Settler/SettlerRole.h"
+#include "Economy/EcoSector.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -18,17 +21,119 @@ int gPiles;                            // CPileMgr +0x18: at most 20000
 
 // 0x00419AD0
 CPile::CPile(int x, int y, int good, int count, int kind, int id)
-    : IEntity(id), m_nGood((unsigned char)good), m_nCount((unsigned char)count), m_nFrame(0),
-      m_nPileKind((unsigned char)kind)
+    : IEntity(id), m_nGood((unsigned char)good), m_nCount((unsigned char)count), m_nReserved(0), m_nFrame(0),
+      m_nPileKind((unsigned char)kind), m_nReservations(0), m_bListable(false)
 {
     m_nKind = 0x10;
     m_nFlags = (m_nFlags & 0xDFFFFFFF) | 0x1100;
     m_nPosition = (unsigned int)(y << 16 | x);
-    SetFixedTile(y * g_nMapSize + x, (unsigned short)id);
+    int tile = y * g_nMapSize + x;
+
+    SetFixedTile(tile, (unsigned short)id);
+    g_pWalkFlags[tile] |= 7;
+    g_pBlocking[tile] |= 2;
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL)
+        sector->AddStock(good, count);
     // the role's +0x24: 0x004194D0 for kind 3 (the map's piles, they wait
     // for the economy), the other kinds wait for a carrier
-    if (m_nPileKind == 3)
-        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+    if (m_nPileKind == 3) {
+        m_bListable = true;
+        m_nFlags |= 0x100;
+        if (count != 0) {
+            if (sector != NULL)
+                sector->ListPile(good, m_nId);
+            m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+        }
+    }
+}
+
+// 0x0041A130
+void CPile::OnKilled()
+{
+    int tile = (int)(m_nPosition >> 16) * g_nMapSize + (int)(m_nPosition & 0xFFFF);
+
+    SetFixedTile(tile, 0);
+    g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xFA) | 2);
+    g_pBlocking[tile] &= 0xFD;
+}
+
+// The role's +0x14 and +0x0C (0x0041BEF0, 0x0041BF80): a pile with nothing
+// free leaves its good's list; +0x18 and +0x08 (0x0041BF20, 0x0041BF50) it
+// comes back.
+void CPile::UpdateListed()
+{
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector == NULL)
+        return;
+    if ((m_nFlags & 0x40) != 0) {
+        if (m_nCount <= m_nReserved)
+            sector->UnlistPile(m_nGood, m_nId);
+    } else if (m_bListable && m_nCount > m_nReserved)
+        sector->ListPile(m_nGood, m_nId);
+}
+
+// 0x0041A910 (0x0041BAC0, 0x0041A5F0)
+void CPile::Reserve(unsigned short carrier, int slot)
+{
+    m_reservations[m_nReservations].carrier = carrier;
+    m_reservations[m_nReservations].delta = -1;
+    m_reservations[m_nReservations].slot = (unsigned char)slot;
+    ++m_nReservations;
+    static_cast<CSettler *>(GetEntity(carrier))->m_pRole->SetSlot(slot, m_nId);
+    ++m_nReserved;
+    UpdateListed();
+}
+
+// 0x0041BB10: the reservation's delta, 0 when the carrier has none.
+int CPile::RemoveReservation(unsigned short carrier)
+{
+    for (int i = 0; i < m_nReservations; ++i) {
+        if (m_reservations[i].carrier == carrier) {
+            int delta = m_reservations[i].delta, slot = m_reservations[i].slot;
+
+            --m_nReservations;
+            if (i < m_nReservations)
+                m_reservations[i] = m_reservations[m_nReservations];
+            static_cast<CSettler *>(GetEntity(carrier))->m_pRole->SetSlot(slot, 0);
+            return delta;
+        }
+    }
+    return 0;
+}
+
+// 0x0041A8C0, 0x0041A490: empty, kind 3 goes (0x00419550, 0x0041B5E0).
+void CPile::TakeReserved(unsigned short carrier)
+{
+    if (RemoveReservation(carrier) >= 0 || m_nCount == 0 || m_nReserved == 0)
+        return;
+    --m_nCount;
+    --m_nReserved;
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL)
+        sector->AddStock(m_nGood, -1);
+    UpdateListed();
+    if (m_nCount == 0) {
+        m_nReserved = 0;
+        if (m_nPileKind == 3) {
+            if (sector != NULL && (m_nFlags & 0x40) != 0)
+                sector->UnlistPile(m_nGood, m_nId);
+            --gPiles;
+            KillEntity(m_nId);
+        }
+    }
+}
+
+// 0x0041A890, 0x0041A620
+void CPile::CancelReserved(unsigned short carrier)
+{
+    if (RemoveReservation(carrier) < 0 && m_nReserved != 0) {
+        --m_nReserved;
+        UpdateListed();
+    }
 }
 
 void CPile::LogicUpdate()
@@ -91,6 +196,11 @@ void AddPilesAround(int x, int y, int good, int count)
                         int added = 8 - pile->m_nCount < count ? 8 - pile->m_nCount : count;
 
                         pile->m_nCount = (unsigned char)(pile->m_nCount + added);
+                        CEcoSector *sector = EcoSectorAt(pile->m_nPosition);
+
+                        if (sector != NULL)
+                            sector->AddStock(good, added);
+                        pile->UpdateListed();
                         count -= added;
                     }
                 }

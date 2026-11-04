@@ -3,8 +3,9 @@
 // lying on the map. Reconstructed so far: the piles of the map's chunk 9
 // and their picture.
 //
-// Not yet: the pile's role (+0x58: who may take it), the economy
-// (0x0041AAE0, 0x0041AA00, 0x0049D980).
+// Not yet: the roles of the other kinds (+0x58: who may take it), offering
+// the goods to the transports (0x0041AA00, 0x0049D980), the goods on their
+// way to a pile (+0x47), events to the carriers when a pile goes (0x0041BB60).
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 
@@ -16,11 +17,34 @@ public:
     CPile(int x, int y, int good, int count, int kind, int id);
     SGfxObjectInfo *GetGfxInfo();      // 0x0041A230
     void LogicUpdate();                // 0x00419D10 -> 0x00419530
+    void OnKilled();                   // 0x0041A130
+    // 0x0041A910: one good for the settler carrier, the settler's role
+    // gets the pile in slot.
+    void Reserve(unsigned short carrier, int slot);
+    // 0x0041A8C0 with a reservation: the carrier takes its good.
+    void TakeReserved(unsigned short carrier);
+    // 0x0041A890 with a reservation: the carrier gives up.
+    void CancelReserved(unsigned short carrier);
 
     unsigned char m_nGood;             // +0x44: 1-0x2A
     unsigned char m_nCount;            // +0x45: 1-8
+    unsigned char m_nReserved;         // +0x46: promised to carriers
     unsigned char m_nFrame;            // +0x4A
     unsigned char m_nPileKind;         // +0x54: 2, or 3 for the map's (0xFE)
+
+    void UpdateListed();               // the role's +0x08, +0x0C, +0x14, +0x18
+
+private:
+    struct SReservation {
+        unsigned short carrier;
+        signed char delta;
+        unsigned char slot;
+    };
+    int RemoveReservation(unsigned short carrier);  // 0x0041BB10
+
+    SReservation m_reservations[8];    // +0x4C
+    unsigned char m_nReservations;     // (+0x20 of the same object)
+    bool m_bListable;                  // the role's +0x50: 1 for kind 3
 };
 
 // 0x0041B1D0: a new pile; its id or 0.

@@ -36,6 +36,7 @@
 #include "MapObjects/Pile/Pile.h"
 #include "Pathing/Fogging.h"
 #include "Pathing/Tiling.h"
+#include "Economy/EcoSector.h"
 
 extern CGfxManager *g_pGfxManager;
 extern HWND g_hMainWindow;
@@ -303,6 +304,7 @@ void LogicTick()
     TraceRun("Logic::Update()");
     InputRunMessages();
     MapObjectsLogicUpdate();
+    EcoSectorsUpdate();
     UpdateGround();
     TraceRun("AI::Update()");
     TraceRun("Tiling::Update()");
@@ -510,6 +512,7 @@ void LoadMapObjects(const std::string &path)
     g_landscapeObjects.LoadObjectInfo();
     LoadBuildingInfo();
     LoadSettlerValues();
+    EcoSectorsInit();
     for (unsigned int i = 0; i < sizeof(kChunks) / sizeof(kChunks[0]); ++i) {
         unsigned int size;
         unsigned char *data = MapFileLoadChunk(path.c_str(), kChunks[i], &size);
@@ -533,6 +536,7 @@ void LoadMapObjects(const std::string &path)
             LoadPiles(data, size);
         delete[] data;
     }
+    EcoSectorsStart();
     AnimalMgrInit();
     g_pGfxEngine->SetObjectLayerAccess(GetEntityGfxInfo, g_pMovingLayer, g_pFixedLayer);
     BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));

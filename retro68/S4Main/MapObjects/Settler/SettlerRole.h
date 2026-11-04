@@ -11,6 +11,9 @@
 
 class CSettler;
 
+// The role's slots (the argument of its +0x50, 0x004465E0).
+enum { kRoleSlotPile = 2 };
+
 // A goal (0x1C bytes, vtable 0x005C3018; the job lists, JobInfo.h, and the
 // soldiers' orders; the settler points at its list +0x58 and the current
 // one +0x5C). type is a CEntityTask value (JobInfo.cpp).
@@ -62,6 +65,10 @@ public:
     virtual void ConvertEventIntoGoal(CSettler &, const SEntityEvent &) {}
     // +0x40 (0x00459470): the goals are given up: the type's default list.
     virtual void Abort(CSettler &settler);
+    // +0x50: an entity for the role's slot (kRoleSlotPile), 0 clears it.
+    virtual void SetSlot(int, unsigned short) {}
+    // +0x74: the type a carrier will change to.
+    virtual bool SetWorkerType(int) { return false; }
     // 0x00458CE0: the picture's state up to the current tick (called by
     // the settler's GetGfxInfo). Not yet: the job's sounds (0x00474310,
     // 0x004F35F0; they draw the CRT's rand(), not the logic's).
@@ -86,6 +93,9 @@ public:
 // 0x00455E70's choice: the role kind of settler type for tribe (-1 when
 // SettlerValues.xml has none).
 int SettlerRoleKind(int tribe, int type);
+// The byte at 0x0072E14D per tribe and settler type: the good the type
+// needs as its tool (SettlerValues.xml <tool>), 0 none.
+int SettlerTool(int tribe, int type);
 // Port: SettlerValues.xml for SettlerRoleKind (the original reads it with
 // the other settler values at the game's start).
 void LoadSettlerValues();

@@ -423,7 +423,7 @@ void SendSettlers(int count, const unsigned short *ids, int x, int y, unsigned i
 // 0x004724C0, the fields the port has.
 IEntity::IEntity(int id)
     : m_nId((unsigned short)id), m_nKind(0), m_nType(0), m_nFlags(0), m_nPosition(0), m_nBlockPrev(0xFFFF),
-      m_nBlockNext(0), m_nUpdateSlot(-1), m_bKilled(false)
+      m_nBlockNext(0), m_nSectorPrev(0), m_nSectorNext(0), m_nUpdateSlot(-1), m_bKilled(false)
 {
     SetEntity((unsigned int)id, this);
 }

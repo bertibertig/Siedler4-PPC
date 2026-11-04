@@ -143,6 +143,7 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Pile/Pile.cpp
     S4Main/MapObjects/Animal/Animal.cpp
     S4Main/MapObjects/Animal/AnimalMgr.cpp
+    S4Main/Economy/EcoSector.cpp
     S4Main/AI/AI_ResourceMap.cpp
     BaseLib/Unpacker.cpp
     BaseLib/LibManager.cpp

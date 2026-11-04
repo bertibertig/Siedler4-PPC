@@ -1875,3 +1875,33 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   that slot comes round after 31 ticks.
 - GfxEngine 0x18C11BB0 draws kind 0x80 as kind 1 is placed (the step's interpolation),
   with the common image routine.
+
+## The economy sector and the workers' tools (m5.4, 2026-11-04)
+
+- `CEcoSector` (constructor 0x004975A0, 0x3C8 bytes; manager with the sectors at
+  +0x14 + 4 * id). Per sector: free carriers to keep +0x20 (5), carriers on their way
+  to a new job +0x22, settlers per type +0x24, lists per type +0xAA (entity +0x28, +0x2A,
+  flag 0x40; newest first, so the last carrier of the map goes first), piles per good
+  +0x130, specialists' requests +0x2A4 (5, signed), diggers' and builders' +0x2A9, stock
+  per good +0x2AC.
+- The tick (0x004B2860): when `tick & 0xF == 0xF`, 0x004A0920 (0x0049CD00, transports),
+  0x004A0940 (0x0049BF80, specialists), 0x004A0960 (0x0049C3F0, workers). They run at the
+  end of `Logic::Update`, after the objects' updates, not in `EcoSector::Update`
+  (0x0049FEE0 every 32 ticks is the settlers' strike check 0x004A1190).
+- At the game's start 0x004A1F30 runs 0x0049DAE0 per sector: requests
+  min(5 - count, stock of the tool): builders min(5 - +0x2A, hammers +0x2D0), diggers
+  min(5 - +0x28, shovels +0x2EA); only with more than +0x20 free carriers.
+- 0x0049C3F0: one worker per type per run; table 0x0064FFE0 {type 3 -> 0, type 2 -> 1}.
+  Carrier = head of list type 1; tool = byte at 0x0072E14D + (type + tribe * 0x46) * 0x2C
+  (`<tool>`); pile = nearest with count != reserved (0x0041B630). The pile reserves
+  (0x0041A910: entry {carrier, -1, slot 2}, carrier's role +0x14 = pile, +0x46 + 1, leaves
+  the good's list when nothing is free). Event 0x15, `type 0, data type, pile, 0`.
+- `CCarrierRole` 0x00445FE0 case 0x15: `JOB_CARRIER_GET_GOOD_CHANGE_JOB` (list 0x97):
+  GO_TO_SOURCE_PILE 0x12 (walk flag 0x1000: the walk ends next to the target, 0x00523C90),
+  GET_GOOD 0x16 (half the picture, then the good: count - 1, stock - 1, the other half),
+  CHANGE_JOB 0x1A: 0x004466C0 -> `CSettler` 0x00453C50: new type, block list again, new
+  role, default job, into the sector's list.
+- A pile's constructor marks its tile (walk flags | 7, blocking | 2) and adds its count to
+  the sector's stock; kind 3's role (0x004194D0) lists it per good. An empty kind 3 goes
+  (0x00419550).
+

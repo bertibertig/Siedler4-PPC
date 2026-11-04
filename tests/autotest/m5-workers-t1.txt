@@ -1,0 +1,22 @@
+# Phase 5: Tutorial 1, two carriers fetch a shovel from pile 411 and become
+# diggers (the sector's tick 15 and 31). entities lists the settlers; view
+# brings the camera to carrier 408 on its way and to the pile.
+timeout 300
+wait 3000
+click 630 149
+wait 2000
+click 615 116
+tick 60
+view 1 27
+wait 500
+shot m5-workers-a
+tick 110
+view 1 27
+wait 500
+shot m5-workers-b
+tick 300
+entities m5-workers.txt
+view 1 27
+wait 500
+shot m5-workers-c
+quit

@@ -25,20 +25,24 @@ tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 299 --ignore 
 python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/build-german-debug
 ```
 
-- Progress measure: "ticks whose start agree" (16 now, m5.3; m5.2: tick 1 has the
-  original's seed and counter 249) and the first differing line (941 of Init, the
-  pile below). Once the first ticks agree, `tools/compare_entities.py` at the same
-  tick checks flags, positions and slots too.
+- Progress measure: "ticks whose start agree" (111 now, m5.4; m5.3: 16) and the first
+  differing line (941 of Init, the pile below). Once the first ticks agree,
+  `tools/compare_entities.py` at the same tick checks flags, positions and slots too.
 - Next, in this order:
-  1. The transport: tick 15 of the reference `SetEvent(): id 408, event 21` (data 2,
-     411, 0 in `ConvertEventIntoGoal`), a carrier's order for pile 411. It comes from
-     the economy (`EcoSector::Update` 0x004F4C60 in the tick). Tick 17 differs by
-     one number after it.
+  1. The real path planner (block "Playing": `Pathing/TilesAndLinks.cpp`, AStarTiling
+     0x00518730, CAStar64Normal 0x005194B0, regions 0x00520270-0x00520B30, 0x005227C0,
+     about 38 KB of code). The port's A* takes other tiles: tick 52 carrier 407 waits
+     one tick for 408 (the reference's do not meet), tick 105 builder 396 steps aside
+     in the port only, from tick 112 the numbers differ. Comparing further ticks makes
+     little sense before. The regions give the real sectors too (`EcoSectorAt` is one
+     sector per player now).
   2. Pile 416 (108, 82; reference only, made after the map's 7 piles and before tick
      1): callers of AddPile 0x0041B1D0 are 0x0041B6F0, 0x0041B940, 0x0042CEE0 and four
      vtable entries; a breakpoint tool like `tools/s4ref-peek/s4rngwatch.c` on 0x0041B1D0
      shows who. It draws nothing, but the update lists' CRC differs until it is there.
-  3. `tools/compare_entities.py` at tick 16.
+  3. The economy behind the workers' tools: transports (0x0049CD00, 0x0049B360,
+     0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980), the
+     specialists' requests (0x0049BF80), the strike (0x004A1190), building sites.
 - Animals, still to do: ambient effects (own generator +0x17C, draw nothing from the
   logic's), sounds, events/hunting; compare their pictures with s4ref. The resource
   map's updates during the game (AI messages 0x0050B0A0: 0x0050E9A0, 0x0050EAC0;

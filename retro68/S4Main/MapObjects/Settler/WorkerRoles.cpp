@@ -6,9 +6,12 @@
 #include "MapObjects/Settler/WorkerRoles.h"
 #include "Pathing/Walking.h"
 
+// 0x00444CC0, 0x004477F0, 0x0044AB80's neighbour: the block's list.
 void CIdleWorkerRole::Init(CSettler &settler)
 {
     m_nSelf = settler.m_nId;
+    BlockListRemove(&settler);
+    BlockListAdd(&settler);
 }
 
 void CIdleWorkerRole::MakeWalking(CSettler &settler)
