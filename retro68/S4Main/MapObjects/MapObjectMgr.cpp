@@ -1,5 +1,6 @@
 // S4_Main.exe: the entity table and the object layers (MapObjectMgr.h).
 
+#include <stdio.h>
 #include <string.h>
 #include <deque>
 
@@ -9,6 +10,8 @@
 #include "MapObjects/MapObjectMgr.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
+#include "s4_trace.h"
+#include "zlib.h"
 
 SGfxObjectInfo g_gfxInfo;
 SGameLogic g_gameLogic;
@@ -34,6 +37,9 @@ int gNextSlot = 1;                     // 0x0062C978
 enum { kUpdateSlots = 32 };
 std::deque<unsigned short> gUpdates[kUpdateSlots];
 int gUpdateSlot;
+unsigned int gUpdateCrc = 1;           // 0x0062C980 (zlib's adler32, little-endian data)
+// The trace ring's last entry, while it is the LogicUpdate line of this id.
+unsigned int gTraceUpdateId, gTraceUpdateLine;
 
 }  // namespace
 
@@ -44,7 +50,7 @@ int DirectionIndexStep(int direction)
     return kY[direction] * g_nMapSize + kX[direction];
 }
 
-// 0x004767E0. Not yet: the trace ring's entries.
+// 0x004767E0
 int RegisterForLogicUpdate(int ticks, unsigned int id)
 {
     IEntity *entity = GetEntity(id);
@@ -56,6 +62,15 @@ int RegisterForLogicUpdate(int ticks, unsigned int id)
     int slot = (gUpdateSlot + ticks) & 0x1F;
     if (entity == NULL)
         return slot;
+    if (g_nS4Trace) {
+        if (gTraceUpdateId == id && gTraceUpdateLine == S4TraceLines()) {
+            S4TraceDropLast();
+            S4TracePrint("LogicUpdate() + RegisterForLogicUpdate(): id %u, type %u / %u, delta ticks %u", id,
+                         entity->m_nKind, entity->m_nType, ticks);
+        } else
+            S4TracePrint("RegisterForLogicUpdate(): id %u, type %u / %u, delta ticks %u", id, entity->m_nKind,
+                         entity->m_nType, ticks);
+    }
     if (entity->m_nUpdateSlot != -1 && entity->m_nUpdateSlot != gUpdateSlot)
         UnregisterLogicUpdate(entity->m_nUpdateSlot, id);
     gUpdates[slot].push_front((unsigned short)id);
@@ -76,12 +91,53 @@ void UnregisterLogicUpdate(int slot, unsigned int id)
     }
 }
 
-// 0x00476470. Not yet: the checksum over the slot's ids (0x0058A740 into
-// 0x0062C980) and the second list (+0x18: the ids to delete, 0x004763F0).
+namespace {
+
+// 0x00476470's checksum: the ids of the slot in blocks of 0x400, then the
+// sizes of all 32 slots, as the little-endian memory of the original.
+void UpdateChecksum(const std::deque<unsigned short> &list)
+{
+    enum { kBlock = 0x400 };
+    unsigned char bytes[kBlock * 2];
+    unsigned int before = gUpdateCrc, blocks, size = (unsigned int)list.size(), used = 0;
+
+    blocks = before;
+    for (std::deque<unsigned short>::const_iterator at = list.begin(); at != list.end(); ++at) {
+        bytes[used * 2] = (unsigned char)*at;
+        bytes[used * 2 + 1] = (unsigned char)(*at >> 8);
+        if (++used == kBlock) {
+            gUpdateCrc = (unsigned int)adler32(gUpdateCrc, bytes, sizeof(bytes));
+            blocks = gUpdateCrc;
+            used = 0;
+        }
+    }
+    if (used != 0)
+        gUpdateCrc = (unsigned int)adler32(gUpdateCrc, bytes, used * 2);
+    unsigned int ids = gUpdateCrc;
+    unsigned char sizes[kUpdateSlots * 4];
+    for (int slot = 0; slot < kUpdateSlots; ++slot) {
+        unsigned int count = (unsigned int)gUpdates[slot].size();
+        sizes[slot * 4] = (unsigned char)count;
+        sizes[slot * 4 + 1] = (unsigned char)(count >> 8);
+        sizes[slot * 4 + 2] = (unsigned char)(count >> 16);
+        sizes[slot * 4 + 3] = (unsigned char)(count >> 24);
+    }
+    gUpdateCrc = (unsigned int)adler32(gUpdateCrc, sizes, sizeof(sizes));
+    S4TRACE("CMapObjectMgr::LogicUpdate(): size %u, CRCs 0x%08x, 0x%08x, 0x%08x, 0x%08x", size, before, blocks, ids,
+            gUpdateCrc);
+}
+
+}  // namespace
+
+// 0x00476470. Not yet: the second list (+0x18: the ids to delete,
+// 0x004763F0). The checksum feeds the trace only; the sync checks do not
+// read it, so it runs with the trace alone.
 void MapObjectsLogicUpdate()
 {
     std::deque<unsigned short> &list = gUpdates[gUpdateSlot];
 
+    if (g_nS4Trace)
+        UpdateChecksum(list);
     while (!list.empty()) {
         unsigned short id = list.front();
         list.pop_front();
@@ -89,6 +145,11 @@ void MapObjectsLogicUpdate()
         if (entity == NULL)
             continue;
         entity->m_nFlags &= ~0x20000000u;
+        if (g_nS4Trace) {
+            S4TracePrint("LogicUpdate(): id %u, type %u / %u", id, entity->m_nKind, entity->m_nType);
+            gTraceUpdateId = id;
+            gTraceUpdateLine = S4TraceLines();
+        }
         entity->LogicUpdate();
     }
     gUpdateSlot = (gUpdateSlot + 1) & 0x1F;
@@ -267,6 +328,7 @@ int GetFreeSlot()
         for (int slot = gNextSlot; slot < kSlots - 1; ++slot) {
             if (gEntities[slot] == NULL) {
                 gNextSlot = slot;
+                S4TRACE("CMapObjectMgr::GetFreeSlot(): New free slot %u", slot);
                 return slot;
             }
         }
@@ -276,6 +338,23 @@ int GetFreeSlot()
     return -1;
 }
 
+// Not in the original: the table as tools/s4ref-peek/s4entities.c reads it.
+void S4DumpEntities(const char *path)
+{
+    FILE *out = fopen(path, "w");
+
+    if (out == NULL)
+        return;
+    fprintf(out, "tick %u seed 0x%08x counter %u\n", g_gameLogic.tick, g_gameLogic.seed, g_gameLogic.calls);
+    for (int id = 0; id < kSlots; ++id) {
+        const IEntity *e = gEntities[id];
+        if (e != NULL)
+            fprintf(out, "%d kind %u type %u at %u %u flags %08x slot %d\n", id, e->m_nKind, e->m_nType,
+                    e->m_nPosition & 0xFFFF, e->m_nPosition >> 16, e->m_nFlags, e->m_nUpdateSlot);
+    }
+    fclose(out);
+}
+
 // 0x00476D00
 SGfxObjectInfo *GetEntityGfxInfo(unsigned int id, int)
 {
@@ -283,6 +362,23 @@ SGfxObjectInfo *GetEntityGfxInfo(unsigned int id, int)
 
     return entity != NULL ? entity->GetGfxInfo() : NULL;
 }
+
+namespace {
+
+// 0x00453490 (0x68 bytes, vtable 0x005C8238, type 0x44, kind 0): six of these
+// take the first ids (0x00475150); what they do is not identified, they have
+// no picture and no update.
+class CSpareEntity : public IEntity {
+public:
+    explicit CSpareEntity(int id) : IEntity(id)
+    {
+        m_nType = 0x44;
+        m_nKind = 0;
+    }
+    SGfxObjectInfo *GetGfxInfo() { return NULL; }
+};
+
+}  // namespace
 
 void MapObjectsInit(int size)
 {
@@ -297,15 +393,18 @@ void MapObjectsInit(int size)
     memset(g_pFixedLayer, 0, size * size * sizeof(unsigned short));
     memset(g_pObjectFlags, 0, size * size);
     memset(&g_gfxInfo, 0, sizeof(g_gfxInfo));
-    // Port: the seed the logic starts with is not identified yet (s4ref
-    // has 0x9730DC7A at tick 0x5E9 of Tutorial 1).
+    // 0x00583830 (CStateGame's logic part; the first multiplayer settings
+    // are copied there too).
     g_gameLogic.tick = 0;
-    g_gameLogic.seed = 0;
+    g_gameLogic.seed = 0x46F6F;
     g_gameLogic.calls = 0;
+    gUpdateCrc = 1;
     gNextSlot = 1;
     for (int slot = 0; slot < kUpdateSlots; ++slot)
         gUpdates[slot].clear();
     gUpdateSlot = 0;
+    for (int spare = 0; spare < 6; ++spare)
+        new CSpareEntity(GetFreeSlot());
 }
 
 void MapObjectsShutdown()

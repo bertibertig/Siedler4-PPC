@@ -23,6 +23,12 @@
  *   seed <n>             reseed the game's rand() (MSVC generator)
  *   file <windows path>  fail unless the game would find that file (the
  *                        platform's path mapping, HFS short names)
+ *   trace                the logic trace on (S4TRACE.txt), before the game
+ *                        starts to have its CGameRun::Init lines too
+ *   entities <file>      the entity table as text (tools/compare_entities.py)
+ *   tick <n>             pause the script until logic tick n has run, so that
+ *                        the next input reaches the same tick as in the
+ *                        reference
  *   timeout <s>          watchdog, quits with result=timeout (default 600)
  *   quit                 end the test and quit the game
  *
@@ -39,6 +45,7 @@
 
 #include "s4_platform.h"
 #include "s4_prof.h"
+#include "s4_trace.h"
 
 /* The DirectDraw primary surface and its format (ddraw.cpp). */
 const unsigned short *S4DDrawPrimary(unsigned int *width, unsigned int *height, unsigned int *pitch);
@@ -57,6 +64,7 @@ static int gNextLine;
 static Uint32 gStartTicks;
 static Uint32 gWaitUntilTicks;
 static unsigned long gWaitFrames;
+static unsigned int gWaitLogicTick;
 static unsigned long gFrame;
 static Uint32 gTimeoutMs = 600000;
 static int gFailures;
@@ -271,6 +279,7 @@ static void Finish(const char *reason)
 {
     AutotestLog("result=%s failures=%d shots=%d frames=%lu",
                 gFailures == 0 && strcmp(reason, "done") == 0 ? "pass" : reason, gFailures, gShots, gFrame);
+    S4TraceFlush();
     gActive = 0;
     gQuit = 1;
 }
@@ -289,6 +298,18 @@ static int RunCommand(char *line)
         argument = "";
     if (strcmp(command, "wait") == 0) {
         gWaitUntilTicks = SDL_GetTicks() + (Uint32)strtoul(argument, NULL, 10);
+        return 1;
+    }
+    if (strcmp(command, "trace") == 0) {
+        S4TraceOpen();
+        return 0;
+    }
+    if (strcmp(command, "entities") == 0) {
+        S4DumpEntities(argument);
+        return 0;
+    }
+    if (strcmp(command, "tick") == 0) {
+        gWaitLogicTick = (unsigned int)strtoul(argument, NULL, 10);
         return 1;
     }
     if (strcmp(command, "frames") == 0) {
@@ -401,6 +422,11 @@ void S4AutotestStep(void)
     }
     if (gWaitFrames > 0)
         return;
+    if (gWaitLogicTick != 0) {
+        if (g_nS4LogicTick < gWaitLogicTick)
+            return;
+        gWaitLogicTick = 0;
+    }
     if (gWaitUntilTicks != 0) {
         if ((Sint32)(SDL_GetTicks() - gWaitUntilTicks) < 0)
             return;

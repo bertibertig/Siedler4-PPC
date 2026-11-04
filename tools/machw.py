@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MCP_COMMAND = ["uvx", "--with", "mcp<2", "--from",
                "git+https://github.com/matthewdeaves/classic-mac-hardware-mcp",
                "classic-mac-hardware-mcp"]
-REMOTE_OUTPUTS = ["/S4PPC-Debug.log", "/S4AUTOTEST.log", "/S4PROF.csv"]
+REMOTE_OUTPUTS = ["/S4PPC-Debug.log", "/S4AUTOTEST.log", "/S4PROF.csv", "/S4TRACE.txt"]
 
 
 class McpError(RuntimeError):
@@ -132,6 +132,24 @@ def wait_for_result(mcp, machine, staging, max_wait):
     print(f"no result= after {max_wait} s; the app may still be running on the Mac")
 
 
+def launch(mcp, machine, binary, attempts=30, pause=30):
+    """LaunchAPPLServer keeps running, but its port is not always reachable: it
+    refuses connections for a while (exit -13) although the Mac answers FTP.
+    Waiting brings it back, so a refusal is not a failed test."""
+    for attempt in range(1, attempts + 1):
+        started = time.time()
+        launched = mcp.call("execute_binary", check=False, machine=machine, platform="ppc",
+                            binary_path=binary)
+        if "exit -13" not in launched:
+            if attempt > 1:
+                print(f"LaunchAPPL answered on attempt {attempt}")
+            return launched
+        print(f"LaunchAPPL refused (attempt {attempt}/{attempts}, {time.time() - started:.0f} s); waiting {pause} s")
+        if attempt < attempts:
+            time.sleep(pause)
+    return launched
+
+
 def run_autotest(args):
     build_dir = os.path.abspath(args.build)
     binary = os.path.join(build_dir, "S4PPC.bin")
@@ -174,8 +192,7 @@ def run_autotest(args):
                  "-video_size", "1024x768", "-i", args.video_device, "-t", str(args.capture),
                  "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
                  os.path.join(args.out, "capture.mp4")])
-        launched = mcp.call("execute_binary", check=False, machine=machine, platform="ppc",
-                            binary_path=binary)
+        launched = launch(mcp, machine, binary)
         print(launched.splitlines()[0])
         if "Timed out" in launched:
             # LaunchAPPL gives up after 45 s but the app keeps running on the

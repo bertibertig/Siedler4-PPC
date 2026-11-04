@@ -12,6 +12,7 @@
 #include <string>
 
 #include "win32.h"
+#include "s4_trace.h"
 #include "s4_platform.h"
 #include "s4_prof.h"
 #include "S4Main.h"
@@ -204,21 +205,42 @@ unsigned int gTick;                    // the logic ticks (0x00A32A04 +0x20)
 // shows one more picture and pauses.
 int g_nGameSpeed = 1;
 
-// CGameRun::Run 0x004E5030, the parts reconstructed so far: the queued
-// orders, CMapObjectMgr's logic update 0x00476470, the script, the fog
-// (the tiling's tick 0x005226A0; where Run calls it is not identified).
-// Not yet: the AI, tiling, animals, sound, economy sectors, minimap and
-// statistics updates, the trace's seed lines, the sync checks of
+static void TraceRun(const char *text)
+{
+    S4TRACE("--> %s: seed 0x%08x, counter %u", text, g_gameLogic.seed, g_gameLogic.calls);
+}
+
+// CGameRun::Run 0x004E5030, with the original's trace lines; the tick runs
+// from 1 (the network's gate 0x00579640 counts it before Run). The parts
+// reconstructed so far: Logic::Update 0x004B2860's queued orders (0x004AAA80)
+// and CMapObjectMgr's logic update 0x00476470, the script, the fog (where
+// Tiling::Update's 0x005226A0 belongs). Not yet: camera follow 0x004E4BD0,
+// 0x004CAF90, the rest of Logic::Update, the AI, tiling, animals, sound,
+// economy sectors, minimap and statistics updates, the sync checks of
 // 0x004C54A0 (every 256 ticks, messages 0xFA3/0xFA6).
 void LogicTick()
 {
+    g_gameLogic.tick = ++gTick;
+    g_nS4LogicTick = gTick;
+    S4TRACE("==> GameRun::Run(): tick %u, seed 0x%08x, counter %u", gTick, g_gameLogic.seed, g_gameLogic.calls);
+    TraceRun("Logic::Update()");
     InputRunMessages();
     MapObjectsLogicUpdate();
-    if (g_pScriptManager != NULL)
-        g_pScriptManager->Tick(gTick);
+    TraceRun("AI::Update()");
+    TraceRun("Tiling::Update()");
     if (g_pFogging != NULL)
         g_pFogging->Tick(gTick);
-    g_gameLogic.tick = ++gTick;
+    TraceRun("Script::Update()");
+    if (g_pScriptManager != NULL)
+        g_pScriptManager->Tick(gTick);
+    TraceRun("Animal::Update()");
+    TraceRun("Sound::Update()");
+    TraceRun("EcoSector::Update()");
+    TraceRun("Minimap::Update()");
+    TraceRun("Statistic::Update()");
+    TraceRun("End of CGameRun::Run()");
+    if (g_nS4Trace)
+        S4TraceFlush();
 }
 
 // The game GUI's dialogs open at the start (s4ref, Tutorial 1: layer 0
@@ -450,6 +472,7 @@ CStateGame::CStateGame()
     // 0x004C48C0: a config value (section, key, default 0x40).
     m_nRenderSlice = CConfigManager::Instance()->GetInt("GFXOPTIONS", "RenderSlice", 0x40);
     S4Log("unported: CGameRun::Init 0x004E4710 (landscape only)");
+    S4TRACE("==> CGameRun::Init()...");
     if (g_pGameSettings == NULL || !LoadLandscape(g_pGameSettings->m_mapPath))
         return;
     // 0x004C7230: the sound settings and the local player's tribe's music.

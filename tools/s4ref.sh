@@ -201,6 +201,27 @@ cmd_view() {
     echo "s4ref: viewer started (pid $!)"
 }
 
+# Runs a tool of tools/s4ref-peek in the prefix, with Proton's wine directly
+# (the Proton wrapper hangs on steam.exe). The first argument is a host path.
+#   trace OUT.txt [SECONDS]: the original's trace ring to a text file
+#   rngwatch OUT.txt [WRITES]: every write to the logic RNG's seed
+#   entities OUT.txt: the entity table now
+# Start them at the menu, before the game starts, in the background: they end
+# by themselves.
+cmd_tool() {
+    local tool=$1 out=${2:-}
+    local src="$ROOT_DIR/tools/s4ref-peek/$tool.c" exe="$WORK/$tool.exe"
+    shift; [[ $# -gt 0 ]] && shift
+    [[ -n "$out" ]] || die "no output file"
+    running || die "not running"
+    if [[ ! -f "$exe" || "$src" -nt "$exe" ]]; then
+        i686-w64-mingw32-gcc -O2 "$src" -o "$exe" || die "cannot build $tool"
+    fi
+    touch "$out"
+    WINEPREFIX="$WORK/compatdata/pfx" "$PROTON_DIR/files/bin/wine" "Z:${exe//\//\\}" \
+        "Z:$(realpath "$out" | sed 's|/|\\|g')" "$@" </dev/null
+}
+
 cmd_run() {
     # Script lines (the subset of the Mac autotest format the reference
     # understands; '#' starts a comment):
@@ -260,6 +281,9 @@ case "${1:-}" in
     view) cmd_view ;;
     run) shift; cmd_run "$1" ;;
     wine) shift; start_x; setup_prefix; set_audio; pwine "$@" ;;
+    trace) shift; cmd_tool s4trace "$@" ;;
+    rngwatch) shift; cmd_tool s4rngwatch "$@" ;;
+    entities) shift; cmd_tool s4entities "$@" ;;
     log) tail -n "${2:-60}" "$WORK/proton.log" ;;
     status) if running; then echo "Xvfb $DISP up"; p=$(ref_pids); [[ -n "$p" ]] && echo "S4_Main.exe pid $p" || echo "S4_Main.exe not running"; else echo "stopped"; fi ;;
     stop) cmd_stop ;;

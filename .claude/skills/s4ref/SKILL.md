@@ -65,6 +65,20 @@ tools/s4ref.sh stop
   always export `WINEPREFIX=$S4REF_DIR/compatdata/pfx` first: without it
   wine opens and updates the user's own `~/.wine`.
 
+## The logic trace (simulation reference)
+
+The game's own trace ring gives every tick's seed, counter and update CRCs.
+All three take the reference at the menu, with the game not yet started for
+the first two, in the background (they end by themselves):
+
+- `tools/s4ref.sh trace OUT.txt SECONDS`: the ring as text; one busy core.
+- `tools/s4ref.sh rngwatch OUT.txt WRITES`: every RNG call with its code address.
+- `tools/s4ref.sh entities OUT.txt`: the entity table now (any time in game).
+
+The port writes the same with the autotest commands `trace`, `tick <n>`,
+`entities <file>`. Compare with `tools/compare_trace.py`,
+`tools/compare_entities.py`, `tools/trace_events.py` (findings "The logic trace").
+
 ## Status (2026-10-30)
 
 Working: logo/intro Bink videos, German main menu (V2.50.1516) at

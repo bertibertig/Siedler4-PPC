@@ -1,0 +1,12 @@
+# Phase 5: the logic trace of Tutorial 1 without input. The reference (s4ref,
+# tools/s4ref.sh trace, same clicks) gives S4TRACE.txt's lines from the ring;
+# tools/compare_trace.py compares them.
+timeout 200
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 116
+tick 300
+shot m5-trace-t1
+quit

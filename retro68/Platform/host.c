@@ -22,6 +22,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "s4_trace.h"
 #include "win32.h"
 #include "ddraw.h"
 #include "s4_platform.h"
@@ -128,6 +129,8 @@ static LPARAM MouseLParam(void)
     return (LPARAM)((gMouseY << 16) | (gMouseX & 0xffff));
 }
 
+static unsigned int gScriptTick;
+
 static void ScriptStep(void)
 {
     char line[160], command[16], argument[128];
@@ -138,7 +141,7 @@ static void ScriptStep(void)
         S4PostInput(WM_KEYUP, gKeyUp, 0xC0000001);
         gKeyUp = 0;
     }
-    while (gScript != NULL && GetTickCount() >= gScriptWait && S4MainWindow()) {
+    while (gScript != NULL && GetTickCount() >= gScriptWait && g_nS4LogicTick >= gScriptTick && S4MainWindow()) {
         if (!fgets(line, sizeof(line), gScript)) {
             fclose(gScript);
             gScript = NULL;
@@ -149,7 +152,13 @@ static void ScriptStep(void)
         if (line[0] == '#' || sscanf(line, "%15s %127[^\n]", command, argument) < 1)
             continue;
         S4Log("host script: %s", strtok(line, "\n"));
-        if (strcmp(command, "wait") == 0) {
+        if (strcmp(command, "trace") == 0) {
+            S4TraceOpen();
+        } else if (strcmp(command, "entities") == 0) {
+            S4DumpEntities(argument);
+        } else if (strcmp(command, "tick") == 0) {
+            gScriptTick = (unsigned int)atoi(argument);
+        } else if (strcmp(command, "wait") == 0) {
             gScriptWait = GetTickCount() + (DWORD)atoi(argument);
         } else if (strcmp(command, "move") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
             gMouseX = x;

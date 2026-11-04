@@ -35,3 +35,4 @@
 /.s4ref-out/
 /.host-out/
 __pycache__/
+S4TRACE.txt

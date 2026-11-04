@@ -156,7 +156,7 @@ deploy() {
     folder=$(startup_folder)
     # stdout.txt/stderr.txt: the Retro68 console files of the last run
     # (the SDL fork writes to stderr); the Finder would open them at boot.
-    hfs hdel "$folder:S4PPC" "$folder:S4PPC-Debug.log" "$folder:S4PROF.csv" \
+    hfs hdel "$folder:S4PPC" "$folder:S4PPC-Debug.log" "$folder:S4PROF.csv" "$folder:S4TRACE.txt" \
         "$folder:S4AUTOTEST.log" "$folder:options.cfg" "$folder:stdout.txt" \
         "$folder:stderr.txt" 2>/dev/null || true
     for file in $(guest_shots "$folder"); do
@@ -310,7 +310,7 @@ collect() {
     mount_work
     trap unmount_work EXIT
     folder=$(startup_folder)
-    for file in S4PPC-Debug.log S4PROF.csv S4AUTOTEST.log; do
+    for file in S4PPC-Debug.log S4PROF.csv S4AUTOTEST.log S4TRACE.txt; do
         if hfs hcopy -r "$folder:$file" "$OUT_DIR/$file" 2>/dev/null; then
             printf 'collected %s\n' "$OUT_DIR/$file"
         fi

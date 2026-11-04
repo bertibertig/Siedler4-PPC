@@ -20,6 +20,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SDL2Classic.cmake)
 # import (C/C++). host.c is the Linux host build's shell and stays out of
 # this list (tools/host_run.sh reads it from here).
 set(S4_PLATFORM_SOURCES
+    Platform/s4_trace.c
     Platform/win32_file.c
     Platform/win32_msg.c
     Platform/win32_ini.c

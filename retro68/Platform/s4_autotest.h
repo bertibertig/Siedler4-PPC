@@ -24,6 +24,7 @@ void S4AutotestShutdown(void);
 int S4AutotestActive(void);
 int S4AutotestShouldQuit(void);
 
+
 #ifdef __cplusplus
 }
 #endif

@@ -2,6 +2,7 @@
 
 #include "win32.h"
 #include "s4_platform.h"
+#include "s4_trace.h"
 #include "CGameType.h"
 #include "ExeData.h"
 #include "GfxManager.h"
@@ -60,6 +61,7 @@ CSettler::CSettler(int x, int y, int type, int player, int id)
     m_nType = (unsigned short)type;
     m_nDirection = (unsigned char)(g_gameLogic.Random() % 6);
     m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
+    S4TRACE("CSettler::CSettler(): entity id %u, player %u, settler type %u, position (%u, %u)", id, player, type, x, y);
     m_nFlags = (m_nFlags & 0xFFFFD7FF) | 0x2001100;
     // The type's class (0x0072E0B4) in the low bits. Not yet: a civilian
     // (class 0) counted to its territory's settlement (0x0049A910).
@@ -85,10 +87,10 @@ void CSettler::LogicUpdate()
         m_pRole->LogicUpdate(*this);
 }
 
-// 0x00471130. Not yet: the trace ring's entry ("SetEvent() id %u event
-// %u type %u").
+// 0x00471130
 void CSettler::SetEvent(const SEntityEvent &event)
 {
+    S4TRACE("SetEvent(): id %u, event %u, type %u", m_nId, event.type, event.data[0]);
     if ((m_nFlags & 0x20000000) == 0)
         Schedule(1);
     m_events.push_back(event);

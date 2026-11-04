@@ -1762,3 +1762,57 @@ the field's flags (0x18807060: 1 digits, 2 letters, 4 digits, letters and
 `+_- `, 8 punctuation, 0x10 space, 0x20 umlauts; length limit +0xC, at most
 0x7D), each change callback 2. Flag 0x40 changing clears +0x22 and calls
 callback 1; 0x80 and 4 call nothing. Field scrolling 0x18806910.
+
+## The logic trace: the reference for Phase 5 (2026-11-04)
+
+The original keeps a ring of trace entries (pointer 0x0065D588: index, one
+dword, 0x800 entries of 0x18 bytes: format string, 5 arguments). The index is
+-1 in the shipped game, every trace point then does nothing; set to 0 from
+outside the ring runs and the game behaves the same. `tools/s4ref.sh trace`
+(tools/s4ref-peek/s4trace.c) follows it: start it at the menu, before the game
+starts. It must poll without sleeping and format afterwards: CGameRun::Init
+writes 4254 lines for Tutorial 1 in a burst, and a slower reader loses whole
+laps of 2048 lines without any sign (a 50 ms poll saw 158 lines of Init).
+
+- What it holds: `==> GameRun::Run(): tick, seed, counter` and `--> X::Update():
+  seed, counter` for every part of 0x004E5030, `CMapObjectMgr::LogicUpdate():
+  size, CRCs` (zlib's adler32, 0x0058A740, 0x0062C980 from 1: the ids of the
+  tick's update slot, then the sizes of all 32 slots), every RegisterForLogicUpdate,
+  LogicUpdate, GetFreeSlot, CSettler and CBuilding constructor, SetEvent,
+  ConvertEventIntoGoal, CMapObjectMgr::Kill, CAIMain::PostAIEvent.
+- The original is deterministic: two runs of Tutorial 1 without input give the
+  same lines over 769 ticks, Init included.
+- The logic RNG (+0x4C/+0x50 of CStateGame, also +0x2C/+0x30 of 0x00A326C0)
+  starts at the constant 0x46F6F, counter 0 (0x00583830). The tick (+0x20) is 1
+  in the first Run. Tutorial 1 enters Run with counter 249, Tutorial 5 with 397.
+- 0x004B2DE0 in Logic::Update takes one RNG call per size^2 / 2000 tiles (32 per
+  tick at 256), plus 0x004B29E0 for a tile with a low nibble in the object flags:
+  the most frequent caller by far (0x004B2F2A 1899 of the first 3000 calls).
+- Other callers of the first 3000 calls (`tools/s4ref.sh rngwatch`, a debugger with a
+  hardware watchpoint on the seed: every write with the code's address and tick):
+  0x00458CC3 441, 0x00412BFE 192 (tree constructor, Init), 0x004B29FD 144, the
+  animals' 0x00415EC0/0x00415EE9 59 each, 0x00418xxx, 0x00524B75 20, 0x004533D2
+  27 (the settler's direction), 0x004450E0 15 and 0x004458F6 15 (a role's
+  constructor: a random timer 300-599 and the first update in 1-4 ticks).
+- Ids 1-6 are six entities of 0x00453490 (0x68 bytes, vtable 0x005C8238, type
+  0x44, kind 0), made by the entity table's constructor 0x00475150, what they
+  do is not identified. The port has them as CSpareEntity. With them the map's
+  ids 1-406 have the same kind and type as the original (compare_entities).
+- Reference run vs. port (Tutorial 1, 300 ticks): first differing line 842 of
+  Init, after the same objects: the building registers an update at once (delta
+  16) and makes settler 381 (type 69, without a CSettler line), the settlers'
+  role constructors register and draw. Then piles registering (type 16, delta 31).
+
+x86 and PowerPC run the same logic: the host's and the PowerBook's S4TRACE.txt
+are equal in all 4491 lines of 299 ticks (QEMU too).
+
+## LaunchAPPLServer "stops answering" (2026-11-04)
+
+It does not crash. Measured: after autotests under 45 s the port stays open
+(two in a row, probed for 15 s after each). After `randommap` (82 s) it was open
+for one probe, then closed for 8-12 minutes (closed 12:03:09, closed at the
+probe of 12:13:26, open 12:15:26) and came back by itself. The classic-mac-hardware
+MCP kills its LaunchAPPL client after 45 s (LAUNCHAPPL_TIMEOUT) while the app
+keeps running on the Mac; that abandoned connection is the likely cause, its
+length looks like a TCP timeout on the Mac (neither proven). `machw.py` retries for
+15 minutes, so a long run only delays the next one.

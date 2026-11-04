@@ -67,7 +67,8 @@ takes (menus -> game start -> playing -> saving).
       AddBuildingEx and the build menu) and PlayerExists (0x008076DC);
       AddPileEx/AddSettlers can now read the owners (g_pTiling) [5].
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
-      stand-in); the rest of 0x00402790 (object layer, flags arrays);
+      stand-in, but the map's entities 1-406 equal the original's, so it
+      blocks nothing in Phase 5); the rest of 0x00402790 (object layer, flags arrays);
       map chunk contents, the random-type chunks in S4_Main.
 - [ ] Where the triangle size 0x17DC28 and the GUI width 212 come from
       (CGameRun::Init / zoom setting); the camera's +0x30 margin.
@@ -93,8 +94,8 @@ takes (menus -> game start -> playing -> saving).
       (+0x1C), the sync checks every 256 ticks (0xFA3/0xFA6), 0x007B93E4.
 - [ ] The game's tick loop (0x004E512F): the script ticks once per frame
       for now.
-- [ ] RNG seed of the game logic (0x00A32A04 +0x4C; s4ref 0x9730DC7A at
-      tick 0x5E9): settler directions and tree frames differ until then.
+- [x] RNG seed of the game logic: 0x46F6F (0x00583830, 2026-11-04); the
+      directions and frames follow once the calls before them agree.
 - [ ] The rest of the map script API as the tutorials need it: RWM
       (object 0x0066063C +0x28), PressButton, SetMarker/ClearMarker,
       SetZoom, SetWorldCursor, Map.*, Buildings.*, Effects.*,
@@ -142,6 +143,23 @@ takes (menus -> game start -> playing -> saving).
       (unmodified?; so far only the strings match).
 - [ ] Phase 5 exit: Tutorial and the first Roman campaign mission play
       identically to s4ref (same map, seed, input -> same per-tick hash).
+      The measure is the logic trace (findings "The logic trace"), done
+      2026-11-04: `tools/s4ref.sh trace REF.txt 120` at the menu, autotest
+      `trace` + `tick <n>`, `tools/compare_trace.py REF.txt S4TRACE.txt
+      --ignore PostAIEvent`, `tools/compare_entities.py`,
+      `tools/trace_events.py`, `tools/s4ref.sh rngwatch`.
+- [ ] Phase 5 work list by the trace, in its order (Tutorial 1: first
+      differing line 842 of Init; ticks agree: 0):
+      1. The building's update at creation (delta 16) and its settler
+         (type 69, no CSettler line).
+      2. Settler role constructors: timer 0x004450E0, first update
+         0x004458F6, the second registration of types 29/32.
+      3. Piles' update (delta 31), 0x00456610 and the rest of Init until
+         tick 1 starts at counter 249 (Tutorial 5: 397).
+      4. Logic::Update's 0x004B2DE0 (object flags, 0x0040FCC0, 0x0040FC80).
+      5. The port's trace lines not there yet: ConvertEventIntoGoal, Kill,
+         PostAIEvent (with CAIMain).
+      Then the settlers' LogicUpdate tick by tick.
 
 ### Video and audio [6]
 
@@ -181,8 +199,12 @@ takes (menus -> game start -> playing -> saving).
 - [ ] LaunchAPPLServer stopped answering once after a profile run
       (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
       Again 2026-11-03: port 1984 open in test_connection, then
-      "Connection refused" on execute_binary (exit -13). Third time
-      2026-11-04 after a run of about 20 autotests.
+      "Connection refused" on execute_binary (exit -13). 2026-11-04 narrowed
+      down (findings "LaunchAPPLServer"): the server keeps running, the
+      port closes after a run over 45 s, when the MCP kills its client.
+      for 8-12 minutes. `machw.py` retries 15 minutes. Fix to decide: a
+      client that stays connected until the app quits (AGENTS.md names the
+      MCP as the only deployment path).
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.
 

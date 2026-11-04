@@ -1645,7 +1645,7 @@ S4_Main.exe,0x00453160,,?class:ISelectableSettlerRole..class:CSettler,unknown,ga
 S4_Main.exe,0x00453180,CSettler::CSettler,MapObjects/Settler/Settler.cpp,partial,no role
 S4_Main.exe,0x004533C0,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x00453470,,Settler.cpp?,unknown,class=CSettler vtable
-S4_Main.exe,0x00453490,,Settler.cpp?,unknown,class=CSettler ctor
+S4_Main.exe,0x00453490,CSpareEntity::CSpareEntity,MapObjects/MapObjectMgr.cpp,partial,type 0x44 kind 0; class name inferred; purpose unknown
 S4_Main.exe,0x004534D0,,Settler.cpp?,unknown,class=CSettler ctor
 S4_Main.exe,0x004535E0,,Settler.cpp?,unknown,class=CSettler ctor
 S4_Main.exe,0x00453640,,Settler.cpp?,unknown,class=CSettler range
@@ -2344,18 +2344,18 @@ S4_Main.exe,0x004750E0,,?class:CGroupMgr..class:CStateGame,unknown,gap
 S4_Main.exe,0x004750F0,,?class:CGroupMgr..class:CStateGame,unknown,gap
 S4_Main.exe,0x00475120,,?class:CGroupMgr..class:CStateGame,unknown,gap
 S4_Main.exe,0x00475130,,?class:CGroupMgr..class:CStateGame,unknown,gap
-S4_Main.exe,0x00475150,,?class:CGroupMgr..class:CStateGame,unknown,gap
+S4_Main.exe,0x00475150,CMapObjectMgr::CMapObjectMgr,MapObjects/MapObjectMgr.cpp,partial,six spare entities (MapObjectsInit); name inferred
 S4_Main.exe,0x004754A0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x00475610,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00475A37,Catch@00475a37,,library,region
 S4_Main.exe,0x00475A50,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
 S4_Main.exe,0x00475ECB,Catch@00475ecb,,library,region
-S4_Main.exe,0x00475F50,CMapObjectMgr::GetFreeSlot,MapObjects/MapObjectMgr.cpp,reconstructed,name from trace
+S4_Main.exe,0x00475F50,CMapObjectMgr::GetFreeSlot,MapObjects/MapObjectMgr.cpp,reconstructed,trace line
 S4_Main.exe,0x00475FE0,SetEntity,MapObjects/MapObjectMgr.cpp,partial,highest slot 0x00778A50
 S4_Main.exe,0x00476030,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
 S4_Main.exe,0x00476070,,?class:CMilitaryBuildingRole..class:CStateGame,unknown,gap
 S4_Main.exe,0x004763F0,SetEntity,MapObjects/MapObjectMgr.cpp,partial,removal lowers 0x00778A50
-S4_Main.exe,0x00476470,CMapObjectMgr::LogicUpdate,MapObjects/MapObjectMgr.cpp,partial,checksum and delete list not yet
+S4_Main.exe,0x00476470,CMapObjectMgr::LogicUpdate,MapObjects/MapObjectMgr.cpp,partial,checksum with the trace; delete list not yet
 S4_Main.exe,0x004767E0,CMapObjectMgr::RegisterForLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,32-slot wheel; trace ring not yet
 S4_Main.exe,0x00476940,CMapObjectMgr::UnregisterLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,
 S4_Main.exe,0x00476A90,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,gap
@@ -4414,7 +4414,7 @@ S4_Main.exe,0x004E4A30,,Main/LogicRingBuffer.h,unknown,class=CLogicRingBuffer pa
 S4_Main.exe,0x004E4B90,,LogicRingBuffer.cpp?,unknown,class=CLogicRingBuffer vtable
 S4_Main.exe,0x004E4BB0,,VCEvn_Logic.cpp?,unknown,class=VCEvn_Logic::?$CRingBuffer ctor
 S4_Main.exe,0x004E4BD0,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004E5030,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x004E5030,CGameRun::Run,Main/States/StateGame.cpp,partial,trace lines of every part; Logic+Script+fog only
 S4_Main.exe,0x004E5270,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004E5390,,?class:CStateGame..class:CGameChunkGeneral,unknown,gap
 S4_Main.exe,0x004E54D0,,?class:CStateGame..class:CGameChunkGeneral,unknown,gap
@@ -7037,7 +7037,7 @@ S4_Main.exe,0x005837C0,,?class:CBBObject..class:CGfxManager,unknown,gap
 S4_Main.exe,0x005837D0,,?class:CBBObject..class:CGfxManager,unknown,gap
 S4_Main.exe,0x00583800,,?class:CBBObject..class:CGfxManager,unknown,gap
 S4_Main.exe,0x00583810,,?class:CBBObject..class:CGfxManager,unknown,gap
-S4_Main.exe,0x00583830,,?class:CBBObject..class:CGfxManager,unknown,gap
+S4_Main.exe,0x00583830,CGameState::CGameState,Main/States/StateGame.cpp,partial,RNG start 0x46F6F; class name inferred
 S4_Main.exe,0x005839F0,,?class:CBBObject..class:CGfxManager,unknown,gap
 S4_Main.exe,0x00583A00,,?class:CBBObject..class:CGfxManager,unknown,gap
 S4_Main.exe,0x00583A10,,?class:CBBObject..class:CGfxManager,unknown,gap

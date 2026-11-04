@@ -6,6 +6,7 @@
 
 #include "win32.h"
 #include "s4_platform.h"
+#include "s4_trace.h"
 #include "ExeData.h"
 #include "GfxManager.h"
 #include "MapObjects/Building/Building.h"
@@ -251,6 +252,7 @@ CBuilding::CBuilding(int x, int y, int type, int player, int id, IBuildingRole *
 {
     m_nPosition = (unsigned int)(y << 16 | x);
     m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
+    S4TRACE("CBuilding::CBuilding(): entity id %u, player %u, building type %u, position (%u, %u)", id, player, type, x, y);
     const SBuildingInfo *info = GetBuildingInfo(m_nOwner & 0xF, type);
     if (info != NULL) {
         m_nDoorPosition = (unsigned int)((y + info->doorY) << 16) + (unsigned int)(x + info->doorX);
