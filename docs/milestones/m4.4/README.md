@@ -48,5 +48,6 @@ Comparison of the random map screen (Windows | PowerBook | differences):
   emulator run of the game. The released binary was relinked after these
   runs from the same sources and passed `randommap` in QEMU; the PowerBook's
   LaunchAPPLServer had stopped answering by then (docs/todo.md).
-- Not done: hardware objects (`ObjectHardware`, off by default in the
-  original too); see docs/plan.md.
+- Phase 4 closes with this milestone. Not done: hardware objects
+  (`ObjectHardware`, off by default in the original too), moved to Phase 8;
+  see docs/plan.md.

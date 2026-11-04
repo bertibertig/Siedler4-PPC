@@ -10,8 +10,9 @@ at the end.
 
 Status 2026-11-04: Phases 0-3 done (m1.1-m1.3, m2.1-m2.3, m3.1-m3.6:
 every front-end screen, scripted and compared on the PowerBook); Phase 4
-all but hardware objects (m4.1 map, landscape, objects, GUI in game; m4.2
-hardware landscape on RAVE; m4.3 free game; m4.4 random maps); first
+closed (m4.1 map, landscape, objects, GUI in game; m4.2 hardware landscape
+on RAVE; m4.3 free game; m4.4 random maps; hardware objects moved to Phase
+8; the items still marked [4] below are its smaller leftovers); first
 Phase 5 pieces (logic tick, soldiers walking by order). PowerBook: 60 ms
 per picture in Tutorial 1, 71 ms in Tutorial 5 with moving soldiers.
 
@@ -218,7 +219,8 @@ gets measured when it lands (memory "performance first").
 - [ ] Compose objects/GUI in the RAVE draw buffer and swap instead of
       reading the picture back (62 ms per full redraw on the PowerBook);
       measure VRAM write speed for the object pass first.
-- [ ] Hardware objects [plan Phase 4; size checked 2026-11-04: a second
+- [ ] Hardware objects [8; moved from Phase 4 by the owner 2026-11-04;
+      size checked: a second
       object pass with its 7 draw functions, 4444 palettes and texture
       pages; off by default in the original] (`ObjectHardware`, 0x18C3907A: two 512x512 object
       texture pages, the object device, filtering from `Filtering`).
