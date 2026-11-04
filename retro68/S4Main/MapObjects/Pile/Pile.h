@@ -9,6 +9,8 @@
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 
+#include <vector>
+
 #include "MapObjects/MapObjectMgr.h"
 
 class CPile : public IEntity {
@@ -18,6 +20,7 @@ public:
     SGfxObjectInfo *GetGfxInfo();      // 0x0041A230
     void LogicUpdate();                // 0x00419D10 -> 0x00419530
     void OnKilled();                   // 0x0041A130
+    void SetEvent(const SEntityEvent &event);  // 0x00471130
     // 0x0041A910: one good for the settler carrier, the settler's role
     // gets the pile in slot.
     void Reserve(unsigned short carrier, int slot);
@@ -45,6 +48,7 @@ private:
     };
     int RemoveReservation(unsigned short carrier);  // 0x0041BB10
 
+    std::vector<SEntityEvent> m_events; // +0x38
     SReservation m_reservations[8];    // +0x4C
     unsigned char m_nReservations;     // (+0x20 of the same object)
     bool m_bListable;                  // the role's +0x50: 1 for kind 3

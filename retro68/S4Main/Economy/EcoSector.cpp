@@ -4,6 +4,7 @@
 
 #include "win32.h"
 #include "MapObjects/MapObjectMgr.h"
+#include "MapObjects/Building/Building.h"
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
@@ -185,6 +186,85 @@ int CEcoSector::NearestPile(int good, int x, int y) const
         id = pile->m_nSectorNext;
     }
     return found;
+}
+
+// 0x0049B870
+int CEcoSector::NearestSettler(int type, int x, int y) const
+{
+    unsigned int best = 0xFFFFFFFF;
+    int found = 0;
+
+    for (unsigned int id = m_settlerHead[type]; id != 0;) {
+        IEntity *entity = GetEntity(id);
+
+        if ((entity->m_nFlags & 0x1000) != 0) {
+            unsigned int distance = (unsigned int)TileDistance(x - (int)(entity->m_nPosition & 0xFFFF),
+                                                               y - (int)(entity->m_nPosition >> 16));
+            if (distance < best) {
+                best = distance;
+                found = (int)id;
+            }
+        }
+        id = entity->m_nSectorNext;
+    }
+    return found;
+}
+
+// 0x0049B9B0. Not yet: the messages to the local player (no carrier, 0x99B
+// with 0x004F5E80; no tool, 0x0049BD40).
+int CEcoSector::RequestWorker(CBuilding *building, int type)
+{
+    if (SettlerClass(type) != 0)
+        return 0;
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
+    int id = NearestSettler(type, x, y);
+    SEntityEvent event;
+
+    event.type = 0;
+    if (id != 0) {
+        UnlistSettler(id);
+        building->Link((unsigned short)id);
+        event.event = 1;
+        event.data[0] = building->m_nId;
+        event.data[1] = 0;
+        event.data[2] = 0;
+        GetEntity((unsigned int)id)->SetEvent(event);
+        return id;
+    }
+    if ((int)m_nKeepCarriers >= (int)m_settlerCount[kSettlerCarrier] - (int)m_nWorkersOnWay)
+        return 0;
+    int tool = SettlerTool(building->m_nOwner & 0xF, type);
+
+    if (tool == 0) {
+        id = NearestSettler(kSettlerCarrier, x, y);
+        if (id == 0)
+            return 0;
+        StartWorker(id, type);
+        building->Link((unsigned short)id);
+        event.event = 0x16;
+        event.data[0] = type;
+        event.data[1] = building->m_nId;
+        event.data[2] = 0;
+        GetEntity((unsigned int)id)->SetEvent(event);
+        return id;
+    }
+    int pile = NearestPile(tool, x, y);
+
+    if (pile == 0)
+        return 0;
+    CPile *source = static_cast<CPile *>(GetEntity((unsigned int)pile));
+    id = NearestSettler(kSettlerCarrier, (int)(source->m_nPosition & 0xFFFF), (int)(source->m_nPosition >> 16));
+    if (id == 0)
+        return 0;
+    StartWorker(id, type);
+    source->Reserve((unsigned short)id, kRoleSlotPile);
+    building->Link((unsigned short)id);
+    event.event = 0x17;
+    event.data[0] = type;
+    event.data[1] = pile;
+    event.data[2] = building->m_nId;
+    GetEntity((unsigned int)id)->SetEvent(event);
+    return id;
 }
 
 // 0x0049C310

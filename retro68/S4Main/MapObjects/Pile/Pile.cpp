@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "win32.h"
+#include "s4_trace.h"
 #include "s4_platform.h"
 #include "GfxManager.h"
 #include "MapObjects/Pile/Pile.h"
@@ -46,6 +47,9 @@ CPile::CPile(int x, int y, int good, int count, int kind, int id)
                 sector->ListPile(good, m_nId);
             m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
         }
+    } else if (m_nPileKind == 1) {
+        // 0x00419940
+        m_bListable = true;
     } else if (m_nPileKind == 0) {
         // 0x0041C1A0: a building's output (kind 1, its input, and 4, a trade
         // building's, have no update)
@@ -61,6 +65,7 @@ void CPile::OnKilled()
     SetFixedTile(tile, 0);
     g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xFA) | 2);
     g_pBlocking[tile] &= 0xFD;
+    UnregisterLogicUpdate(m_nUpdateSlot, m_nId);
 }
 
 // The role's +0x14 and +0x0C (0x0041BEF0, 0x0041BF80): a pile with nothing
@@ -159,8 +164,32 @@ void CPile::CancelReserved(unsigned short carrier)
 // Kind 0, 0x0041C1D0: not yet the goods offered to the transports (0x0049D980).
 void CPile::LogicUpdate()
 {
-    if (m_nPileKind == 3 || m_nPileKind == 0)
+    // 0x00470CD0, 0x0041A840: event 8, a building's worker has come: an input
+    // pile's role +0x44 (0x00419980; not yet what it takes from the sector's
+    // lists, 0x0041A790, 0x0041AA50) starts its update. Not yet: event 7.
+    while (!m_events.empty()) {
+        SEntityEvent event = m_events.front();
+
+        m_events.erase(m_events.begin());
+        S4TRACE("ConvertEventIntoGoal(): event %u, type %u, data %u, %u, %u", event.event, event.type, event.data[0],
+                event.data[1], event.data[2]);
+        if (event.event == 8 && m_nPileKind == 1) {
+            m_bListable = false;
+            m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+        }
+    }
+    // Kind 1, 0x004199B0. Not yet: its goods asked for (0x0049C6E0).
+    if (m_nPileKind == 3 || m_nPileKind == 0 || (m_nPileKind == 1 && !m_bListable))
         m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+// 0x00471130
+void CPile::SetEvent(const SEntityEvent &event)
+{
+    S4TRACE("SetEvent(): id %u, event %u, type %u", m_nId, event.event, event.type);
+    if ((m_nFlags & 0x20000000) == 0)
+        m_nUpdateSlot = RegisterForLogicUpdate(1, m_nId);
+    m_events.push_back(event);
 }
 
 // 0x0041A230

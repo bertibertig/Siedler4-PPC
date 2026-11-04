@@ -23,14 +23,33 @@ class CDiggerRole : public CIdleWorkerRole {       // 0x00444CE0, 0x00444E60, 0x
 class CBuilderRole : public CIdleWorkerRole {      // 0x00447750 and following, 0x00447A10, 0x004477F0
 };
 
-class CFreeWorkerRole : public CIdleWorkerRole {   // 0x0044A520 and following, 0x0044B0B0, 0x0044AB80
+// What the workers with a house share: the way to the building and into it.
+class CHomeWorkerRole : public CIdleWorkerRole {
+public:
+    void Update(CSettler &settler);                // +0x1C
+    void NextGoal(CSettler &settler);              // +0x24
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // +0x38
+
+protected:
+    void EnterHome(CSettler &settler);             // the goal 0x18
+};
+
+class CFreeWorkerRole : public CHomeWorkerRole {   // 0x0044A520 and following, 0x0044B0B0, 0x0044AB80
 public:
     void StartGoal(CSettler &settler);
 };
 
+// The priests (role kind 9, vtable 0x005C7E0C, constructor 0x00452C70; file
+// name inferred) as far as the port has them: they wait around their temple.
+class CPriestRole : public CIdleWorkerRole {       // 0x004521E0, 0x004520D0
+public:
+    void StartGoal(CSettler &settler);
+    void Init(CSettler &settler);
+};
+
 // The house workers (role kind 4, vtable 0x005C7890, constructor 0x004586C0, file name
 // inferred) as far as the port has them: they stand until their house has work.
-class CHouseWorkerRole : public CIdleWorkerRole {  // 0x0044F040, 0x0044F6F0, 0x0044F3D0, 0x0044F020
+class CHouseWorkerRole : public CHomeWorkerRole {  // 0x0044F040, 0x0044F6F0, 0x0044F3D0, 0x0044F020
 public:
     void StartGoal(CSettler &settler);
 };

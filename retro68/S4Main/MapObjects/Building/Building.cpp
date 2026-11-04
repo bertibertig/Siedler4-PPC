@@ -10,6 +10,8 @@
 #include "ExeData.h"
 #include "GfxManager.h"
 #include "MapObjects/Building/Building.h"
+#include "Economy/EcoSector.h"
+#include "Pathing/TilesAndLinks.h"
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/TowerRoles.h"
@@ -173,6 +175,10 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
         pile.appearance = (signed char)TagInt(at, end, "appearance", 0);
         at = end;
     }
+    const char *inhabitant = FindTag(from, to, "inhabitant");
+    info.inhabitant = inhabitant != NULL ? (signed char)TagDefine(inhabitant, to) : 0;
+    info.productionDelay = (unsigned char)TagInt(from, to, "productiondelay", 0);
+    info.settlerNumber = TagInt(from, to, "dummyValue", 0);
     const char *kind = FindTag(from, to, "kind");
     info.kind = kind != NULL ? (unsigned char)HouseKind(kind, to) : 0;
     for (const char *at = from; (at = FindTag(at, to, "settler")) != NULL;) {
@@ -358,6 +364,23 @@ void CBuilding::LogicUpdate()
 void CBuilding::Schedule(int ticks)
 {
     m_nUpdateSlot = RegisterForLogicUpdate(ticks, m_nId);
+}
+
+// 0x0047A0E0 with the entity's +0x44
+void CBuilding::Link(unsigned short id)
+{
+    IEntity *entity = GetEntity(id);
+
+    m_links.push_back(id);
+    if (entity->m_nKind == 1)
+        static_cast<CSettler *>(entity)->m_pRole->SetSlot(0, m_nId);
+}
+
+// 0x0047A240
+void CBuilding::Broadcast(const SEntityEvent &event)
+{
+    for (unsigned int i = 0; i < m_links.size(); ++i)
+        GetEntity(m_links[i])->SetEvent(event);
 }
 
 // 0x0041F8E0
@@ -558,6 +581,38 @@ bool HasUpdate(int kind)
     return kind == 1 || kind == 0xE || kind == 0x11;
 }
 
+// 0x00457F10: (x, y) becomes the first tile of the spiral around it that is
+// free and in its eco sector.
+bool FreeTileInSector(int &x, int &y)
+{
+    unsigned int sector = RegionEco(g_pTileRegions[g_pTileLayer[0][y * g_nMapSize + x]]);
+    int dx, dy;
+
+    if (sector == 0)
+        return false;
+    for (int entry = 0; SpiralOffset(entry, dx, dy); ++entry) {
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        int tile = (int)ty * g_nMapSize + (int)tx;
+
+        if ((g_pBlocking[tile] & 0x21) == 0 && g_pMovingLayer[tile] == 0 &&
+            RegionEco(g_pTileRegions[g_pTileLayer[0][tile]]) == sector) {
+            x = (int)tx;
+            y = (int)ty;
+            return true;
+        }
+    }
+    return false;
+}
+
+// The roles whose update starts with asking for the worker.
+bool HasWorker(int kind)
+{
+    return kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 0x10;
+}
+
 }  // namespace
 
 CEyeCatcherRole::CEyeCatcherRole()
@@ -612,6 +667,8 @@ void CWorkBuildingRole::Init(CBuilding *building)
         if (entity != NULL && pile.appearance == 1 && m_nHouseKind != 4 && m_nHouseKind != 6 &&
             m_nHouseKind != 0xB)
             entity->m_nFlags &= ~0x100u;
+        if (id != 0)
+            building->Link((unsigned short)id);
     }
     // 0x00470C70: storage and trade 0xE; barracks, residence and the temples 0x1F (a small
     // temple's 0x0042955A without a free priest); the others 2
@@ -619,12 +676,190 @@ void CWorkBuildingRole::Init(CBuilding *building)
                : m_nHouseKind == 0xB || m_nHouseKind == 0xE || m_nHouseKind == 0x10 || m_nHouseKind == 0x11 ? 0x1F
                                                                                                             : 2;
     building->Schedule(m_nDelta);
+    if (HasWorker(m_nHouseKind))
+        m_nState = 1;
+    else if (m_nHouseKind == 0xE || m_nHouseKind == 0x11)
+        m_nState = 3;
 }
 
-// Port: the role's work is not in yet, the update only keeps its rhythm.
+// 0x00444350, 0x00438BF0, 0x00436690, 0x004307F0, 0x0042FFC0, 0x004352E0,
+// 0x00443110: state 1 asks for the worker, state 2 waits <productiondelay>
+// times 14 ticks. Not yet: the selected flag (vtable +0x58) and the work
+// (state 3; port: every 31 ticks as a house without goods); the other
+// kinds only keep their rhythm.
 void CWorkBuildingRole::LogicUpdate(CBuilding *building)
 {
-    building->Schedule(m_nDelta);
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    if (m_nHouseKind == 0xE) {
+        UpdateResidence(building);
+        return;
+    }
+    if (m_nHouseKind == 0x11) {
+        UpdateBigTemple(building);
+        return;
+    }
+    switch (m_nState) {
+    case 1:
+        if (RequestInhabitant(building))
+            m_nState = 3;
+        else
+            building->Schedule(0x1F);
+        return;
+    case 2:
+        if (info->productionDelay < m_nWait) {
+            m_nWait = 0;
+            m_nState = 3;
+            building->Schedule(1);
+        } else {
+            ++m_nWait;
+            building->Schedule(0xE);
+        }
+        return;
+    case 3:
+        building->Schedule(0x1F);
+        return;
+    default:
+        building->Schedule(m_nDelta);
+        return;
+    }
+}
+
+// 0x00437690. Not yet: the settlers' limit of the player (0x0072CDDC, 2500
+// below 5 players), the statistics and the message of the last one, the
+// selected flag.
+void CWorkBuildingRole::UpdateResidence(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    if (m_nState == 2) {
+        if (m_nWait <= info->productionDelay) {
+            ++m_nWait;
+            building->Schedule(0xE);
+        } else if (m_nSettlers < info->settlerNumber) {
+            m_nWait = 0;
+            m_nState = 3;
+            building->Schedule(1);
+        }
+        return;
+    }
+    if (m_nState != 3 || m_nSettlers >= info->settlerNumber)
+        return;
+    int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
+
+    if (FreeTileInSector(x, y) && AddSettler(x, y, building->m_nOwner >> 4, info->inhabitant) > 0 &&
+        ++m_nSettlers >= info->settlerNumber)
+        return;
+    if (info->productionDelay == 0) {
+        building->Schedule(0x1F);
+    } else {
+        m_nWait = 0;
+        building->Schedule(0xE);
+        m_nState = 2;
+    }
+}
+
+// 0x0041E8C0, 0x0041E970: a new priest when the door's tile is free, up to 10.
+void CWorkBuildingRole::UpdateBigTemple(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    if (m_nState == 2) {
+        if (m_nWait <= info->productionDelay) {
+            ++m_nWait;
+            building->Schedule(0xE);
+        } else {
+            m_nWait = 0;
+            m_nState = 3;
+            building->Schedule(1);
+        }
+        return;
+    }
+    if (m_nState != 3)
+        return;
+    if ((building->m_nFlags & 0x1000) != 0) {
+        int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
+        int tile = y * g_nMapSize + x;
+
+        if ((g_pBlocking[tile] & 1) == 0 && g_pMovingLayer[tile] == 0) {
+            AddSettlersAround(x, y, building->m_nOwner >> 4, info->inhabitant, 1);
+            ++m_nSettlers;
+        }
+    }
+    if (m_nSettlers >= 10)
+        return;
+    if (info->productionDelay != 0) {
+        m_nWait = 0;
+        building->Schedule(0xE);
+        m_nState = 2;
+    } else {
+        building->Schedule(0x1F);
+    }
+}
+
+// 0x00429520
+bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
+{
+    if (m_nWorker != 0)
+        return true;
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    if (sector == NULL)
+        return false;
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    m_nWorker = (unsigned short)sector->RequestWorker(building, info->inhabitant);
+    if (m_nWorker != 0)
+        return true;
+    building->Schedule(0x1F);
+    return false;
+}
+
+// 0x004441F0, 0x00438B00, 0x00436520, 0x00430790, 0x0042FF50, 0x004351A0,
+// 0x00442F40. Not yet: a simple house's type 0x1B, the Roman mine's place,
+// the workshop's vehicle (+0x17E), the piles' flag 0x10 (vtable +0x48).
+bool CWorkBuildingRole::Enter(CBuilding *building, int id)
+{
+    CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    // workup, production, workshop, mine: the piles start to wait for goods
+    // and the worker is at the place of the door
+    bool inside = m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 5 || m_nHouseKind == 7;
+
+    if (!m_bInhabited) {
+        m_bInhabited = true;
+        m_nWorker = (unsigned short)id;
+        if (inside && (building->m_nFlags & 0x1000) != 0) {
+            SEntityEvent event;
+
+            event.event = 8;
+            event.type = 0;
+            event.data[0] = building->m_nId;
+            event.data[1] = 0;
+            event.data[2] = 0;
+            building->Broadcast(event);
+        }
+    }
+    settler->m_nAction = 10;
+    settler->m_nFlags &= 0xFFFFFEFF;
+    if (inside) {
+        settler->m_nFlags |= 0x80000;
+        float dy = (float)((int)(building->m_nDoorPosition >> 16) - (int)(building->m_nPosition >> 16));
+
+        settler->m_fInsideX = ((float)((int)(building->m_nDoorPosition & 0xFFFF) - (int)(building->m_nPosition & 0xFFFF)) -
+                               dy * 0.5f) * 24.0f;
+        settler->m_fInsideY = dy * 24.0f * 0.5f;
+    }
+    if (info->productionDelay != 0 || m_nHouseKind == 7) {
+        m_nWait = 0;
+        building->Schedule(0xE);
+        m_nState = 2;
+    } else {
+        building->Schedule(0x1F);
+        if (m_nHouseKind == 1 || m_nHouseKind == 8)
+            m_nState = 2;
+    }
+    return true;
 }
 
 // 0x0042FAA0: the picture and its patches. Not yet: the update before

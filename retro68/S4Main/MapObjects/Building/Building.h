@@ -41,6 +41,9 @@ struct SBuildingInfo {
     } patches[10];                     // the PERMANENT ones
     int hotX, hotY;                    // +0x00, +0x01
     int pileCount;                     // +0x39
+    signed char inhabitant;            // +0x1DE: the settler type working here
+    unsigned char productionDelay;     // +0x1E0
+    int settlerNumber;                 // +0x1F0: <dummyValue>, a residence's settlers
     struct SPile {                     // +0x3C + i * 0x10
         signed char x, y;              // +0x00, +0x01: tile from the building's place
         signed char good, type;        // +0x02, +0x03
@@ -66,6 +69,9 @@ public:
     virtual void LogicUpdate(CBuilding *) {}
     // vtable +0x4C: settler id enters the building.
     virtual bool Enter(CBuilding *building, int id) = 0;
+    // vtable +0x78 (0x00429520): asks the sector for the role's worker; true
+    // with one on its way.
+    virtual bool RequestInhabitant(CBuilding *) { return false; }
     // +0x1D of the military roles (CFogging reads it for types 0x2E-0x30).
     virtual bool FlagShown() const { return false; }
 };
@@ -111,13 +117,23 @@ public:
 // and their update. Port: drawn as the eye catcher; the work is not in yet.
 class CWorkBuildingRole : public CEyeCatcherRole {
 public:
-    explicit CWorkBuildingRole(int kind) : m_nHouseKind(kind) {}
+    explicit CWorkBuildingRole(int kind)
+        : m_nHouseKind(kind), m_nDelta(0), m_nState(0), m_nWait(0), m_nSettlers(0), m_bInhabited(false), m_nWorker(0) {}
     void Init(CBuilding *building);    // 0x00444070, 0x00442DB0, 0x00436370, ...
     void LogicUpdate(CBuilding *building);
+    bool Enter(CBuilding *building, int id);
+    bool RequestInhabitant(CBuilding *building);
 
 private:
+    void UpdateResidence(CBuilding *building);
+    void UpdateBigTemple(CBuilding *building);
     int m_nHouseKind;
     int m_nDelta;
+    unsigned char m_nState;            // +0x04: 1 no worker, 2 he settles, 3 at work
+    unsigned char m_nWait;             // +0x05
+    unsigned char m_nSettlers;         // +0x17C: a residence's so far
+    bool m_bInhabited;                 // +0x1D
+    unsigned short m_nWorker;          // +0x08
 };
 
 class CBuilding : public IEntity {
@@ -129,7 +145,13 @@ public:
     void LogicUpdate();                // 0x004203B0
     // 0x00470C70: the next logic update in ticks.
     void Schedule(int ticks);
+    // vtable +0x74 (0x0047A0E0): the entity id belongs to the building (a
+    // settler takes it as its home).
+    void Link(unsigned short id);
+    // vtable +0x7C (0x0047A240): event to the entities that belong to it.
+    void Broadcast(const SEntityEvent &event);
 
+    std::vector<unsigned short> m_links;
     unsigned char m_nOwner;            // +0x20: player << 4 | tribe
     unsigned char m_nBuildingType;     // +0x44
     unsigned int m_nFlagPosition;      // +0x4C: y << 16 | x

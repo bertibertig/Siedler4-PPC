@@ -13,10 +13,11 @@
 
 namespace {
 
-enum { kTribes = 5, kTypes = 0x46 };
+enum { kTribes = 5, kTypes = 0x46, kAnimLists = 12 };
 
 signed char gRoleKind[kTribes][kTypes];
 unsigned char gTool[kTribes][kTypes];
+unsigned short gAnimList[kTribes][kTypes][kAnimLists];
 
 // The role names SettlerValues.xml uses and their kinds (0x00493E00; the
 // values of DIGGER_ROLE, BUILDER_ROLE and SOLDIER_ROLE are in registers
@@ -62,6 +63,7 @@ void LoadSettlerValues()
                                                 "RACE_TROJAN"};
     memset(gRoleKind, -1, sizeof(gRoleKind));
     memset(gTool, 0, sizeof(gTool));
+    memset(gAnimList, 0, sizeof(gAnimList));
     unsigned int size;
     unsigned char *data = FileExLoad("GameData\\SettlerValues.xml", &size);
     if (data == NULL) {
@@ -104,10 +106,32 @@ void LoadSettlerValues()
                 if (toolEnd != NULL)
                     gTool[tribe][type] = (unsigned char)GetDefine(tool, (size_t)(toolEnd - tool));
             }
+            if (type > 0 && type < kTypes) {
+                static const char kAnimList[] = "<animList>";
+                int index = 0;
+
+                for (const char *list = at; index < kAnimLists && (list = strstr(list, kAnimList)) != NULL && list < end;
+                     ++index) {
+                    list += sizeof(kAnimList) - 1;
+                    const char *listEnd = strchr(list, '<');
+                    if (listEnd != NULL)
+                        gAnimList[tribe][type][index] = (unsigned short)GetDefine(list, (size_t)(listEnd - list));
+                }
+            }
             at = end;
         }
     }
     delete[] text;
+    // The other tribes' blocks only name what differs from the Romans'.
+    for (int other = 1; other < kTribes; ++other) {
+        for (int type = 1; type < kTypes; ++type) {
+            if (gRoleKind[other][type] >= 0)
+                continue;
+            gRoleKind[other][type] = gRoleKind[0][type];
+            gTool[other][type] = gTool[0][type];
+            memcpy(gAnimList[other][type], gAnimList[0][type], sizeof(gAnimList[0][type]));
+        }
+    }
     BBSupportTracePrintF(1, "SettlerValues.xml: %d settler roles (%u bytes)", known, size);
 }
 
@@ -118,9 +142,16 @@ int SettlerTool(int tribe, int type)
     return gTool[tribe][type];
 }
 
+int SettlerAnimList(int tribe, int type, int index)
+{
+    if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes || index < 0 || index >= kAnimLists)
+        return 0;
+    return gAnimList[tribe][type][index];
+}
+
 ISettlerRole::ISettlerRole()
     : m_nState(0), m_nResult(0), m_nStepTicks(0), m_nFrames(1), m_nTicks(0), m_nFrameZero(0), m_nGood(0), m_nX(0),
-      m_nY(0), m_nSelf(0), m_nHome(0), m_nTarget(0)
+      m_nY(0), m_nSelf(0), m_nDestination(0), m_nOrigin(0), m_nHome(0), m_nTarget(0)
 {
 }
 
@@ -179,6 +210,23 @@ void ISettlerRole::UpdateWalk(CSettler &settler)
 void ISettlerRole::Abort(CSettler &settler)
 {
     settler.AssignJob();
+}
+
+// 0x00459750
+bool ISettlerRole::CheckHome(CSettler &settler)
+{
+    if (m_nHome == 0) {
+        Abort(settler);
+        return false;
+    }
+    return true;
+}
+
+// 0x00458FE0
+void ISettlerRole::SetDestination(CSettler &settler, unsigned int position)
+{
+    m_nOrigin = settler.m_nPosition;
+    m_nDestination = position;
 }
 
 // 0x00458CE0

@@ -1951,3 +1951,49 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
 - A missing script function makes a stub return nil; `Goods.Amount(...) < 1` was the script
   error per tick. Without it the logic zone fell from a 14 ms to a 2.5 ms median.
 
+## The worker call (m5.7, 2026-11-04)
+
+- The buildings' update has the same head in the roles workup 0x00444350, simple 0x00438BF0,
+  production 0x00436690, gather 0x004307F0, farm 0x0042FFC0, mine 0x004352E0, workshop 0x00443110
+  and small temple 0x00439810. State 1 calls +0x78 (0x00429520): the tile of the flag must be
+  in an eco sector, then 0x0049B9B0 gives the worker. With a worker: state 3 and no new
+  update; the arrival registers the building again. Without: 0x1F ticks, and once more at
+  the update's end (two lines in the trace).
+- 0x0049B9B0: a free settler of the type (nearest to the building, flag 0x1000) gets event
+  1 {building}. Else, when the sector has more carriers than `m_nKeepCarriers` + on their way: a
+  type without a tool takes the nearest carrier, event 0x16 {type, building}; one with a tool
+  takes the pile nearest the building and the carrier nearest that pile, event 0x17 {type, pile,
+  building}. Each links the settler to the building.
+- A building's list (0x0047A0E0, vtable +0x74; 0x0047A240, vtable +0x7C sends an event to all of it)
+  holds its piles from their making and then the worker; the entity's +0x44 slot 0 is the
+  settler's home (role +0x20).
+- Carrier 0x00445FE0: 0x16 changes the type at once (0x004466C0), the new role takes the home and
+  the settler sets itself event 1. 0x17 starts job 0xF0, `JOB_CARRIER_GET_GOOD_CHANGE_JOB_COME_TO_WORK`:
+  to the pile, the tool, goal 0x27 does the same as 0x16.
+- Event 1 on house and free workers (0x0044F720, 0x0044B0E0): 0x00458FE0 sets role +0x18, the door
+  (+0x48), and +0x1C, where it stands (its call pops three arguments, the decompiler shows two); job
+  = the type's first `<animList>` in SettlerValues.xml (0x0072E164), the CHECKIN job. Goal 0xA:
+  the house worker goes to the door + the goal's offset, the free worker to the door; goal 0x18
+  calls the building's +0x4C. At a list's end the state is 0x11 without an update (0x0044F6F0).
+- +0x4C: workup, production, workshop, mine: the first worker sends event 8 {building} to the
+  building's list (only with its flag 0x1000), flag 0x80000 on the settler and his place at the door
+  (x = (dx - dy / 2) * 24, y = dy * 12). All: state 2 and 14 ticks, `productiondelay` + 1 times, then state 3.
+  Without a delay 31 ticks (simple and farm go on in state 2, gather and the others in 3). A mine
+  always has state 2.
+- A pile's events: 0x0041A840 (+0x6C). Event 8 on an input pile (kind 1, role 0x005C3958) clears
+  +0x50 and starts its update of 31 ticks (0x00419980), both +0x44 and 0x004199B0 register, so two lines;
+  0x004199B0 is the one that asks for goods (0x0049C6E0). A pile in the end goes out of its update
+  slot (0x0041A130).
+- A slot freed by the delete at a tick's end (0x004763F0) lowers the next free slot, so ids come back
+  32 ticks after the kill.
+- SettlerValues.xml's blocks of the Vikings, Mayas, Dark tribe and Trojans name 8-14 settlers, the
+  Romans 41: the others take the Romans' values (role, tool, lists) for the rest, as the
+  carrier of player 2 in Tutorial 5 shows.
+- Residence 0x00437690: state 3 makes one settler (`inhabitant`) on the first free tile of the door's
+  spiral in its sector (0x00457F10), up to +0x1F0, the XML's `dummyValue` (10, ...), then
+  state 2. Big temple 0x0041E8C0: a priest (type 45) when the door's tile is free, up to 10. A
+  priest (kind 9) waits 1-16 ticks (0x004521E0, `Random & 0xF`).
+- The reference's trace at times has `LogicUpdate(): id` where the port has the merged line `LogicUpdate()
+  + RegisterForLogicUpdate()`: always the update after three one-tick waits. The next update comes at
+  the same tick and the seed is equal; cause not known.
+

@@ -25,11 +25,11 @@ public:
     void Init(CSettler &settler);                  // +0x2C, 0x00445450
     void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // +0x38, 0x00445FE0
     void Abort(CSettler &settler);                 // +0x40, 0x00445E80
+    void ChangeToWorker(CSettler &settler, bool list);
     void SetSlot(int slot, unsigned short id);     // +0x50, 0x004465E0
     bool SetWorkerType(int type);                  // +0x74, 0x004466A0
 
     unsigned short m_nPile;            // +0x14: the pile it takes from
-    unsigned int m_nOrigin;            // +0x1C: where it started from
     unsigned char m_nCarried;          // +0x2C: the good it carries
     unsigned char m_nWorkerType;       // +0x2D: the type it will change to
     unsigned short m_nIdleTimer;       // +0x34

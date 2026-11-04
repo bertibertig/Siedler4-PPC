@@ -191,8 +191,12 @@ void MapObjectsLogicUpdate()
         entity->LogicUpdate();
     }
     std::vector<unsigned short> &killed = gKilled[gUpdateSlot];
-    for (size_t i = 0; i < killed.size(); ++i)
+    for (size_t i = 0; i < killed.size(); ++i) {
+        // 0x004763F0
         delete gEntities[killed[i]];
+        if (killed[i] < gNextSlot)
+            gNextSlot = killed[i];
+    }
     killed.clear();
     gUpdateSlot = (gUpdateSlot + 1) & 0x1F;
 }
@@ -206,7 +210,7 @@ void KillEntity(unsigned int id)
     if (entity == NULL || entity->m_bKilled)
         return;
     entity->m_bKilled = true;
-    S4TRACE("CMapObjectMgr::Kill(): id %u, type %u / %u, 0", id, entity->m_nKind, entity->m_nType);
+    S4TRACE("CMapObjectMgr::Kill(): id %u, type %u / %u, attacker 0", id, entity->m_nKind, entity->m_nType);
     unsigned int flags = entity->m_nFlags;
 
     flags = (flags & 0x1000000) == 0 ? flags & ~0x100000u : flags | 0x100000;

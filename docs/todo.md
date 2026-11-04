@@ -28,18 +28,21 @@ python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/b
 - Progress measure: Tutorial 1 now agrees over all 967 reference ticks (m5.5, PowerBook);
   add ticks by a longer reference trace or by giving the game orders.
 - Next, in this order:
-  1. Tutorial 5 from tick 3 (`tests/autotest/m5-trace-t5.txt`; m5.6: ticks 1-2 equal):
-     buildings call their workers (LogicUpdate of type 8, SetEvent 22, 23; 0x0049B9B0 finds
-     the settler), from tick 4 carriers change their job (595 to type 13, 636 to 8). The
-     building roles' +0x0C replace `CWorkBuildingRole::LogicUpdate`'s rhythm.
-  2. The economy behind the workers' tools: transports (0x0049CD00, 0x0049B360,
-     0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980), the
-     specialists' requests (0x0049BF80), the strike (0x004A1190), building sites.
-  3. Performance (m5.6): T5 with soldiers 70.5 ms median per picture, logic 2.5 ms. Compose
-     39.9 ms and objects 19.1 ms stay above m5.1's ~31 and ~10; the budget now has 0.5 ms left.
-  4. Small differences from m5.5: tick 712 settler 402 is updated without a new
-     registration in the original; flags bit 0x40000000 on 382-384 (in the tower at
-     115, 90) at tick 967.
+  1. Tutorial 5 from tick 63 (`tests/autotest/m5-trace-t5.txt`; m5.7: seed equal for ticks
+     1-64): an input pile, once its worker is in (event 8), asks for its goods (0x004199B0
+     -> 0x0049C6E0), a carrier gets event 10 {0, source pile, target pile} and its job 0x98
+     (first pair at tick 63: 630 with data 0, 676, 514). So: transports (0x0049CD00,
+     0x0049B360, 0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980,
+     0x0041A790, 0x0041AA50).
+  2. The buildings' work behind `CWorkBuildingRole`'s state 3 (the workers' events 3, 4, 5, 9;
+     their goals 0-5, 0x10), the specialists' requests (0x0049BF80), the strike (0x004A1190),
+     building sites.
+  3. Performance (m5.7): T5 with soldiers 71.0 ms median per picture, logic 2.0 ms. Compose
+     39.3 ms and objects 17.8 ms stay above m5.1's ~31 and ~10; the budget is used up.
+  4. Small differences: flags bit 0x40000000 on 382-384 (in the tower at 115, 90) at
+     T1's tick 967. The reference's updates without a registration line after three one-tick
+     waits (T1 tick 712, T5 ticks 34, 54, 60...) keep seed and next update equal; cause in the
+     original not known, the port does not copy it.
   5. Planner, not in yet: cases 3-6 (alliances), danger cost 0x00518F80 (flag 0x20), path
      0x00519160 (flag 0x80), block lists 0x0083DC2C / 0x00522F50, water blocking 0x00522750,
      0x005229C0, EcoSectorSplit, followers and walk kinds 3/4. Assumptions to check when

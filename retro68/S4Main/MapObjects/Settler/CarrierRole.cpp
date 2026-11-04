@@ -3,12 +3,32 @@
 #include "win32.h"
 #include "MapObjects/Settler/CarrierRole.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Building/Building.h"
 #include "MapObjects/Pile/Pile.h"
 #include "Economy/EcoSector.h"
 #include "Pathing/Walking.h"
 
+namespace {
+
+// The new worker's home and its way there (the ends of 0x00445FE0's case
+// 0x16 and 0x00445880's case 0x27).
+void GoToHome(CSettler &settler, unsigned short home)
+{
+    settler.m_pRole->SetHome(home);
+    SEntityEvent event;
+
+    event.event = 1;
+    event.type = 0;
+    event.data[0] = home;
+    event.data[1] = 0;
+    event.data[2] = 0;
+    settler.SetEvent(event);
+}
+
+}  // namespace
+
 CCarrierRole::CCarrierRole()
-    : m_nPile(0), m_nOrigin(0), m_nCarried(0), m_nWorkerType(0), m_nIdleTimer(0), m_nIdleAfter((unsigned short)(g_gameLogic.Random() % 300 + 300))
+    : m_nPile(0), m_nCarried(0), m_nWorkerType(0), m_nIdleTimer(0), m_nIdleAfter((unsigned short)(g_gameLogic.Random() % 300 + 300))
 {
 }
 
@@ -122,14 +142,18 @@ void CCarrierRole::StartGoal(CSettler &settler)
         return;
     case 0x1A:
         if (m_nWorkerType != 0) {
-            // 0x004466C0. The role is gone afterwards.
-            int type = m_nWorkerType;
-            CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+            ChangeToWorker(settler, true);
+            return;
+        }
+        Abort(settler);
+        return;
+    case 0x27:
+        if (m_nWorkerType != 0 && m_nHome != 0) {
+            // The role is gone afterwards.
+            unsigned short home = m_nHome;
 
-            if (sector != NULL)
-                sector->EndWorker(settler.m_nId);
-            m_nWorkerType = 0;
-            settler.ChangeType(type, true, true);
+            ChangeToWorker(settler, false);
+            GoToHome(settler, home);
             return;
         }
         Abort(settler);
@@ -154,6 +178,14 @@ void CCarrierRole::StartGoal(CSettler &settler)
 void CCarrierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
 {
     switch (event.event) {
+    case 1:
+        if (m_nHome == event.data[0]) {
+            SetDestination(settler, static_cast<CBuilding *>(GetEntity(m_nHome))->m_nDoorPosition);
+            int index = SettlerAnimList(settler.m_nOwner & 0xF, settler.m_nType, 0);
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, index), index);
+            return;
+        }
+        break;
     case 7:
     case 9:
         if (m_nHome == 0 || event.event != 7)
@@ -163,13 +195,7 @@ void CCarrierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &e
         return;
     case 0x14:
         if (m_nWorkerType != 0) {
-            int type = m_nWorkerType;
-            CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
-
-            if (sector != NULL)
-                sector->EndWorker(settler.m_nId);
-            m_nWorkerType = 0;
-            settler.ChangeType(type, true, false);
+            ChangeToWorker(settler, false);
             return;
         }
         break;
@@ -179,12 +205,39 @@ void CCarrierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &e
             return;
         }
         break;
+    case 0x16:
+        if (m_nWorkerType == event.data[0] && m_nHome == event.data[1]) {
+            unsigned short home = m_nHome;
+
+            ChangeToWorker(settler, false);
+            GoToHome(settler, home);
+            return;
+        }
+        break;
+    case 0x17:
+        if (m_nWorkerType == event.data[0] && m_nPile == event.data[1] && m_nHome == event.data[2]) {
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0xF0), 0xF0);
+            return;
+        }
+        break;
     default:
         if ((settler.m_nFlags & 0x20000000) == 0)
             settler.Schedule(1);
         return;
     }
     Abort(settler);
+}
+
+// 0x004466C0. The role is gone afterwards.
+void CCarrierRole::ChangeToWorker(CSettler &settler, bool list)
+{
+    int type = m_nWorkerType;
+    CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+    if (sector != NULL)
+        sector->EndWorker(settler.m_nId);
+    m_nWorkerType = 0;
+    settler.ChangeType(type, true, list);
 }
 
 // 0x00445E80, 0x00459470. Not yet: the strike's list (0x004A16C0), the
@@ -212,6 +265,8 @@ void CCarrierRole::SetSlot(int slot, unsigned short id)
 {
     if (slot == kRoleSlotPile)
         m_nPile = id;
+    else
+        ISettlerRole::SetSlot(slot, id);
 }
 
 // 0x004466A0

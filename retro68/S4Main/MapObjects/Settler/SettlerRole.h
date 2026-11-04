@@ -35,7 +35,7 @@ struct SSettlerGoal {
 // 0x00493E00; 0x00455E70 makes the role of the kind).
 enum {
     kRoleCarrier = 1, kRoleDigger = 2, kRoleBuilder = 3, kRoleHouseWorker = 4, kRoleFreeWorker = 5,
-    kRoleSoldier = 7, kRoleSquadLeader = 0x17,
+    kRoleSoldier = 7, kRolePriest = 9, kRoleSquadLeader = 0x17,
 };
 
 class ISettlerRole {
@@ -65,8 +65,17 @@ public:
     virtual void ConvertEventIntoGoal(CSettler &, const SEntityEvent &) {}
     // +0x40 (0x00459470): the goals are given up: the type's default list.
     virtual void Abort(CSettler &settler);
-    // +0x50: an entity for the role's slot (kRoleSlotPile), 0 clears it.
-    virtual void SetSlot(int, unsigned short) {}
+    // +0x50 (0x00459410): an entity for the role's slot (kRoleSlotPile, 0 the
+    // home building), 0 clears it.
+    virtual void SetSlot(int slot, unsigned short id)
+    {
+        if (slot == 0)
+            m_nHome = id;
+    }
+    // +0x7C (0x00459750): without a home the goals are given up.
+    bool CheckHome(CSettler &settler);
+    // 0x00458FE0: from here to the tile position.
+    void SetDestination(CSettler &settler, unsigned int position);
     // +0x74: the type a carrier will change to.
     virtual bool SetWorkerType(int) { return false; }
     // 0x00458CE0: the picture's state up to the current tick (called by
@@ -86,6 +95,8 @@ public:
     unsigned char m_nGood;             // +0x0B: a goal's entity
     unsigned short m_nX, m_nY;         // +0x0E, +0x10: the goal's tile
     unsigned short m_nSelf;            // +0x12: the settler's id
+    unsigned int m_nDestination;       // +0x18
+    unsigned int m_nOrigin;            // +0x1C
     unsigned short m_nHome;            // +0x20
     unsigned short m_nTarget;          // +0x22
 };
@@ -96,6 +107,9 @@ int SettlerRoleKind(int tribe, int type);
 // The byte at 0x0072E14D per tribe and settler type: the good the type
 // needs as its tool (SettlerValues.xml <tool>), 0 none.
 int SettlerTool(int tribe, int type);
+// The word list at 0x0072E164 per tribe and settler type: the job list of
+// the type's <animList> at index, 0 none.
+int SettlerAnimList(int tribe, int type, int index);
 // Port: SettlerValues.xml for SettlerRoleKind (the original reads it with
 // the other settler values at the game's start).
 void LoadSettlerValues();

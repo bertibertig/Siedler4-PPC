@@ -38,6 +38,11 @@ public:
     void AddStock(int good, int delta);
     // 0x0041B630: the nearest pile of good with something not reserved.
     int NearestPile(int good, int x, int y) const;
+    // 0x0049B870: the nearest of type's list on the map (flag 0x1000).
+    int NearestSettler(int type, int x, int y) const;
+    // 0x0049B9B0: the worker of type for building: a free one, else a
+    // carrier that changes, with its tool from the nearest pile; its id or 0.
+    int RequestWorker(class CBuilding *building, int type);
     // 0x0049C310: type's (digger, builder) request changes by delta.
     void ChangeWorkerRequest(int type, int delta);
     // 0x0049DAE0: at the game's start up to 5 of each as far as tools lie.
