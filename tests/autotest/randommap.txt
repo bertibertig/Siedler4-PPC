@@ -1,0 +1,68 @@
+# Phase 4: the random map. Main menu with the GOG products (Add On, Mission
+# CD) -> Einzelspieler -> Freies Spiel -> "?" (dialog 7 of the start
+# screens' GUI set), seed typed: the code 94CQHO30 (512, no mirror, 70 %,
+# medium, 2 players) -> preview -> Start -> game settings -> Romans -> game.
+# Reference: s4ref, same steps: .s4ref-out/rm/.
+timeout 180
+wait 3000
+shot rm-01-menu
+click 630 255
+wait 1500
+shot rm-02-single
+click 550 420
+wait 3000
+shot rm-03-maps
+click 675 275
+wait 3000
+click 240 250
+wait 500
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key Backspace
+wait 300
+key 1
+wait 300
+key 2
+wait 300
+key 3
+wait 300
+key 4
+wait 300
+key 5
+wait 300
+key Return
+wait 1000
+move 700 590
+wait 500
+shot rm-04-code
+click 613 548
+wait 4000
+move 700 590
+wait 500
+shot rm-05-preview
+click 695 548
+wait 8000
+move 790 590
+wait 500
+shot rm-06-settings
+click 490 388
+wait 1000
+click 700 545
+wait 30000
+move 790 590
+wait 500
+shot rm-07-game
+wait 10000
+shot rm-08-later

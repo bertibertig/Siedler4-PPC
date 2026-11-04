@@ -20,7 +20,7 @@ shot m32-corner pointer
 move 797 597
 wait 500
 shot m32-edge pointer
-click 630 220
+click 630 254
 wait 1500
 move 594 312
 wait 500

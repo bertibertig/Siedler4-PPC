@@ -7,7 +7,7 @@
 # .s4ref-out/m3/loadgame-*.png.
 timeout 90
 wait 3000
-click 630 359
+click 630 394
 wait 2000
 click 360 345
 wait 2000
@@ -29,7 +29,7 @@ wait 2000
 move 790 590
 wait 500
 shot m3-loadgame-menu
-click 630 254
+click 630 289
 wait 2000
 move 790 590
 wait 500

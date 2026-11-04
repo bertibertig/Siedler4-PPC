@@ -175,7 +175,8 @@ static void ScriptStep(void)
             UINT key = strcmp(argument, "Escape") == 0 ? VK_ESCAPE : strcmp(argument, "Return") == 0 ? VK_RETURN
                      : strcmp(argument, "Space") == 0 ? VK_SPACE : strcmp(argument, "Left") == 0 ? VK_LEFT
                      : strcmp(argument, "Right") == 0 ? VK_RIGHT : strcmp(argument, "Up") == 0 ? VK_UP
-                     : strcmp(argument, "Down") == 0 ? VK_DOWN : (UINT)(unsigned char)argument[0];
+                     : strcmp(argument, "Down") == 0 ? VK_DOWN : strcmp(argument, "Backspace") == 0 ? VK_BACK
+                     : (UINT)(unsigned char)argument[0];
 
             S4SetKeyState((int)key, 1);
             S4PostInput(WM_KEYDOWN, key, 0x00000001);

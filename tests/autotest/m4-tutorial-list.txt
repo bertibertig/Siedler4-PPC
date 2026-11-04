@@ -3,7 +3,7 @@
 # .s4ref-out/m4/tutorial-list.png.
 timeout 60
 wait 3000
-click 630 184
+click 630 149
 wait 2000
 move 630 200
 wait 300

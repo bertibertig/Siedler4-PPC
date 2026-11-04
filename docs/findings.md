@@ -284,10 +284,14 @@ so shapes match it closely but not real Windows' rasteriser exactly.
   writes Extra1 (CDVersion 901, en-US build) and Extra2 (1090)
   (goggame-1207659254.script), so a real GOG install has the Mission CD
   and the add-on. Until 2026-11-04 the s4ref prefix had no such keys and
-  showed the base-game menu; now tools/s4ref.sh adds them
-  (S4REF_PRODUCTS=none removes them) and the port's RegOpenKeyExA answers
-  the installer's keys. Screens compared before that date were compared
-  without products.
+  showed the base-game menu; now tools/s4ref.sh adds them in the 32-bit
+  registry view (`reg add /reg:32`, Wow6432Node: the game is 32-bit, the
+  plain 64-bit key has no effect; S4REF_PRODUCTS=none removes them) and
+  the port's RegOpenKeyExA answers the installer's keys. With products the
+  main menu has ten buttons (Einführung y 149, Add On 184, Mission CD 219,
+  Einzelspieler 254, Mehrspieler 289, Handbuch 324, Tipps 359, Spiel laden
+  394, Credits 429, Beenden 464), the map list gains the add-on's maps
+  (AllGreen moves to the second row) and "?" opens the random map screen.
 - Version line " V%d.%02d.%d" from the exe version; copyright "© " + text
   0x466; logo image 0x82 for German, 0x83 otherwise.
 - GuiEngine2 draws a control by restoring the dialog background under it,
@@ -1649,7 +1653,7 @@ heights and widths. Against s4ref, text areas now differ: main menu
 
 ## Random map screen and holder (2026-11-04, Phase 4)
 
-Written from the analysis, builds, not yet run or compared.
+Run and compared on 2026-11-04, see "Random maps compared" below.
 
 - Holder 0x007D2088 (vtable 0x005E8EF8): +0 Init(params) = Reset, new
   host 0x004F1640 (0x140), preview 0xC800 bytes, map file 0x00403810,
@@ -1701,3 +1705,60 @@ Written from the analysis, builds, not yet run or compared.
 - Port: the preview drawer 0x004DBD20 equals the map list's 0x004CF690
   except its player count (+0x58, else +0x300), so the port reuses
   DrawMapPreview.
+
+## Random maps compared (2026-11-04, Phase 4)
+
+Script `tests/autotest/randommap.txt` (seed 123450, code 94CQHO30, 512, no
+mirror, 70 %, medium, 2 players), the same steps in s4ref
+(`.s4ref-out/rm/`), host and PowerBook.
+
+- Screen: random map 97.85 %, preview 97.85 %, game settings 98.28 % (the
+  rest: glyph edges and the player name "steamuser"); the preview pixels
+  are the same. PowerBook = host 100 %. The settings screen shows
+  `<94CQHO30>` as the map name, as the original, and the holder's preview
+  (0x004CF540; not in a network game). Start goes straight to the game:
+  no briefing for a random map.
+- Seed field behaviour, same in both: emptying the field makes the screen
+  write "0" with the cursor at 0, so typing 12345 gives 123450 and a sixth
+  digit is refused.
+- Generated map: `tools/x86oracle/mapgen_ref.py` (the DLL in the oracle with
+  the Python host) and the port are byte-equal in the landscape, objects
+  and starts. A footprint bug found on the way: the XML's define value - 1
+  is the map's object type (0x0040EAE0 is read with the type byte), as for
+  pingPong.
+- **The real run under Proton differs from the oracle and the port**:
+  dumped from the holder (`tools/s4ref-peek/peekm.c`, 0x007D2088 +8 host,
+  host +0x138 landscape, +0x13C objects): heights, preview and starts are
+  equal; landscape byte 1 differs in 858 tiles (rivers), objects 4609 vs.
+  4883. Two runs of the reference agree, with different heap addresses, and
+  Init/CreatePreview twice in the oracle changes nothing, so it is neither
+  uninitialized memory nor the screen's call order. Most likely `_CIpow`,
+  the DLL's only numeric CRT function next to `_ftol`: s4ref's process uses
+  Wine's builtin msvcrt.dll, the oracle an exact multiplication. The
+  shipped Microsoft MSVCRT.DLL (6.00.8797) is exact in neither: run in the
+  oracle, 2188 of 2404 results differ slightly (87615.99999999993 for 296²)
+  and `_ftol` would cut those down by one. Which results real Windows gets
+  needs a real x87 running Microsoft's DLL; s4ref can not (it does not
+  start with `WINEDLLOVERRIDES=msvcrt=n`). Not verified further; polish
+  list. Effect: the same kind of map from the same code, not the same
+  rocks and trees, until a Windows check is done. Matters for multiplayer
+  (Phase 10).
+- Start: placement by 0x00455370 is the same spiral in both, but the
+  original's settlers have spread out 6 s after the start; the port's stay
+  in a block around the tower (settler roles, Phase 5).
+- Timing on the PowerBook: Start to the settings screen ~3.3 s for 512x512
+  (generator and chunks, debug build), the game runs afterwards.
+
+## Edit fields (2026-11-04, Phase 4)
+
+GuiEngine2 0x18804B60 and helpers: a left button release on a field type
+5/0x14 gives it the focus (0x18806F30: flag 0x40, cursor at the nearest
+character from widths measured per character, 0x18806600). The timer
+toggles flag 0x80 every fourth tick; the cursor is a white line at the sum
+of the shown characters' widths + 2 (end of 0x188040E0). Event 0xB: End,
+Home, left, right, Delete; all other keys are taken while focused. Event
+0xD: Return (callback 3), Escape (4), Backspace, else characters allowed by
+the field's flags (0x18807060: 1 digits, 2 letters, 4 digits, letters and
+`+_- `, 8 punctuation, 0x10 space, 0x20 umlauts; length limit +0xC, at most
+0x7D), each change callback 2. Flag 0x40 changing clears +0x22 and calls
+callback 1; 0x80 and 4 call nothing. Field scrolling 0x18806910.

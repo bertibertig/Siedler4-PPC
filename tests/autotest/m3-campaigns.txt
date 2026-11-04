@@ -7,7 +7,7 @@
 # Reference: s4ref, same clicks: .s4ref-out/m3/{campaigns,dark}.png.
 timeout 120
 wait 3000
-click 630 220
+click 630 254
 wait 1500
 click 440 160
 wait 1500

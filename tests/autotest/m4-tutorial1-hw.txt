@@ -4,7 +4,7 @@
 # back). Reference: s4ref with S4REF_HW=lsc at 800x600, same clicks.
 timeout 120
 wait 3000
-click 630 184
+click 630 149
 wait 2000
 click 615 116
 wait 8000

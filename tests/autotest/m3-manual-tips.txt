@@ -3,9 +3,9 @@
 # Event to the Finder); the main menu stays.
 timeout 60
 wait 3000
-click 630 289
-wait 2000
 click 630 324
+wait 2000
+click 630 359
 wait 2000
 move 790 590
 wait 500

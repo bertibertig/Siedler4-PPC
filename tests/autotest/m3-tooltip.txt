@@ -6,7 +6,7 @@
 # .s4ref-out/m3/tip-*.png.
 timeout 60
 wait 3000
-click 630 359
+click 630 394
 wait 2000
 click 360 345
 wait 2000

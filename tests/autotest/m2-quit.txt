@@ -4,5 +4,5 @@
 # "WinMain returned 0" in S4PPC-Debug.log.
 timeout 60
 wait 3000
-click 630 430
+click 630 464
 wait 5000

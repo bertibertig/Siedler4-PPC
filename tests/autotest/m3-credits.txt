@@ -3,7 +3,7 @@
 # the main menu. Reference: s4ref, same clicks: .s4ref-out/m3/credits-*.png.
 timeout 60
 wait 3000
-click 630 394
+click 630 429
 wait 2000
 shot m3-credits-1
 wait 4000

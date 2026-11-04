@@ -5,10 +5,13 @@
 # Reference: s4ref, same clicks: .s4ref-out/m3/gs-2.png.
 timeout 120
 wait 3000
-click 630 220
+click 630 254
 wait 1500
 click 550 420
 wait 3000
+# AllGreen, second row with the products
+click 250 187
+wait 800
 click 700 545
 wait 3000
 move 790 590

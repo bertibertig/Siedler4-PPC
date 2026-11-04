@@ -116,18 +116,19 @@ setup_prefix() {
 
 # The products' keys as GOG's installer writes them (goggame-*.script:
 # Extra1 Mission CD, Extra2 add-on; CExtraCD needs the key and the Gfx
-# files). S4REF_PRODUCTS=none removes them (the plain base game).
+# files). The game is 32-bit: its view is /reg:32 (Wow6432Node).
+# S4REF_PRODUCTS=none removes them (the plain base game).
 set_products() {
     local key='HKLM\Software\BlueByte\Settlers4'
     # Proton's own wine: proton run would wait on its steam.exe wrapper.
     local wine="${PROTON_DIR}/files/bin/wine"
     if [[ "${S4REF_PRODUCTS:-gog}" == none ]]; then
-        "$wine" reg delete "$key\Extra1" /f >/dev/null 2>&1 || true
-        "$wine" reg delete "$key\Extra2" /f >/dev/null 2>&1 || true
+        "$wine" reg delete "$key\Extra1" /reg:32 /f >/dev/null 2>&1 || true
+        "$wine" reg delete "$key\Extra2" /reg:32 /f >/dev/null 2>&1 || true
         return 0
     fi
-    "$wine" reg add "$key\Extra1" /v CDVersion /t REG_DWORD /d 901 /f >/dev/null 2>&1
-    "$wine" reg add "$key\Extra2" /v CDVersion /t REG_DWORD /d 1090 /f >/dev/null 2>&1
+    "$wine" reg add "$key\Extra1" /reg:32 /v CDVersion /t REG_DWORD /d 901 /f >/dev/null 2>&1
+    "$wine" reg add "$key\Extra2" /reg:32 /v CDVersion /t REG_DWORD /d 1090 /f >/dev/null 2>&1
 }
 
 set_audio() {

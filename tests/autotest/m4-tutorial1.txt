@@ -3,7 +3,7 @@
 # s4ref, same input: .s4ref-out/m4/t1-start.png.
 timeout 120
 wait 3000
-click 630 184
+click 630 149
 wait 2000
 click 615 116
 wait 8000

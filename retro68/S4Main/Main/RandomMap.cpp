@@ -145,7 +145,7 @@ bool CMapGeneratorHost::PlaceObject(int x, int y, int type)
         return false;
     SObjectFootprint footprint = {false, 0, 0};
 
-    if (type > 0 && type < kObjectDefines)
+    if (type >= 0 && type < kObjectDefines)
         footprint = m_footprints[type];
     int inner = RingStart(footprint.inner), outer = RingStart(footprint.outer);
     int dx, dy;

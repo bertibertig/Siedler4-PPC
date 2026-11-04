@@ -25,6 +25,7 @@
 #include "BB_Support/BBSupport.h"
 #include "GfxManager.h"
 #include "Main/GameState.h"
+#include "Main/RandomMap.h"
 #include "Net/GameHost.h"
 #include "Net/NetworkEngine.h"
 
@@ -948,12 +949,22 @@ void CStateLobbyGameSettings::ShowPreview()
     unsigned short *pixels = NULL;
     unsigned int pitch = 0;
 
-    if (settings == NULL || settings->m_pPreview == NULL)
+    if (settings == NULL)
+        return;
+    // A random map's preview is the holder's (not in a network game).
+    const unsigned short *preview = settings->m_pPreview;
+    int width = settings->m_nPreviewWidth, height = settings->m_nPreviewHeight;
+
+    if (CRandomMap::IsRandom(settings->m_mapPath, NULL)) {
+        preview = !settings->m_bLobby ? g_randomMap.Preview() : NULL;
+        width = height = 0xA0;
+    }
+    if (preview == NULL)
         return;
     g_pGuiEngine->LockOwnerImage(m_nDialog, kCtrlPreview, rect, pixels, pitch);
     if (pixels == NULL)
         return;
-    DrawMapPreview(settings->m_pPreview, pixels, pitch, settings->m_nPreviewWidth, settings->m_nPreviewHeight);
+    DrawMapPreview(preview, pixels, pitch, width, height);
     g_pGuiEngine->UnlockOwnerImage(m_nDialog, kCtrlPreview);
 }
 

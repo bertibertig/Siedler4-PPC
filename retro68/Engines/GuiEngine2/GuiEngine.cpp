@@ -37,6 +37,9 @@ int gRightToLeft;                      // 0x18811BD4: Hebrew
 unsigned char *gRepeat;                // 0x18811B18: repeat button held down
 DWORD gRepeatTime;                     // 0x18811B1C: when it starts repeating
 bool gInputDisabled;                   // 0x18811B28: EnableEventInput(false)
+unsigned char *gEditFocus;             // 0x18811B14: the edit field being typed in
+int gBlinkTicks = 3;                   // 0x1880B0D4: timer ticks to the cursor's next change
+int gCharWidth[kTextSize];             // 0x188115C4: the focused field's characters
 int gLockedLayer = -1;                 // 0x1880B040: LockOwnerImage's surface
 GuiCtrlStatusCallback gStatus;         // 0x18811BD0: SetCtrlStatusCallback
 int gIgnoredDialog = -1;               // 0x1880B3BC: SetDlgToIgnore
@@ -72,11 +75,14 @@ enum {
     kCtrlX = 0x00, kCtrlY = 0x02, kCtrlWidth = 0x04, kCtrlHeight = 0x06, kCtrlImage = 0x08,
     kCtrlId = 0x0A, kCtrlImage2 = 0x0E, kCtrlType = 0x18, kCtrlTextSlot = 0x19,
     kCtrlFont = 0x1A, kCtrlFlags = 0x1B, kCtrlGroup = 0x1C, kCtrlTextY = 0x1E, kCtrlDialog = 0x1F,
-    kCtrlEditMax = 0x0C, kCtrlEditFlags = 0x0D, kCtrlTextPointer = 0x10, kCtrlAlign = 0x20, kCtrlEditScroll = 0x22,
+    kCtrlEditMax = 0x0C, kCtrlEditFlags = 0x0D, kCtrlTextPointer = 0x10, kCtrlAlign = 0x20, kCtrlEditCursor = 0x21,
+    kCtrlEditScroll = 0x22,
     kCtrlRedraw = 0x23, kControlSize = 0x24,
 };
 // Control flags (+0x1B).
-enum { kPressed = 1, kHighlight = 2, kDisabled = 4, kHidden = 8 };  // 2: the mouse is over it
+// 2: the mouse is over it; 0x40: an edit field has the focus, 0x80: its
+// cursor is on.
+enum { kPressed = 1, kHighlight = 2, kDisabled = 4, kHidden = 8, kFocus = 0x40, kCursorOn = 0x80 };
 
 // The font templates (GuiEngine2 0x188092F0, 0x54 bytes each): cell
 // height, width, weight, text colour (COLORREF), shadow offset, offset
@@ -267,8 +273,10 @@ bool SetControlFlag(unsigned char *control, unsigned int flag, bool on)
     control[kCtrlFlags] = on ? (unsigned char)(flags | flag) : (unsigned char)(flags & ~flag);
     gRedraw = true;
     control[kCtrlRedraw] = 1;
-    if (flag == 0x40 || flag == 0x80 || flag == kDisabled)
-        return false;
+    if (flag == kCursorOn || flag == kDisabled)
+        return true;
+    if (flag == kFocus)
+        control[kCtrlEditScroll] = 0;
     GuiDialogCallback callback = gCallback[Field(DialogData(control[kCtrlDialog]), kLayer)];
     int value = (int)CtrlField(control, kCtrlId) + control[kCtrlFlags] * 0x10000;
 
@@ -288,6 +296,21 @@ void AskStatus(int dialog, unsigned char *control, bool enabled, int reason)
     bool on = gStatus(dialog, (int)CtrlField(control, kCtrlId), control[kCtrlType], enabled, reason);
 
     SetControlFlag(control, kDisabled, !on);
+}
+
+// The end of 0x188040E0: the edit cursor, a white line over the field's
+// height after the shown characters before it.
+void DrawEditCursor(unsigned short *pixels, unsigned int pitch, const unsigned char *control)
+{
+    if ((control[kCtrlFlags] & (kFocus | kCursorOn)) != (kFocus | kCursorOn))
+        return;
+    int x = (int)CtrlField(control, kCtrlX) + 2, y = (int)CtrlField(control, kCtrlY);
+    int h = (int)CtrlField(control, kCtrlHeight);
+
+    for (int i = control[kCtrlEditScroll]; i < control[kCtrlEditCursor]; ++i)
+        x += gCharWidth[i];
+    for (int i = 0; i < h; ++i)
+        *(unsigned short *)((unsigned char *)pixels + (y + i) * pitch + x * 2) = 0xFFFF;
 }
 
 // 0x188040E0: the background under the control, then its image (in its
@@ -332,6 +355,7 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
     case 0xC: case 0xD: case 0x10: case 0x11: case 0x12:
         break;
     default:
+        DrawEditCursor(pixels, pitch, control);
         return true;                   // texts (type 4) and the rest: no image
     }
     if (flags & kHidden)
@@ -385,6 +409,7 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
         GuiBlitRle(palette, image.image + 12,
                    (unsigned short *)((unsigned char *)pixels + y * pitch + x * 2), (int)pitch, w);
     }
+    DrawEditCursor(pixels, pitch, control);
     return true;
 }
 
@@ -937,11 +962,256 @@ bool SelectRadio(unsigned char *control)
 
 }  // namespace
 
+char *EditText(const unsigned char *control)
+{
+    return gText[(signed char)control[kCtrlTextSlot]];
+}
+
+// 0x18806600: the width of every character of the field's text.
+void MeasureEditText(unsigned char *control)
+{
+    int slot = (signed char)control[kCtrlTextSlot];
+
+    if (slot < 0 || gText[slot][0] == 0)
+        return;
+    HDC dc = CreateCompatibleDC(NULL);
+
+    if (dc == NULL) {
+        BBSupportTracePrintF(0, "GUI ENGINE: No DC available!");
+        return;
+    }
+    HGDIOBJ previous = SelectObject(dc, gFont[control[kCtrlFont]]);
+    const char *text = gText[slot];
+
+    for (int i = 0; text[i] != 0; ++i) {
+        SIZE size;
+
+        GetTextExtentPoint32A(dc, (control[kCtrlEditFlags] & 0x80) ? "*" : text + i, 1, &size);
+        gCharWidth[i] = size.cx;
+    }
+    SelectObject(dc, previous);
+    DeleteDC(dc);
+}
+
+// 0x18806910: moves the first shown character so that the cursor stays in
+// the field: moved left (0: at least 30 pixels before it), moved right (1:
+// at most width - 30 before it) or to the text's end (2).
+void ScrollEditField(unsigned char *control, int moved)
+{
+    const char *text = EditText(control);
+    int cursor = control[kCtrlEditCursor], scroll = control[kCtrlEditScroll];
+    int room = (int)CtrlField(control, kCtrlWidth) - 30;
+    int before = 0;
+    HDC dc = CreateCompatibleDC(NULL);
+
+    if (dc != NULL) {
+        HGDIOBJ previous = SelectObject(dc, gFont[control[kCtrlFont]]);
+        size_t length = strlen(text);
+        size_t skip = (size_t)scroll < length ? (size_t)scroll : length;
+        int count = (int)(length - skip);
+        SIZE size;
+
+        if (cursor - scroll >= 0 && cursor - scroll < count)
+            count = cursor - scroll;
+        GetTextExtentPoint32A(dc, text + skip, count, &size);
+        before = size.cx;
+        SelectObject(dc, previous);
+        DeleteDC(dc);
+    }
+    if (moved == 1 && before > room) {
+        int shift = 0;
+
+        for (int i = cursor; before > 30 && i > 0; --i, ++shift)
+            before -= gCharWidth[i - 1];
+        control[kCtrlEditScroll] = (unsigned char)(scroll + shift);
+    } else if (moved == 0 && before <= 29) {
+        int shift = 0;
+
+        while (before < room && scroll - shift > 0 && cursor - shift > 0) {
+            ++shift;
+            before += gCharWidth[cursor - shift];
+        }
+        control[kCtrlEditScroll] = (unsigned char)(scroll - shift);
+    } else if (moved == 2) {
+        int shift = 0;
+
+        for (int i = cursor; room > 0 && i > 0; --i, ++shift)
+            room -= gCharWidth[i - 1];
+        control[kCtrlEditScroll] = (unsigned char)((int)strlen(text) - shift);
+    }
+}
+
+// 0x18806F30: the focus on an edit field, the cursor at the character
+// nearest to x.
+void FocusEditField(unsigned char *control, int x)
+{
+    int left = (int)Field(DialogData(control[kCtrlDialog]), kX) + 2 + (int)CtrlField(control, kCtrlX);
+    int right = left;
+    const char *text = EditText(control);
+    int length = (int)strlen(text);
+    int scroll = control[kCtrlEditScroll], cursor = scroll;
+
+    MeasureEditText(control);
+    length = length > scroll ? length - scroll : 0;
+    for (int i = 0; i < length && x > right; ++i)
+        right += gCharWidth[cursor++];
+    if (cursor != 0 && x < right - gCharWidth[cursor - 1] / 2)
+        --cursor;
+    control[kCtrlEditCursor] = (unsigned char)cursor;
+    SetControlFlag(control, kFocus, true);
+    gBlinkTicks = 3;
+    SetControlFlag(control, kCursorOn, true);
+    control[kCtrlRedraw] = 1;
+    if (x < left + 30)
+        ScrollEditField(control, 0);
+    if ((int)CtrlField(control, kCtrlWidth) - 32 + left < x)
+        ScrollEditField(control, 1);
+}
+
+// 0x18807060: the character is one the field's flags allow.
+bool EditCharAllowed(int c, unsigned int flags)
+{
+    if (c >= '0' && c <= '9' && (flags & 5))
+        return true;
+    if (((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) && (flags & 6))
+        return true;
+    if ((c == '+' || c == '_' || c == '-' || c == ' ') && (flags & 4))
+        return true;
+    if ((flags & 8) && c != 0 && strchr("!\"#()*+,-./:;=?_", c) != NULL)
+        return true;
+    if (c == ' ' && (flags & 0x10))
+        return true;
+    // Umlauts in Windows-1252.
+    return (flags & 0x20) && (c == 0xC4 || c == 0xD6 || c == 0xDC || c == 0xDF || c == 0xE4 ||
+                              c == 0xF6 || c == 0xFC);
+}
+
+// 0x18806720: removes the character at position.
+bool EditRemoveChar(char *text, int position)
+{
+    int length = (int)strlen(text);
+
+    if (position < 0 || position >= length)
+        return false;
+    memmove(text + position, text + position + 1, (size_t)(length - position));
+    return true;
+}
+
+// 0x18806800: inserts a character at position while the text is shorter
+// than the limit.
+bool EditInsertChar(char *text, int limit, int position, char c)
+{
+    int length = (int)strlen(text);
+
+    if (length >= limit || position < 0 || position > length)
+        return false;
+    memmove(text + position + 1, text + position, (size_t)(length - position + 1));
+    text[position] = c;
+    return true;
+}
+
+// The field's text changed: callback event 2.
+void EditTextChanged(unsigned char *control)
+{
+    GuiDialogCallback callback = CallbackOf(control);
+
+    if (callback)
+        callback(2, EventValue(control), 0);
+}
+
+// Part of 0x18804B60, event 0xB: End, Home, the arrows and Delete move in
+// the focused field; every key is taken.
+bool EditKeyDown(unsigned int key)
+{
+    unsigned char *control = gEditFocus;
+    int cursor = control[kCtrlEditCursor];
+    int length = (signed char)control[kCtrlTextSlot] < 0 ? 0 : (int)strlen(EditText(control));
+
+    switch (key) {
+    case VK_END:
+        if ((signed char)control[kCtrlTextSlot] < 0 || length <= cursor)
+            return false;
+        control[kCtrlEditCursor] = (unsigned char)length;
+        ScrollEditField(control, 2);
+        break;
+    case VK_HOME:
+        if (cursor == 0)
+            return false;
+        control[kCtrlEditScroll] = 0;
+        control[kCtrlEditCursor] = 0;
+        break;
+    case VK_LEFT:
+        if (cursor == 0)
+            return false;
+        control[kCtrlEditCursor] = (unsigned char)(cursor - 1);
+        ScrollEditField(control, 0);
+        break;
+    case VK_RIGHT:
+        if ((signed char)control[kCtrlTextSlot] < 0 || length <= cursor)
+            return false;
+        control[kCtrlEditCursor] = (unsigned char)(cursor + 1);
+        ScrollEditField(control, 1);
+        break;
+    case VK_DELETE:
+        if (length <= cursor || !EditRemoveChar(EditText(control), cursor))
+            return false;
+        MeasureEditText(control);
+        EditTextChanged(control);
+        break;
+    default:
+        return false;
+    }
+    gBlinkTicks = 3;
+    SetControlFlag(control, kCursorOn, true);
+    control[kCtrlRedraw] = 1;
+    return true;
+}
+
+// Part of 0x18804B60, event 0xD: Return (event 3) and Escape (event 4)
+// leave the field, Backspace and the allowed characters change its text.
+bool EditChar(int c)
+{
+    unsigned char *control = gEditFocus;
+    int cursor = control[kCtrlEditCursor];
+
+    if (c == 0xD || c == 0x1B) {
+        SetControlFlag(control, kFocus, false);
+        GuiDialogCallback callback = CallbackOf(control);
+
+        if (callback)
+            callback(c == 0xD ? 3 : 4, EventValue(control), 0);
+        // The callback may have given it the focus again.
+        if (gEditFocus != NULL && !(gEditFocus[kCtrlFlags] & kFocus))
+            gEditFocus = NULL;
+        return true;
+    }
+    if (c == 8) {
+        if (cursor == 0 || !EditRemoveChar(EditText(control), cursor - 1))
+            return false;
+        control[kCtrlEditCursor] = (unsigned char)(cursor - 1);
+    } else {
+        int limit = control[kCtrlEditMax] < 0x7D ? control[kCtrlEditMax] : 0x7D;
+
+        if (!EditCharAllowed(c, control[kCtrlEditFlags]) ||
+            !EditInsertChar(EditText(control), limit, cursor, (char)c))
+            return false;
+        control[kCtrlEditCursor] = (unsigned char)(cursor + 1);
+    }
+    gBlinkTicks = 3;
+    SetControlFlag(control, kCursorOn, true);
+    MeasureEditText(control);
+    control[kCtrlRedraw] = 1;
+    ScrollEditField(control, c == 8 ? 0 : 1);
+    EditTextChanged(control);
+    return true;
+}
+
 // GuiEngine2.dll 0x18804B60 GuiEngine2_EventProc, for the mouse events the
 // front end's buttons need: 5 move, 7 left button down, 8 left button up
 // (a release over the pressed button is a click: callback event 3), and
-// the timer for repeat buttons and the tooltip. Sliders, edit fields,
-// keys, double clicks and the extended tooltip follow.
+// the timer for repeat buttons and the tooltip, and the keys of the
+// focused edit field. Sliders, double clicks and the extended tooltip
+// follow.
 bool GuiEngine2_EventProc(SEventStruct &event)
 {
     int x = (int)(event.position & 0xFFFF), y = (int)(event.position >> 16);
@@ -1020,6 +1290,16 @@ bool GuiEngine2_EventProc(SEventStruct &event)
             changed |= SetControlFlag(gRepeat, kPressed, false);
             gRepeat = NULL;
         }
+        if (gEditFocus != NULL && gEditFocus != gHover) {
+            changed |= SetControlFlag(gEditFocus, kFocus, false);
+            gEditFocus = NULL;
+        }
+        if (gHover != NULL && (gHover[kCtrlType] == 5 || gHover[kCtrlType] == 0x14) &&
+            (signed char)gHover[kCtrlTextSlot] >= 0) {
+            gEditFocus = gHover;
+            FocusEditField(gHover, x);
+            changed = true;
+        }
         if (gHover != NULL && IsButton(gHover[kCtrlType]) && (gHover[kCtrlFlags] & kPressed)) {
             unsigned char *button = gHover;
 
@@ -1044,8 +1324,13 @@ bool GuiEngine2_EventProc(SEventStruct &event)
             if (callback)
                 callback(3, EventValue(gRepeat), keys);
         }
-        // Not yet: the extended box's delayed hiding and the edit cursor's
-        // blinking (every fourth tick).
+        // The edit cursor blinks every fourth tick.
+        if (--gBlinkTicks < 0) {
+            gBlinkTicks = 3;
+            if (gEditFocus != NULL)
+                changed |= SetControlFlag(gEditFocus, kCursorOn, !(gEditFocus[kCtrlFlags] & kCursorOn));
+        }
+        // Not yet: the extended box's delayed hiding.
         if (gHover == NULL)
             break;
         DWORD now = timeGetTime();
@@ -1071,6 +1356,18 @@ bool GuiEngine2_EventProc(SEventStruct &event)
         }
         break;
     }
+    case 0xB:
+        if (gEditFocus == NULL)
+            return false;
+        used = true;
+        changed = EditKeyDown(event.flags);
+        break;
+    case 0xD:
+        if (gEditFocus == NULL)
+            return false;
+        used = true;
+        changed = EditChar((int)(event.flags & 0xFF));
+        break;
     default:
         return false;
     }
@@ -1343,6 +1640,8 @@ bool IGuiEngine::CloseDialog(int dialog)
         gCaptured = NULL;
     if (gRepeat != NULL && (int)Field(DialogData(gRepeat[kCtrlDialog]), kLayer) == layer)
         gRepeat = NULL;
+    if (gEditFocus != NULL && (int)Field(DialogData(gEditFocus[kCtrlDialog]), kLayer) == layer)
+        gEditFocus = NULL;
     // Not yet: the extended tooltip is hidden when it shows this layer's
     // control (0x18807F20); the normal one stays until the next click.
     gOpenDialog[layer] = 0;
@@ -1382,8 +1681,10 @@ bool IGuiEngine::SelectControl(int dialog, int id, bool select)
         }
         break;
     case 5: case 0x14:
-        if (select)
-            S4Log("unported: GuiEngine2 edit field focus (0x18806F30)");
+        if (select && (signed char)control[kCtrlTextSlot] >= 0) {
+            gEditFocus = control;
+            FocusEditField(control, 0xF00000);
+        }
         break;
     }
     return true;

@@ -8,9 +8,10 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-Status 2026-11-03: Phases 0-3 done (m1.1-m1.3, m2.1-m2.3, m3.1-m3.6:
-every front-end screen, scripted and compared on the PowerBook); Phase 4 pulled forward (m4.1 map,
-landscape, objects, GUI in game; m4.2 hardware landscape on RAVE); first
+Status 2026-11-04: Phases 0-3 done (m1.1-m1.3, m2.1-m2.3, m3.1-m3.6:
+every front-end screen, scripted and compared on the PowerBook); Phase 4
+all but hardware objects (m4.1 map, landscape, objects, GUI in game; m4.2
+hardware landscape on RAVE; m4.3 free game; m4.4 random maps); first
 Phase 5 pieces (logic tick, soldiers walking by order). PowerBook: 60 ms
 per picture in Tutorial 1, 71 ms in Tutorial 5 with moving soldiers.
 
@@ -25,46 +26,16 @@ takes (menus -> game start -> playing -> saving).
       "GameSettings.cfg"): the hardware probe and fallback of 0x004EC270
       (the port defaults LandscapeHardware to 0); check whether ConfigFile's
       symbolic `<NAME>` values (0x00597DC0) are still missing.
-- [ ] Random map (event 0x1B69 in the map selection,
-      CStateMDRandomMapParameters 0x004DAB20) with MapGenerator.dll [4].
-      MapGenerator is done and equal to the DLL (2026-11-03). Written
-      2026-11-04, builds, NOT run yet (findings "Random map screen and
-      holder"): S4Main/Main/RandomMap.cpp (holder 0x007D2088, host
-      0x004F1640, code encode/decode, in-memory map file served by
-      MapFileLoadChunk for "<CODE>" paths), CGameSettings::LoadRandomMap,
-      Main/States/StateMDRandomMapParameters.cpp (dialog 7 of
-      GuiSetMDStartscreens.dat), CExtraCD::Open/CloseStartScreens
-      (0x004E4480/0x004E43F0 with 0x00572550), object footprints from
-      ObjectInfo.xml (LoadObjectFootprints), map settings globals in
-      namespace MapSettings (StateLobbyMapSettings.h).
-      Next, in this order:
-      1. s4ref (now with the GOG product keys, S4REF_PRODUCTS): screenshot
-         main menu, map selection (random map button 0x9CB enabled?),
-         random map screen (defaults, preview, code), start -> game
-         settings -> game. Script it as tests/autotest/randommap.txt.
-      2. Same in the port: main menu with products (the registry stand-in
-         now answers Extra1/Extra2: check the menu's product buttons
-         against s4ref; the campaigns behind them are stand-ins),
-         compare_screens per state.
-      3. Same code in both: landscape/objects equal? (oracle is equal for
-         the engine; check the host's PlaceObject/Finish via a dump of
-         chunks 0xD/6 against mapgen_ref.py --raw plus 0x004F1990).
-      4. PowerBook run (mac-hw-test), milestone sub-step, commit, push.
-      Open questions: the game settings screen shows the map name from
-      _splitpath (holder +0x24 "random map" in the original?); the
-      original's player count source in 0x004DBD20 (+0x58, else +0x300);
-      the clipboard buttons use a program-internal string (0x00653FA8 is
-      the Windows clipboard); save games of random maps (holder +0x34);
-      lobby paths only logged.
-- [ ] Products: a GOG install writes HKLM Software\BlueByte\Settlers4\
-      Extra1 (Mission CD, en-US build) and Extra2 (add-on)
-      (goggame-1207659254.script), so the real game has both; s4ref
-      lacked them (findings "Products" was based on that). Since
-      2026-11-04 s4ref adds them (S4REF_PRODUCTS=none for the old state)
-      and the port's RegOpenKeyExA (Platform/win32_misc.c) answers them.
-      Re-check every front end screen that depends on products (main
-      menu buttons, map settings 0x9CB/0x9CC/0x9CD, Mission CD campaign
-      entries) against s4ref.
+- [x] Random map (2026-11-04, findings "Random maps compared"): screen,
+      preview, code, Start -> settings -> game, PowerBook
+      (`tests/autotest/randommap.txt`). Open: clipboard buttons stay inside
+      the program; save games of random maps (holder +0x34) [7]; lobby
+      paths only logged [10].
+- [ ] Mission CD and Add On in the main menu (0x1B59, 0x1F41: logged, no
+      screen): s4ref opens their campaign screens with the tribes and the
+      settle/conflict missions [7]. The other product checks are done:
+      main menu, map list and the front-end walk compared with products
+      (m3-frontend.txt 2026-11-04, host: as before).
 
 ### Game start, map and landscape [4]
 
@@ -149,7 +120,9 @@ takes (menus -> game start -> playing -> saving).
       0x00518730, CAStar64Normal 0x005194B0) and sectors (0x004743D0)
       instead of the port's A* stand-in (Pathing/Walking.cpp).
 - [ ] Settler roles (walking, working, carried goods), waves, border
-      stones, settler icons, the object pass's later list.
+      stones, settler icons, the object pass's later list. The start
+      settlers spread out within seconds in s4ref; the port's stand in a
+      block (free game, random map).
 - [ ] Animals (kind 0x80, CLandAnimal) and the ambient effects with the
       EcoManager (findings "Animals"): no map has them, the animal
       manager's tick 0x00415E80 spawns them from the EcoManager's block
@@ -200,10 +173,9 @@ takes (menus -> game start -> playing -> saving).
 - [ ] Waiting for the PowerBook: upload the full bundle to the MacSiedler
       root (`upload_bundle.py`).
 - [ ] Map\Multiplayer and Map\User folders: tested on the host only.
-- [ ] QEMU/DingusPPC smoke test of the current build (`os9-emu`, software
-      renderer forced; 2026-11-03 os9-emu.sh checks Config instead of
-      Mana's CFG and copies S4Fonts/S4Cursors/S4ExeData.dat, not run to
-      the end yet); verify the adapted test tools (`machw.py`,
+- [ ] DingusPPC 8.6 smoke test of the current build (`os9-emu`). QEMU 9.2.2
+      with Tutorial 1 passes (2026-11-04, m4-tutorial1.txt). Verify the
+      adapted test tools (`machw.py`,
       `os9-emu.sh`, `upload_bundle.py`, `s4prof_report.py`).
 - [ ] LaunchAPPLServer stopped answering once after a profile run
       (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
@@ -245,7 +217,9 @@ gets measured when it lands (memory "performance first").
 - [ ] Compose objects/GUI in the RAVE draw buffer and swap instead of
       reading the picture back (62 ms per full redraw on the PowerBook);
       measure VRAM write speed for the object pass first.
-- [ ] Hardware objects (`ObjectHardware`, 0x18C3907A: two 512x512 object
+- [ ] Hardware objects [plan Phase 4; size checked 2026-11-04: a second
+      object pass with its 7 draw functions, 4444 palettes and texture
+      pages; off by default in the original] (`ObjectHardware`, 0x18C3907A: two 512x512 object
       texture pages, the object device, filtering from `Filtering`).
 - [ ] 128x128 texture pages (TextureQuality 0) not tested on the
       PowerBook yet.
@@ -278,8 +252,13 @@ Front end:
       front end takes its size (0x004ECC90 / InitEngine) before replacing
       the port's fixed 800x600.
 - [ ] GuiEngine2 rest the menus use: shade tables (0x188072D0), sliders,
-      edit field input (game name, event 2), list boxes, double click and
-      wheel (callback events 0xA/0xB).
+      list boxes, double click and wheel (callback events 0xA/0xB). Edit
+      fields done 2026-11-04 (findings "Edit fields").
+- [ ] Random map objects against real Windows: `_CIpow` of Microsoft's
+      MSVCRT on a real x87 (findings "Random maps compared"); s4ref's Wine
+      msvcrt gives other rivers and objects than the exact powers the port
+      uses. Check on a Windows machine or VM, then apply the results to
+      Engines/MapGenerator. Needed for multiplayer [10].
 - [ ] CGameStateEventHandle hotkeys (F1 key help 0x004D56C0, about box,
       Print screenshot) and window events; main menu modes 1-17.
 - [ ] GfxEngine: InitEngine's GUI-only mode (0x18C05220) and ShowFrame

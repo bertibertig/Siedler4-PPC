@@ -7,7 +7,7 @@
 timeout 120
 wait 3000
 shot m3-menu
-click 630 220
+click 630 254
 wait 1500
 move 400 300
 wait 500
@@ -24,7 +24,7 @@ wait 1500
 move 400 300
 wait 500
 shot m3-back
-click 630 220
+click 630 254
 wait 1500
 key Escape
 wait 1500

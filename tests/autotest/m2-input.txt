@@ -8,7 +8,7 @@ wait 3000
 move 630 185
 frames 3
 shot m2-hover
-click 630 325
+click 630 359
 wait 1000
 shot m2-after-click
 quit

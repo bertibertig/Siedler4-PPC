@@ -148,11 +148,12 @@ void VisitPingPong(int id, const char *from, const char *to, void *context)
 // 0xD1-0xD3, 0xA2, 0xFF): only the tile itself plus building rings;
 // otherwise blocking rings blocked and building rings more kept free.
 // Type 0xD8 keeps one ring free whatever the file says.
-void VisitFootprint(int id, const char *from, const char *to, void *context)
+void VisitFootprint(int define, const char *from, const char *to, void *context)
 {
     SObjectFootprint *table = (SObjectFootprint *)context;
+    int id = define - 1;               // the map's object types, as pingPong
 
-    if (id <= 0 || id >= kObjectDefines)
+    if (id < 0 || id >= kObjectDefines)
         return;
     int blocking = TagValue(from, to, "<blocking>");
     unsigned char building = (unsigned char)TagValue(from, to, "<building>");

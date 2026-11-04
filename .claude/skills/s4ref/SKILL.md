@@ -59,7 +59,11 @@ tools/s4ref.sh stop
 - Reference screenshots stay in `.s4ref-out/` (git-ignored, never commit).
 - `stop` kills the prefix's wineserver and the Xvfb; `reset` drops the
   game copy (settings, saves, logs) but keeps the prefix.
-- `tools/s4ref.sh wine regedit` etc. runs tools inside the same prefix.
+- `tools/s4ref.sh wine regedit` etc. runs tools inside the same prefix,
+  through `proton run`, which can hang on its steam.exe wrapper. For short
+  tools (`tools/s4ref-peek`) use `$PROTON_DIR/files/bin/wine` directly, and
+  always export `WINEPREFIX=$S4REF_DIR/compatdata/pfx` first: without it
+  wine opens and updates the user's own `~/.wine`.
 
 ## Status (2026-10-30)
 

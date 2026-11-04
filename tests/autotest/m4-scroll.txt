@@ -5,7 +5,7 @@
 # .s4ref-out/m4/scroll-key.png and scroll-drag.png.
 timeout 120
 wait 3000
-click 630 184
+click 630 149
 wait 2000
 click 615 116
 wait 8000

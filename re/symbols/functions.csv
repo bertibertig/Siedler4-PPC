@@ -4012,7 +4012,7 @@ S4_Main.exe,0x004CEF90,CStateLobbyGameSettings::CopyLogos,Main/States/StateLobby
 S4_Main.exe,0x004CF330,CStateLobbyGameSettings::OpenDialog,Main/States/StateLobbyGameSettings.cpp,reconstructed,dialog 0x13 / 4
 S4_Main.exe,0x004CF370,StartAllowed,Main/States/StateLobbyGameSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x004CF410,ReadyEnabled,Main/States/StateLobbyGameSettings.cpp,reconstructed,name inferred
-S4_Main.exe,0x004CF540,CStateLobbyGameSettings::ShowPreview,Main/States/StateLobbyGameSettings.cpp,partial,draws the map selection's preview instead of the loader's 160x160 one
+S4_Main.exe,0x004CF540,CStateLobbyGameSettings::ShowPreview,Main/States/StateLobbyGameSettings.cpp,partial,the holder preview for random maps; the map selection preview otherwise
 S4_Main.exe,0x004CF690,DrawPreview,Main/States/StateLobbyMapSettings.cpp,reconstructed,x87 chop for the scale
 S4_Main.exe,0x004CF910,CompileLogos,Main/States/StateLobbyGameSettings.cpp,reconstructed,name inferred
 S4_Main.exe,0x004D0550,,StateLobbyGameSettings.cpp?,unknown,class=CStateLobbyGameSettings range
@@ -4182,11 +4182,11 @@ S4_Main.exe,0x004DAAB0,,?class:CStateMDCampaignViking..class:CStateMDRandomMapPa
 S4_Main.exe,0x004DAAC0,,?class:CStateMDCampaignViking..class:CStateMDRandomMapParameters,unknown,gap
 S4_Main.exe,0x004DAAF0,,?class:CStateMDCampaignViking..class:CStateMDRandomMapParameters,unknown,gap
 S4_Main.exe,0x004DAB00,,?class:CStateMDCampaignViking..class:CStateMDRandomMapParameters,unknown,gap
-S4_Main.exe,0x004DAB20,,?class:CStateMDCampaignViking..class:CStateMDRandomMapParameters,unknown,gap
-S4_Main.exe,0x004DAB80,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters ctor
+S4_Main.exe,0x004DAB20,CreateStateMDRandomMapParameters,Main/States/StateMDRandomMapParameters.cpp,reconstructed,
+S4_Main.exe,0x004DAB80,CStateMDRandomMapParameters::ctor,Main/States/StateMDRandomMapParameters.cpp,reconstructed,single player; lobby paths logged
 S4_Main.exe,0x004DAEF0,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters vtable
 S4_Main.exe,0x004DAF10,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters range
-S4_Main.exe,0x004DAF60,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters vtable
+S4_Main.exe,0x004DAF60,CStateMDRandomMapParameters::OnEvent,Main/States/StateMDRandomMapParameters.cpp,reconstructed,single player; lobby paths logged
 S4_Main.exe,0x004DBC70,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters calls
 S4_Main.exe,0x004DBC90,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters calls
 S4_Main.exe,0x004DBD20,,StateMDRandomMapParameters.cpp?,unknown,class=CStateMDRandomMapParameters calls
@@ -4398,7 +4398,7 @@ S4_Main.exe,0x004E4150,AllFilesThere,ExtraCD.cpp?,reconstructed,gap
 S4_Main.exe,0x004E4180,,?class:CExtraCD..class:CMissionCD,unknown,gap
 S4_Main.exe,0x004E43D0,CExtraCD::IsAvailable,ExtraCD.cpp?,reconstructed,vtable +8 | gap
 S4_Main.exe,0x004E4430,CMissionCD::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
-S4_Main.exe,0x004E4480,,MissionCD.cpp?,unknown,class=CMissionCD vtable
+S4_Main.exe,0x004E4480,CExtraCD::OpenStartScreens,ExtraCD.cpp,reconstructed,
 S4_Main.exe,0x004E44D0,CAddOn::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
 S4_Main.exe,0x004E4520,,AddOn.cpp?,unknown,class=CAddOn vtable
 S4_Main.exe,0x004E4550,CMissionCD2::Check,ExtraCD.cpp?,reconstructed,registry semantics assumed
@@ -4662,28 +4662,28 @@ S4_Main.exe,0x004F15D0,,?class:CPlayerManager..class:CMapGeneratorHost,unknown,g
 S4_Main.exe,0x004F15E0,,?class:CPlayerManager..class:CMapGeneratorHost,unknown,gap
 S4_Main.exe,0x004F1610,,?class:CPlayerManager..class:CMapGeneratorHost,unknown,gap
 S4_Main.exe,0x004F1620,,?class:CPlayerManager..class:CMapGeneratorHost,unknown,gap
-S4_Main.exe,0x004F1640,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost ctor
+S4_Main.exe,0x004F1640,CMapGeneratorHost::CMapGeneratorHost,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F1730,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost vtable
 S4_Main.exe,0x004F1750,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost ctor
-S4_Main.exe,0x004F1760,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost range
+S4_Main.exe,0x004F1760,CMapGeneratorHost::SlopeNibble,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F17D0,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost range
-S4_Main.exe,0x004F1820,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost range
-S4_Main.exe,0x004F1860,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost vtable
-S4_Main.exe,0x004F1930,,MapGeneratorHost.cpp?,unknown,class=CMapGeneratorHost vtable
-S4_Main.exe,0x004F1C60,,RandomMaps.cpp?,unknown,class=CRandomMaps callers
+S4_Main.exe,0x004F1820,CMapGeneratorHost::ResetStarts,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1860,CMapGeneratorHost::Alloc,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1930,CMapGeneratorHost::Finish,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1C60,CRandomMap::WriteChunks,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F1CF0,,RandomMaps.cpp?,unknown,class=CRandomMaps range
 S4_Main.exe,0x004F1D00,,RandomMaps.cpp?,unknown,class=CRandomMaps range
 S4_Main.exe,0x004F1D30,,RandomMaps.cpp?,unknown,class=CRandomMaps range
 S4_Main.exe,0x004F1D40,,RandomMaps.cpp?,unknown,class=CRandomMaps range
 S4_Main.exe,0x004F1D60,,RandomMaps.cpp?,unknown,class=CRandomMaps ctor
-S4_Main.exe,0x004F1D80,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
+S4_Main.exe,0x004F1D80,CRandomMap::~CRandomMap,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F1DB0,,RandomMaps.cpp?,unknown,class=CRandomMaps ctor
-S4_Main.exe,0x004F1DC0,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
-S4_Main.exe,0x004F1E00,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
-S4_Main.exe,0x004F1EE0,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
-S4_Main.exe,0x004F2450,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
+S4_Main.exe,0x004F1DC0,CRandomMap::Reset,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1E00,CRandomMap::Init,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1EE0,CRandomMap::Generate,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F2450,CRandomMap::IsRandom,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F2970,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
-S4_Main.exe,0x004F2B60,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
+S4_Main.exe,0x004F2B60,CRandomMap::Path,Main/RandomMap.cpp,reconstructed,
 S4_Main.exe,0x004F2C20,,RandomMaps.cpp?,unknown,class=CRandomMaps vtable
 S4_Main.exe,0x004F2F70,,?class:CRandomMaps..MapObjects/Building/BuildingMgr.cpp,unknown,gap
 S4_Main.exe,0x004F2F80,,?class:CRandomMaps..MapObjects/Building/BuildingMgr.cpp,unknown,gap
@@ -6338,9 +6338,9 @@ S4_Main.exe,0x00547280,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x00547290,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x005472C0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x005472D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x005472F0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x005477D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x005478F0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x005472F0,RandomMapInitDialog,Main/States/StateMDRandomMapParameters.cpp,reconstructed,
+S4_Main.exe,0x005477D0,RandomMapShowCounts,Main/States/StateMDRandomMapParameters.cpp,reconstructed,
+S4_Main.exe,0x005478F0,RandomMapRefresh,Main/States/StateMDRandomMapParameters.cpp,reconstructed,
 S4_Main.exe,0x005493E0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x005493F0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00549420,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6716,7 +6716,7 @@ S4_Main.exe,0x00572460,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572480,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005724F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572530,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00572550,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x00572550,SwitchGuiSet,ExtraCD.cpp,reconstructed,
 S4_Main.exe,0x005726B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005726E0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005726F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -12204,7 +12204,7 @@ GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803070,EraseOwnerImage,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x188031E0,SetSliderPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x18803320,GetSliderPosition,?start..end,unknown,gap
-GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus open | gap
+GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus done | gap
 GuiEngine2.dll,0x188034F0,ResetRadioGroup,GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188035B0,GetDialogRect,?start..end,unknown,gap
 GuiEngine2.dll,0x18803630,SetDialogRect,?start..end,unknown,gap
@@ -12220,23 +12220,23 @@ GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,recons
 GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,sliders/shaded forms open | gap
 GuiEngine2.dll,0x18804820,DrawControlText,GuiEngine2/GuiEngine.cpp,reconstructed,"edit fields, disabled colour open | gap"
-GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,mouse move/down/up for buttons; repeat timer; tooltip timing; sliders/edit/keys/ext tooltip open | gap
+GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,"mouse, repeat timer, tooltip timing, edit keys and cursor; sliders, ext tooltip open | gap"
 GuiEngine2.dll,0x18805FF0,HitTest,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x188061E0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806260,OnDialog,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
 GuiEngine2.dll,0x18806380,SetControlFlag,GuiEngine2/GuiEngine.cpp,reconstructed,gap
 GuiEngine2.dll,0x18806500,SelectRadio,GuiEngine.cpp,reconstructed,radio types 2/3 | gap
-GuiEngine2.dll,0x18806600,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806720,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806800,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806910,,?start..end,unknown,gap
+GuiEngine2.dll,0x18806600,MeasureEditText,GuiEngine2/GuiEngine.cpp,reconstructed,
+GuiEngine2.dll,0x18806720,EditRemoveChar,GuiEngine2/GuiEngine.cpp,reconstructed,single-byte texts
+GuiEngine2.dll,0x18806800,EditInsertChar,GuiEngine2/GuiEngine.cpp,reconstructed,single-byte texts
+GuiEngine2.dll,0x18806910,ScrollEditField,GuiEngine2/GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18806A40,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806AF0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806BE0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806DA0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18806EB0,,?start..end,unknown,gap
-GuiEngine2.dll,0x18806F30,,?start..end,unknown,gap
-GuiEngine2.dll,0x18807060,,?start..end,unknown,gap
+GuiEngine2.dll,0x18806F30,FocusEditField,GuiEngine2/GuiEngine.cpp,reconstructed,
+GuiEngine2.dll,0x18807060,EditCharAllowed,GuiEngine2/GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x188071B0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188071C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188071F0,,?start..end,unknown,gap
@@ -14529,3 +14529,15 @@ S4_BBGCClient.dll,0x1A408AA0,Unwind@1a408aa0,,library,region
 S4_BBGCClient.dll,0x1A408AC0,Unwind@1a408ac0,,library,region
 S4_BBGCClient.dll,0x1A408AE0,Unwind@1a408ae0,,library,region
 S4_BBGCClient.dll,0x1A408B00,Unwind@1a408b00,,library,region
+S4_Main.exe,0x004F1990,CMapGeneratorHost::PlaceObject,Main/RandomMap.cpp,reconstructed,chunks equal to the DLL in the oracle (mapgen_ref.py)
+S4_Main.exe,0x004F1C30,CMapGeneratorHost::SetStart,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1DA0,CRandomMap::HasMapFile,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F1F10,CRandomMap::Decode,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F2220,CRandomMap::Decode,Main/RandomMap.cpp,reconstructed,string form
+S4_Main.exe,0x004F2240,CRandomMap::Encode,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F2370,CRandomMap::Encode,Main/RandomMap.cpp,reconstructed,string form
+S4_Main.exe,0x004F26B0,CRandomMap::IsRandom,Main/RandomMap.cpp,reconstructed,string form
+S4_Main.exe,0x004F2F30,CRandomMap::Preview,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x004F2F40,CRandomMap::Starts,Main/RandomMap.cpp,reconstructed,
+S4_Main.exe,0x00548070,RandomMapCallback,Main/States/StateMDRandomMapParameters.cpp,reconstructed,
+S4_Main.exe,0x004E43F0,CExtraCD::CloseStartScreens,ExtraCD.cpp,reconstructed,

@@ -5,7 +5,7 @@
 # .s4ref-out/m3/briefing-*.png.
 timeout 90
 wait 3000
-click 630 220
+click 630 254
 wait 1500
 click 440 160
 wait 1500

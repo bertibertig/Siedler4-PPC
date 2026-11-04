@@ -2,7 +2,7 @@
 # saved games. Reference: s4ref, same clicks: .s4ref-out/m3/load-*.png.
 timeout 60
 wait 3000
-click 630 359
+click 630 394
 wait 2000
 move 790 590
 wait 500

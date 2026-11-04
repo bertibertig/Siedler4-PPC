@@ -13,14 +13,14 @@ wait 3000
 move 790 590
 wait 500
 shot fe-01-menu
-click 630 184
+click 630 149
 wait 2000
 move 790 590
 wait 500
 shot fe-02-tutorials
 key Escape
 wait 2000
-click 630 220
+click 630 254
 wait 1500
 move 790 590
 wait 500
@@ -48,6 +48,9 @@ key Escape
 wait 1500
 click 550 420
 wait 3000
+# AllGreen, second row with the products
+click 250 187
+wait 800
 move 790 590
 wait 500
 shot fe-07-maps
@@ -68,7 +71,7 @@ wait 2000
 move 790 590
 wait 500
 shot fe-10-menu
-click 630 394
+click 630 429
 wait 2000
 shot fe-11-credits
 click 400 300
@@ -76,7 +79,7 @@ wait 2000
 move 790 590
 wait 500
 shot fe-12-menu
-click 630 359
+click 630 394
 wait 2000
 click 360 345
 wait 2000
