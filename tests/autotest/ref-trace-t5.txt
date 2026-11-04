@@ -1,0 +1,22 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5, soldiers boxed and sent across
+# the map and back (the clicks of m5-soldiers-perf.txt). The orders reach other
+# ticks than in the port's script: place them with tools/trace_events.py and
+# the port script's "tick <n>".
+click 630 149
+wait 2
+click 630 248
+wait 23
+down 225 5
+move 500 300
+up 795 595
+wait 1
+down 330 420 right
+up 330 420 right
+wait 20
+down 225 300
+move 500 450
+up 600 480
+wait 1
+down 620 150 right
+up 620 150 right
+wait 15

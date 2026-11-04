@@ -64,16 +64,15 @@ renderer from these pairs.
 1. Build: `cmake -S retro68 -B retro68/build-profile -G Ninja
    -DCMAKE_TOOLCHAIN_FILE=$TC -DS4_INSTALL_DIR=... -DS4_LANGUAGE=german
    -DS4_DEBUG_BUILD=ON -DS4_PROFILE=ON && cmake --build retro68/build-profile`
-2. Upload `options.cfg` with the scene's settings; delete `/S4PROF.csv`
-   and `/S4PPC-Debug.log` on the Mac (see `mac-hw-test`).
-   Shortcut for steps 2-4: `python3 tools/machw.py autotest
-   tests/autotest/menu-idle.txt --build retro68/build-profile --out
-   .hw-out/<scene> --set profile_label=<scene>` (scripts in
-   tests/autotest/, e.g. intro-perf.txt).
-3. `execute_binary` with `retro68/build-profile/S4PPC.bin`. With
-   `profile_frames` set the app exits by itself and writes the CSV.
-4. `download_file` `/S4PROF.csv` → scratchpad, then
-   `python3 tools/s4prof_report.py <csv> --budget-ms 33` or
+2. Run it through machw.py (`mac-hw-test`), which uploads the options, deletes the
+   old outputs, runs the app connected until it quits and fetches the CSV:
+   `python3 tools/machw.py autotest tests/autotest/m4-game-perf.txt --build
+   retro68/build-profile --out .hw-out/<scene> --set profile_label=<scene>`
+   (scripts in tests/autotest/, e.g. m5-soldiers-perf.txt). Not the MCP's
+   `execute_binary`: it drops the connection after 45 s and the Mac's port
+   closes for minutes. With `profile_frames` set the app exits by itself.
+3. The CSV is `<out>/S4PROF.csv`.
+4. `python3 tools/s4prof_report.py <csv> --budget-ms 33` or
    `python3 tools/s4prof_report.py <baseline.csv> <new.csv>`.
 5. Report mean/p95 per zone and the delta against the baseline.
 

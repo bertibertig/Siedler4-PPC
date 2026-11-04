@@ -1,0 +1,5 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 1 without input. The port's
+# side is m5-trace-t1.txt.
+click 630 149
+wait 2
+click 615 116

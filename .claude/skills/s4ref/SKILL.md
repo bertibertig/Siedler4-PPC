@@ -68,8 +68,11 @@ tools/s4ref.sh stop
 ## The logic trace (simulation reference)
 
 The game's own trace ring gives every tick's seed, counter and update CRCs.
-All three take the reference at the menu, with the game not yet started for
-the first two, in the background (they end by themselves):
+A whole run from a fresh start: `tools/ref_trace.sh SCRIPT OUT.txt SECONDS
+[ENTITIES.txt]` (scripts `tests/autotest/ref-trace-*.txt`). By hand: never pipe
+`tools/s4ref.sh start` (the game keeps the pipe open and the command hangs). The
+first two run at the menu, before the game starts, in the background (they end
+by themselves):
 
 - `tools/s4ref.sh trace OUT.txt SECONDS`: the ring as text; one busy core.
 - `tools/s4ref.sh rngwatch OUT.txt WRITES`: every RNG call with its code address.

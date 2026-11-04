@@ -36,3 +36,5 @@
 /.host-out/
 __pycache__/
 S4TRACE.txt
+# Host autotest shots without a .bmp path: game screenshots
+/m5-*

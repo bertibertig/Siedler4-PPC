@@ -8,6 +8,41 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
+## Start here: Phase 5 (written 2026-11-04 for the next session)
+
+Phase 4 is closed; the next work is the simulation, the block "Playing [5]"
+below with its "Phase 5 work list by the trace". The way of working: read the
+first differing line, reconstruct what the original does there (`s4-re`), run,
+compare again. Background: findings "The logic trace".
+
+```bash
+# Reference, once per scenario (kept outside the repo; 75 s for 300+ ticks):
+tools/ref_trace.sh tests/autotest/ref-trace-t1.txt .s4ref-out/t1-trace.txt 75 .s4ref-out/t1-entities.txt
+# Port on the host (S4TRACE.txt lands in the working directory, git-ignored):
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t1.txt tools/host_run.sh
+tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 299 --ignore PostAIEvent
+# The same on the PowerBook (.hw-out/S4TRACE.txt), when a piece works:
+python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/build-german-debug
+```
+
+- Progress measure: "ticks whose start agree" (0 now) and the first differing line
+  (842 of Init now, with `--ignore PostAIEvent`; tick 1 starts at counter 220, the
+  original's at 249). Once the first ticks agree, `tools/compare_entities.py` at
+  the same tick checks flags, positions and slots too.
+- `tools/s4ref.sh rngwatch` shows which code draws from the RNG, per call.
+- Input: `tick <n>` in a port script, ticks of the original's orders from
+  `tools/trace_events.py` (Tutorial 5: ref-trace-t5.txt). The tick a click takes
+  to arrive has not been compared yet.
+- Rules that apply here: a host check is a step, not the result: a piece is done
+  when it matches on the PowerBook. No rabbit holes (~95 %): what does not feed the
+  logic waits for the polish list. Measure performance on the PowerBook as the
+  settlers grow (`s4-profile`). A milestone gets its folder and release (m5.2 next).
+- Leftovers of Phase 4 ("Game start, map and landscape") block nothing; take them
+  when something needs them: fog alliances with the AI, fog in saves and add-on
+  textures in Phase 7, the map reader if the trace points at it.
+
+## Status
+
 Status 2026-11-04: Phases 0-3 done (m1.1-m1.3, m2.1-m2.3, m3.1-m3.6:
 every front-end screen, scripted and compared on the PowerBook); Phase 4
 closed (m4.1 map, landscape, objects, GUI in game; m4.2 hardware landscape
@@ -38,34 +73,11 @@ takes (menus -> game start -> playing -> saving).
       main menu, map list and the front-end walk compared with products
       (m3-frontend.txt 2026-11-04, host: as before).
 
-### Game start, map and landscape [4]
+### Game start, map and landscape [4, leftovers; none blocks Phase 5]
 
-- [ ] The free game's game: AllGreen now shows the castle with its
-      soldiers and the big temple, and the script runs (2026-11-03,
-      findings "Start resources"); start resources by
-      StartResources.txt work but no single player map uses them
-      (random maps, Phase 4 MapGenerator). Fog of war (CFogging), the
-      tribe's build menu icons (Gfx 9/19/29/39) and the text window
-      opening with the first text done (2026-11-03, PowerBook:
-      m4-freegame.txt). Open: Lua AI.* functions (stand-ins).
 - [ ] Fog: alliances (0x00807700), saved games (chunk 0x87), the
       explored-map check (0x0051A470). The territories' part done
       (2026-11-03, PowerBook: m4-freegame.txt, m4-tutorial1.txt).
-- [ ] Territories (Pathing/Tiling.cpp, 2026-11-03): owners from map
-      chunk 6, claims of occupied towers/castles (0x00401E30), border
-      bits, fog and minimap done. Open: the tiling's regions, links and
-      eco sectors (0x00520270-0x00520B30, AStarTiling), a building that
-      loses its ground (0x00425D50), a building taken by an enemy
-      (0x00432430's other branch), the building's own tiles
-      (0x0041F570), the border stones in the landscape (GfxEngine
-      objects, light bit 7). s4ref's free game shows no border on the
-      right edge of player 1's land (x 75), the port does [polish].
-- [ ] Building roles other than military, castle and eye catcher
-      (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
-      catchers (picture + PERMANENT patches) [5].
-- [ ] The placement check 0x00427610 (territory, ground, levelling;
-      AddBuildingEx and the build menu) and PlayerExists (0x008076DC);
-      AddPileEx/AddSettlers can now read the owners (g_pTiling) [5].
 - [ ] The game's map reader 0x004015E0/0x004043E0 (MapFile.cpp is a
       stand-in, but the map's entities 1-406 equal the original's, so it
       blocks nothing in Phase 5); the rest of 0x00402790 (object layer, flags arrays);
@@ -86,8 +98,31 @@ takes (menus -> game start -> playing -> saving).
       0x007D1494 (MINIMAP_COLORS defaults read 0xBF), the territory fill
       colours 0x007D1520, entity kinds 2/4.
 
-### Playing: game loop, script, GUI, simulation [4/5]
+### Playing: game loop, script, GUI, simulation [5]
 
+- [ ] The free game's game: AllGreen now shows the castle with its
+      soldiers and the big temple, and the script runs (2026-11-03,
+      findings "Start resources"); start resources by
+      StartResources.txt work but no single player map uses them
+      (random maps, Phase 4 MapGenerator). Fog of war (CFogging), the
+      tribe's build menu icons (Gfx 9/19/29/39) and the text window
+      opening with the first text done (2026-11-03, PowerBook:
+      m4-freegame.txt). Open: Lua AI.* functions (stand-ins).
+- [ ] Territories (Pathing/Tiling.cpp, 2026-11-03): owners from map
+      chunk 6, claims of occupied towers/castles (0x00401E30), border
+      bits, fog and minimap done. Open: the tiling's regions, links and
+      eco sectors (0x00520270-0x00520B30, AStarTiling), a building that
+      loses its ground (0x00425D50), a building taken by an enemy
+      (0x00432430's other branch), the building's own tiles
+      (0x0041F570), the border stones in the landscape (GfxEngine
+      objects, light bit 7). s4ref's free game shows no border on the
+      right edge of player 1's land (x 75), the port does [polish].
+- [ ] Building roles other than military, castle and eye catcher
+      (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
+      catchers (picture + PERMANENT patches) [5].
+- [ ] The placement check 0x00427610 (territory, ground, levelling;
+      AddBuildingEx and the build menu) and PlayerExists (0x008076DC);
+      AddPileEx/AddSettlers can now read the owners (g_pTiling) [5].
 - [ ] Game loop 0x004C54A0, the rest: the first call's GUI messages
       (+0xD9: 0x27, 0x26F, 0x6A, 0x004F6530), where +0x1D is set, the
       network's tick gate 0x00579640 and 0x0057CB40, the catch-up mode
