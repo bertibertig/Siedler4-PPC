@@ -1,0 +1,16 @@
+# Phase 5 (m5.9): the logic trace of Tutorial 5 without input up to tick
+# 896, the mines, farms, forester, smiths and woodcutter at work. Against
+# .s4ref-out/t5-trace.txt with tools/compare_ticks.py.
+timeout 600
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 100
+shot m5-trace-t5
+tick 300
+shot m5-trace-t5-tick300
+tick 896
+shot m5-trace-t5-tick896
+quit

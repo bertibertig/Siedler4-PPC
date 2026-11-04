@@ -6,7 +6,7 @@
 // objects share one entity per animation frame (a pool per type), so the
 // map's thousands of objects cost a few hundred entities.
 //
-// Not yet: CPlant (0x004119F0), CMushroom (0x004113B0), the types 0xD8
+// Not yet: CPlant's pooled ones and its end, CMushroom (0x004113B0), the types 0xD8
 // and 0xD9 (0x00412100, 0x00410B70), growing trees (the timer
 // 0x00470C70), loading saved games (the constructors from a save).
 #ifndef S4MAIN_MAPOBJECTS_DECOOBJECT_H
@@ -46,7 +46,26 @@ public:
 class CTree : public IDecoObject {
 public:
     CTree(int x, int y, int type, int id, int stage);   // 0x00412B40
+    // 0x00412C70 (0x0040D770): a grown tree of its own at (x, y) in place of
+    // the pooled one from, at the same picture (a woodcutter's target).
+    CTree(const CTree &from, int id, int x, int y);
     SGfxObjectInfo *GetGfxInfo();      // 0x00412F20
+    void LogicUpdate();                // 0x00412FB0
+
+    int m_nGrowth;                     // +0x4C: updates in the stage
+};
+
+// vtable 0x005C2A5C (Plant.cpp, inferred): a field or plant a settler
+// sowed (types 0xA2, 0xD1-0xD3, 0xFF); stages 0-2 grow, 3 is ripe, 4 and
+// 5 wither.
+class CPlant : public IDecoObject {
+public:
+    CPlant(int x, int y, int type, int id, int good, int stage);  // 0x004119F0
+    SGfxObjectInfo *GetGfxInfo();      // 0x00411E20
+    void LogicUpdate();                // 0x00411EA0
+
+    unsigned char m_nGood;             // +0x4B: what it gives (vtable +0x3C)
+    int m_nGrowth;                     // +0x4C: updates in the stage
 };
 
 // vtable 0x005C2CF4 (Stone.cpp)
@@ -56,6 +75,16 @@ public:
     SGfxObjectInfo *GetGfxInfo();      // 0x004129A0
 
     unsigned char m_nSize;             // +0x21: what is left, 0 gone
+};
+
+// 0x004100E0's footprints (records +0x962C + define * 8, read by
+// 0x0040EAE0 for the random map host): flag set, the object blocks its
+// tile only; inner and outer are spiral rings (blocked, kept free).
+enum { kObjectDefines = 0x123 };
+struct SObjectFootprint {
+    bool flag;                         // +0
+    unsigned char inner;               // +3
+    unsigned char outer;               // +4
 };
 
 // The object 0x00682A38.
@@ -71,6 +100,15 @@ public:
     // object type, ..., the tile's object flags).
     void LoadMapTiles(const unsigned char *chunk, unsigned int size, int edge, const T_GFX_MAP_ELEMENT *landscape);
     void LoadMapObjects(const unsigned char *chunk, unsigned int size, int edge);
+    // 0x0040EB20 (the last argument 0): the footprint of an object of type
+    // about to grow at (x, y) in the blocking: the inner rings blocked for
+    // the tiling and bit 0x40, the outer rings bit 0x40; a flat object only
+    // its tile (bits 2 and 0x40).
+    void Reserve(int x, int y, int type);
+    // 0x0040E730: an object of type fits at (x, y): the tile free (blocking
+    // & 0x7B clear, without a fixed object unless anyFixed), its inner rings
+    // without a moving entity and free, the outer rings and extra more free.
+    bool CanPlace(int x, int y, int type, bool anyFixed, int extra) const;
 
 private:
     struct SPool {                     // +0x20 + type * 0x84
@@ -80,20 +118,17 @@ private:
     SPool m_pool[0x100];
     int m_stones[0x0D];                // +0x1358 + type * 4 (types 0x7C-0x88)
     bool m_pingPong[0x100];            // +0x9633 + type * 8
+    SObjectFootprint m_footprints[kObjectDefines];  // +0x962C + type * 8
 };
 
 extern CLandscapeObjectMgr g_landscapeObjects;
 
-// 0x004100E0's footprints (records +0x962C + define * 8, read by
-// 0x0040EAE0 for the random map host): flag set, the object blocks its
-// tile only; inner and outer are spiral rings (blocked, kept free).
-enum { kObjectDefines = 0x123 };
-struct SObjectFootprint {
-    bool flag;                         // +0
-    unsigned char inner;               // +3
-    unsigned char outer;               // +4
-};
 // By define value; false without GameData\ObjectInfo.xml.
 bool LoadObjectFootprints(SObjectFootprint *table);
+
+// 0x0040EE20: the object a settler sows (SettlerPlant's kind) for tribe on
+// terrain: vine 0xA2, agave 0xD3, a tree by tribe and ground, grain
+// 0xD1/0xD2, mushroom 0xD4-0xD6, sunflower 0xD8, hive 0xD9; 0 none.
+int PlantObjectType(int kind, int tribe, unsigned char terrain);
 
 #endif

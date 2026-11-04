@@ -232,17 +232,6 @@ namespace {
 // The tile update's walk over the map (the logic object +0x28, +0x2C).
 int gGroundX, gGroundY;
 
-// 0x00401AD0: a path's wear fades. Not yet: a worn path turning back into
-// its ground (at wear 0x50 terrain type 0x1C, at 0x30 type 0x10;
-// IGfxEngine::CanChangeGround, UpdateWorldPosition); the port's settlers
-// don't wear paths yet (0x004019E0).
-void FadePath(int tile)
-{
-    if ((gLandscape[tile].type & 0xF0) != 0x10 || (g_pWalkFlags[tile] >> 3) == 0)
-        return;
-    g_pWalkFlags[tile] = (unsigned char)(((g_pWalkFlags[tile] >> 3) + 0x1F) * 8 | (g_pWalkFlags[tile] & 7));
-}
-
 // 0x004B2DE0: per tick edge * edge / 2000 tiles, every 13th: a path's wear
 // fades, a fish (the tile's objects flags, low nibble, high nibble clear)
 // moves to a random neighbour with water and fish, and the tile's object

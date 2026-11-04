@@ -23,14 +23,6 @@ bool KeepsObjectsOff(unsigned char terrain)
     return terrain <= 8 || terrain == 0x50 || terrain == 0x51 || terrain == 0x80 || terrain == 0x81;
 }
 
-// The spiral's first entry of ring r (u16 0x0066E5BC + r * 4).
-int RingStart(int ring)
-{
-    if (ring <= 1)
-        return ring;
-    return SpiralLimit(ring * 2 - 4);
-}
-
 }  // namespace
 
 // 0x004F1640 (vtable 0x005E8DF8)

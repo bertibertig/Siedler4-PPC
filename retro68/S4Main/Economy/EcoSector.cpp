@@ -138,8 +138,9 @@ int TileDistance(int dx, int dy)
 
 // 0x004975A0
 CEcoSector::CEcoSector(int player)
-    : m_nPlayer((unsigned char)player), m_nKeepCarriers(5), m_nWorkersOnWay(0)
+    : m_nPlayer((unsigned char)player), m_nKeepCarriers(5), m_nWorkersOnWay(0), m_nWeaponMode(100)
 {
+    memset(m_weaponsMade, 0, sizeof(m_weaponsMade));
     memset(m_settlerCount, 0, sizeof(m_settlerCount));
     memset(m_settlerHead, 0, sizeof(m_settlerHead));
     memset(m_pileHead, 0, sizeof(m_pileHead));
@@ -273,8 +274,9 @@ void CEcoSector::AddStock(int good, int delta)
     }
 }
 
-// 0x0041B630. Port: the distance's correction by the pile's role (+0x2C)
-// is empty for the roles of the map's piles (0x004193C0).
+// 0x0041B630. The distance's correction by the pile's role (+0x2C): a
+// building's output counts half (0x0041C230), the map's piles as they are
+// (0x004193C0).
 int CEcoSector::NearestPile(int good, int x, int y) const
 {
     unsigned int best = 0xFFFFFFFF;
@@ -289,6 +291,8 @@ int CEcoSector::NearestPile(int good, int x, int y) const
         if (pile->m_nCount != pile->m_nReserved) {
             unsigned int distance = (unsigned int)TileDistance(x - (int)(pile->m_nPosition & 0xFFFF),
                                                                y - (int)(pile->m_nPosition >> 16));
+            if (pile->m_nPileKind == 0)
+                distance = (unsigned int)((int)distance / 2);
             if (distance < best) {
                 best = distance;
                 found = (int)id;
@@ -618,6 +622,52 @@ void CEcoSector::UpdateWorkers()
 }
 
 // 0x004A0F30
+bool CEcoSector::ChooseProduct(int type, const std::vector<unsigned char> &goods, unsigned char &last,
+                               unsigned char &good)
+{
+    static const unsigned char kPercent[4] = {50, 50, 0, 0};  // 0x0079483C, every 12 bytes
+    int count = (int)goods.size();
+    std::vector<unsigned char> &orders = type == 0x16 ? m_weaponOrders : m_toolOrders;
+
+    if (type != 0x15 && type != 0x16)
+        return false;
+    if (orders.size() < goods.size())
+        orders.resize(goods.size(), 0);
+    if (type == 0x16 && m_weaponPercent.size() < goods.size()) {
+        for (size_t i = m_weaponPercent.size(); i < goods.size(); ++i)
+            m_weaponPercent.push_back(i < 4 ? kPercent[i] : 0);
+    }
+    for (int k = 1; k < count + 1; ++k) {
+        int index = ((int)last + k) % count;
+
+        if (orders[(size_t)index] == 0)
+            continue;
+        good = goods[(size_t)index];
+        if (orders[(size_t)index] != 100)
+            --orders[(size_t)index];
+        last = (unsigned char)index;
+        return true;
+    }
+    if (type != 0x16 || m_nWeaponMode != 100)
+        return false;
+    unsigned int total = m_weaponsMade[0] + m_weaponsMade[1] + m_weaponsMade[2] + m_weaponsMade[3];
+
+    for (int i = 0; i < 3 && i < count; ++i) {
+        unsigned int percent = m_weaponPercent[(size_t)i];
+
+        if (percent > 0 && m_weaponsMade[i] <= percent * total / 100) {
+            good = goods[(size_t)i];
+            ++m_weaponsMade[i];
+            return true;
+        }
+    }
+    if (count == 4 && m_weaponPercent[3] > 0) {
+        good = goods[3];
+        ++m_weaponsMade[3];
+    }
+    return true;
+}
+
 void CEcoSector::TakeOver(CEcoSector &other)
 {
     for (int type = 0; type < kSettlerTypes; ++type) {

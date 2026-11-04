@@ -37,6 +37,11 @@ public:
     void TakeReserved(unsigned short carrier);
     // 0x0041A890 with a reservation: the carrier gives up.
     void CancelReserved(unsigned short carrier);
+    // 0x0041A500: count goods a worker makes (up to the room left by the
+    // pile and those on their way); how many.
+    int AddGoods(int count);
+    // 0x0041A560: a worker takes count of the goods not promised.
+    void TakeGoods(int count);
 
     unsigned char m_nGood;             // +0x44: 1-0x2A
     unsigned char m_nCount;            // +0x45: 1-8

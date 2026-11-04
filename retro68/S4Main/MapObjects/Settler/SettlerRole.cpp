@@ -17,7 +17,54 @@ enum { kTribes = 5, kTypes = 0x46, kAnimLists = 12 };
 
 signed char gRoleKind[kTribes][kTypes];
 unsigned char gTool[kTribes][kTypes];
+// <other>: the plant the type sows (the byte at 0x0072E14E; the names
+// registered at 0x00493C89...), 0xFF none.
+unsigned char gPlant[kTribes][kTypes];
+struct SPlantName {
+    const char *name;
+    unsigned char kind;
+};
+// SUNFLOWER's 5 comes from a register there (inferred from 0x0040EE20's
+// cases).
+const SPlantName kPlantNames[] = {
+    {"CDecoObjMgr::VINE", 0}, {"CDecoObjMgr::AGAVE", 1}, {"CDecoObjMgr::TREE", 2}, {"CDecoObjMgr::GRAIN", 3},
+    {"CDecoObjMgr::MUSHROOM", 4}, {"CDecoObjMgr::SUNFLOWER", 5}, {"CDecoObjMgr::HIVE", 6},
+};
 unsigned short gAnimList[kTribes][kTypes][kAnimLists];
+// The <searchType>s (the search object at 0x0072E154: entries of 8 bytes
+// {function, type, x, y} from 0x00456AFD's loop).
+struct SSearch {
+    unsigned char count;
+    unsigned char type[2];
+};
+SSearch gSearch[kTribes][kTypes];
+
+// The search names (registered at 0x00492EA7...; GRAIN 2/3,
+// TREE_SEED_POS_MAYA 7 and COAL 20 come from registers there, their values
+// follow from the gaps and the table 0x00629228).
+struct SSearchName {
+    const char *name;
+    int type;
+};
+const SSearchName kSearchNames[] = {
+    {"SEARCH_NO_SEARCH", 0}, {"SEARCH_FISH", 1}, {"SEARCH_GRAIN_SEED_POS", 2}, {"SEARCH_GRAIN", 3},
+    {"SEARCH_AGAVE_SEED_POS", 4}, {"SEARCH_AGAVE", 5}, {"SEARCH_TREE_SEED_POS", 6},
+    {"SEARCH_TREE_SEED_POS_MAYA", 7}, {"SEARCH_TREE", 8}, {"SEARCH_VINE_SEED_POS", 9}, {"SEARCH_VINE", 10},
+    {"SEARCH_BEEHIVE_SEED_POS", 11}, {"SEARCH_BEEHIVE", 12}, {"SEARCH_MUSHROOM_SEED_POS", 13},
+    {"SEARCH_MUSHROOM", 14}, {"SEARCH_STONE", 15}, {"SEARCH_VENISON", 16}, {"SEARCH_WATER", 17},
+    {"SEARCH_GOLD", 18}, {"SEARCH_IRON", 19}, {"SEARCH_COAL", 20}, {"SEARCH_GRANITE", 21},
+    {"SEARCH_SULFUR", 22}, {"SEARCH_DARK_LAND", 23}, {"SEARCH_GREEN_LAND", 24},
+    {"SEARCH_SUNFLOWER_SEED_POS", 25}, {"SEARCH_SUNFLOWER", 26},
+};
+
+int SearchByName(const char *name, size_t length)
+{
+    for (size_t i = 0; i < sizeof(kSearchNames) / sizeof(kSearchNames[0]); ++i) {
+        if (strlen(kSearchNames[i].name) == length && memcmp(kSearchNames[i].name, name, length) == 0)
+            return kSearchNames[i].type;
+    }
+    return 0;
+}
 
 // The role names SettlerValues.xml uses and their kinds (0x00493E00; the
 // values of DIGGER_ROLE, BUILDER_ROLE and SOLDIER_ROLE are in registers
@@ -63,7 +110,9 @@ void LoadSettlerValues()
                                                 "RACE_TROJAN"};
     memset(gRoleKind, -1, sizeof(gRoleKind));
     memset(gTool, 0, sizeof(gTool));
+    memset(gPlant, 0xFF, sizeof(gPlant));
     memset(gAnimList, 0, sizeof(gAnimList));
+    memset(gSearch, 0, sizeof(gSearch));
     unsigned int size;
     unsigned char *data = FileExLoad("GameData\\SettlerValues.xml", &size);
     if (data == NULL) {
@@ -106,6 +155,17 @@ void LoadSettlerValues()
                 if (toolEnd != NULL)
                     gTool[tribe][type] = (unsigned char)GetDefine(tool, (size_t)(toolEnd - tool));
             }
+            static const char kOther[] = "<other>";
+            const char *other = strstr(at, kOther);
+            if (other != NULL && other < end && type > 0 && type < kTypes) {
+                other += sizeof(kOther) - 1;
+                const char *otherEnd = strchr(other, '<');
+                for (size_t i = 0; otherEnd != NULL && i < sizeof(kPlantNames) / sizeof(kPlantNames[0]); ++i) {
+                    if (strlen(kPlantNames[i].name) == (size_t)(otherEnd - other) &&
+                        memcmp(kPlantNames[i].name, other, (size_t)(otherEnd - other)) == 0)
+                        gPlant[tribe][type] = kPlantNames[i].kind;
+                }
+            }
             if (type > 0 && type < kTypes) {
                 static const char kAnimList[] = "<animList>";
                 int index = 0;
@@ -116,6 +176,17 @@ void LoadSettlerValues()
                     const char *listEnd = strchr(list, '<');
                     if (listEnd != NULL)
                         gAnimList[tribe][type][index] = (unsigned short)GetDefine(list, (size_t)(listEnd - list));
+                }
+                static const char kSearchType[] = "<searchType>";
+
+                gSearch[tribe][type].count = 0;
+                for (const char *search = at; gSearch[tribe][type].count < 2 &&
+                                              (search = strstr(search, kSearchType)) != NULL && search < end;) {
+                    search += sizeof(kSearchType) - 1;
+                    const char *searchEnd = strchr(search, '<');
+                    if (searchEnd != NULL)
+                        gSearch[tribe][type].type[gSearch[tribe][type].count++] =
+                            (unsigned char)SearchByName(search, (size_t)(searchEnd - search));
                 }
             }
             at = end;
@@ -129,7 +200,9 @@ void LoadSettlerValues()
                 continue;
             gRoleKind[other][type] = gRoleKind[0][type];
             gTool[other][type] = gTool[0][type];
+            gPlant[other][type] = gPlant[0][type];
             memcpy(gAnimList[other][type], gAnimList[0][type], sizeof(gAnimList[0][type]));
+            gSearch[other][type] = gSearch[0][type];
         }
     }
     BBSupportTracePrintF(1, "SettlerValues.xml: %d settler roles (%u bytes)", known, size);
@@ -142,11 +215,25 @@ int SettlerTool(int tribe, int type)
     return gTool[tribe][type];
 }
 
+int SettlerPlant(int tribe, int type)
+{
+    if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes)
+        return 0xFF;
+    return gPlant[tribe][type];
+}
+
 int SettlerAnimList(int tribe, int type, int index)
 {
     if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes || index < 0 || index >= kAnimLists)
         return 0;
     return gAnimList[tribe][type][index];
+}
+
+int SettlerSearch(int tribe, int type, int index)
+{
+    if (tribe < 0 || tribe >= kTribes || type < 0 || type >= kTypes || index < 0 || index >= gSearch[tribe][type].count)
+        return -1;
+    return gSearch[tribe][type].type[index];
 }
 
 ISettlerRole::ISettlerRole()

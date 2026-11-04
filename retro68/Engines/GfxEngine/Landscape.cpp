@@ -1236,6 +1236,98 @@ void IGfxEngine::SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements)
     MiniMapSetMap(size);
 }
 
+namespace {
+
+// 0x18C02240: type may border neighbour (-1: off the map).
+bool MayBorder(int type, int neighbour)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("gfx.ground", &size);
+
+    if (type == neighbour || neighbour == -1)
+        return true;
+    if (table == NULL || (unsigned int)type * 0x20 + 0x20 > size)
+        return false;
+    for (int i = 0; i < 16; ++i) {
+        int entry = (short)S4ReadLE16(table + type * 0x20 + i * 2);
+
+        if (entry == -1)
+            return false;
+        if (entry == neighbour)
+            return true;
+    }
+    return false;
+}
+
+// 0x18C02590 for one tile: the low nibble of byte 2 from the heights
+// above and below.
+void Shade(int tile)
+{
+    int up = gMap[tile].height, down = gMap[tile].height;
+
+    if (tile >= gMapSize)
+        up = gMap[tile - gMapSize].height;
+    if (tile < gMapSize * gMapSize - gMapSize)
+        down = gMap[tile + gMapSize].height;
+    int difference = up - down;
+    int shade = difference != 0 ? (difference >> 1) + 8 : 8;
+
+    gMap[tile].flags = (unsigned char)((gMap[tile].flags & 0xF0) | (shade & 0xF));
+}
+
+}  // namespace
+
+// The original also marks the neighbours (byte 3 bit 0x40) for its
+// partial redraw; the port draws everything again.
+bool IGfxEngine::CanChangeGround(int x, int y, int type)
+{
+    if (gMap == NULL)
+        return false;
+    const int size = gMapSize, tile = y * size + x;
+    int neighbours[6] = {-1, -1, -1, -1, -1, -1};
+
+    if (y - 1 >= 0 && y - 1 < size) {
+        if (x - 1 >= 0 && x - 1 < size)
+            neighbours[0] = gMap[tile - size - 1].type;
+        if (x >= 0 && x < size)
+            neighbours[1] = gMap[tile - size].type;
+    }
+    if (y + 1 >= 0 && y + 1 < size) {
+        if (x >= 0 && x < size)
+            neighbours[4] = gMap[tile + size].type;
+        if (x + 1 >= 0 && x + 1 < size)
+            neighbours[5] = gMap[tile + size + 1].type;
+    }
+    if (y >= 0 && y < size) {
+        if (x - 1 >= 0 && x - 1 < size)
+            neighbours[2] = gMap[tile - 1].type;
+        if (x + 1 >= 0 && x + 1 < size)
+            neighbours[3] = gMap[tile + 1].type;
+    }
+    // up-left, up, left, right, down, down-right
+    for (int i = 0; i < 6; ++i) {
+        if (!MayBorder(type, neighbours[i]))
+            return false;
+    }
+    return true;
+}
+
+void IGfxEngine::UpdateWorldPosition(int x, int y)
+{
+    if (gMap == NULL || (x | y) < 0 || x >= gMapSize || y >= gMapSize)
+        return;
+    int tile = y * gMapSize + x;
+
+    Shade(tile);
+    if (tile >= gMapSize)
+        Shade(tile - gMapSize);
+    if (tile < gMapSize * gMapSize - gMapSize)
+        Shade(tile + gMapSize);
+    if (gRowHeight != NULL && gRowHeight[y] < gMap[tile].height)
+        gRowHeight[y] = gMap[tile].height;
+    gRedraw = gFullRedraw = true;
+}
+
 void IGfxEngine::SetCameraMode(int mode)
 {
     if (mode > -1)

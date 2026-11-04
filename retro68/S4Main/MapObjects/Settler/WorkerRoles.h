@@ -24,6 +24,8 @@ class CBuilderRole : public CIdleWorkerRole {      // 0x00447750 and following, 
 };
 
 // What the workers with a house share: the way to the building and into it.
+class CPile;
+
 class CHomeWorkerRole : public CIdleWorkerRole {
 public:
     void Update(CSettler &settler);                // +0x1C
@@ -36,7 +38,16 @@ protected:
 
 class CFreeWorkerRole : public CHomeWorkerRole {   // 0x0044A520 and following, 0x0044B0B0, 0x0044AB80
 public:
+    CFreeWorkerRole() : m_nCarried(0), m_nPlant(0) {}
     void StartGoal(CSettler &settler);
+    void Update(CSettler &settler);                // 0x0044A580
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x0044B0E0
+
+private:
+    // The home's pile for the good (its role +0x38).
+    CPile *HomePile(int good);
+    unsigned char m_nCarried;          // +0x2C: the good from a GET_GOOD (the gatherers have none)
+    unsigned short m_nPlant;           // +0x2E: the object to sow (event 6)
 };
 
 // The priests (role kind 9, vtable 0x005C7E0C, constructor 0x00452C70; file
@@ -51,7 +62,15 @@ public:
 // inferred) as far as the port has them: they stand until their house has work.
 class CHouseWorkerRole : public CHomeWorkerRole {  // 0x0044F040, 0x0044F6F0, 0x0044F3D0, 0x0044F020
 public:
+    CHouseWorkerRole() : m_fStepX(0.0f), m_fStepY(0.0f) {}
     void StartGoal(CSettler &settler);
+    void Update(CSettler &settler);                // 0x0044F070
+    void UpdateJob(CSettler &settler);             // 0x0044F300
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x0044F720
+
+private:
+    CPile *HomePile(int good);
+    float m_fStepX, m_fStepY;          // +0x2C, +0x30: a GO_VIRTUAL's step per tick in the house
 };
 
 #endif

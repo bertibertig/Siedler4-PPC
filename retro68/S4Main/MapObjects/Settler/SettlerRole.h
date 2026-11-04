@@ -107,9 +107,17 @@ int SettlerRoleKind(int tribe, int type);
 // The byte at 0x0072E14D per tribe and settler type: the good the type
 // needs as its tool (SettlerValues.xml <tool>), 0 none.
 int SettlerTool(int tribe, int type);
+// The byte at 0x0072E14E per tribe and settler type: the plant the type
+// sows (SettlerValues.xml <other>: 0 vine, 1 agave, 2 tree, 3 grain, 4
+// mushroom, 5 sunflower, 6 hive), 0xFF none.
+int SettlerPlant(int tribe, int type);
 // The word list at 0x0072E164 per tribe and settler type: the job list of
 // the type's <animList> at index, 0 none.
 int SettlerAnimList(int tribe, int type, int index);
+// The search object at 0x0072E154 per tribe and settler type: the type
+// (SEARCH_..., the index of 0x00438860's table) of its <searchType> at
+// index, -1 none.
+int SettlerSearch(int tribe, int type, int index);
 // Port: SettlerValues.xml for SettlerRoleKind (the original reads it with
 // the other settler values at the game's start).
 void LoadSettlerValues();

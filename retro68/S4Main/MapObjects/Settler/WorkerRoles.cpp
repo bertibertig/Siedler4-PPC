@@ -5,6 +5,9 @@
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/WorkerRoles.h"
 #include "MapObjects/Building/Building.h"
+#include "MapObjects/Pile/Pile.h"
+#include "MapObjects/DecoObject.h"
+#include "MapObjects/Settler/SettlerRole.h"
 #include "Pathing/Walking.h"
 
 // 0x00444CC0, 0x004477F0, 0x0044AB80's neighbour: the block's list.
@@ -112,6 +115,58 @@ void CHouseWorkerRole::StartGoal(CSettler &settler)
     settler.m_nAnimTick = g_gameLogic.tick;
     TakeGoal(settler, settler.CurrentGoal());
     switch (m_nState) {
+    case 0: {
+        // GO_VIRTUAL: to the goal's place in the house (x * 24 - y * 12, y * 12
+        // from the building's tile), 9 ticks per step of the longer axis; the
+        // x87 arithmetic of the original (truncating _ftol, a float temporary)
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        double a = (double)(short)m_nY * 12.0, b = (double)(short)m_nX * 24.0;
+        float dx = (float)(b - a - (double)settler.m_fInsideX);
+        double dy = a - (double)settler.m_fInsideY;
+        int stepsY = (int)dy, stepsX = (int)((double)dx - dy);
+
+        stepsY = (int)((double)(stepsY < 0 ? -stepsY : stepsY) * (double)0.0833333358f + 0.5);
+        stepsX = (int)((double)(stepsX < 0 ? -stepsX : stepsX) * (double)0.0416666679f + 0.5);
+        int ticks = (stepsX < stepsY ? stepsY : stepsX) * 9;
+
+        m_nStepTicks = (signed char)ticks;
+        if (ticks > 0) {
+            double step = 1.0 / (double)ticks;
+
+            m_fStepX = (float)(step * (double)dx);
+            m_fStepY = (float)(step * dy);
+            settler.Schedule(9);
+        } else {
+            m_fStepX = m_fStepY = 0.0f;
+            settler.Schedule(1);
+        }
+        return;
+    }
+    case 1:
+    case 3:
+        // WORK_VIRTUAL, PRODUCE_VIRTUAL
+        if (CheckHome(settler))
+            settler.Schedule(m_nFrames - 1);
+        return;
+    case 2:
+        // WAIT_VIRTUAL
+        if (CheckHome(settler))
+            settler.Schedule(m_nStepTicks > 0x1F ? 0x1F : m_nStepTicks);
+        return;
+    case 4:
+        // PUT_GOOD_VIRTUAL
+        if (!CheckHome(settler))
+            return;
+        settler.m_nFrame = (unsigned char)(m_nFrames - 1);
+        settler.Schedule(m_nStepTicks / 2);
+        return;
+    case 5:
+        // GET_GOOD_VIRTUAL
+        if (CheckHome(settler))
+            settler.Schedule(m_nStepTicks / 2);
+        return;
     case 0xA:
         settler.m_nFrame = 1;
         m_nDestination += ((unsigned int)(short)m_nY << 16) + (unsigned int)(short)m_nX;
@@ -132,7 +187,228 @@ void CHouseWorkerRole::StartGoal(CSettler &settler)
     }
 }
 
-// 0x0044AB80. Not yet: the work's goals.
+// 0x0044A580. Not yet: the states 0, 2, 4, 5, 0x16, 0xD, 0x1E, 0x19, 0x1C,
+// 0x1D.
+void CFreeWorkerRole::Update(CSettler &settler)
+{
+    if (!CheckHome(settler))
+        return;
+    Animate(settler);
+    switch (m_nState) {
+    case 6:
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+        return;
+    case 1:
+    case 0x10: {
+        // the work: then the place is free again
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(ticks);
+            return;
+        }
+        if (m_nDestination != 0)
+            g_pBlocking[(int)(m_nDestination >> 16) * g_nMapSize + (int)(m_nDestination & 0xFFFF)] &= 0xDF;
+        NextGoal(settler);
+        return;
+    }
+    case 0x19: {
+        // the plant at the place the search found (less its offset)
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(ticks);
+            return;
+        }
+        int tribe = settler.m_nOwner & 0xF, dx, dy;
+
+        SearchOffset(SettlerSearch(tribe, settler.m_nType, 1), dx, dy);
+        g_landscapeObjects.PlaceObject((int)(settler.m_nPosition & 0xFFFF) - dx, (int)(settler.m_nPosition >> 16) - dy,
+                                       m_nPlant, 0, false);
+        m_nPlant = 0;
+        NextGoal(settler);
+        return;
+    }
+    case 0x15: {
+        // the good onto the home's pile halfway through the picture
+        int half = m_nFrames >> 1;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - half);
+        if (m_nStepTicks < half) {
+            NextGoal(settler);
+            return;
+        }
+        CPile *pile = HomePile(m_nCarried);
+
+        if (pile != NULL)
+            pile->AddGoods(1);
+        m_nCarried = 0;
+        settler.Schedule(half - 1);
+        return;
+    }
+    default:
+        return;
+    }
+}
+
+// 0x0044B0E0: event 5 {0, value, place} from the building's search sends
+// the worker there with his second job list (the WORK one), event 6 {0,
+// plant, place} with his third (the PLANT one); the value is his target
+// (role +0x34, 0x00444AA0) but for the fisher and the water worker. Not
+// yet: event 9.
+void CFreeWorkerRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    if (event.event != 5 && event.event != 6) {
+        CHomeWorkerRole::ConvertEventIntoGoal(settler, event);
+        return;
+    }
+    if (!CheckHome(settler))
+        return;
+    if (event.event == 6)
+        m_nPlant = (unsigned short)event.data[1];
+    SetDestination(settler, event.data[2]);
+    if (event.event == 5 && settler.m_nType != 10 && settler.m_nType != 9)
+        m_nTarget = (unsigned short)event.data[1];
+    int index = SettlerAnimList(settler.m_nOwner & 0xF, settler.m_nType, event.event == 6 ? 2 : 1);
+    settler.SetJob(GetJobList(settler.m_nOwner & 0xF, index), index);
+}
+
+CPile *CFreeWorkerRole::HomePile(int good)
+{
+    CBuilding *home = static_cast<CBuilding *>(GetEntity(m_nHome));
+    int id = home != NULL ? home->m_pRole->InputPile(good) : 0;
+
+    return id != 0 ? static_cast<CPile *>(GetEntity((unsigned int)id)) : NULL;
+}
+
+CPile *CHouseWorkerRole::HomePile(int good)
+{
+    CBuilding *home = static_cast<CBuilding *>(GetEntity(m_nHome));
+    int id = home != NULL ? home->m_pRole->InputPile(good) : 0;
+
+    return id != 0 ? static_cast<CPile *>(GetEntity((unsigned int)id)) : NULL;
+}
+
+// 0x0044F070. Not yet: state 1's settler type 0x14 (its target's +0x18),
+// state 3 (the produced good, 0x00469AC0), PUT_GOOD of type 0xF (the good
+// from the building's +0x17C).
+void CHouseWorkerRole::Update(CSettler &settler)
+{
+    if (!CheckHome(settler))
+        return;
+    Animate(settler);
+    switch (m_nState) {
+    case 0:
+        m_nStepTicks = (signed char)(m_nStepTicks - 9);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(9);
+            return;
+        }
+        break;
+    case 1: {
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(ticks);
+            return;
+        }
+        break;
+    }
+    case 2:
+        m_nStepTicks = (signed char)(m_nStepTicks - 0x1F);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(m_nStepTicks > 0x1F ? 0x1F : m_nStepTicks);
+            return;
+        }
+        break;
+    case 4:
+    case 5: {
+        // the good onto or from the home's pile halfway through the picture
+        int half = m_nFrames >> 1;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - half);
+        if (half > m_nStepTicks)
+            break;
+        CPile *pile = HomePile(m_nGood);
+
+        if (m_nState == 4) {
+            if (pile != NULL)
+                pile->AddGoods(1);
+            m_nGood = 0;
+            settler.Schedule(half - 1);
+        } else {
+            if (pile != NULL)
+                pile->TakeGoods(1);
+            settler.Schedule(half);
+        }
+        return;
+    }
+    case 6:
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+        return;
+    default:
+        return;
+    }
+    NextGoal(settler);
+}
+
+// 0x0044F300 (from Animate): the picture of the virtual states, and the
+// walk in the house a step per tick.
+void CHouseWorkerRole::UpdateJob(CSettler &settler)
+{
+    switch (m_nState) {
+    case 0:
+        settler.m_nFrame = (unsigned char)((settler.m_nFrame + m_nTicks) % (m_nFrames != 0 ? m_nFrames : 1));
+        if (settler.m_nFrame == 0 && m_nFrames > 1)
+            settler.m_nFrame = 1;
+        for (unsigned int i = m_nTicks; i != 0; --i) {
+            settler.m_fInsideX = settler.m_fInsideX + m_fStepX;
+            settler.m_fInsideY = settler.m_fInsideY + m_fStepY;
+        }
+        return;
+    case 4:
+        settler.m_nFrame = m_nTicks < settler.m_nFrame ? (unsigned char)(settler.m_nFrame - m_nTicks) : 0;
+        return;
+    case 5: {
+        unsigned int frame = (unsigned int)m_nTicks + settler.m_nFrame;
+
+        if (frame < m_nFrames)
+            settler.m_nFrame = (unsigned char)frame;
+        else
+            settler.m_nFrame = m_nFrames != 0 ? (unsigned char)(m_nFrames - 1) : 0;
+        return;
+    }
+    default:
+        return;
+    }
+}
+
+// 0x0044F720: events 3 {0, job, target} and 4 (the same, the target
+// first) give the worker his work. Not yet: event 9.
+void CHouseWorkerRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    if (event.event != 3 && event.event != 4) {
+        CHomeWorkerRole::ConvertEventIntoGoal(settler, event);
+        return;
+    }
+    if (!CheckHome(settler))
+        return;
+    int job = (int)event.data[1];
+
+    if (event.event == 4)
+        m_nTarget = (unsigned short)event.data[2];
+    settler.SetJob(GetJobList(settler.m_nOwner & 0xF, job), job);
+    if (event.event == 3)
+        m_nTarget = (unsigned short)event.data[2];
+}
+
+// 0x0044AB80. Not yet: the goals 0 (virtual walk), 1, 2, 0xD, 0x1E (the
+// fisher's direction), 4, 5, 0x16, 0x19 (planting), 0x1C, 0x1D.
 void CFreeWorkerRole::StartGoal(CSettler &settler)
 {
     settler.m_nAnimTick = g_gameLogic.tick;
@@ -144,6 +420,46 @@ void CFreeWorkerRole::StartGoal(CSettler &settler)
         m_nState = 6;
         settler.m_nAction = 5;
         UpdateWalk(settler);
+        return;
+    case 0xE:
+        // home to the door
+        if (!CheckHome(settler))
+            return;
+        settler.m_nFrame = 0;
+        settler.m_pWalking->SetTarget((int)static_cast<CBuilding *>(GetEntity(m_nHome))->m_nDoorPosition, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x10:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.Schedule(m_nFrames < 2 ? 1 : m_nFrames - 1);
+        return;
+    case 0x13: {
+        if (!CheckHome(settler))
+            return;
+        CPile *pile = HomePile(m_nCarried);
+
+        settler.m_pWalking->SetTarget(pile != NULL ? (int)pile->m_nPosition : -1, 0x1000);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    }
+    case 0x19:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.Schedule(m_nFrames - 1);
+        return;
+    case 0x15:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.m_nFrame = (unsigned char)(m_nFrames - 1);
+        settler.Schedule(m_nStepTicks / 2);
         return;
     case 0x11:
         settler.m_nAction = 0;

@@ -15,6 +15,7 @@
 #ifndef S4MAIN_MAPOBJECTS_BUILDING_BUILDING_H
 #define S4MAIN_MAPOBJECTS_BUILDING_BUILDING_H
 
+#include <string.h>
 #include <vector>
 
 #include "MapObjects/MapObjectMgr.h"
@@ -43,6 +44,8 @@ struct SBuildingInfo {
     int pileCount;                     // +0x39
     signed char inhabitant;            // +0x1DE: the settler type working here
     unsigned char productionDelay;     // +0x1E0
+    int workRadius;                    // +0x1EC: <workingAreaRadius>
+    std::vector<unsigned char> jobs;   // +0x2C4: the <animList>s, JOB_... (bytes, as the original keeps them)
     int settlerNumber;                 // +0x1F0: <dummyValue>, a residence's settlers
     struct SPile {                     // +0x3C + i * 0x10
         signed char x, y;              // +0x00, +0x01: tile from the building's place
@@ -125,13 +128,21 @@ public:
 class CWorkBuildingRole : public CEyeCatcherRole {
 public:
     explicit CWorkBuildingRole(int kind)
-        : m_nHouseKind(kind), m_nDelta(0), m_nState(0), m_nWait(0), m_nSettlers(0), m_bInhabited(false), m_nWorker(0) {}
+        : m_nHouseKind(kind), m_nDelta(0), m_nState(0), m_nWait(0), m_nSettlers(0), m_bInhabited(false), m_nWorker(0),
+          m_nTarget(0), m_nTargetPosition(0), m_bNothingFound(false), m_nJobTurn(0), m_nProduct(0), m_nLastOrder(0), m_nResource(0),
+          m_nCharges(10),
+          m_nEmpty(0)
+    {
+        memset(m_cursors, 0, sizeof(m_cursors));
+        memset(m_history, 0, sizeof(m_history));
+    }
     void Init(CBuilding *building);    // 0x00444070, 0x00442DB0, 0x00436370, ...
     void LogicUpdate(CBuilding *building);
     bool Enter(CBuilding *building, int id);
     bool RequestInhabitant(CBuilding *building);
     // workup 0x004446A0, production 0x00436D10, mine 0x00435560: the input
-    // piles, then the output piles; workshop 0x00443770: the input piles.
+    // piles, then the output piles; workshop 0x00443770: the input piles;
+    // gather 0x00425420: the output pile.
     // Not yet: the other kinds' (port: none).
     int InputPile(int good);
     // workshop 0x00443820: an input pile with room
@@ -142,6 +153,21 @@ public:
 private:
     void UpdateResidence(CBuilding *building);
     void UpdateBigTemple(CBuilding *building);
+    void UpdateGather(CBuilding *building);
+    void UpdateWorkup(CBuilding *building);
+    // workup 0x00444970 (role +0x48): the input piles' flag 0x10 while the
+    // worker uses them.
+    void MarkInputs(bool on);
+    bool Search(CBuilding *building, int index);
+    void UpdateFarm(CBuilding *building);
+    void UpdateProduction(CBuilding *building);
+    void UpdateForester(CBuilding *building);
+    void InitMine(CBuilding *building);
+    void UpdateMine(CBuilding *building);
+    void MineWork(CBuilding *building);
+    void MineEat(CBuilding *building);
+    bool MineTry(CBuilding *building);
+    void MineHistory(bool found);
     int m_nHouseKind;
     int m_nDelta;
     unsigned char m_nState;            // +0x04: 1 no worker, 2 he settles, 3 at work
@@ -149,9 +175,26 @@ private:
     unsigned char m_nSettlers;         // +0x17C: a residence's so far
     bool m_bInhabited;                 // +0x1D
     unsigned short m_nWorker;          // +0x08
+    unsigned short m_nTarget;          // +0x0C: what the search found (the callback's value), 0 a place only
+    unsigned int m_nTargetPosition;    // +0x10: where, 0 nothing
+    unsigned short m_cursors[2][2];    // +0x14: per search, the spiral entry of the near and the far pass
+    bool m_bNothingFound;              // +0x1C: the last search found nothing at the area's end
+    unsigned char m_nJobTurn;          // +0x17C (workup): settler type 0x15's every sixth job
+    unsigned char m_nProduct;          // +0x17C (production): the good being made
+    unsigned char m_nLastOrder;        // +0x17D (production): the index of the last ordered one
+    std::vector<unsigned char> m_produce;   // +0x1A4 (production): the goods of its output piles
+    unsigned char m_nResource;         // +0x17C (mine): the resource layer's type, 0x10-0x50
+    unsigned char m_nCharges;          // +0x17D (mine): tries left from the food eaten
+    signed char m_history[15];         // +0x1A8 (mine): 100 a find, 0 none, the latest last
+    int m_nEmpty;                      // +0x1B8 (mine): updates in a row with an empty history
+    std::vector<unsigned short> m_food;     // +0x19C (mine): the food piles in the order it eats
     std::vector<unsigned short> m_inputs;   // the piles of type 1 (workup +0x184, production +0x194, ...)
     std::vector<unsigned short> m_outputs;  // type 0 (workup and mine +0x17E, production +0x184)
 };
+
+// The search table's offsets (0x00629228 +8, +0xC) from the tile a search
+// type looks at to the place its worker goes.
+void SearchOffset(int search, int &dx, int &dy);
 
 class CBuilding : public IEntity {
 public:
@@ -173,6 +216,7 @@ public:
     unsigned char m_nBuildingType;     // +0x44
     unsigned int m_nFlagPosition;      // +0x4C: y << 16 | x
     unsigned int m_nDoorPosition;      // +0x48
+    unsigned int m_nWorkCenter;        // +0x50: the work area's center, first the flag
     IBuildingRole *m_pRole;            // +0x58
 };
 

@@ -8,6 +8,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "ExeData.h"
+#include "S4Main.h"
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Animal/AnimalMgr.h"
 #include "MapObjects/Settler/JobInfo.h"
@@ -74,6 +75,50 @@ bool NearSpiralOffset(int entry, int &dx, int &dy)
     dx = (signed char)table[entry * 4];
     dy = (signed char)table[entry * 4 + 1];
     return true;
+}
+
+namespace {
+
+void ChangeGround(int tile, unsigned char type)
+{
+    int x = tile % g_nMapSize, y = tile / g_nMapSize;
+
+    if (g_pGfxEngine != NULL && g_pGfxEngine->CanChangeGround(x, y, type)) {
+        gLandscape[tile].type = type;
+        g_pGfxEngine->UpdateWorldPosition(x, y);
+    }
+}
+
+}  // namespace
+
+void WearPath(int tile)
+{
+    if ((gLandscape[tile].type & 0xF0) != 0x10 || (g_pWalkFlags[tile] >> 3) >= 0xF8)
+        return;
+    g_pWalkFlags[tile] = (unsigned char)((((g_pWalkFlags[tile] >> 3) + 1) << 3) | (g_pWalkFlags[tile] & 7));
+    if ((g_pWalkFlags[tile] & 0xF8) == 0x50) {
+        g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xF9) | 1);
+        ChangeGround(tile, 0x1C);
+    }
+    if ((g_pWalkFlags[tile] & 0xF8) == 0x78) {
+        g_pWalkFlags[tile] = 0x78;
+        ChangeGround(tile, 0x1D);
+    }
+}
+
+void FadePath(int tile)
+{
+    if ((gLandscape[tile].type & 0xF0) != 0x10 || (g_pWalkFlags[tile] >> 3) == 0)
+        return;
+    g_pWalkFlags[tile] = (unsigned char)((((g_pWalkFlags[tile] >> 3) + 0x1F) << 3) | (g_pWalkFlags[tile] & 7));
+    if ((g_pWalkFlags[tile] & 0xF8) == 0x50) {
+        g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xF9) | 1);
+        ChangeGround(tile, 0x1C);
+    }
+    if ((g_pWalkFlags[tile] & 0xF8) == 0x30) {
+        g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xFA) | 2);
+        ChangeGround(tile, 0x10);
+    }
 }
 
 // 0x00401C40
@@ -314,6 +359,13 @@ int SpiralRing(int entry)
     if (table == NULL || entry < 0 || (unsigned int)entry * 4 + 4 > size)
         return -1;
     return table[entry * 4 + 2];
+}
+
+int RingStart(int ring)
+{
+    if (ring <= 1)
+        return ring;
+    return SpiralLimit(ring * 2 - 4);
 }
 
 int SpiralLimit(int word)

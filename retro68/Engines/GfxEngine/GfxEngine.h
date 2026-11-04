@@ -127,6 +127,12 @@ public:
     // The landscape (Landscape.cpp; software or hardware renderer).
     void SetReloadCallback(GfxReloadCallback callback);              // 0x18C06E10
     void SetGfxLayerAccess(int size, T_GFX_MAP_ELEMENT *elements);   // 0x18C05020
+    // 0x18C07A40 (0x18C02070): tile (x, y) may become terrain type: each
+    // of its six neighbours is the same type or one type may border.
+    bool CanChangeGround(int x, int y, int type);
+    // 0x18C06C10: tile (x, y) changed; its shading and the one above
+    // again (0x18C02590), the landscape drawn again.
+    void UpdateWorldPosition(int x, int y);
     void SetCameraMode(int mode);                                    // 0x18C05120
     // The fog (the tiles' light indices: bits 0-2 the old level, 3-5 the
     // new one, 7 black): the fading step 0-15 between them, the row above

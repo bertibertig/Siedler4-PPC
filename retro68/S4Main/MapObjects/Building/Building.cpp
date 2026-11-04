@@ -13,7 +13,9 @@
 #include "Economy/EcoSector.h"
 #include "Pathing/TilesAndLinks.h"
 #include "MapObjects/Pile/Pile.h"
+#include "MapObjects/DecoObject.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Settler/SettlerRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "Pathing/Tiling.h"
 #include "BaseLib/FileEx.h"
@@ -178,6 +180,14 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     const char *inhabitant = FindTag(from, to, "inhabitant");
     info.inhabitant = inhabitant != NULL ? (signed char)TagDefine(inhabitant, to) : 0;
     info.productionDelay = (unsigned char)TagInt(from, to, "productiondelay", 0);
+    info.workRadius = TagInt(from, to, "workingAreaRadius", 0);
+    info.jobs.clear();
+    for (const char *at = from; (at = FindTag(at, to, "animList")) != NULL;) {
+        const char *end = TagEnd(at, to, "animList");
+
+        info.jobs.push_back((unsigned char)TagDefine(at, end));
+        at = end;
+    }
     info.settlerNumber = TagInt(from, to, "dummyValue", 0);
     const char *kind = FindTag(from, to, "kind");
     info.kind = kind != NULL ? (unsigned char)HouseKind(kind, to) : 0;
@@ -328,7 +338,7 @@ void LoadBuildingInfo()
 // layer elsewhere (not identified; s4ref has the tower's id at its place).
 CBuilding::CBuilding(int x, int y, int type, int player, int id, IBuildingRole *role)
     : IEntity(id), m_nOwner(0), m_nBuildingType((unsigned char)type), m_nFlagPosition(0), m_nDoorPosition(0),
-      m_pRole(role)
+      m_nWorkCenter(0), m_pRole(role)
 {
     m_nPosition = (unsigned int)(y << 16 | x);
     m_nOwner = (unsigned char)(player << 4 | PlayerTribe(player));
@@ -337,6 +347,7 @@ CBuilding::CBuilding(int x, int y, int type, int player, int id, IBuildingRole *
     if (info != NULL) {
         m_nDoorPosition = (unsigned int)((y + info->doorY) << 16) + (unsigned int)(x + info->doorX);
         m_nFlagPosition = (unsigned int)((y + info->flagY) << 16) + (unsigned int)(x + info->flagX);
+        m_nWorkCenter = m_nFlagPosition;
     }
     m_nType = (unsigned short)(IsType20(type) ? 0x20 : IsType1F(type) ? 0x1F : type);
     m_nKind = 8;
@@ -675,6 +686,9 @@ void CWorkBuildingRole::Init(CBuilding *building)
                 m_inputs.push_back((unsigned short)id);
             else if (pile.type == 0)
                 m_outputs.push_back((unsigned short)id);
+            // 0x00436370: what a production building can make
+            if (pile.type == 0 && m_nHouseKind == 4)
+                m_produce.push_back((unsigned char)pile.good);
         }
     }
     // 0x00470C70: storage and trade 0xE; barracks, residence and the temples 0x1F (a small
@@ -687,6 +701,38 @@ void CWorkBuildingRole::Init(CBuilding *building)
         m_nState = 1;
     else if (m_nHouseKind == 0xE || m_nHouseKind == 0x11)
         m_nState = 3;
+    if (m_nHouseKind == 7)
+        InitMine(building);
+}
+
+// 0x00434FC0's end, 0x004355F0: ten tries before the first meal, the food
+// piles in the order the mine eats them and the resource it looks for.
+void CWorkBuildingRole::InitMine(CBuilding *building)
+{
+    static const struct {
+        int type;
+        unsigned char food[3];
+        unsigned char resource;
+    } kMines[] = {
+        {0xE, {9, 0x18, 0xB}, 0x50},   // stone
+        {0xF, {0x18, 9, 0xB}, 0x20},   // iron
+        {0x10, {0xB, 9, 0x18}, 0x30},  // gold
+        {0x11, {9, 0x18, 0xB}, 0x10},  // coal
+        {0x12, {0x18, 9, 0xB}, 0x40},  // sulfur
+    };
+
+    m_nCharges = 10;
+    m_nResource = 0;
+    m_nEmpty = 0;
+    memset(m_history, 0, sizeof(m_history));
+    m_food.clear();
+    for (size_t i = 0; i < sizeof(kMines) / sizeof(kMines[0]); ++i) {
+        if (kMines[i].type != building->m_nBuildingType)
+            continue;
+        for (int f = 0; f < 3; ++f)
+            m_food.push_back((unsigned short)InputPile(kMines[i].food[f]));
+        m_nResource = kMines[i].resource;
+    }
 }
 
 // 0x00444350, 0x00438BF0, 0x00436690, 0x004307F0, 0x0042FFC0, 0x004352E0,
@@ -704,6 +750,22 @@ void CWorkBuildingRole::LogicUpdate(CBuilding *building)
     }
     if (m_nHouseKind == 0x11) {
         UpdateBigTemple(building);
+        return;
+    }
+    if (m_nHouseKind == 7) {
+        UpdateMine(building);
+        return;
+    }
+    if (m_nHouseKind == 8 && m_nState == 3) {
+        UpdateFarm(building);
+        return;
+    }
+    if (m_nHouseKind == 4 && m_nState == 3) {
+        UpdateProduction(building);
+        return;
+    }
+    if (m_nHouseKind == 1 && m_nState == 3 && building->m_nBuildingType == 2) {
+        UpdateForester(building);
         return;
     }
     switch (m_nState) {
@@ -724,12 +786,268 @@ void CWorkBuildingRole::LogicUpdate(CBuilding *building)
         }
         return;
     case 3:
+        if (m_nHouseKind == 6) {
+            UpdateGather(building);
+            return;
+        }
+        if (m_nHouseKind == 2) {
+            UpdateWorkup(building);
+            return;
+        }
         building->Schedule(0x1F);
         return;
     default:
         building->Schedule(m_nDelta);
         return;
     }
+}
+
+// 0x0042FFC0's state 3: the harvest (search 0) with room on the pile, else
+// a place to sow (search 1), where the plant's footprint is reserved at
+// once; the worker gets event 5 {0, value, place} or 6 {0, plant, place}
+// and the building waits for him without an update. Not yet: the selected
+// flag (+0x58).
+void CWorkBuildingRole::UpdateFarm(CBuilding *building)
+{
+    if (!m_bInhabited || (building->m_nFlags & 0x1000) == 0) {
+        building->Schedule(0x1F);
+        return;
+    }
+    CSettler *worker = static_cast<CSettler *>(GetEntity(m_nWorker));
+    SEntityEvent event;
+
+    event.type = 0;
+    event.data[0] = 0;
+    if (!m_outputs.empty() && static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8 && Search(building, 0)) {
+        worker->m_nFlags |= 0x100;
+        event.event = 5;
+        event.data[1] = m_nTarget;
+        event.data[2] = m_nTargetPosition;
+        worker->SetEvent(event);
+        MarkInputs(true);
+        return;
+    }
+    if (!Search(building, 1)) {
+        building->Schedule(0x1F);
+        return;
+    }
+    int tribe = worker->m_nOwner & 0xF;
+    int dx, dy;
+
+    SearchOffset(SettlerSearch(tribe, worker->m_nType, 1), dx, dy);
+    int x = (int)(m_nTargetPosition & 0xFFFF) - dx, y = (int)(m_nTargetPosition >> 16) - dy;
+    int plant = PlantObjectType(SettlerPlant(tribe, worker->m_nType), tribe, gLandscape[y * g_nMapSize + x].type);
+
+    g_landscapeObjects.Reserve(x, y, plant);
+    worker->m_nFlags |= 0x100;
+    event.event = 6;
+    event.data[1] = (unsigned int)plant;
+    event.data[2] = m_nTargetPosition;
+    worker->SetEvent(event);
+    MarkInputs(true);
+}
+
+// 0x00438BF0's state 3 for the forester's hut (type 2): a place to plant
+// (search 1) gets the tree's footprint at once; the worker steps out of the
+// door and gets event 6 {0, tree, place}, and the hut waits for him without
+// an update. Not yet: the selected flag (+0x58); type 0x1B's (the healer's)
+// and the other simple houses' work.
+void CWorkBuildingRole::UpdateForester(CBuilding *building)
+{
+    if (!m_bInhabited || (building->m_nFlags & 0x1000) == 0 || !Search(building, 1)) {
+        building->Schedule(0x1F);
+        return;
+    }
+    CSettler *worker = static_cast<CSettler *>(GetEntity(m_nWorker));
+    int tribe = worker->m_nOwner & 0xF;
+    int dx, dy;
+
+    SearchOffset(SettlerSearch(tribe, worker->m_nType, 1), dx, dy);
+    int x = (int)(m_nTargetPosition & 0xFFFF) - dx, y = (int)(m_nTargetPosition >> 16) - dy;
+    int plant = PlantObjectType(SettlerPlant(tribe, worker->m_nType), tribe, gLandscape[y * g_nMapSize + x].type);
+
+    if (plant == 0) {
+        building->Schedule(0xE);
+        return;
+    }
+    g_landscapeObjects.Reserve(x, y, plant);
+    worker->m_nPosition = building->m_nDoorPosition;
+    // 0x004202B0: the door's tile
+    g_pMovingLayer[(int)(building->m_nDoorPosition >> 16) * g_nMapSize + (int)(building->m_nDoorPosition & 0xFFFF)] =
+        worker->m_nId;
+    worker->m_nFlags &= 0xFFFF7EFF;
+    SEntityEvent event;
+
+    event.event = 6;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = (unsigned int)plant;
+    event.data[2] = m_nTargetPosition;
+    worker->SetEvent(event);
+}
+
+// 0x00436690's state 3: with room on the output piles (0x00436810: less
+// than 8 goods together), something on every input pile (0x00436B40) and
+// a product (0x00436860) the worker gets event 3 {0, the building's job,
+// 0} and the building waits for him without an update. Not yet: the
+// selected flag (+0x58).
+void CWorkBuildingRole::UpdateProduction(CBuilding *building)
+{
+    int stored = 0;
+
+    for (size_t i = 0; i < m_outputs.size(); ++i)
+        stored += static_cast<CPile *>(GetEntity(m_outputs[i]))->m_nCount;
+    bool ready = m_bInhabited && (building->m_nFlags & 0x1000) != 0 && stored < 8;
+
+    for (size_t i = 0; ready && i < m_inputs.size(); ++i) {
+        if (static_cast<CPile *>(GetEntity(m_inputs[i]))->m_nCount == 0)
+            ready = false;
+    }
+    CEcoSector *sector = ready ? EcoSectorAt(building->m_nFlagPosition) : NULL;
+
+    if (sector == NULL || !sector->ChooseProduct(building->m_nBuildingType, m_produce, m_nLastOrder, m_nProduct)) {
+        building->Schedule(0x1F);
+        return;
+    }
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    SEntityEvent event;
+
+    event.event = 3;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = info->jobs.empty() ? 0 : info->jobs[0];
+    event.data[2] = 0;
+    GetEntity(m_nWorker)->SetEvent(event);
+    MarkInputs(true);
+}
+
+// 0x004352E0: state 2 waits at least 4 times 14 ticks; state 3 works with
+// room on the output pile. Not yet: the selected flag (+0x58), the message
+// 0x9DE to the local player after 16 updates with an empty history.
+void CWorkBuildingRole::UpdateMine(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    switch (m_nState) {
+    case 1:
+        if (RequestInhabitant(building)) {
+            m_nState = 3;
+            m_nWait = 0;
+            return;
+        }
+        break;
+    case 2: {
+        int delay = info->productionDelay < 4 ? 4 : info->productionDelay;
+
+        if (m_nWait <= delay) {
+            ++m_nWait;
+            building->Schedule(0xE);
+        } else {
+            m_nState = 3;
+            m_nWait = 0;
+            building->Schedule(1);
+        }
+        return;
+    }
+    case 3:
+        if (m_bInhabited && (building->m_nFlags & 0x1000) != 0 && !m_outputs.empty() &&
+            static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8) {
+            // 0x00435EE0: the history's average
+            int sum = 0;
+
+            for (int i = 0; i < 15; ++i)
+                sum += m_history[i];
+            m_nEmpty = sum / 15 < 1 ? m_nEmpty + 1 : 0;
+            if (m_nEmpty > 15)
+                m_nEmpty = 0;
+            MineWork(building);
+            return;
+        }
+        break;
+    default:
+        return;
+    }
+    building->Schedule(0x1F);
+}
+
+// 0x00435890: a try for every charge; the worker's job (event 3) on a find,
+// 14 ticks on a miss. Without food the mine sleeps until goods arrive
+// (GoodsArrived).
+void CWorkBuildingRole::MineWork(CBuilding *building)
+{
+    if (m_nCharges == 0)
+        MineEat(building);
+    if (m_nCharges == 0)
+        return;
+    --m_nCharges;
+    if (!MineTry(building)) {
+        MineHistory(false);
+        building->Schedule(0xE);
+    } else {
+        const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+        SEntityEvent event;
+
+        event.event = 3;
+        event.type = 0;
+        event.data[0] = 0;
+        event.data[1] = info->jobs.empty() ? 0 : info->jobs[0];
+        event.data[2] = 0;
+        GetEntity(m_nWorker)->SetEvent(event);
+        MineHistory(true);
+    }
+    m_nState = 2;
+    m_nWait = 0;
+}
+
+// 0x004359E0: one good of the first food pile with an unpromised one, ten
+// tries for the first food, two for the others. Not yet: the AI players'
+// bonus (0x00507950, the AI table 0x00805F48; 0 for a human player).
+void CWorkBuildingRole::MineEat(CBuilding *)
+{
+    for (size_t i = 0; i < m_food.size(); ++i) {
+        CPile *pile = m_food[i] != 0 ? static_cast<CPile *>(GetEntity(m_food[i])) : NULL;
+
+        if (pile != NULL && pile->m_nReserved < pile->m_nCount) {
+            pile->TakeGoods(1);
+            m_nCharges = (unsigned char)(m_nCharges + (i != 0 ? 2 : 10));
+            return;
+        }
+    }
+}
+
+// 0x00435B30 with the AI value 0: one random tile of the spiral's first 64
+// around the building; on its resource a second random number (at most 3)
+// below the amount takes one away.
+bool CWorkBuildingRole::MineTry(CBuilding *building)
+{
+    int dx = 0, dy = 0;
+
+    SpiralOffset((int)((g_gameLogic.Random()) & 0x3F), dx, dy);
+    unsigned int x = (building->m_nPosition & 0xFFFF) + (unsigned int)dx;
+    unsigned int y = (unsigned int)((int)building->m_nPosition >> 16) + (unsigned int)dy;
+
+    if (x >= (unsigned int)g_nMapSize || y >= (unsigned int)g_nMapSize)
+        return false;
+    unsigned char &tile = g_pObjectFlags[y * (unsigned int)g_nMapSize + x];
+
+    if ((tile & 0xF0) != m_nResource)
+        return false;
+    int roll = (int)(g_gameLogic.Random() & 3);
+    int amount = tile & 0xF;
+
+    if (roll > 3)
+        roll = 3;
+    if (roll >= amount)
+        return false;
+    tile = (unsigned char)(m_nResource | (amount - 1));
+    return true;
+}
+
+// 0x00435EA0
+void CWorkBuildingRole::MineHistory(bool found)
+{
+    memmove(m_history, m_history + 1, 14);
+    m_history[14] = (signed char)(found ? 100 : 0);
 }
 
 // 0x00437690. Not yet: the settlers' limit of the player (0x0072CDDC, 2500
@@ -804,6 +1122,277 @@ void CWorkBuildingRole::UpdateBigTemple(CBuilding *building)
     }
 }
 
+// 0x004307F0's state 3: with room on the output pile the worker gets the
+// next place of the search, event 5 {0, value, place} (6 without a value),
+// and the building waits for him without an update. Not yet: the hunter's
+// animal (0x0051CC30, type 7), the selected flag (+0x58).
+void CWorkBuildingRole::UpdateGather(CBuilding *building)
+{
+    m_nTarget = 0;
+    m_nTargetPosition = 0;
+    if (m_bInhabited && (building->m_nFlags & 0x1000) != 0 && !m_outputs.empty() &&
+        static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8 && building->m_nBuildingType != 7)
+        Search(building, 0);
+    if (m_nTargetPosition == 0) {
+        building->Schedule(0x1F);
+        return;
+    }
+    IEntity *worker = GetEntity(m_nWorker);
+    SEntityEvent event;
+
+    worker->m_nFlags &= ~0x100u;
+    g_pBlocking[(int)(m_nTargetPosition >> 16) * g_nMapSize + (int)(m_nTargetPosition & 0xFFFF)] |= 0x20;
+    event.event = m_nTarget == 0 ? 6 : 5;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = m_nTarget;
+    event.data[2] = m_nTargetPosition;
+    worker->SetEvent(event);
+}
+
+// 0x00444350's state 3: with room on the output pile and goods on every
+// input pile (0x00444650) the worker gets event 3 {0, the building's job, 0}
+// and the building waits for him without an update.
+void CWorkBuildingRole::UpdateWorkup(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    bool ready = m_bInhabited && (building->m_nFlags & 0x1000) != 0 && !m_outputs.empty() &&
+                 static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8;
+
+    for (size_t i = 0; ready && i < m_inputs.size(); ++i) {
+        CPile *pile = static_cast<CPile *>(GetEntity(m_inputs[i]));
+
+        if (pile->m_nCount <= pile->m_nReserved)
+            ready = false;
+    }
+    if (!ready) {
+        building->Schedule(0x1F);
+        return;
+    }
+    IEntity *worker = GetEntity(m_nWorker);
+    int job = 0;
+    SEntityEvent event;
+
+    if (worker->m_nType == 0x15) {
+        if (m_nJobTurn < 5) {
+            job = 1;
+            ++m_nJobTurn;
+        } else {
+            m_nJobTurn = 0;
+        }
+    }
+    event.event = 3;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = (size_t)job < info->jobs.size() ? info->jobs[(size_t)job] : 0;
+    event.data[2] = 0;
+    worker->SetEvent(event);
+    MarkInputs(true);
+}
+
+void CWorkBuildingRole::MarkInputs(bool on)
+{
+    // the farm's 0x00430480: its pile (+0x17C); production 0x00437310:
+    // the output piles, then the inputs
+    for (int pass = 0; pass < 2; ++pass) {
+        bool outputs = pass == 0 ? m_nHouseKind == 8 || m_nHouseKind == 4 : m_nHouseKind != 8;
+        const std::vector<unsigned short> &piles = pass == 0 ? m_outputs : m_inputs;
+
+        for (size_t i = 0; outputs && i < piles.size(); ++i) {
+            IEntity *pile = GetEntity(piles[i]);
+
+            if (on)
+                pile->m_nFlags |= 0x10;
+            else
+                pile->m_nFlags &= ~0x10u;
+        }
+    }
+}
+
+namespace {
+
+// The eco sector of the tile (0x004202D0 for a building's flag).
+unsigned int TileEcoSector(int tile)
+{
+    return RegionEco(g_pTileRegions[g_pTileLayer[0][tile]]);
+}
+
+// The functions of the search table 0x00629228 (0x00438860): > 0 a find
+// with its value, < 0 a place, 0 nothing. Not yet: all but the grain and
+// the water.
+int SearchTile(int search, int x, int y)
+{
+    int tile = y * g_nMapSize + x;
+
+    switch (search) {
+    case 2: {  // SEARCH_GRAIN_SEED_POS, 0x00438040: flat grass, the tile and its ring free
+        if ((gLandscape[tile].type & 0xF0) != 0x10 || tile <= g_nMapSize || tile + g_nMapSize + 1 >= g_nMapSize * g_nMapSize)
+            return 0;
+        // 0x00437B10: the steepest of the three axes through the tile
+        const T_GFX_MAP_ELEMENT *land = gLandscape;
+        int slope = abs((int)land[tile - 1].height - (int)land[tile + 1].height);
+        int other = abs((int)land[tile - g_nMapSize].height - (int)land[tile + g_nMapSize].height);
+
+        if (other > slope)
+            slope = other;
+        other = abs((int)land[tile - g_nMapSize - 1].height - (int)land[tile + g_nMapSize + 1].height);
+        if (other > slope)
+            slope = other;
+        if (slope > 7)
+            return 0;
+        for (int entry = 0; entry < 7; ++entry) {
+            int dx, dy;
+
+            SpiralOffset(entry, dx, dy);
+            if ((g_pBlocking[(y + dy) * g_nMapSize + x + dx] & 0x7F) != 0)
+                return 0;
+        }
+        return -1;
+    }
+    case 8: {  // SEARCH_TREE, 0x00437BA0: a grown tree of the map gets an entity of its own
+        IEntity *tree = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+        if ((g_pBlocking[tile] & 0x24) != 0 || (g_pObjectFlags[tile] & 0xF0) != 0x70 || tree == NULL ||
+            !static_cast<IDecoObject *>(tree)->m_bPooled)
+            return 0;
+        int id = GetFreeSlot();
+
+        new CTree(*static_cast<CTree *>(tree), id, x, y);
+        return id;
+    }
+    case 6: {  // SEARCH_TREE_SEED_POS, 0x00437C70: room for a tree on grass
+        static const int kExtra[8] = {0, 0, 1, 1, 1, 1, 1, 2};  // 0x005C5FA4
+
+        if (g_pMovingLayer[tile] != 0)
+            return 0;
+        // the third argument is always 0 (0x00429A50): the extra rings by chance
+        int extra = kExtra[g_gameLogic.Random() & 7];
+
+        if (!g_landscapeObjects.CanPlace(x, y, 1, false, extra))
+            return 0;
+        for (int entry = 0; entry < 7; ++entry) {
+            int dx, dy;
+
+            NearSpiralOffset(entry, dx, dy);
+            unsigned char type = gLandscape[tile + dy * g_nMapSize + dx].type;
+
+            if ((type & 0xF0) != 0x10 || type == 0x1D)
+                return 0;
+        }
+        return -1;
+    }
+    case 3: {  // SEARCH_GRAIN, 0x004380E0: a ripe field
+        IEntity *field = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+        // Not yet: the harvest's object (0x00411B20 with a new id), the
+        // fields (types 0xD1, 0xD2) themselves.
+        if (field != NULL && field->m_nKind == 0x20 && (field->m_nType == 0xD1 || field->m_nType == 0xD2) &&
+            (field->m_nFlags & 0x2000000) != 0 && static_cast<IDecoObject *>(field)->m_bPooled)
+            S4Log("unported: SEARCH_GRAIN found a ripe field (0x004380E0)");
+        return 0;
+    }
+    case 17:  // SEARCH_WATER, 0x004386F0
+        return (gLandscape[y * g_nMapSize + x].type & 0xF0) == 0x60;
+    default:
+        return 0;
+    }
+}
+
+
+}  // namespace
+
+// The table's offsets from the tile searched to the place the worker goes.
+void SearchOffset(int search, int &dx, int &dy)
+{
+    static const signed char kOffsets[27][2] = {
+        {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, -1}, {0, -1}, {-1, -1}, {-1, -1}, {1, 1}, {-1, -1}, {1, 1}, {0, -1}, {0, 1}, {0, -1},
+        {0, -1}, {2, 2}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, -1}, {0, -1},
+    };
+    dx = search > 0 && search < 27 ? kOffsets[search][0] : 0;
+    dy = search > 0 && search < 27 ? kOffsets[search][1] : 0;
+}
+
+// 0x00429A50: the tiles of the work area in spiral order, from where the
+// last search stopped: 75 from the near cursor, then 50 from the far one,
+// in the flag's eco sector. Not yet: the messages 0x9FA and 0x9EF
+// (woodcutter, stonecutter) of a search that found nothing twice.
+bool CWorkBuildingRole::Search(CBuilding *building, int index)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    int search = SettlerSearch(building->m_nOwner & 0xF, info->inhabitant, index);
+    int total = SpiralLimit(info->workRadius * 2 - 3);
+    int cx = (int)(building->m_nWorkCenter & 0xFFFF), cy = (int)(building->m_nWorkCenter >> 16);
+    int found = -1, foundAt = -1;
+    unsigned short *cursor = m_cursors[index];
+
+    if (search > 0) {
+        int offsetX, offsetY;
+        unsigned int sector = TileEcoSector((int)(building->m_nFlagPosition >> 16) * g_nMapSize +
+                                            (int)(building->m_nFlagPosition & 0xFFFF));
+
+        SearchOffset(search, offsetX, offsetY);
+        if ((int)cursor[1] < (int)cursor[0] + 75)
+            cursor[1] = (unsigned short)(cursor[0] + 75);
+        for (int pass = 0; pass < 2; ++pass) {
+            int start = cursor[pass], count = pass == 0 ? 75 : 50, i = 0;
+
+            if (total <= start + count)
+                count = total - start;
+            for (; i < count; ++i) {
+                int dx, dy;
+
+                SpiralOffset(start + i, dx, dy);
+                unsigned int x = (unsigned int)(cx + dx), y = (unsigned int)(cy + dy);
+
+                if (x >= (unsigned int)g_nMapSize || y >= (unsigned int)g_nMapSize)
+                    continue;
+                int tx = (int)x + offsetX, ty = (int)y + offsetY;
+
+                if (TileEcoSector(ty * g_nMapSize + tx) != sector)
+                    continue;
+                int value = SearchTile(search, (int)x, (int)y);
+
+                if (value != 0) {
+                    m_nTarget = (unsigned short)(value > 0 ? value : 0);
+                    m_nTargetPosition = (unsigned int)(ty << 16) + (unsigned int)tx;
+                    break;
+                }
+            }
+            if (count > 0)
+                cursor[pass] = (unsigned short)(cursor[pass] + i);
+            if (i < count) {
+                found = pass;
+                foundAt = start + i;
+                break;
+            }
+        }
+    }
+    if (found >= 0) {
+        m_bNothingFound = false;
+        if (found == 0 || foundAt < 0x97 || cursor[0] > 0x95)
+            cursor[0] = 0;
+        else
+            cursor[1] = (unsigned short)foundAt;
+        if (index == 1) {
+            m_cursors[0][0] = 0;
+            m_cursors[0][1] = 0;
+        }
+        return true;
+    }
+    int near = m_cursors[0][0];
+
+    if (cursor[0] < total) {
+        if (total <= cursor[1])
+            cursor[1] = 0;
+    } else {
+        cursor[0] = 0;
+        cursor[1] = 0;
+    }
+    if (total <= near)
+        m_bNothingFound = !m_bNothingFound;
+    return false;
+}
+
 // 0x00429520
 bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
 {
@@ -824,6 +1413,9 @@ bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
 
 int CWorkBuildingRole::InputPile(int good)
 {
+    // gather 0x00425420: its output pile (+0x17C), whatever the good
+    if (m_nHouseKind == 6)
+        return m_outputs.empty() ? 0 : m_outputs[0];
     if (m_nHouseKind != 2 && m_nHouseKind != 4 && m_nHouseKind != 5 && m_nHouseKind != 7)
         return 0;
     for (size_t i = 0; i < m_inputs.size(); ++i) {
@@ -857,8 +1449,8 @@ void CWorkBuildingRole::GoodsArrived(CBuilding *building, int)
 }
 
 // 0x004441F0, 0x00438B00, 0x00436520, 0x00430790, 0x0042FF50, 0x004351A0,
-// 0x00442F40. Not yet: a simple house's type 0x1B, the Roman mine's place,
-// the workshop's vehicle (+0x17E), the piles' flag 0x10 (vtable +0x48).
+// 0x00442F40. Not yet: a simple house's type 0x1B,
+// the workshop's vehicle (+0x17E).
 bool CWorkBuildingRole::Enter(CBuilding *building, int id)
 {
     CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
@@ -883,7 +1475,11 @@ bool CWorkBuildingRole::Enter(CBuilding *building, int id)
     }
     settler->m_nAction = 10;
     settler->m_nFlags &= 0xFFFFFEFF;
-    if (inside) {
+    if (inside && m_nHouseKind == 7 && (building->m_nOwner & 0xF) == 0) {
+        // 0x004351A0: a Roman's mine keeps its worker at the middle
+        settler->m_nFlags |= 0x80000;
+        settler->m_fInsideX = settler->m_fInsideY = 0.0f;
+    } else if (inside) {
         settler->m_nFlags |= 0x80000;
         float dy = (float)((int)(building->m_nDoorPosition >> 16) - (int)(building->m_nPosition >> 16));
 
@@ -900,6 +1496,9 @@ bool CWorkBuildingRole::Enter(CBuilding *building, int id)
         if (m_nHouseKind == 1 || m_nHouseKind == 8)
             m_nState = 2;
     }
+    // workup: the inputs are free again (+0x48 with 0)
+    if (m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 8)
+        MarkInputs(false);
     return true;
 }
 

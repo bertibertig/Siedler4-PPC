@@ -8,29 +8,27 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-04 after m5.8, for the next session)
+## Start here: Phase 5 (updated 2026-11-04 after m5.9, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
 logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
 counts as done when it matches on the PowerBook. Each milestone is documented and
-published (below). Background: findings "The logic trace", newest "The transports".
+published (below). Background: findings "The logic trace", newest "The buildings' work".
 
-Where it stands (last published: m5.8, tag and release m5.8):
+Where it stands (last published: m5.9, tag and release m5.9):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter on the PowerBook.
   Expected output: one different line (tick 712), three flag differences at tick 967.
-- Tutorial 5: seed and counter equal for all 300 ticks of the script on the PowerBook,
-  the lines (with the merged update form counted as equal) for ticks 1-253. The buildings
-  call their workers, the input piles ask for goods, carriers carry them (m5.8), animals
-  flee from soldiers too.
-- Tick 254 is the first real difference: building 553 (type 5, state 3) has the update
-  `LogicUpdate(): id 553, type 8 / 5` without registering again and
-  `SetEvent(): id 635, event 5, type 0` to its worker 635 (type 10); the port registers 31 ticks.
-  The seed stays equal up to tick 300; the reference trace has 896 ticks.
+- Tutorial 5: seed, counter and lines equal for all 896 reference ticks on the PowerBook
+  (`tests/autotest/m5-trace-t5-896.txt`; the merged update form counted as equal). Farms
+  sow, the forester plants, smiths and mines work, carriers wear paths (m5.9).
+- The reference ends at tick 896. Next: a longer reference
+  (`tools/ref_trace.sh` with a longer script) to find the next difference (harvests and
+  felling come later in the game).
 
 ```bash
-# Host build and the two scenarios (S4TRACE.txt lands in the working directory, git-ignored;
+# Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
 # stderr goes to the log). Expect "Init tail: equal" and the numbers above.
 tools/host_run.sh --build-only
 S4_HOST_SCRIPT=tests/autotest/m5-trace-t5.txt timeout 300 tools/host_run.sh
@@ -61,12 +59,12 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The buildings' work**, Tutorial 5 from tick 254, behind `CWorkBuildingRole`'s state 3,
-   a stand-in that only updates every 31 ticks. Start with the role's update in state 3 for
-   building 553's kind (event 5 to the worker, no new registration). The workers' events
-   3, 4, 5, 9 (0x0044F720, 0x0044B0E0), their goals 0-5, 0x10
-   (0x0044F3D0, 0x0044F070, 0x0044AB80, 0x0044A580). The head of each role's update is in
-   findings "The worker call"; 0x00444650 and role +0x17E for the workup. Also the specialists'
+1. **A longer Tutorial 5 reference, then the work's next pieces** (m5.9 has farm,
+   forester, production, mine, path wear). Open, by the trace: the harvest of a ripe field
+   (SEARCH_GRAIN's object 0x00411B20, ripe plants' listing 0x0040FC10, CPlant stages 3-5);
+   felling (tree stages 4/9/10, 0x0040EA10, the grown tree's listing); the player's tool orders
+   for the toolsmith; the mines' AI bonus (0x00507950, assumed 0) and their message 0x9DE;
+   the free worker's event 9; the simple house type 0x1B (healer). Also the specialists'
    requests (0x0049BF80, sector update 0x004A0940 between transports and workers), the strike
    (0x004A1190), building sites.
 2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
@@ -74,13 +72,15 @@ Next, in this order:
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other
    events, pile event 7. A requester whose role has no input pile scores 0 in the port (the
    original reads a stack value there).
-3. **Performance** (m5.8): T5 with soldiers 70.75 ms median per picture, logic 2.0 ms. Compose
+3. **Performance** (m5.9): T5 with soldiers 70.1 ms median per picture, p95 86.4 ms (m5.8:
+   82.6), logic 2.0 ms. GfxEngine's UpdateWorldPosition (path wear) redraws the whole landscape,
+   10 frames of ~120 ms: redraw only the changed tiles. Before that (m5.8): Compose
    39.4 ms and objects 18.6 ms stay above m5.1's ~31 and ~10; the budget is used up.
    Measure again as the settlers start working.
 4. **Stand-ins and gaps from m5.7**, take them when the trace asks: the messages "no
    carrier" 0x99B (0x004F5E80) and "no tool" (0x0049BD40); a residence's settlers limit (0x0072CDDC,
-   needs the player's settler counts); piles' flag 0x10 at a worker's arrival (role +0x48, 0x00444970);
-   the Enter's special cases (simple type 0x1B, Roman mine, workshop +0x17E); statistics
+   needs the player's settler counts); the Enter's special cases
+   (simple type 0x1B, workshop +0x17E); statistics
    0x004B91A0; pile event 7; a priest's goals and events (only 0x11 is in); other roles with
    a home (hunter, gardener, ...) have no port yet. Small temple's Enter uses the common one, unread.
 5. **Small differences**: flags bit 0x40000000 on 382-384 (in the tower at 115, 90) at T1's
@@ -93,7 +93,12 @@ Next, in this order:
    they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
    0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
 
-Where the m5.8 code is: `Economy/EcoSector.cpp` (`RequestGood`, `UpdateTransports`, `Transport`,
+Where the m5.9 code is: `MapObjects/Building/Building.cpp` (`UpdateFarm`, `UpdateForester`,
+`UpdateProduction`, `UpdateMine`/`MineWork`/`MineEat`/`MineTry`, `MarkInputs`, `SearchTile`);
+`Economy/EcoSector.cpp` (`ChooseProduct`); `MapObjects/DecoObject.cpp` (`Reserve`, `CanPlace`,
+`PlantObjectType`, `CPlant`); `MapObjects/Tree.cpp` (growth, copy); `MapObjects/MapObjectMgr.cpp`
+(`WearPath`, `FadePath`); `MapObjects/Settler/WorkerRoles.cpp` (free worker events 5/6, goal 0x19);
+GfxEngine `Landscape.cpp` (`CanChangeGround`, `UpdateWorldPosition`). Where the m5.8 code is: `Economy/EcoSector.cpp` (`RequestGood`, `UpdateTransports`, `Transport`,
 `Distribution`, the priority tables); `MapObjects/Pile/Pile.cpp` (`ReserveDelivery`, `PutGoods`,
 the input pile's request); `MapObjects/Building/Building.cpp` (role `InputPile`, `DeliveryPile`,
 `GoodsArrived`); `MapObjects/Settler/CarrierRole.cpp` (event 0xA, goals 0x13/0x15, `GoBack`);

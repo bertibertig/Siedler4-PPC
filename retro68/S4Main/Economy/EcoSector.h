@@ -67,6 +67,13 @@ public:
     // pile target; false without a carrier.
     bool Transport(int source, int target);
 
+    // 0x00436860: what a tool smith (type 0x15) or weapon smith (0x16)
+    // with the goods it can make (its output piles) makes next: the next
+    // good the player ordered after the last one (100: always), else for the
+    // weapons by the percentages; false nothing.
+    bool ChooseProduct(int type, const std::vector<unsigned char> &goods, unsigned char &last,
+                       unsigned char &good);
+
     unsigned char m_nPlayer;                  // +0x12
 
 private:
@@ -91,6 +98,15 @@ private:
     unsigned short m_transports[0x2A];        // +0x1D8: per building type the transports of the distribution
     std::vector<SSupply> m_supply;            // +0x22C
     unsigned short m_priority[0x2B];          // +0x244 (+0x240's +4, 0x004A5A60): per good its rank
+    // The production settings (0x004975A0), by the smiths' goods: the
+    // ordered tools and weapons (100: without end), the weapons' mode (100
+    // by percentages), their percentages (50, 50, 0, 0) and how many of
+    // each were made so far. Not yet: filled by the player's orders.
+    std::vector<unsigned char> m_toolOrders;      // +0x368
+    std::vector<unsigned char> m_weaponOrders;    // +0x38C
+    unsigned char m_nWeaponMode;                  // +0x384
+    std::vector<unsigned char> m_weaponPercent;   // +0x3AC
+    unsigned int m_weaponsMade[4];                // +0x3B8
 };
 
 // The goods of player in all sectors.

@@ -2045,3 +2045,68 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   animal next to one did not flee.
 - Next in T5 (tick 254): a building in state 3 sends its worker event 5 and does not register
   again: the work itself.
+
+## The buildings' work (m5.9, 2026-11-04)
+
+- A work building's role update in state 3 depends on the house kind; each kind has its own
+  vtable entry. In Tutorial 5:
+  - farm (kind 8, 0x0042FFC0)
+  - production (kind 4, 0x00436690)
+  - mine (kind 7, 0x004352E0)
+  - the forester (simple kind 1, type 2, 0x00438BF0; the other simple houses use other paths)
+- Search callbacks (table 0x00629228, {func, flag, dx, dy}; a settler type's two searches are in
+  0x0072E154, the second one's dx/dy at +0xD/+0xE; the third argument is always 0):
+  - 2 `SEARCH_GRAIN_SEED_POS`: grass, slope <= 7 (0x00437B10), and blocking & 0x7F clear on
+    the 7 spiral tiles.
+  - 3 `SEARCH_GRAIN`: a ripe field, flag 0x2000000 and pooled. Its harvest object 0x00411B20 is
+    not in the port yet.
+  - 6 `SEARCH_TREE_SEED_POS`: the moving layer is empty. The extra rings come from
+    {0,0,1,1,1,1,1,2}[Random() & 7], then CanPlace (0x0040E730), and the 7 near tiles are grass
+    and not 0x1D.
+  - 8 `SEARCH_TREE`: blocking & 0x24 clear and object flags & 0xF0 == 0x70. A pooled tree is
+    first copied into a real CTree (0x00412C70).
+  - 17 `SEARCH_WATER`
+- Farm and forester:
+  - If a search finds a place, the plant comes from PlantObjectType(kind, tribe, terrain)
+    (0x0040EE20). The kind is SettlerValues.xml `<other>` (0x0072E14E): VINE 0, AGAVE 1,
+    TREE 2, GRAIN 3, MUSHROOM 4, SUNFLOWER 5 (inferred), HIVE 6.
+  - The place is reserved with Reserve (0x0040EB20, the footprint from objectInfo.xml), and
+    the worker gets event 6 {0, plant, place}.
+  - A harvest gives event 5 instead.
+  - The forester also puts the worker at its door and enters it in the moving layer there
+    first, with flags &= 0xFFFF7EFF.
+  - The free worker's goal 0x19 plays the job, then places the plant at the position minus
+    the search's offset.
+  - A new CPlant (0x004119F0) and a new CTree register every 31 ticks. They grow one stage per
+    update once their counter is past 0x1D (plants) or 0x27 (trees).
+- Production (smiths):
+  - Work needs outputs summed < 8 and every input pile non-empty.
+  - CEcoSector::ChooseProduct (0x00436860) picks the good from the player's order queues
+    (100 = endless). The weaponsmith uses a percentage mode instead, by default {50, 50, 0, 0}
+    against the weapons made so far.
+  - The worker then gets event 3 {0, job, 0}.
+- Role +0x48 marks the piles a worker stands at:
+  - farm 0x00430480: the output
+  - production 0x00437310: the outputs, then the inputs
+  - the others: the inputs
+- Mine:
+  - Init 0x004355F0 holds the per-type food order and resource nibble.
+  - The update keeps a 15-entry hit history (0x00435EA0, average 0x00435EE0) and an empty
+    counter.
+  - With no charges, MineEat (0x004359E0) takes one food: +10 tries for the first food in the
+    order, +2 for the others.
+  - Each try (0x00435B30) picks spiral entry Random() & 0x3F. It hits when the resource
+    matches and Random() & 3 is below the amount, and the amount then drops by 1.
+  - A hit sends event 3; a miss reschedules after 14 ticks.
+  - Roman mines put their worker inside at 0,0 on Enter.
+- Paths:
+  - The walk flags (0x00681E04) are 3 ground bits plus 5 wear bits.
+  - A carrier's step (type 1, direction & 0x10 clear) adds wear (0x004019E0). At 10 the tile
+    becomes a path (0x1C), at 15 a trodden path (0x1D).
+  - FadePath (0x00401AD0) takes it back through 6 to grass.
+  - The ground change goes through GfxEngine's CanChangeGround (0x18C07A40; the six
+    neighbours against table 0x18C3119C, 16 s16 per type) and UpdateWorldPosition
+    (0x18C06C10, which shades the tile and its neighbours).
+  - Without the wear, tick 678 had a step time of 8 instead of 9.
+- In the port, UpdateWorldPosition redraws the whole landscape: 10 frames of ~120 ms in the
+  soldiers run. A partial redraw is open (todo, performance).

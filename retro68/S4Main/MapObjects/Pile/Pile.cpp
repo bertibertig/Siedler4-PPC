@@ -52,8 +52,12 @@ CPile::CPile(int x, int y, int good, int count, int kind, int id)
         // 0x00419940
         m_bListable = true;
     } else if (m_nPileKind == 0) {
-        // 0x0041C1A0: a building's output (kind 1, its input, and 4, a trade
+        // 0x0041C1A0: a building's output, in its sector's list from the
+        // start (0x0041A690), empty or not (kind 1, its input, and 4, a trade
         // building's, have no update)
+        m_bListable = true;
+        if (sector != NULL)
+            sector->ListPile(good, m_nId);
         m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
     }
 }
@@ -173,6 +177,59 @@ void CPile::PutGoods(int count)
             static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
     } else {
         UpdateListed();
+    }
+}
+
+int CPile::AddGoods(int count)
+{
+    int room = 8 - (int)m_nIncoming - (int)m_nCount;
+
+    if (count < 1 || room < 1)
+        return 0;
+    if (room < count)
+        count = room;
+    m_nCount = (unsigned char)(m_nCount + count);
+    // 0x0041AAE0
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL)
+        sector->AddStock(m_nGood, count);
+    // the role's +0x08: an output pile (0x0041C240) comes back into its
+    // list (0x0041BF50). Not yet: its statistics (0x004B8F80).
+    if (m_nPileKind == 1) {
+        IEntity *building = GetEntity(m_nBuilding);
+
+        if (building != NULL && building->m_nKind == 8)
+            static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
+    } else {
+        UpdateListed();
+    }
+    return count;
+}
+
+void CPile::TakeGoods(int count)
+{
+    int free = (int)m_nCount - (int)m_nReserved;
+
+    if (count < 1 || free < 1)
+        return;
+    if (free < count)
+        count = free;
+    m_nCount = (unsigned char)(m_nCount - count);
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL)
+        sector->AddStock(m_nGood, -count);
+    // the role's +0x0C, and +0x10 when empty (only kind 3's goes)
+    UpdateListed();
+    if (m_nCount == 0) {
+        m_nReserved = 0;
+        if (m_nPileKind == 3) {
+            if (sector != NULL && (m_nFlags & 0x40) != 0)
+                sector->UnlistPile(m_nGood, m_nId);
+            --gPiles;
+            KillEntity(m_nId);
+        }
     }
 }
 

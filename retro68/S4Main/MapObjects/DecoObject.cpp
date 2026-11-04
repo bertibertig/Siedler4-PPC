@@ -9,6 +9,7 @@
 #include "ExeData.h"
 #include "GfxManager.h"
 #include "MapObjects/DecoObject.h"
+#include "Pathing/Tiling.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
 
@@ -39,6 +40,65 @@ SGfxObjectInfo *IDecoObject::Picture(unsigned int frame, int direction, unsigned
     g_gfxInfo.icon[2] = 0;
     g_gfxInfo.visible = Shown();
     return &g_gfxInfo;
+}
+
+// 0x004119F0: a pooled one (from the map) starts ripe at a random frame,
+// a sowed one grows every 31 ticks.
+CPlant::CPlant(int x, int y, int type, int id, int good, int stage)
+    : IDecoObject(x, y, type, id, stage != 0), m_nGood((unsigned char)good), m_nGrowth(0)
+{
+    m_nState = 1;
+    m_nStage = (unsigned char)stage;
+    m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(type) + m_nStage);
+    m_nFrames = (unsigned char)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0);
+    if (!m_bPooled) {
+        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, (unsigned int)id);
+    } else {
+        m_nFlags |= 0x2000000;
+        m_nFrame = (unsigned char)(g_gameLogic.Random() % (m_nFrames ? m_nFrames : 1));
+    }
+}
+
+SGfxObjectInfo *CPlant::GetGfxInfo()
+{
+    unsigned int passed = g_gameLogic.tick - m_nLastTick;
+
+    m_nLastTick = g_gameLogic.tick;
+    if (passed != 0 && m_nStage < 4 && m_nFrames != 0)
+        m_nFrame = (unsigned char)((m_nFrame + passed) % m_nFrames);
+    return Picture(m_nFrame, 1, 0x10);
+}
+
+// Not yet: flag 0x100000's faster growth (the speed 0x005D78A8 + 8), the
+// ripe plant's listing (0x0040FC10), the end of a withered one (0x0040EA10).
+void CPlant::LogicUpdate()
+{
+    switch (m_nStage) {
+    case 0:
+    case 1:
+    case 2:
+        if (++m_nGrowth > 0x1D) {
+            m_nGrowth = 0;
+            ++m_nStage;
+            m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+            if (m_nStage == 3) {
+                m_nFlags |= 0x2000000;
+                S4Log("unported: ripe plant %u (0x0040FC10)", m_nId);
+                return;
+            }
+        }
+        break;
+    case 4:
+    case 5:
+        if (++m_nGrowth > 0x1D) {
+            S4Log("unported: withered plant %u (0x0040EA10)", m_nId);
+            return;
+        }
+        break;
+    default:
+        return;
+    }
+    m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
 }
 
 // 0x0040DA30
@@ -84,6 +144,7 @@ CLandscapeObjectMgr::CLandscapeObjectMgr()
     memset(m_pool, 0, sizeof(m_pool));
     memset(m_stones, 0, sizeof(m_stones));
     memset(m_pingPong, 0, sizeof(m_pingPong));
+    memset(m_footprints, 0, sizeof(m_footprints));
 }
 
 namespace {
@@ -175,6 +236,109 @@ void CLandscapeObjectMgr::LoadObjectInfo()
 {
     memset(m_pingPong, 0, sizeof(m_pingPong));
     VisitObjectInfo(VisitPingPong, m_pingPong);
+    LoadObjectFootprints(m_footprints);
+}
+
+void CLandscapeObjectMgr::Reserve(int x, int y, int type)
+{
+    SObjectFootprint footprint = {false, 0, 0};
+
+    if (type >= 0 && type < kObjectDefines)
+        footprint = m_footprints[type];
+    int inner = RingStart(footprint.inner), outer = RingStart(footprint.outer);
+    int dx, dy;
+
+    if (!footprint.flag) {
+        for (int entry = 0; entry < inner; ++entry) {
+            SpiralOffset(entry, dx, dy);
+            if (g_pTiling != NULL)
+                g_pTiling->Block(x + dx, y + dy);
+            g_pBlocking[(y + dy) * g_nMapSize + x + dx] |= 0x40;
+        }
+    } else {
+        g_pBlocking[y * g_nMapSize + x] |= 2 | 0x40;
+    }
+    for (int entry = inner; entry < outer; ++entry) {
+        SpiralOffset(entry, dx, dy);
+        g_pBlocking[(y + dy) * g_nMapSize + x + dx] |= 0x40;
+    }
+}
+
+bool CLandscapeObjectMgr::CanPlace(int x, int y, int type, bool anyFixed, int extra) const
+{
+    const unsigned int size = (unsigned int)g_nMapSize;
+
+    if ((unsigned int)x >= size || (unsigned int)y >= size)
+        return false;
+    int tile = y * g_nMapSize + x;
+
+    if ((g_pBlocking[tile] & 0x7B) != 0 || (!anyFixed && g_pFixedLayer[tile] != 0))
+        return false;
+    SObjectFootprint footprint = {false, 0, 0};
+
+    if (type >= 0 && type < kObjectDefines)
+        footprint = m_footprints[type];
+    int inner = RingStart(footprint.inner), outer = RingStart(footprint.outer + extra);
+    int dx, dy;
+
+    if (!footprint.flag) {
+        for (int entry = 0; entry < inner; ++entry) {
+            SpiralOffset(entry, dx, dy);
+            unsigned int px = (unsigned int)(x + dx), py = (unsigned int)(y + dy);
+
+            if (px >= size || py >= size)
+                return false;
+            int at = (int)(py * size + px);
+            if (g_pMovingLayer[at] != 0 || (g_pBlocking[at] & 0x7B) != 0)
+                return false;
+        }
+    }
+    for (int entry = inner; entry < outer; ++entry) {
+        SpiralOffset(entry, dx, dy);
+        unsigned int px = (unsigned int)(x + dx), py = (unsigned int)(y + dy);
+
+        if (px >= size || py >= size || (g_pBlocking[py * size + px] & 0x7B) != 0)
+            return false;
+    }
+    return true;
+}
+
+int PlantObjectType(int kind, int tribe, unsigned char terrain)
+{
+    switch (kind) {
+    case 0:
+        return 0xA2;
+    case 1:
+        return 0xD3;
+    case 2: {
+        // trees: Maya and Trojans their own unless on the ground 0x40
+        if (tribe == 2 && (terrain & 0xF0) != 0x40)
+            return (int)(g_gameLogic.Random() & 1) + 0xD;
+        if (tribe != 2 && tribe != 4)
+            return (int)(g_gameLogic.Random() & 1) + 9;
+        if (tribe == 4 && (terrain & 0xF0) != 0x40) {
+            unsigned int r = g_gameLogic.Random();
+            return ((r & 6) != 0 ? -2 : 0) + 0x11 + (int)(r & 1);
+        }
+        return (int)(g_gameLogic.Random() & 1) + 0xB;
+    }
+    case 3:
+        return g_gameLogic.Random() < 0x8000 ? 0xD1 : 0xD2;
+    case 4: {
+        unsigned int r = g_gameLogic.Random();
+        if (r > 0x4CCB)
+            return r < 0xB333 ? 0xD5 : 0xD6;
+        return 0xD4;
+    }
+    case 5:
+        return 0xD8;
+    case 6:
+        return 0xD9;
+    case 7:
+        return 0xFF;
+    default:
+        return 0;
+    }
 }
 
 bool LoadObjectFootprints(SObjectFootprint *table)
@@ -245,6 +409,12 @@ int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool poo
         return id;
     }
     case 0xA2: case 0xD1: case 0xD2: case 0xD3: case 0xFF:
+        if (!pooled) {
+            new CPlant(x, y, type, id, type == 0xA2 ? 0x25 : type == 0xD3 ? 1 : type == 0xFF ? 0x2A : 0x10, 0);
+            return id;
+        }
+        S4Log("unported: map object type 0x%X at (%d, %d) (0x0040EFD0)", type, x, y);
+        return id;
     case 0xD4: case 0xD5: case 0xD6:
     case 0xD8: case 0xD9:
         S4Log("unported: map object type 0x%X at (%d, %d) (0x0040EFD0)", type, x, y);

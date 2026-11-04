@@ -72,6 +72,9 @@ GFX_TABLES = [
     ("gfx.index", 0x18C33868, 256),
     # per light class the brightness of the light table (0x18C27ED0)
     ("gfx.bright", 0x18C33BF0, 16),
+    # per terrain type the types it may border, 16 x s16, -1 ends
+    # (CanChangeGround's 0x18C02240)
+    ("gfx.ground", 0x18C3119C, 256 * 0x20),
     # the players' default colours, 9 x {r, g, b} as u32 (constructor
     # 0x18C11B90 copies them to 0x18C739EC)
     ("gfx.players", 0x18C337C0, 27 * 4),

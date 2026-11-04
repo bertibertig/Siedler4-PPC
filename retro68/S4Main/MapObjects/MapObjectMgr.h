@@ -107,6 +107,13 @@ int DirectionTo(int dx, int dy);
 // Entry i of the near spiral (0x005F8130, S4ExeData "nearspiral"); false
 // past the table.
 bool NearSpiralOffset(int entry, int &dx, int &dy);
+// 0x004019E0: a carrier stepped onto tile: the grass wears (walk flags'
+// high 5 bits); at wear 10 it is a path (ground 1, terrain 0x1C), at 15 a
+// trodden one (terrain 0x1D) where GfxEngine allows the change.
+void WearPath(int tile);
+// 0x00401AD0: the wear fades by one; at 10 the path again, at 6 grass
+// (ground 2, terrain 0x10).
+void FadePath(int tile);
 // 0x00401C40: pile id into the fixed layer at tile (0: the tile is free
 // again), with the tile's ground.
 void SetFixedTile(int tile, unsigned short id);
@@ -163,6 +170,8 @@ int FormationPlaces(int x, int y, int count, unsigned int flags, unsigned int fr
 // entries at 0x0066E5C4 + word * 2 (word 1: 18, 7: 90, 27: 810).
 bool SpiralOffset(int entry, int &dx, int &dy);
 int SpiralLimit(int word);
+// The spiral's first entry of ring r (u16 0x0066E5BC + r * 4).
+int RingStart(int ring);
 // Entry i's ring (its byte +2), -1 past the table.
 int SpiralRing(int entry);
 enum { kSpiralSmall = 1, kSpiralNear = 7, kSpiralWide = 27 };

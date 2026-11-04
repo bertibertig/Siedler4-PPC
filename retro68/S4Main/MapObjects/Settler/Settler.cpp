@@ -144,8 +144,7 @@ bool CSettler::ProcessEvents()
     return left;
 }
 
-// 0x00454590. Not yet: the fog of war at the new tile (0x00526060), the
-// carriers' tile marks (0x004019E0).
+// 0x00454590. Not yet: the fog of war at the new tile (0x00526060).
 unsigned int CSettler::Step(unsigned int direction)
 {
     if ((m_nFlags & 0x4000000) != 0)
@@ -166,6 +165,8 @@ unsigned int CSettler::Step(unsigned int direction)
     m_nPosition = position;
     m_nProgress = 0xFF;
     BlockListMove(this);
+    if (m_nType == 1 && (direction & 0x10) == 0)
+        WearPath(next);
     return direction;
 }
 
