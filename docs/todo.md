@@ -8,24 +8,26 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-04 after m5.7, for the next session)
+## Start here: Phase 5 (updated 2026-11-04 after m5.8, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
 logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
 counts as done when it matches on the PowerBook. Each milestone is documented and
-published (below). Background: findings "The logic trace", newest "The worker call".
+published (below). Background: findings "The logic trace", newest "The transports".
 
-Where it stands (last published: m5.7, commit f0bc871, tag and release m5.7):
+Where it stands (last published: m5.8, tag and release m5.8):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter on the PowerBook.
   Expected output: one different line (tick 712), three flag differences at tick 967.
-- Tutorial 5: seed and counter equal for ticks 1-64 on the PowerBook, the lines
-  (with the merged update form counted as equal) for ticks 1-62. The buildings call
-  their workers, they walk and enter; residences make carriers; the big temple a priest.
-- Tick 63 is the first real difference: the reference has `SetEvent(): id 630, event 10`
-  and `id 596, event 10`, then at tick 64 `ConvertEventIntoGoal(): event 10, type 0, data 0,
-  676, 514`, and the seed differs from tick 65.
+- Tutorial 5: seed and counter equal for all 300 ticks of the script on the PowerBook,
+  the lines (with the merged update form counted as equal) for ticks 1-253. The buildings
+  call their workers, the input piles ask for goods, carriers carry them (m5.8), animals
+  flee from soldiers too.
+- Tick 254 is the first real difference: building 553 (type 5, state 3) has the update
+  `LogicUpdate(): id 553, type 8 / 5` without registering again and
+  `SetEvent(): id 635, event 5, type 0` to its worker 635 (type 10); the port registers 31 ticks.
+  The seed stays equal up to tick 300; the reference trace has 896 ticks.
 
 ```bash
 # Host build and the two scenarios (S4TRACE.txt lands in the working directory, git-ignored;
@@ -59,23 +61,21 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The transports**, Tutorial 5 from tick 63. Starts at the input piles: since m5.7 a
-   worker's arrival sends event 8 through the building's list, and an input pile (kind 1)
-   then updates every 31 ticks. `CPile::LogicUpdate` is where 0x004199B0 asks for goods
-   (0x0049C6E0, not read yet) and where 0x00419980's 0x0041A790 and 0x0041AA50 are missing.
-   Then the carrier: `CCarrierRole::ConvertEventIntoGoal` (0x00445FE0) case 0x0A: {0, source pile,
-   target pile}, it compares role +0x14 and +0x2E, job 0x98. Its `StartGoal` (0x00445880) has
-   the goals 0x13, 0x14, 0x15; `Update` (0x004455F0) 0x14, 0x15. Then the piles' offers (0x0041AA00,
-   0x0049D980; kind 0's update 0x0041C1D0 calls it) and the sector's list of requests
-   (0x0049CD00, 0x0049B360, 0x0049B780, +0x18C). Known from the reference: first pair at tick
-   63 is carriers 630 and 596; 630's data is 0, 676, 514 (pile 514 belongs to building 512).
-2. **The buildings' work** behind `CWorkBuildingRole`'s state 3, a stand-in that only
-   updates every 31 ticks. The workers' events 3, 4, 5, 9 (0x0044F720, 0x0044B0E0), their goals 0-5, 0x10
+1. **The buildings' work**, Tutorial 5 from tick 254, behind `CWorkBuildingRole`'s state 3,
+   a stand-in that only updates every 31 ticks. Start with the role's update in state 3 for
+   building 553's kind (event 5 to the worker, no new registration). The workers' events
+   3, 4, 5, 9 (0x0044F720, 0x0044B0E0), their goals 0-5, 0x10
    (0x0044F3D0, 0x0044F070, 0x0044AB80, 0x0044A580). The head of each role's update is in
    findings "The worker call"; 0x00444650 and role +0x17E for the workup. Also the specialists'
-   requests (0x0049BF80), the strike (0x004A1190), building sites.
-3. **Performance** (m5.7): T5 with soldiers 71.0 ms median per picture, logic 2.0 ms. Compose
-   39.3 ms and objects 17.8 ms stay above m5.1's ~31 and ~10; the budget is used up.
+   requests (0x0049BF80, sector update 0x004A0940 between transports and workers), the strike
+   (0x004A1190), building sites.
+2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
+   offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
+   merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other
+   events, pile event 7. A requester whose role has no input pile scores 0 in the port (the
+   original reads a stack value there).
+3. **Performance** (m5.8): T5 with soldiers 70.75 ms median per picture, logic 2.0 ms. Compose
+   39.4 ms and objects 18.6 ms stay above m5.1's ~31 and ~10; the budget is used up.
    Measure again as the settlers start working.
 4. **Stand-ins and gaps from m5.7**, take them when the trace asks: the messages "no
    carrier" 0x99B (0x004F5E80) and "no tool" (0x0049BD40); a residence's settlers limit (0x0072CDDC,
@@ -93,7 +93,11 @@ Next, in this order:
    they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
    0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
 
-Where the m5.7 code is: `Economy/EcoSector.cpp` (`RequestWorker`, `NearestSettler`);
+Where the m5.8 code is: `Economy/EcoSector.cpp` (`RequestGood`, `UpdateTransports`, `Transport`,
+`Distribution`, the priority tables); `MapObjects/Pile/Pile.cpp` (`ReserveDelivery`, `PutGoods`,
+the input pile's request); `MapObjects/Building/Building.cpp` (role `InputPile`, `DeliveryPile`,
+`GoodsArrived`); `MapObjects/Settler/CarrierRole.cpp` (event 0xA, goals 0x13/0x15, `GoBack`);
+`BaseLib/ConfigManager` (`GetArrayInt`, `NAME[n]=` arrays). The m5.7 code: `Economy/EcoSector.cpp` (`RequestWorker`, `NearestSettler`);
 `MapObjects/Building/Building.cpp` (`CWorkBuildingRole`: `LogicUpdate`, `RequestInhabitant`, `Enter`,
 `UpdateResidence`, `UpdateBigTemple`; `CBuilding::Link`, `Broadcast`); `MapObjects/Settler/CarrierRole.cpp`
 (events 1, 0x16, 0x17, goal 0x27, `ChangeToWorker`); `MapObjects/Settler/WorkerRoles.cpp` (`CHomeWorkerRole`,

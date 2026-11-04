@@ -11,11 +11,13 @@
 #include "s4_platform.h"
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
+#include "BaseLib/ConfigManager/ConfigManager.h"
 #include "Economy/EcoSector.h"
 
 namespace {
 
 enum { kSettlerCarrier = 1, kSettlerDigger = 2, kSettlerBuilder = 3, kGoodHammer = 0x12, kGoodShovel = 0x1F };
+enum { kGoodCoal = 10, kTribeDark = 3 };
 
 enum { kSectors = 0x4000, kSettlerTypes = 0x43, kGoods = 0x2B };
 
@@ -45,6 +47,83 @@ int ClampRequest(int count, int request, int delta)
     return 99;
 }
 
+// The registered TransportPriority values (static objects 0x007938F8..
+// 0x00793EF8, registered by 0x004498C0; no file sets them): per tribe
+// {good, rank}, read by 0x004A5AE0 (Romans), 0x004A5C20, 0x004A5D70 and
+// 0x004A5ED0. The Dark tribe has none.
+struct SRank {
+    unsigned char good, rank;
+};
+const SRank kRomanRanks[] = {
+    {7, 1}, {32, 2}, {22, 3}, {20, 4}, {21, 5}, {10, 6}, {9, 7}, {11, 8}, {24, 9}, {12, 10},
+    {16, 11}, {30, 12}, {36, 13}, {34, 14}, {8, 15}, {3, 16}, {2, 17}, {31, 18}, {18, 19}, {4, 20},
+    {25, 21}, {28, 22}, {27, 23}, {29, 24}, {14, 25}, {15, 26}, {37, 27}, {33, 28}, {0, 0}};
+const SRank kVikingRanks[] = {
+    {7, 1}, {32, 2}, {22, 3}, {20, 4}, {21, 5}, {10, 6}, {9, 7}, {11, 8}, {24, 9}, {12, 10},
+    {16, 11}, {26, 12}, {36, 13}, {34, 14}, {8, 15}, {5, 16}, {3, 17}, {31, 18}, {18, 19}, {4, 20},
+    {25, 21}, {28, 22}, {27, 23}, {29, 24}, {14, 25}, {15, 26}, {23, 27}, {19, 28}, {33, 29}, {0, 0}};
+const SRank kMayaRanks[] = {
+    {7, 1}, {32, 2}, {22, 3}, {20, 4}, {21, 5}, {10, 6}, {9, 7}, {11, 8}, {24, 9}, {12, 10},
+    {16, 11}, {13, 12}, {36, 13}, {34, 14}, {8, 15}, {6, 16}, {3, 17}, {17, 18}, {33, 19}, {31, 20},
+    {18, 21}, {4, 22}, {25, 23}, {28, 24}, {27, 25}, {29, 26}, {14, 27}, {15, 28}, {35, 29}, {1, 30},
+    {0, 0}};
+const SRank kTrojanRanks[] = {
+    {7, 1}, {32, 2}, {22, 3}, {20, 4}, {21, 5}, {10, 6}, {9, 7}, {11, 8}, {24, 9}, {12, 10},
+    {16, 11}, {39, 12}, {36, 13}, {34, 14}, {8, 15}, {38, 16}, {3, 17}, {40, 18}, {33, 19}, {31, 20},
+    {18, 21}, {4, 22}, {25, 23}, {28, 24}, {27, 25}, {29, 26}, {14, 27}, {15, 28}, {41, 29}, {42, 30},
+    {0, 0}};
+
+// The BUILDINGSUPPLYPRIORITY variables (registered by 0x0048B3C0 with six
+// zeros; Config\Transport.cfg's arrays: Default and the tribes Roman,
+// Viking, Maya, Dark, Trojan) as 0x00488090 puts them into the sector's
+// map: {variable, good, building type}.
+struct SSupplyName {
+    const char *name;
+    unsigned char good, building;
+};
+// 0x00488B30, every tribe but the Dark one, the Default column.
+const SSupplyName kCommonSupply[] = {
+    {"BREAD_COALMINE", 9, 0x11},  {"MEAT_COALMINE", 0x18, 0x11},  {"FISH_COALMINE", 0xB, 0x11},
+    {"BREAD_IRONMINE", 9, 0xF},   {"MEAT_IRONMINE", 0x18, 0xF},   {"FISH_IRONMINE", 0xB, 0xF},
+    {"BREAD_GOLDMINE", 9, 0x10},  {"MEAT_GOLDMINE", 0x18, 0x10},  {"FISH_GOLDMINE", 0xB, 0x10},
+    {"BREAD_STONEMINE", 9, 0xE},  {"MEAT_STONEMINE", 0x18, 0xE},  {"FISH_STONEMINE", 0xB, 0xE},
+    {"BREAD_SULFURMINE", 9, 0x12}, {"MEAT_SULFURMINE", 0x18, 0x12}, {"FISH_SULFURMINE", 0xB, 0x12},
+    {"GRAIN_MILL", 0x10, 9},      {"IRONBAR_VEHICLEHALL", 0x14, 0x17}, {NULL, 0, 0}};
+// 0x004892A0 (Romans), 0x00489970 (Vikings), 0x0048A290 (Mayas), 0x0048AAF0
+// (Trojans), their tribe's column.
+const SSupplyName kRomanSupply[] = {
+    {"IRONBAR_SHIPYARD", 0x14, 0x1F}, {"COAL_GOLDMELT", 10, 0x13}, {"COAL_IRONMELT", 10, 0x14},
+    {"COAL_TOOLSMITH", 10, 0x15}, {"IRONBAR_TOOLSMITH", 0x14, 0x15}, {"COAL_WEAPONSMITH", 10, 0x16},
+    {"IRONBAR_WEAPONSMITH", 0x14, 0x16}, {"WATER_BAKERY", 0x24, 10}, {"WATER_ANIMALFARM", 0x24, 0xC},
+    {"GRAIN_ANIMALRANCH", 0x10, 0xC}, {"WATER_DONKEYFARM", 0x24, 0xD}, {"GRAIN_DONKEYFARM", 0x10, 0xD},
+    {NULL, 0, 0}};
+const SSupplyName kVikingSupply[] = {
+    {"WATER_MEADMAKERHUT", 0x24, 0x27}, {"IRONBAR_SHIPYARD", 0x14, 0x1F}, {"LOG_CHARCOALMAKER", 0x16, 0x19},
+    {"LOG_SAWMILL", 0x16, 3}, {"COAL_GOLDMELT", 10, 0x13}, {"COAL_IRONMELT", 10, 0x14},
+    {"COAL_TOOLSMITH", 10, 0x15}, {"IRONBAR_TOOLSMITH", 0x14, 0x15}, {"COAL_WEAPONSMITH", 10, 0x16},
+    {"IRONBAR_WEAPONSMITH", 0x14, 0x16}, {"WATER_BAKERY", 0x24, 10}, {"WATER_ANIMALFARM", 0x24, 0xC},
+    {"GRAIN_ANIMALRANCH", 0x10, 0xC}, {"WATER_DONKEYFARM", 0x24, 0xD}, {"GRAIN_DONKEYFARM", 0x10, 0xD},
+    {NULL, 0, 0}};
+const SSupplyName kMayaSupply[] = {
+    {"COAL_AMMOMAKERHUT", 10, 0x1C}, {"IRONBAR_SHIPYARD", 0x14, 0x1F}, {"COAL_GOLDMELT", 10, 0x13},
+    {"COAL_IRONMELT", 10, 0x14}, {"COAL_TOOLSMITH", 10, 0x15}, {"IRONBAR_TOOLSMITH", 0x14, 0x15},
+    {"COAL_WEAPONSMITH", 10, 0x16}, {"IRONBAR_WEAPONSMITH", 0x14, 0x16}, {"WATER_BAKERY", 0x24, 10},
+    {"WATER_ANIMALFARM", 0x24, 0xC}, {"GRAIN_ANIMALRANCH", 0x10, 0xC}, {"WATER_DONKEYFARM", 0x24, 0xD},
+    {"GRAIN_DONKEYFARM", 0x10, 0xD}, {"WATER_TEQUILAMAKEHUT", 0x24, 0x25}, {NULL, 0, 0}};
+const SSupplyName kTrojanSupply[] = {
+    {"LOG_AMMOMAKERHUT", 0x16, 0x1C}, {"COAL_AMMOMAKERHUT", 10, 0x1C}, {"LOG_SAWMILL", 0x16, 3},
+    {"IRONBAR_SHIPYARD", 0x14, 0x1F}, {"COAL_GOLDMELT", 10, 0x13}, {"COAL_IRONMELT", 10, 0x14},
+    {"COAL_TOOLSMITH", 10, 0x15}, {"IRONBAR_TOOLSMITH", 0x14, 0x15}, {"COAL_WEAPONSMITH", 10, 0x16},
+    {"IRONBAR_WEAPONSMITH", 0x14, 0x16}, {"WATER_BAKERY", 0x24, 10}, {"WATER_ANIMALFARM", 0x24, 0xC},
+    {"GRAIN_ANIMALRANCH", 0x10, 0xC}, {"WATER_DONKEYFARM", 0x24, 0xD}, {"GRAIN_DONKEYFARM", 0x10, 0xD},
+    {NULL, 0, 0}};
+
+// 0x0041A760: how much room pile has, the transports' weight.
+int PileRoom(const CPile *pile)
+{
+    return ((8 - (int)pile->m_nCount) * 2 - (int)pile->m_nIncoming) * 4000;
+}
+
 // 0x0051BCA0
 int TileDistance(int dx, int dy)
 {
@@ -66,6 +145,38 @@ CEcoSector::CEcoSector(int player)
     memset(m_pileHead, 0, sizeof(m_pileHead));
     memset(m_workerRequest, 0, sizeof(m_workerRequest));
     memset(m_stock, 0, sizeof(m_stock));
+    memset(m_transports, 0, sizeof(m_transports));
+    memset(m_priority, 0, sizeof(m_priority));
+    int tribe = PlayerTribe(player);
+    const SRank *ranks = tribe == 0 ? kRomanRanks : tribe == 1 ? kVikingRanks : tribe == 2 ? kMayaRanks
+                         : tribe == 4 ? kTrojanRanks : NULL;
+    const SSupplyName *supply = tribe == 0 ? kRomanSupply : tribe == 1 ? kVikingSupply : tribe == 2 ? kMayaSupply
+                                : tribe == 4 ? kTrojanSupply : NULL;
+    // the column of Transport.cfg: Default 0, the tribe's 1 + tribe
+    CConfigManager *config = CConfigManager::Instance();
+
+    for (int i = 0; ranks != NULL && ranks[i].good != 0; ++i)
+        m_priority[ranks[i].good] = ranks[i].rank;
+    for (int part = 0; supply != NULL && part < 2; ++part) {
+        const SSupplyName *names = part == 0 ? kCommonSupply : supply;
+
+        for (int i = 0; names[i].name != NULL; ++i) {
+            SSupply entry;
+
+            entry.building = names[i].building;
+            entry.good = names[i].good;
+            entry.percent = config->GetArrayInt("BUILDINGSUPPLYPRIORITY", names[i].name, part == 0 ? 0 : 1 + tribe, 0);
+            size_t at = 0;
+
+            while (at < m_supply.size() && (m_supply[at].building < entry.building ||
+                                           (m_supply[at].building == entry.building && m_supply[at].good < entry.good)))
+                ++at;
+            if (at < m_supply.size() && m_supply[at].building == entry.building && m_supply[at].good == entry.good)
+                m_supply[at] = entry;
+            else
+                m_supply.insert(m_supply.begin() + (std::ptrdiff_t)at, entry);
+        }
+    }
 }
 
 // 0x0049A730
@@ -265,6 +376,171 @@ int CEcoSector::RequestWorker(CBuilding *building, int type)
     event.data[2] = building->m_nId;
     GetEntity((unsigned int)id)->SetEvent(event);
     return id;
+}
+
+// 0x0049C6E0
+void CEcoSector::RequestGood(unsigned short building, int good)
+{
+    if (good > 0 && good < kGoods)
+        m_requests[good].push_back(building);
+}
+
+// 0x004887F0
+int CEcoSector::Distribution(int good, SSupply *out) const
+{
+    int count = 0;
+
+    for (size_t i = 0; i < m_supply.size(); ++i) {
+        if (m_supply[i].good == good)
+            out[count++] = m_supply[i];
+    }
+    return count;
+}
+
+// 0x0049B780
+bool CEcoSector::Transport(int source, int target)
+{
+    if (source == target || source == 0 || target == 0)
+        return false;
+    CPile *from = static_cast<CPile *>(GetEntity((unsigned int)source));
+    int carrier = NearestSettler(kSettlerCarrier, (int)(from->m_nPosition & 0xFFFF), (int)(from->m_nPosition >> 16));
+
+    if (carrier == 0)
+        return false;
+    UnlistSettler(carrier);
+    SEntityEvent event;
+
+    event.event = 0xA;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = (unsigned int)source;
+    event.data[2] = (unsigned int)target;
+    GetEntity((unsigned int)carrier)->SetEvent(event);
+    from->Reserve((unsigned short)carrier, kRoleSlotPile);
+    static_cast<CPile *>(GetEntity((unsigned int)target))->ReserveDelivery((unsigned short)carrier);
+    return true;
+}
+
+// 0x0049CD00. The ranks run 1-0x2A, each the first good of that rank; coal
+// gets a second round with what its first left. Port: a building whose
+// role has no input pile for the good scores 0 (the original leaves the
+// stack's value).
+void CEcoSector::UpdateTransports()
+{
+    int good = 0;
+    bool second = false;
+
+    for (int rank = 1;;) {
+        bool distributed = false;
+
+        if (good != kGoodCoal || !second)
+            good = 1;
+        while (good < kGoods && m_priority[good] != rank)
+            ++good;
+        if (good < kGoods && !m_requests[good].empty()) {
+            std::deque<unsigned short> &requests = m_requests[good];
+            SSupply supply[0x53];
+            int entries = Distribution(good, supply), chosen = -1, counted = -1;
+            unsigned int best = 0xFFFFFFFF;
+
+            // the building type of the distribution that is most behind and
+            // has asked
+            for (int i = 0; i < entries; ++i) {
+                distributed = true;
+                unsigned int ratio = supply[i].percent == 0
+                                         ? 0xFFFFFFFF
+                                         : (unsigned int)(((int)m_transports[supply[i].building] * 0x100 + 0x80) /
+                                                          supply[i].percent);
+
+                if (ratio >= best || ratio == 0xFFFFFFFF)
+                    continue;
+                for (size_t r = 0; r < requests.size(); ++r) {
+                    IEntity *entity = GetEntity(requests[r]);
+
+                    if ((entity->m_nFlags & 0x1000) != 0 &&
+                        (supply[i].building == 0x54 || entity->m_nType == supply[i].building)) {
+                        best = ratio;
+                        chosen = supply[i].building;
+                        counted = supply[i].building;
+                        break;
+                    }
+                }
+            }
+            // up to 100 buildings that may have it: all without a
+            // distribution, else the chosen type's and the ports and markets
+            unsigned short candidates[100];
+            int count = 0;
+
+            for (size_t r = 0; r < requests.size() && count != 100; ++r) {
+                IEntity *entity = GetEntity(requests[r]);
+
+                if (entity == NULL || entity->m_nKind != 8)
+                    return;
+                bool active = (entity->m_nFlags & 0x1000) != 0;
+
+                if ((chosen == -1 && !distributed) || ((entity->m_nType == 0x21 || entity->m_nType == 0x20) && active) ||
+                    (chosen == 0x54 && active) || ((int)entity->m_nType == chosen && active))
+                    candidates[count++] = requests[r];
+            }
+            if (good != kGoodCoal || second)
+                requests.clear();
+            else
+                requests.pop_back();
+            // the weight: the target's room by the distance of the nearest
+            // pile, 0x10000 for a building with flag 0x1000000
+            unsigned int weights[100];
+            int sources[100];
+
+            for (int i = 0; i < count; ++i) {
+                CBuilding *building = static_cast<CBuilding *>(GetEntity(candidates[i]));
+                int target = candidates[i] != 0 ? building->m_pRole->InputPile(good) : 0;
+
+                weights[i] = 0;
+                if (target == 0)
+                    continue;
+                int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
+                int source = NearestPile(good, x, y);
+
+                if (source == 0)
+                    continue;
+                IEntity *pile = GetEntity((unsigned int)source);
+                int distance = TileDistance(x - (int)(pile->m_nPosition & 0xFFFF), y - (int)(pile->m_nPosition >> 16));
+
+                sources[i] = source;
+                if ((building->m_nFlags & 0x1000000) == 0)
+                    weights[i] = (unsigned int)((PileRoom(static_cast<CPile *>(GetEntity((unsigned int)target))) << 16) /
+                                                (distance > 0 ? distance : 1));
+                else
+                    weights[i] = 0x10000;
+            }
+            unsigned int heaviest = 0;
+            int source = 0, receiver = 0;
+
+            for (int i = 0; i < count; ++i) {
+                if (heaviest < weights[i] &&
+                    static_cast<CBuilding *>(GetEntity(candidates[i]))->m_pRole->DeliveryPile(good) != sources[i]) {
+                    heaviest = weights[i];
+                    source = sources[i];
+                    receiver = candidates[i];
+                }
+            }
+            if (heaviest != 0) {
+                int target = static_cast<CBuilding *>(GetEntity((unsigned int)receiver))->m_pRole->DeliveryPile(good);
+                CPile *pile = target != 0 ? static_cast<CPile *>(GetEntity((unsigned int)target)) : NULL;
+
+                if (pile != NULL && (int)pile->m_nIncoming + (int)pile->m_nCount < 8 && Transport(source, target) &&
+                    counted >= 0 && counted < 0x2A)
+                    ++m_transports[counted];
+            }
+        }
+        if (good == kGoodCoal && !second) {
+            second = true;
+            continue;
+        }
+        second = false;
+        if (++rank > 0x2A)
+            return;
+    }
 }
 
 // 0x0049C310
@@ -486,12 +762,16 @@ void EcoSectorsStart()
     }
 }
 
-// 0x004B2860: 0x004A0920 (the transports, not yet), 0x004A0940 (the
-// specialists, not yet) and 0x004A0960.
+// 0x004B2860: 0x004A0920 (the transports), 0x004A0940 (the specialists,
+// not yet) and 0x004A0960.
 void EcoSectorsUpdate()
 {
     if ((g_gameLogic.tick & 0xF) != 0xF)
         return;
+    for (int i = 1; i < kSectors; ++i) {
+        if (gSectors[i] != NULL)
+            gSectors[i]->UpdateTransports();
+    }
     for (int i = 1; i < kSectors; ++i) {
         if (gSectors[i] != NULL)
             gSectors[i]->UpdateWorkers();

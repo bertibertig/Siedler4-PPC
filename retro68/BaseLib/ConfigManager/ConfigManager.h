@@ -27,6 +27,9 @@ public:
     // vtable +0x0C (0x00598270): an int variable; a missing one is created
     // with the default.
     int GetInt(const char *section, const char *key, int defaultValue);
+    // Entry index of an int array ("Key[n]= a, b, ..." or "Key = n" and
+    // the values on the next lines); defaultValue if there is none.
+    int GetArrayInt(const char *section, const char *key, int index, int defaultValue);
     // A string variable ("" if missing).
     const char *GetString(const char *section, const char *key);
     // vtable +0x28 (0x00598E50): the number of variables in a section

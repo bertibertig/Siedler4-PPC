@@ -72,6 +72,13 @@ public:
     // vtable +0x78 (0x00429520): asks the sector for the role's worker; true
     // with one on its way.
     virtual bool RequestInhabitant(CBuilding *) { return false; }
+    // vtable +0x38: the pile the building takes good on, 0.
+    virtual int InputPile(int) { return 0; }
+    // vtable +0x40: the pile a transport of good goes to (most roles' +0x40
+    // is their +0x38, 0x0041CEF0).
+    virtual int DeliveryPile(int good) { return InputPile(good); }
+    // vtable +0x44 (through 0x00420300): a good came to an input pile.
+    virtual void GoodsArrived(CBuilding *, int) {}
     // +0x1D of the military roles (CFogging reads it for types 0x2E-0x30).
     virtual bool FlagShown() const { return false; }
 };
@@ -123,6 +130,14 @@ public:
     void LogicUpdate(CBuilding *building);
     bool Enter(CBuilding *building, int id);
     bool RequestInhabitant(CBuilding *building);
+    // workup 0x004446A0, production 0x00436D10, mine 0x00435560: the input
+    // piles, then the output piles; workshop 0x00443770: the input piles.
+    // Not yet: the other kinds' (port: none).
+    int InputPile(int good);
+    // workshop 0x00443820: an input pile with room
+    int DeliveryPile(int good);
+    // mine 0x00435540: it wakes up; the others' are empty
+    void GoodsArrived(CBuilding *building, int good);
 
 private:
     void UpdateResidence(CBuilding *building);
@@ -134,6 +149,8 @@ private:
     unsigned char m_nSettlers;         // +0x17C: a residence's so far
     bool m_bInhabited;                 // +0x1D
     unsigned short m_nWorker;          // +0x08
+    std::vector<unsigned short> m_inputs;   // the piles of type 1 (workup +0x184, production +0x194, ...)
+    std::vector<unsigned short> m_outputs;  // type 0 (workup and mine +0x17E, production +0x184)
 };
 
 class CBuilding : public IEntity {

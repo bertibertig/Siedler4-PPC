@@ -667,8 +667,15 @@ void CWorkBuildingRole::Init(CBuilding *building)
         if (entity != NULL && pile.appearance == 1 && m_nHouseKind != 4 && m_nHouseKind != 6 &&
             m_nHouseKind != 0xB)
             entity->m_nFlags &= ~0x100u;
-        if (id != 0)
+        if (id != 0) {
+            // 0x0041A400
+            static_cast<CPile *>(entity)->m_nBuilding = building->m_nId;
             building->Link((unsigned short)id);
+            if (pile.type == 1)
+                m_inputs.push_back((unsigned short)id);
+            else if (pile.type == 0)
+                m_outputs.push_back((unsigned short)id);
+        }
     }
     // 0x00470C70: storage and trade 0xE; barracks, residence and the temples 0x1F (a small
     // temple's 0x0042955A without a free priest); the others 2
@@ -813,6 +820,40 @@ bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
         return true;
     building->Schedule(0x1F);
     return false;
+}
+
+int CWorkBuildingRole::InputPile(int good)
+{
+    if (m_nHouseKind != 2 && m_nHouseKind != 4 && m_nHouseKind != 5 && m_nHouseKind != 7)
+        return 0;
+    for (size_t i = 0; i < m_inputs.size(); ++i) {
+        if (static_cast<CPile *>(GetEntity(m_inputs[i]))->m_nGood == good)
+            return m_inputs[i];
+    }
+    for (size_t i = 0; m_nHouseKind != 5 && i < m_outputs.size(); ++i) {
+        if (static_cast<CPile *>(GetEntity(m_outputs[i]))->m_nGood == good)
+            return m_outputs[i];
+    }
+    return 0;
+}
+
+int CWorkBuildingRole::DeliveryPile(int good)
+{
+    if (m_nHouseKind != 5)
+        return InputPile(good);
+    for (size_t i = 0; i < m_inputs.size(); ++i) {
+        CPile *pile = static_cast<CPile *>(GetEntity(m_inputs[i]));
+
+        if (pile->m_nGood == good && (int)pile->m_nIncoming + (int)pile->m_nCount < 8)
+            return m_inputs[i];
+    }
+    return 0;
+}
+
+void CWorkBuildingRole::GoodsArrived(CBuilding *building, int)
+{
+    if (m_nHouseKind == 7 && (building->m_nFlags & 0x20000000) == 0)
+        building->Schedule(0x10);
 }
 
 // 0x004441F0, 0x00438B00, 0x00436520, 0x00430790, 0x0042FF50, 0x004351A0,

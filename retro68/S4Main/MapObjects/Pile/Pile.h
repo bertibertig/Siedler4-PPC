@@ -3,9 +3,14 @@
 // lying on the map. Reconstructed so far: the piles of the map's chunk 9
 // and their picture.
 //
+// So far also: an input pile (kind 1) asking its sector for goods every 31
+// ticks once the building's worker is in (0x004199B0), the goods on their
+// way to it (+0x47) and their delivery.
+//
 // Not yet: the roles of the other kinds (+0x58: who may take it), offering
-// the goods to the transports (0x0041AA00, 0x0049D980), the goods on their
-// way to a pile (+0x47), events to the carriers when a pile goes (0x0041BB60).
+// the goods of the output piles to the transports (0x0041AA00, 0x0049D980),
+// events to the carriers when a pile goes (0x0041BB60, 0x0041A790), the
+// script's event for a delivery (0x0047E050).
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 
@@ -24,7 +29,11 @@ public:
     // 0x0041A910: one good for the settler carrier, the settler's role
     // gets the pile in slot.
     void Reserve(unsigned short carrier, int slot);
-    // 0x0041A8C0 with a reservation: the carrier takes its good.
+    // 0x0041A950: the carrier brings one good, the settler's role gets the
+    // pile in slot 1.
+    void ReserveDelivery(unsigned short carrier);
+    // 0x0041A8C0 with a reservation: the carrier takes its good, or puts
+    // down the one it brings.
     void TakeReserved(unsigned short carrier);
     // 0x0041A890 with a reservation: the carrier gives up.
     void CancelReserved(unsigned short carrier);
@@ -32,6 +41,8 @@ public:
     unsigned char m_nGood;             // +0x44: 1-0x2A
     unsigned char m_nCount;            // +0x45: 1-8
     unsigned char m_nReserved;         // +0x46: promised to carriers
+    unsigned char m_nIncoming;         // +0x47: on their way here
+    unsigned short m_nBuilding;        // +0x52: the building it belongs to (0x0041A400)
     unsigned char m_nFrame;            // +0x4A
     unsigned char m_nPileKind;         // +0x54: 2, or 3 for the map's (0xFE)
 
@@ -47,6 +58,8 @@ private:
         unsigned char slot;
     };
     int RemoveReservation(unsigned short carrier);  // 0x0041BB10
+    void AddReservation(unsigned short carrier, int delta, int slot);  // 0x0041BAC0
+    void PutGoods(int count);          // 0x0041A420
 
     std::vector<SEntityEvent> m_events; // +0x38
     SReservation m_reservations[8];    // +0x4C

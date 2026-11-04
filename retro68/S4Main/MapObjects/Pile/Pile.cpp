@@ -8,6 +8,7 @@
 #include "s4_platform.h"
 #include "GfxManager.h"
 #include "MapObjects/Pile/Pile.h"
+#include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
 #include "Economy/EcoSector.h"
@@ -22,8 +23,8 @@ int gPiles;                            // CPileMgr +0x18: at most 20000
 
 // 0x00419AD0
 CPile::CPile(int x, int y, int good, int count, int kind, int id)
-    : IEntity(id), m_nGood((unsigned char)good), m_nCount((unsigned char)count), m_nReserved(0), m_nFrame(0),
-      m_nPileKind((unsigned char)kind), m_nReservations(0), m_bListable(false)
+    : IEntity(id), m_nGood((unsigned char)good), m_nCount((unsigned char)count), m_nReserved(0), m_nIncoming(0),
+      m_nBuilding(0), m_nFrame(0), m_nPileKind((unsigned char)kind), m_nReservations(0), m_bListable(false)
 {
     m_nKind = 0x10;
     m_nFlags = (m_nFlags & 0xDFFFFFFF) | 0x1100;
@@ -100,16 +101,29 @@ void CPile::SectorChanged(CEcoSector *from, CEcoSector *to)
     }
 }
 
-// 0x0041A910 (0x0041BAC0, 0x0041A5F0)
-void CPile::Reserve(unsigned short carrier, int slot)
+// 0x0041BAC0
+void CPile::AddReservation(unsigned short carrier, int delta, int slot)
 {
     m_reservations[m_nReservations].carrier = carrier;
-    m_reservations[m_nReservations].delta = -1;
+    m_reservations[m_nReservations].delta = (signed char)delta;
     m_reservations[m_nReservations].slot = (unsigned char)slot;
     ++m_nReservations;
     static_cast<CSettler *>(GetEntity(carrier))->m_pRole->SetSlot(slot, m_nId);
+}
+
+// 0x0041A910 (0x0041A5F0)
+void CPile::Reserve(unsigned short carrier, int slot)
+{
+    AddReservation(carrier, -1, slot);
     ++m_nReserved;
     UpdateListed();
+}
+
+// 0x0041A950 (0x0041A650; the input role's +0x1C is empty)
+void CPile::ReserveDelivery(unsigned short carrier)
+{
+    AddReservation(carrier, 1, 1);
+    ++m_nIncoming;
 }
 
 // 0x0041BB10: the reservation's delta, 0 when the carrier has none.
@@ -129,10 +143,49 @@ int CPile::RemoveReservation(unsigned short carrier)
     return 0;
 }
 
+// 0x0041A420: count goods of those on their way are here; an input pile
+// tells its building (role +0x08, 0x00419A20 -> 0x00420300).
+void CPile::PutGoods(int count)
+{
+    int room = 8 - (int)m_nCount;
+
+    if (room < 0) {
+        room = 0;
+        m_nCount = 8;
+    }
+    if (room < count)
+        count = room;
+    if ((int)m_nIncoming < count)
+        count = m_nIncoming;
+    if (count <= 0)
+        return;
+    m_nIncoming = (unsigned char)(m_nIncoming - count);
+    m_nCount = (unsigned char)(m_nCount + count);
+    // 0x0041AAE0
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL)
+        sector->AddStock(m_nGood, count);
+    if (m_nPileKind == 1) {
+        IEntity *building = GetEntity(m_nBuilding);
+
+        if (building != NULL && building->m_nKind == 8)
+            static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
+    } else {
+        UpdateListed();
+    }
+}
+
 // 0x0041A8C0, 0x0041A490: empty, kind 3 goes (0x00419550, 0x0041B5E0).
 void CPile::TakeReserved(unsigned short carrier)
 {
-    if (RemoveReservation(carrier) >= 0 || m_nCount == 0 || m_nReserved == 0)
+    int delta = RemoveReservation(carrier);
+
+    if (delta > 0) {
+        PutGoods(1);
+        return;
+    }
+    if (delta == 0 || m_nCount == 0 || m_nReserved == 0)
         return;
     --m_nCount;
     --m_nReserved;
@@ -152,12 +205,16 @@ void CPile::TakeReserved(unsigned short carrier)
     }
 }
 
-// 0x0041A890, 0x0041A620
+// 0x0041A890, 0x0041A620, 0x0041A670
 void CPile::CancelReserved(unsigned short carrier)
 {
-    if (RemoveReservation(carrier) < 0 && m_nReserved != 0) {
+    int delta = RemoveReservation(carrier);
+
+    if (delta < 0 && m_nReserved != 0) {
         --m_nReserved;
         UpdateListed();
+    } else if (delta > 0) {
+        --m_nIncoming;
     }
 }
 
@@ -178,7 +235,15 @@ void CPile::LogicUpdate()
             m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
         }
     }
-    // Kind 1, 0x004199B0. Not yet: its goods asked for (0x0049C6E0).
+    // Kind 1, 0x004199B0: with room the building asks its sector for one
+    // more; outside a sector the pile stops.
+    if (m_nPileKind == 1 && !m_bListable && (int)m_nIncoming + (int)m_nCount < 8) {
+        CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+        if (sector == NULL)
+            return;
+        sector->RequestGood(m_nBuilding, m_nGood);
+    }
     if (m_nPileKind == 3 || m_nPileKind == 0 || (m_nPileKind == 1 && !m_bListable))
         m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
 }

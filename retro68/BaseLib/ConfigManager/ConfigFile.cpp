@@ -197,13 +197,35 @@ bool CConfigManager::Load(const char *path, const char *only)
             keyEnd--;
         while (value < valueEnd && isspace((unsigned char)*value))
             value++;
-        char *key = Copy(line.start, (size_t)(keyEnd - line.start));
+        const char *bracket = (const char *)memchr(line.start, '[', (size_t)(keyEnd - line.start));
+        char *key = Copy(line.start, (size_t)((bracket != NULL ? bracket : keyEnd) - line.start));
         char *text = Copy(value, (size_t)(valueEnd - value));
         SVariable *variable = FindVariable(section, key, true);
 
         delete[] variable->text;
         variable->text = NULL;
-        if (text[0] == '"') {
+        if (bracket != NULL) {
+            // "Key[n]= a, b, ..." (Transport.cfg): an array (type 2) of n
+            // values on the line.
+            int count = atoi(bracket + 1);
+            const char *p = text;
+
+            if (count > 0xFF)
+                count = 0xFF;
+            delete[] variable->array;
+            variable->array = new int[count > 0 ? count : 1];
+            variable->arrayCount = 0;
+            variable->type = 2;
+            while (*p != 0 && variable->arrayCount < count) {
+                while (*p != 0 && (isspace((unsigned char)*p) || *p == ','))
+                    p++;
+                if (*p == 0)
+                    break;
+                variable->array[variable->arrayCount++] = *p == '<' ? 0 : atoi(p);
+                while (*p != 0 && *p != ',')
+                    p++;
+            }
+        } else if (text[0] == '"') {
             // String (type 4): between the quotes.
             char *close = strrchr(text + 1, '"');
 
@@ -277,6 +299,16 @@ int CConfigManager::GetInt(const char *section, const char *key, int defaultValu
         return atoi(variable->text ? variable->text : "");
     }
     return variable->arrayCount > 0 ? variable->array[0] : 0;
+}
+
+int CConfigManager::GetArrayInt(const char *section, const char *key, int index, int defaultValue)
+{
+    SSection *found = FindSection(section, false);
+    SVariable *variable = found ? FindVariable(found, key, false) : NULL;
+
+    if (variable == NULL || variable->type != 2 || index < 0 || index >= variable->arrayCount)
+        return defaultValue;
+    return variable->array[index];
 }
 
 const char *CConfigManager::GetString(const char *section, const char *key)

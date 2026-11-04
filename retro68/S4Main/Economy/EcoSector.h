@@ -5,13 +5,19 @@
 // are listed by type and good; every 16 ticks it hands out work.
 //
 // Port so far: the workers' tools (a free carrier fetches one and changes
-// its job). The sectors are the tiling's (TilesAndLinks.h).
+// its job), the transports from the piles of the sector to the buildings'
+// input piles (0x0049CD00). The sectors are the tiling's (TilesAndLinks.h).
 //
-// Not yet: the transports (0x0049CD00, 0x0049B360, 0x0049B780, the request
-// lists +0x18C), the specialists' requests (0x0049BF80, +0x2A4), the
-// settlers' strike (0x004A1190), saving and loading (0x00498070).
+// Not yet: the goods offered by the buildings' output piles and the storages
+// (0x0049D980, 0x0049B360, the storage list +0x1CC), the specialists'
+// requests (0x0049BF80, +0x2A4), the settlers' strike (0x004A1190), the
+// player's changes to the priorities and the distribution, saving and
+// loading (0x00498070).
 #ifndef S4MAIN_ECONOMY_ECOSECTOR_H
 #define S4MAIN_ECONOMY_ECOSECTOR_H
+
+#include <deque>
+#include <vector>
 
 class CEcoSector {
 public:
@@ -51,10 +57,29 @@ public:
     void UpdateWorkers();
     // 0x004A0F30: other's lists and counts join this sector.
     void TakeOver(CEcoSector &other);
+    // 0x0049C6E0: building id asks for one more good (an input pile with
+    // room, every 31 ticks).
+    void RequestGood(unsigned short building, int good);
+    // 0x0049CD00: every 16 ticks per good in the order of the priorities at
+    // most one transport (coal two) to the buildings that asked.
+    void UpdateTransports();
+    // 0x0049B780: the carrier nearest pile source takes one good of it to
+    // pile target; false without a carrier.
+    bool Transport(int source, int target);
 
     unsigned char m_nPlayer;                  // +0x12
 
 private:
+    // +0x22C (0x00488090): {building type, good, percent} of the tribe's
+    // distribution, by building type (the original's map of maps).
+    struct SSupply {
+        unsigned char building;
+        unsigned char good;
+        int percent;
+    };
+    // 0x004887F0: good's {building type, percent} in building order.
+    int Distribution(int good, SSupply *out) const;
+
     unsigned short m_nKeepCarriers;           // +0x20
     unsigned short m_nWorkersOnWay;           // +0x22
     unsigned short m_settlerCount[0x43];      // +0x24
@@ -62,6 +87,10 @@ private:
     unsigned short m_pileHead[0x2B];          // +0x130
     signed char m_workerRequest[2];           // +0x2A9
     unsigned short m_stock[0x2B];             // +0x2AC
+    std::deque<unsigned short> m_requests[0x2B];  // +0x18C: per good the buildings that asked
+    unsigned short m_transports[0x2A];        // +0x1D8: per building type the transports of the distribution
+    std::vector<SSupply> m_supply;            // +0x22C
+    unsigned short m_priority[0x2B];          // +0x244 (+0x240's +4, 0x004A5A60): per good its rank
 };
 
 // The goods of player in all sectors.

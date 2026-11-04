@@ -112,6 +112,8 @@ void CSoldierRole::Init(CSettler &settler)
     m_nSelf = settler.m_nId;
     m_bRestart = false;
     settler.m_nFlags |= 0x32000 | (unsigned int)SettlerClass(settler.m_nType);
+    BlockListRemove(&settler);
+    BlockListAdd(&settler);
     m_behavior.SetTarget(*this, settler, -1, 0);
     m_nState = 0x1B;
 }

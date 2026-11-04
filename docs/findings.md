@@ -1997,3 +1997,51 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   + RegisterForLogicUpdate()`: always the update after three one-tick waits. The next update comes at
   the same tick and the seed is equal; cause not known.
 
+
+## The transports (m5.8, 2026-11-04)
+
+- The sector update every 16 ticks (tick & 0xF == 0xF) runs over all sectors, in this order:
+  transports 0x004A0920 → 0x0049CD00, specialists 0x004A0940 (not in yet), workers 0x004A0960 →
+  0x0049C3F0.
+- Requests: an input pile (kind 1) whose building's worker has come updates every 31 ticks
+  (0x004199B0). With incoming (+0x47) + count < 8 it puts its building's id on the good's deque
+  (0x0049C6E0; sector +0x18C, 0x2B MSVC `deque<ushort>` of 0x30 bytes). Outside a sector the
+  pile stops without registering again.
+- 0x0049CD00: ranks 1..0x2A; for each rank, the first good whose `TransportPriority` is that
+  rank (sector +0x244). Coal (10) gets two rounds: the first only pops one request, the second
+  clears the deque. A non-building entry in the deque ends the whole function.
+- `TransportPriority` (group of static config ints, 0x004498C0 registers them, e.g. ROMAN_COAL = 6,
+  ROMAN_IRONORE = 5). No file overrides them. Per tribe 0x004A5AE0 (Roman), 0x004A5C20,
+  0x004A5D70, 0x004A5ED0; the Dark tribe has none.
+- Distribution: `BUILDINGSUPPLYPRIORITY` from game.lib `Config\Transport.cfg`, lines `NAME[6]=
+  Default, Roman, Viking, Maya, Dark, Trojan` (0x0048B3C0 registers them with zeros). The common
+  part 0x00488B30 (mines' food, GRAIN_MILL, IRONBAR_VEHICLEHALL) reads the Default column, the
+  tribe parts 0x004892A0, 0x00489970, 0x0048A290, 0x0048AAF0 column 1 + tribe. 0x004887F0
+  gives a good's (building type, percent) pairs in building order. The type chosen is the one
+  with the lowest (transports[type] * 256 + 128) / percent that has a requester with flag
+  0x1000. The `[n]` form needed the config reader's arrays (`GetArrayInt`).
+- Candidates (up to 100): all requesters without a distribution; else the chosen type's plus
+  types 0x20/0x21 with flag 0x1000. Weight = (PileRoom(target) << 16) / distance, PileRoom
+  (0x0041A760) = ((8 - count) * 2 - incoming) * 4000, or 0x10000 with the building's flag
+  0x1000000; distance and source are each candidate's nearest listed pile of the good. The
+  maximum with DeliveryPile != source and incoming + count < 8 gets Transport, and on success
+  ++transports[type] (+0x22C's counters).
+- 0x0049B780 Transport: the nearest carrier (type 1) to the source leaves the list and gets event
+  0xA {type 0, data 0, source, target}. The source reserves (slot 2, delta -1); the target
+  0x0041A950 (slot 1, delta +1, incoming + 1). 0x0041BAC0 adds a reservation and sets the
+  carrier's slot (0→+0x20, 1→+0x2E target, 2→+0x14 source, 3→+0x30, 4→+0x32, 0x004465E0).
+- Carrier job 0x98 `JOB_CARRIER_TRANSPORT_GOOD`: goals 0x12 to the source, 0x16 take, 0x13 to the
+  target (job += the good carried), 0x15 put. The put 0x0041A420 adds to the sector stock; on an
+  input pile (role vtable 0x005C3958, +8 0x00419A20) the building's 0x00420300 calls the role's +0x44.
+  Afterwards 0x00445DF0 walks back to where the carrier came from, if that is in the same sector.
+- Building role +0x38 the input pile of a good: workup 0x004446A0 (inputs +0x184, then the
+  output +0x17E), production 0x00436D10 (+0x194, then +0x184), mine 0x00435560 (+0x18C, then
+  +0x17E), workshop 0x00443770 (inputs only). +0x40 where to deliver: most roles the same
+  (0x0041CEF0), the workshop an input with room (0x00443820). +0x44 goods arrived: the mine
+  (0x00435540) schedules 0x10 ticks if it has no update; the others nothing.
+- Animals flee from soldiers too: every settler role's Init enters its settler into the block
+  lists (0x00526010, ~60 callers, the soldier's 0x0045B7D0 among them), which 0x0051CAE0 searches
+  (`SEARCH_RAD` 10 in Animals.cfg). The port's soldiers were missing there, so at T5 tick 96 an
+  animal next to one did not flee.
+- Next in T5 (tick 254): a building in state 3 sends its worker event 5 and does not register
+  again: the work itself.
