@@ -8,46 +8,123 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (written 2026-11-04 for the next session)
+## Start here: Phase 5 (updated 2026-11-04 after m5.7, for the next session)
 
-Phase 4 is closed; the next work is the simulation, the block "Playing [5]"
-below with its "Phase 5 work list by the trace". The way of working: read the
-first differing line, reconstruct what the original does there (`s4-re`), run,
-compare again. Background: findings "The logic trace".
+Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
+"Phase 5 work list by the trace". Way of working: read the first differing line of the
+logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
+counts as done when it matches on the PowerBook. Each milestone is documented and
+published (below). Background: findings "The logic trace", newest "The worker call".
+
+Where it stands (last published: m5.7, commit f0bc871, tag and release m5.7):
+
+- Tutorial 1: 967 reference ticks with the original's seed and counter on the PowerBook.
+  Expected output: one different line (tick 712), three flag differences at tick 967.
+- Tutorial 5: seed and counter equal for ticks 1-64 on the PowerBook, the lines
+  (with the merged update form counted as equal) for ticks 1-62. The buildings call
+  their workers, they walk and enter; residences make carriers; the big temple a priest.
+- Tick 63 is the first real difference: the reference has `SetEvent(): id 630, event 10`
+  and `id 596, event 10`, then at tick 64 `ConvertEventIntoGoal(): event 10, type 0, data 0,
+  676, 514`, and the seed differs from tick 65.
 
 ```bash
-# Reference, once per scenario (kept outside the repo; 75 s for 300+ ticks):
-tools/ref_trace.sh tests/autotest/ref-trace-t1.txt .s4ref-out/t1-trace.txt 75 .s4ref-out/t1-entities.txt
-# Port on the host (S4TRACE.txt lands in the working directory, git-ignored):
-S4_HOST_SCRIPT=tests/autotest/m5-trace-t1.txt tools/host_run.sh
-tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 299 --ignore PostAIEvent
-# The same on the PowerBook (.hw-out/S4TRACE.txt), when a piece works:
-python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/build-german-debug
+# Host build and the two scenarios (S4TRACE.txt lands in the working directory, git-ignored;
+# stderr goes to the log). Expect "Init tail: equal" and the numbers above.
+tools/host_run.sh --build-only
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t5.txt timeout 300 tools/host_run.sh
+tools/compare_ticks.py .s4ref-out/t5-trace.txt S4TRACE.txt --ticks 2
+S4_HOST_SCRIPT=tests/autotest/m5-long-t1.txt timeout 400 tools/host_run.sh
+tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 967 --ignore PostAIEvent
+tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
+# Mac builds (run cmake on the folder first after adding a source file):
+cmake --build retro68/build-german-debug -j8
+cmake --build retro68/build-profile-nolog -j8
+# PowerBook (machine powerbook-g3-s4; the same trace comparisons on OUT/S4TRACE.txt):
+python3 tools/machw.py autotest tests/autotest/m5-trace-t5.txt --build retro68/build-german-debug --out OUT
+python3 tools/machw.py autotest tests/autotest/m5-long-t1.txt --build retro68/build-german-debug --out OUT
+python3 tools/machw.py autotest tests/autotest/m5-soldiers-perf.txt --build retro68/build-profile-nolog --out OUT
+tools/s4prof_report.py OUT/S4PROF.csv
+# Reading the original (never save the output in the repository):
+tools/decompile.sh 0x0049C6E0 | grep -v "^ *$" | cut -c1-100
+tools/pe_vtable.py 0x5C7890
+objdump -d game_files/Exe/S4_Main.exe > SCRATCHPAD/s4.asm
+tools/trace_events.py .s4ref-out/t5-trace.txt      # events per tick
+# A new reference, only if needed (75 s for 300+ ticks); a function's calls in the original:
+tools/ref_trace.sh tests/autotest/ref-trace-t5.txt .s4ref-out/t5-trace.txt 75
+tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, per call
 ```
 
-- Progress measure: Tutorial 1 now agrees over all 967 reference ticks (m5.5, PowerBook);
-  add ticks by a longer reference trace or by giving the game orders.
-- Next, in this order:
-  1. Tutorial 5 from tick 63 (`tests/autotest/m5-trace-t5.txt`; m5.7: seed equal for ticks
-     1-64): an input pile, once its worker is in (event 8), asks for its goods (0x004199B0
-     -> 0x0049C6E0), a carrier gets event 10 {0, source pile, target pile} and its job 0x98
-     (first pair at tick 63: 630 with data 0, 676, 514). So: transports (0x0049CD00,
-     0x0049B360, 0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980,
-     0x0041A790, 0x0041AA50).
-  2. The buildings' work behind `CWorkBuildingRole`'s state 3 (the workers' events 3, 4, 5, 9;
-     their goals 0-5, 0x10), the specialists' requests (0x0049BF80), the strike (0x004A1190),
-     building sites.
-  3. Performance (m5.7): T5 with soldiers 71.0 ms median per picture, logic 2.0 ms. Compose
-     39.3 ms and objects 17.8 ms stay above m5.1's ~31 and ~10; the budget is used up.
-  4. Small differences: flags bit 0x40000000 on 382-384 (in the tower at 115, 90) at
-     T1's tick 967. The reference's updates without a registration line after three one-tick
-     waits (T1 tick 712, T5 ticks 34, 54, 60...) keep seed and next update equal; cause in the
-     original not known, the port does not copy it.
-  5. Planner, not in yet: cases 3-6 (alliances), danger cost 0x00518F80 (flag 0x20), path
-     0x00519160 (flag 0x80), block lists 0x0083DC2C / 0x00522F50, water blocking 0x00522750,
-     0x005229C0, EcoSectorSplit, followers and walk kinds 3/4. Assumptions to check when
-     they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
-     0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
+`.s4ref-out/` (references) and `re/ghidra/` (database) are git-ignored and stay on this machine;
+`.s4ref-out/t5-trace.txt` has 896 ticks, with the reference's orders from later ticks on.
+
+Next, in this order:
+
+1. **The transports**, Tutorial 5 from tick 63. Starts at the input piles: since m5.7 a
+   worker's arrival sends event 8 through the building's list, and an input pile (kind 1)
+   then updates every 31 ticks. `CPile::LogicUpdate` is where 0x004199B0 asks for goods
+   (0x0049C6E0, not read yet) and where 0x00419980's 0x0041A790 and 0x0041AA50 are missing.
+   Then the carrier: `CCarrierRole::ConvertEventIntoGoal` (0x00445FE0) case 0x0A: {0, source pile,
+   target pile}, it compares role +0x14 and +0x2E, job 0x98. Its `StartGoal` (0x00445880) has
+   the goals 0x13, 0x14, 0x15; `Update` (0x004455F0) 0x14, 0x15. Then the piles' offers (0x0041AA00,
+   0x0049D980; kind 0's update 0x0041C1D0 calls it) and the sector's list of requests
+   (0x0049CD00, 0x0049B360, 0x0049B780, +0x18C). Known from the reference: first pair at tick
+   63 is carriers 630 and 596; 630's data is 0, 676, 514 (pile 514 belongs to building 512).
+2. **The buildings' work** behind `CWorkBuildingRole`'s state 3, a stand-in that only
+   updates every 31 ticks. The workers' events 3, 4, 5, 9 (0x0044F720, 0x0044B0E0), their goals 0-5, 0x10
+   (0x0044F3D0, 0x0044F070, 0x0044AB80, 0x0044A580). The head of each role's update is in
+   findings "The worker call"; 0x00444650 and role +0x17E for the workup. Also the specialists'
+   requests (0x0049BF80), the strike (0x004A1190), building sites.
+3. **Performance** (m5.7): T5 with soldiers 71.0 ms median per picture, logic 2.0 ms. Compose
+   39.3 ms and objects 17.8 ms stay above m5.1's ~31 and ~10; the budget is used up.
+   Measure again as the settlers start working.
+4. **Stand-ins and gaps from m5.7**, take them when the trace asks: the messages "no
+   carrier" 0x99B (0x004F5E80) and "no tool" (0x0049BD40); a residence's settlers limit (0x0072CDDC,
+   needs the player's settler counts); piles' flag 0x10 at a worker's arrival (role +0x48, 0x00444970);
+   the Enter's special cases (simple type 0x1B, Roman mine, workshop +0x17E); statistics
+   0x004B91A0; pile event 7; a priest's goals and events (only 0x11 is in); other roles with
+   a home (hunter, gardener, ...) have no port yet. Small temple's Enter uses the common one, unread.
+5. **Small differences**: flags bit 0x40000000 on 382-384 (in the tower at 115, 90) at T1's
+   tick 967. The reference's updates without a registration line after three one-tick
+   waits (T1 tick 712, T5 ticks 34, 54, 60...) keep seed and next update equal; cause not known,
+   the port does not copy it. `tools/compare_ticks.py --strict` shows them.
+6. **Planner, not in yet**: cases 3-6 (alliances), danger cost 0x00518F80 (flag 0x20), path
+   0x00519160 (flag 0x80), block lists 0x0083DC2C / 0x00522F50, water blocking 0x00522750,
+   0x005229C0, EcoSectorSplit, followers and walk kinds 3/4. Assumptions to check when
+   they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
+   0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
+
+Where the m5.7 code is: `Economy/EcoSector.cpp` (`RequestWorker`, `NearestSettler`);
+`MapObjects/Building/Building.cpp` (`CWorkBuildingRole`: `LogicUpdate`, `RequestInhabitant`, `Enter`,
+`UpdateResidence`, `UpdateBigTemple`; `CBuilding::Link`, `Broadcast`); `MapObjects/Settler/CarrierRole.cpp`
+(events 1, 0x16, 0x17, goal 0x27, `ChangeToWorker`); `MapObjects/Settler/WorkerRoles.cpp` (`CHomeWorkerRole`,
+`CHouseWorkerRole`, `CFreeWorkerRole`, `CPriestRole`); `MapObjects/Settler/SettlerRole.cpp` (`SettlerAnimList`, the
+tribes' fallback to the Romans, `CheckHome`, `SetDestination`); `MapObjects/Pile/Pile.cpp` (`SetEvent`, event 8).
+
+Things that cost time:
+
+- The source files under `retro68/S4Main/` are latin-1: edit them with that encoding.
+- Offsets: settler role +0x10 UpdateWalk, +0x14 MakeWalking, +0x18 LogicUpdate, +0x1C Update, +0x24
+  NextGoal, +0x28 StartGoal, +0x2C Init, +0x38 event to goal, +0x40 Abort, +0x50 slot, +0x7C CheckHome.
+  Building role +0x0C update, +0x18 Init, +0x4C Enter, +0x78 request. Entity +0x44 slot, +0x50 SetEvent,
+  +0x64 LogicUpdate, +0x6C its events, +0x74 link, +0x7C broadcast.
+- `g_gameLogic.Random()` already returns `>> 16 & 0x7FFF`: the original's `(r >> 16 & 3) + 1` is
+  `Random() & 3`. 0x00A326C0's +0x2C and 0x00A32A04's +0x4C are the same generator.
+- The decompiler can drop a stack argument (0x00458FE0 pops three, it shows two): check `ret $n`.
+  Function bounds in `re/ghidra/export/S4_Main.exe.jsonl` can be wrong too.
+- XML names can mislead: the residence's count is `<dummyValue>`, `<settlerNumber>` is 0 there.
+  The tag of an offset: look for the `push $string` before the store in the loader.
+- A dump of game XML for reading: a temporary `fopen`/`fwrite` in the loader, to the scratchpad, and
+  restore the source (`tools/s4_lib.py --extract` needs unicorn, not installed).
+
+A milestone (owner's rule): when a piece works on the PowerBook, `docs/milestones/<m>/` with
+screenshot and README (machine, builds, scripts, what was verified, timing, stand-ins, not
+verified), a row in `docs/milestones/README.md`, plan.md's line, findings, this list and
+`re/symbols/functions.csv`. Ask before commit and push. Release: `.host-out/release-<m>/` with
+`S4PPC.bin`, `S4PPC.dsk` (build-german-debug), `S4Fonts.dat`, `S4Fonts-LICENSE-OFL.txt` (from the last
+release folder) and `notes.md` (form: `gh release view m5.7`), then tag and `gh release create --latest`.
+
+Other notes:
+
 - Animals, still to do: ambient effects (own generator +0x17C, draw nothing from the
   logic's), sounds, events/hunting; compare their pictures with s4ref. The resource
   map's updates during the game (AI messages 0x0050B0A0: 0x0050E9A0, 0x0050EAC0;
@@ -67,7 +144,7 @@ python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/b
 - Rules that apply here: a host check is a step, not the result: a piece is done
   when it matches on the PowerBook. No rabbit holes (~95 %): what does not feed the
   logic waits for the polish list. Measure performance on the PowerBook as the
-  settlers grow (`s4-profile`). A milestone gets its folder and release (m5.2 next).
+  settlers grow (`s4-profile`).
 - Leftovers of Phase 4 ("Game start, map and landscape") block nothing; take them
   when something needs them: fog alliances with the AI, fog in saves and add-on
   textures in Phase 7, the map reader if the trace points at it.
