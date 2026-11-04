@@ -323,6 +323,16 @@ int EcoSectorCreate(int player)
     return sector;
 }
 
+int EcoStockOfPlayer(int player, int good)
+{
+    int amount = 0;
+
+    for (int sector = 0; sector < kSectors; ++sector)
+        if (gSectors[sector] != NULL && gSectors[sector]->Player() == player)
+            amount += gSectors[sector]->Stock(good);
+    return amount;
+}
+
 void EcoSectorDestroy(int sector)
 {
     if (sector > 0 && sector < kSectors && gSectors[sector] != NULL) {

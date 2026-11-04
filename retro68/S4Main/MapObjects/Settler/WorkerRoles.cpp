@@ -37,6 +37,17 @@ void CIdleWorkerRole::StartGoal(CSettler &settler)
     }
 }
 
+// 0x0044F3D0, state 0x11: the next update at 1-4 ticks.
+void CHouseWorkerRole::StartGoal(CSettler &settler)
+{
+    settler.m_nAnimTick = g_gameLogic.tick;
+    TakeGoal(settler, settler.CurrentGoal());
+    if (m_nState == 0x11) {
+        settler.m_nAction = 0;
+        settler.Schedule((int)(g_gameLogic.Random() & 3) + 1);
+    }
+}
+
 // 0x0044AB80: the free worker's picture restarts from now.
 void CFreeWorkerRole::StartGoal(CSettler &settler)
 {

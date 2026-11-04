@@ -46,6 +46,10 @@ CPile::CPile(int x, int y, int good, int count, int kind, int id)
                 sector->ListPile(good, m_nId);
             m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
         }
+    } else if (m_nPileKind == 0) {
+        // 0x0041C1A0: a building's output (kind 1, its input, and 4, a trade
+        // building's, have no update)
+        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
     }
 }
 
@@ -152,9 +156,10 @@ void CPile::CancelReserved(unsigned short carrier)
     }
 }
 
+// Kind 0, 0x0041C1D0: not yet the goods offered to the transports (0x0049D980).
 void CPile::LogicUpdate()
 {
-    if (m_nPileKind == 3)
+    if (m_nPileKind == 3 || m_nPileKind == 0)
         m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
 }
 

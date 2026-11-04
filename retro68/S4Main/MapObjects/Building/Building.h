@@ -40,6 +40,12 @@ struct SBuildingInfo {
         int job;                       // a direction entry of the tribe's building file
     } patches[10];                     // the PERMANENT ones
     int hotX, hotY;                    // +0x00, +0x01
+    int pileCount;                     // +0x39
+    struct SPile {                     // +0x3C + i * 0x10
+        signed char x, y;              // +0x00, +0x01: tile from the building's place
+        signed char good, type;        // +0x02, +0x03
+        signed char appearance;        // +0x05
+    } piles[10];
     // the ground as lines of bits (bit 31 the leftmost tile); 0x0041F570
     std::vector<unsigned int> buildingLines;   // +0x2D4
     std::vector<unsigned int> blockLines;      // +0x2F4
@@ -99,6 +105,19 @@ public:
     bool Enter(CBuilding *, int) { return false; }
 
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
+};
+
+// The roles of the working buildings as far as the port has them: their piles
+// and their update. Port: drawn as the eye catcher; the work is not in yet.
+class CWorkBuildingRole : public CEyeCatcherRole {
+public:
+    explicit CWorkBuildingRole(int kind) : m_nHouseKind(kind) {}
+    void Init(CBuilding *building);    // 0x00444070, 0x00442DB0, 0x00436370, ...
+    void LogicUpdate(CBuilding *building);
+
+private:
+    int m_nHouseKind;
+    int m_nDelta;
 };
 
 class CBuilding : public IEntity {

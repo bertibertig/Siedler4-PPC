@@ -1,0 +1,14 @@
+# Phase 5: the logic trace of Tutorial 5 without input. Against
+# .s4ref-out/t5-trace.txt (ref-trace-t5.txt, orders from later ticks) with
+# tools/compare_trace.py; the reference's ring loses the start of Init.
+timeout 200
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 100
+shot m5-trace-t5
+tick 300
+shot m5-trace-t5-tick300
+quit

@@ -1,7 +1,7 @@
 /* s4bpwatch OUTFILE ADDRESS [HITS [DUMP]]: attaches to S4_Main.exe as a debugger, sets
  * a breakpoint on the entry of the function at ADDRESS (hex) and writes one
  * line per call: count, the 4 dwords at esp (return address, 3 arguments),
- * ecx, and the next 12 dwords of the stack that point into .text (the
+ * ecx, the dword at ecx + 8 (an entity's id), and the next 12 dwords of the stack that point into .text (the
  * callers). Detaches after HITS calls (default 100). With DUMP each call also
  * appends the memory at its first argument, the second argument's bytes, to
  * the file DUMP. Start it at the menu.
@@ -63,8 +63,9 @@ int main(int argc, char **argv)
             if (code == EXCEPTION_BREAKPOINT && at == address) {
                 GetThreadContext(thread, &c);
                 ++hits;
-                fprintf(out, "%d ret %08lx args %ld %ld %ld ecx %08lx stack", hits, read_dword(c.Esp),
-                        read_dword(c.Esp + 4), read_dword(c.Esp + 8), read_dword(c.Esp + 12), c.Ecx);
+                fprintf(out, "%d ret %08lx args %ld %ld %ld ecx %08lx [ecx+8] %08lx stack", hits, read_dword(c.Esp),
+                        read_dword(c.Esp + 4), read_dword(c.Esp + 8), read_dword(c.Esp + 12), c.Ecx,
+                        read_dword(c.Ecx + 8));
                 for (int i = 4, found = 0; i < 200 && found < 12; ++i) {
                     DWORD value = read_dword(c.Esp + i * 4);
                     if (value >= 0x401000 && value < 0x5C0000) {

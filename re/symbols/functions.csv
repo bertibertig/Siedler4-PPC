@@ -758,7 +758,7 @@ S4_Main.exe,0x0041D6E0,,BarrackRole.cpp?,unknown,class=CBarrackRole vtable
 S4_Main.exe,0x0041D700,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x0041D740,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x0041D840,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
-S4_Main.exe,0x0041D960,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0041D960,CBarrackRole::Init,MapObjects/Building/Building.cpp,partial,"name inferred; partial, piles"
 S4_Main.exe,0x0041DB00,,BarrackRole.cpp?,unknown,class=CBarrackRole vtable
 S4_Main.exe,0x0041DFD0,,BarrackRole.cpp?,unknown,class=CBarrackRole vtable
 S4_Main.exe,0x0041E0B0,,BuildingRole.cpp?,unknown,class=IBuildingRole callers
@@ -1028,6 +1028,7 @@ S4_Main.exe,0x0042FCB0,,?class:CEyeCatcherRole..class:CFarmBuildingRole,unknown,
 S4_Main.exe,0x0042FCC0,,?class:CEyeCatcherRole..class:CFarmBuildingRole,unknown,gap
 S4_Main.exe,0x0042FCE0,,?class:CEyeCatcherRole..class:CFarmBuildingRole,unknown,gap
 S4_Main.exe,0x0042FD70,,FarmBuildingRole.cpp?,unknown,class=CFarmBuildingRole vtable
+S4_Main.exe,0x0042FE10,CFarmRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; pile
 S4_Main.exe,0x0042FF50,,FarmBuildingRole.cpp?,unknown,class=CFarmBuildingRole vtable
 S4_Main.exe,0x004302A0,,FarmBuildingRole.cpp?,unknown,class=CFarmBuildingRole vtable
 S4_Main.exe,0x004304D0,,?class:CFarmBuildingRole..class:CGatherBuildingRole,unknown,gap
@@ -1036,6 +1037,7 @@ S4_Main.exe,0x00430510,,?class:CFarmBuildingRole..class:CGatherBuildingRole,unkn
 S4_Main.exe,0x00430520,,?class:CFarmBuildingRole..class:CGatherBuildingRole,unknown,gap
 S4_Main.exe,0x00430540,,?class:CFarmBuildingRole..class:CGatherBuildingRole,unknown,gap
 S4_Main.exe,0x004305D0,,GatherBuildingRole.cpp?,unknown,class=CGatherBuildingRole vtable
+S4_Main.exe,0x004306A0,CGatherRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; pile
 S4_Main.exe,0x00430A20,,GatherBuildingRole.cpp?,unknown,class=CGatherBuildingRole vtable
 S4_Main.exe,0x00430C30,,?class:CGatherBuildingRole..class:CLookoutTowerRole,unknown,gap
 S4_Main.exe,0x00430C40,,?class:CGatherBuildingRole..class:CLookoutTowerRole,unknown,gap
@@ -1122,6 +1124,7 @@ S4_Main.exe,0x00434B30,,MineRole.cpp?,unknown,class=CMineRole vtable
 S4_Main.exe,0x00434B50,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00434BB0,,?class:IBuildingRole..class:CMineRole,unknown,gap
 S4_Main.exe,0x00434D80,,MineRole.cpp?,unknown,class=CMineRole vtable
+S4_Main.exe,0x00434FC0,CMineRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
 S4_Main.exe,0x00435430,,MineRole.cpp?,unknown,class=CMineRole vtable
 S4_Main.exe,0x00435560,,MineRole.cpp?,unknown,class=CMineRole vtable
 S4_Main.exe,0x004355F0,,?class:CMineRole..class:CEntityEvent,unknown,gap
@@ -1137,6 +1140,7 @@ S4_Main.exe,0x00435F60,,?class:CEntityEvent..class:CProductionBuildingRole,unkno
 S4_Main.exe,0x00435F70,,?class:CEntityEvent..class:CProductionBuildingRole,unknown,gap
 S4_Main.exe,0x00435F90,,?class:CEntityEvent..class:CProductionBuildingRole,unknown,gap
 S4_Main.exe,0x00436160,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole vtable
+S4_Main.exe,0x00436370,CProductionRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
 S4_Main.exe,0x00436810,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole range
 S4_Main.exe,0x00436860,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole range
 S4_Main.exe,0x00436B40,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole range
@@ -1175,7 +1179,7 @@ S4_Main.exe,0x00439400,,?class:CSimpleBuildingRole..class:CSmallTempleRole,unkno
 S4_Main.exe,0x00439410,,?class:CSimpleBuildingRole..class:CSmallTempleRole,unknown,gap
 S4_Main.exe,0x00439430,,?class:CSimpleBuildingRole..class:CSmallTempleRole,unknown,gap
 S4_Main.exe,0x004394D0,,SmallTempleRole.cpp?,unknown,class=CSmallTempleRole vtable
-S4_Main.exe,0x00439590,,SmallTempleRole.cpp?,unknown,class=CSmallTempleRole vtable
+S4_Main.exe,0x00439590,CSmallTempleRole::Init,MapObjects/Building/Building.cpp,partial,"name inferred; partial, piles"
 S4_Main.exe,0x00439A80,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x00439C90,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x00439CA0,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
@@ -1186,6 +1190,7 @@ S4_Main.exe,0x00439DE0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingR
 S4_Main.exe,0x00439E00,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00439E90,,?class:IBuildingRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x0043A020,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
+S4_Main.exe,0x0043A150,CStorageRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
 S4_Main.exe,0x0043A2C0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
 S4_Main.exe,0x0043A310,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
 S4_Main.exe,0x0043A3D0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
@@ -1221,6 +1226,7 @@ S4_Main.exe,0x0043C510,,?class:CTradePileRole..class:CCart,unknown,gap
 S4_Main.exe,0x0043C630,,?class:CTradePileRole..class:CCart,unknown,gap
 S4_Main.exe,0x0043C670,,?class:CTradePileRole..class:CCart,unknown,gap
 S4_Main.exe,0x0043C6B0,,Cart.cpp?,unknown,class=CCart callers
+S4_Main.exe,0x0043C6F0,CTradeRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
 S4_Main.exe,0x0043CA40,,?class:CCart..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0043CB10,,?class:CCart..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0043CC40,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
@@ -1339,6 +1345,7 @@ S4_Main.exe,0x004429A0,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x004429E0,,?class:IBuildingRole..class:CWorkshopBuildingRole,unknown,gap
 S4_Main.exe,0x00442B40,,WorkshopBuildingRole.cpp?,unknown,class=CWorkshopBuildingRole vtable
 S4_Main.exe,0x00442D40,,WorkshopBuildingRole.cpp?,unknown,class=CWorkshopBuildingRole range
+S4_Main.exe,0x00442DB0,CWorkshopRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
 S4_Main.exe,0x00443370,,WorkshopBuildingRole.cpp?,unknown,class=CWorkshopBuildingRole range
 S4_Main.exe,0x00443400,,WorkshopBuildingRole.cpp?,unknown,class=CWorkshopBuildingRole range
 S4_Main.exe,0x00443460,,WorkshopBuildingRole.cpp?,unknown,class=CWorkshopBuildingRole range
@@ -1359,7 +1366,7 @@ S4_Main.exe,0x00443DD0,,?class:IBuildingRole..class:CWorkUpBuildingRole,unknown,
 S4_Main.exe,0x00443DF0,,?class:IBuildingRole..class:CWorkUpBuildingRole,unknown,gap
 S4_Main.exe,0x00443F40,,WorkUpBuildingRole.cpp?,unknown,class=CWorkUpBuildingRole vtable
 S4_Main.exe,0x00444030,,WorkUpBuildingRole.cpp?,unknown,class=CWorkUpBuildingRole vtable
-S4_Main.exe,0x00444070,,WorkUpBuildingRole.cpp?,unknown,class=CWorkUpBuildingRole vtable
+S4_Main.exe,0x00444070,CWorkupRole::Init,MapObjects/Building/Building.cpp,partial,"name inferred; partial, piles"
 S4_Main.exe,0x00444650,,?class:CWorkUpBuildingRole..class:CBuilderRole,unknown,gap
 S4_Main.exe,0x004446A0,,?class:CWorkUpBuildingRole..class:CBuilderRole,unknown,gap
 S4_Main.exe,0x00444730,,?class:CWorkUpBuildingRole..class:CBuilderRole,unknown,gap
@@ -1571,6 +1578,7 @@ S4_Main.exe,0x0044ED80,,?class:ISettlerRole..class:CHouseWorkerRole,unknown,gap
 S4_Main.exe,0x0044EED0,,HouseWorkerRole.cpp?,unknown,class=CHouseWorkerRole vtable
 S4_Main.exe,0x0044F070,,HouseWorkerRole.cpp?,unknown,class=CHouseWorkerRole vtable
 S4_Main.exe,0x0044F300,,HouseWorkerRole.cpp?,unknown,class=CHouseWorkerRole vtable
+S4_Main.exe,0x0044F3D0,CHouseWorkerRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,partial,name inferred; state 0x11
 S4_Main.exe,0x0044F720,,HouseWorkerRole.cpp?,unknown,class=CHouseWorkerRole vtable
 S4_Main.exe,0x0044F8C0,,?class:CHouseWorkerRole..class:ISettlerRole,unknown,gap
 S4_Main.exe,0x0044F8D0,,?class:CHouseWorkerRole..class:ISettlerRole,unknown,gap
@@ -2542,6 +2550,7 @@ S4_Main.exe,0x00481230,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter call
 S4_Main.exe,0x00481250,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
 S4_Main.exe,0x00481270,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
 S4_Main.exe,0x00481CF0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
+S4_Main.exe,0x004844A0,LuaGameLocalPlayer,Script/ScriptObjects.cpp,partial,name inferred; 
 S4_Main.exe,0x00484670,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x004849F0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x00484B90,FindScriptText,Script/ScriptTutorial.cpp,reconstructed,name inferred; S4ExeData scripttexts
@@ -2549,6 +2558,7 @@ S4_Main.exe,0x00485090,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x004850B0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485230,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485460,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
+S4_Main.exe,0x00485750,LuaGoodsAmount,Script/ScriptObjects.cpp,partial,name inferred; stand-in: sectors stock
 S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D00,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap

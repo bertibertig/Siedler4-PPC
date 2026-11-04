@@ -82,6 +82,8 @@ void ScriptReturnNumber(double value);
 void LuaGoodsAddPileEx();              // 0x00485670
 void LuaSettlersAddSettlers();         // 0x0047FAE0
 void LuaBuildingsAddBuildingEx();      // 0x00482E60
+void LuaGameLocalPlayer();             // 0x004844A0
+void LuaGoodsAmount();                 // 0x00485750
 void LuaGamePlayerRace();              // 0x00484170
 
 // The reconstructed functions of the game's Lua tables, by table and

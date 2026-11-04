@@ -459,6 +459,30 @@ unsigned char *ScriptFile(const std::string &path, const unsigned char *chunk, u
     return script;
 }
 
+// 0x0050CCE0 -> 0x00512650 -> 0x00503540 -> 0x005037D0: an AI's settlement starts with one
+// draw of its attack module. Port: the AI is not in yet, so only the draw, once for every
+// AI slot that owns a settler or building (Tutorial 5: player 2 of 2 AI slots).
+void StartAIDraws(const CGameSettings &settings)
+{
+    for (int i = 0; i < settings.m_nPlayerSlots && i < kSettingsPlayers; ++i) {
+        if (settings.m_nSlotKind[i] < 2)
+            continue;
+        for (unsigned int id = 1; id < 0x10000; ++id) {
+            IEntity *entity = GetEntity(id);
+            int owner = 0;
+
+            if (entity != NULL && entity->m_nKind == 1)
+                owner = static_cast<CSettler *>(entity)->m_nOwner >> 4;
+            else if (entity != NULL && entity->m_nKind == 8)
+                owner = static_cast<CBuilding *>(entity)->m_nOwner >> 4;
+            if (owner == i + 1) {
+                g_gameLogic.Random();
+                break;
+            }
+        }
+    }
+}
+
 // 0x004E480D, 0x0047EC40 (the map's script chunk) and 0x004E4A01: the
 // map's Lua script, started with the game.
 void StartScript(const std::string &path)
@@ -650,6 +674,7 @@ CStateGame::CStateGame()
     InitGameGui();
     GuiLockInit();
     StartScript(g_pGameSettings->m_mapPath);
+    StartAIDraws(*g_pGameSettings);
     // 0x004C64B0's end: the fog from the start resources' sight.
     g_pFogging->Reset();
     g_pGfxEngine->SetCursorShape(true, 0);

@@ -91,6 +91,8 @@ const SFunction kFunctions[] = {
     {"Tutorial", "DisableExcept", DisableExcept},
     {"Tutorial", "RWM", RevealWorldMap},
     {"Goods", "AddPileEx", LuaGoodsAddPileEx},
+    {"Goods", "Amount", LuaGoodsAmount},
+    {"Game", "LocalPlayer", LuaGameLocalPlayer},
     {"Settlers", "AddSettlers", LuaSettlersAddSettlers},
     {"Buildings", "AddBuildingEx", LuaBuildingsAddBuildingEx},
     {"Game", "PlayerRace", LuaGamePlayerRace},

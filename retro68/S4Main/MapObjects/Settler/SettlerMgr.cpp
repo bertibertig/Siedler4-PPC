@@ -31,6 +31,8 @@ ISettlerRole *MakeSettlerRole(int tribe, int type)
         return new CDiggerRole;
     case kRoleBuilder:
         return new CBuilderRole;
+    case kRoleHouseWorker:
+        return new CHouseWorkerRole;
     case kRoleFreeWorker:
         return new CFreeWorkerRole;
     case kRoleSoldier:

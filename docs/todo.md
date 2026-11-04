@@ -28,16 +28,15 @@ python3 tools/machw.py autotest tests/autotest/m5-trace-t1.txt --build retro68/b
 - Progress measure: Tutorial 1 now agrees over all 967 reference ticks (m5.5, PowerBook);
   add ticks by a longer reference trace or by giving the game orders.
 - Next, in this order:
-  1. Tutorial 5's start (`.s4ref-out/t5-trace.txt`): the original's counter is 397, the
-     port's 391; id 553 in the reference is the port's 507 (building type 5 at 118, 240),
-     then a pile the port lacks: 46 entities are missing. The buildings' start piles
-     (candidates 0x00429800, 0x00440DF0).
+  1. Tutorial 5 from tick 3 (`tests/autotest/m5-trace-t5.txt`; m5.6: ticks 1-2 equal):
+     buildings call their workers (LogicUpdate of type 8, SetEvent 22, 23; 0x0049B9B0 finds
+     the settler), from tick 4 carriers change their job (595 to type 13, 636 to 8). The
+     building roles' +0x0C replace `CWorkBuildingRole::LogicUpdate`'s rhythm.
   2. The economy behind the workers' tools: transports (0x0049CD00, 0x0049B360,
      0x0049B780, requests +0x18C), piles offering goods (0x0041AA00, 0x0049D980), the
      specialists' requests (0x0049BF80), the strike (0x004A1190), building sites.
-  3. Performance: T5 with soldiers has a median of 78 ms per picture on the PowerBook
-     (m5.5, profile build), m5.1 had 71 ms: compose 38.8 ms (~31), objects 19 ms (~10),
-     logic 14 ms (9-12). Find out which milestone added what.
+  3. Performance (m5.6): T5 with soldiers 70.5 ms median per picture, logic 2.5 ms. Compose
+     39.9 ms and objects 19.1 ms stay above m5.1's ~31 and ~10; the budget now has 0.5 ms left.
   4. Small differences from m5.5: tick 712 settler 402 is updated without a new
      registration in the original; flags bit 0x40000000 on 382-384 (in the tower at
      115, 90) at tick 967.
@@ -165,9 +164,7 @@ takes (menus -> game start -> playing -> saving).
       SetZoom, SetWorldCursor, Map.*, Buildings.*, Effects.*,
       Game.LocalPlayer; events SPACE/COMMAND/DRAG_BUILDING from input
       (0x004BC040).
-- [ ] Tutorial 5's script error every tick (now from the real script file: "unexpected
-      type in comparison", tutorial_main line 248, a function of the script API not there
-      yet): it floods S4PPC-Debug.log and makes the logic zone noisy.
+- [x] Tutorial 5's script error every tick: `Goods.Amount` and `Game.LocalPlayer` (m5.6).
 - [ ] Text window: event 0x276 on open, the buttons (event 3), opening
       it on 0x263 when closed (0x269), the sound 0x005723D0.
 - [ ] Build page answer from the game logic (event 0x1AC: the local

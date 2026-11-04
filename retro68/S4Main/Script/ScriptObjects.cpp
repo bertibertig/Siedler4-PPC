@@ -7,6 +7,8 @@
 #include "s4_platform.h"
 #include "Script/GameScriptManager.h"
 #include "MapObjects/MapObjectMgr.h"
+#include "Economy/EcoSector.h"
+#include "Main/InputProcessor.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
@@ -46,6 +48,23 @@ void LuaBuildingsAddBuildingEx()
         type < 0x53)
         id = AddBuildingAround((int)x, (int)y, player, type, -1);
     ScriptReturnNumber(id);
+}
+
+// 0x004844A0: Game.LocalPlayer().
+void LuaGameLocalPlayer()
+{
+    ScriptReturnNumber(g_nLocalPlayer);
+}
+
+// 0x00485750: Goods.Amount(player, good): 1-0x2A. Port: the sum of the player's sectors'
+// stock (the original's statistics table, 0x004B8F00).
+void LuaGoodsAmount()
+{
+    int player = ScriptArgInt(1), good = ScriptArgInt(2), amount = 0;
+
+    if (PlayerExists(player) && good > 0 && good < 0x2B)
+        amount = EcoStockOfPlayer(player, good);
+    ScriptReturnNumber(amount);
 }
 
 // 0x00484170: Game.PlayerRace(player): the player's tribe (the player

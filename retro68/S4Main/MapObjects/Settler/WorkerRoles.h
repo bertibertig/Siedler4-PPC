@@ -28,4 +28,11 @@ public:
     void StartGoal(CSettler &settler);
 };
 
+// The house workers (role kind 4, vtable 0x005C7890, constructor 0x004586C0, file name
+// inferred) as far as the port has them: they stand until their house has work.
+class CHouseWorkerRole : public CIdleWorkerRole {  // 0x0044F040, 0x0044F6F0, 0x0044F3D0, 0x0044F020
+public:
+    void StartGoal(CSettler &settler);
+};
+
 #endif

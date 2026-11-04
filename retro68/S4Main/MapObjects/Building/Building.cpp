@@ -10,6 +10,7 @@
 #include "ExeData.h"
 #include "GfxManager.h"
 #include "MapObjects/Building/Building.h"
+#include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "Pathing/Tiling.h"
@@ -108,7 +109,7 @@ int HouseKind(const char *text, const char *to)
         const char *name;
         int kind;
     } kKinds[] = {
-        {"BUILDINGSITE", 0}, {"SIMPLE", 1}, {"PRODUCTION", 4}, {"WORKSHOP", 5}, {"GATHER", 6},
+        {"BUILDINGSITE", 0}, {"SIMPLE", 1}, {"WORKUP", 2}, {"ANIMALRANCH", 2}, {"PRODUCTION", 4}, {"WORKSHOP", 5}, {"GATHER", 6},
         {"MINE", 7}, {"FARM", 8}, {"LOOKOUTTOWER", 9}, {"MILITARY", 10}, {"BARRACK", 0xB},
         {"STORAGE", 0xC}, {"TRADE", 0xD}, {"RESIDENCE", 0xE}, {"CASTLE", 0xF}, {"SMALLTEMPLE", 0x10},
         {"BIGTEMPLE", 0x11}, {"DARKTEMPLE", 0x12}, {"EYECATCHER", 0x13}, {"MUSHROOMFARM", 0x14},
@@ -123,7 +124,6 @@ int HouseKind(const char *text, const char *to)
     for (unsigned int i = 0; i < sizeof(kKinds) / sizeof(kKinds[0]); ++i)
         if (strlen(kKinds[i].name) == (size_t)(end - text - 11) && strncmp(text + 11, kKinds[i].name, end - text - 11) == 0)
             return kKinds[i].kind;
-    // WORKUP and ANIMALRANCH set other fields in the original (0x86/0x88).
     return 0;
 }
 
@@ -160,6 +160,19 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     info.doorX = (signed char)x;
     info.doorY = (signed char)y;
     TagOffset(from, to, "miniflag", &info.miniflagX, &info.miniflagY);
+    info.pileCount = TagInt(from, to, "pileNumber", 0);
+    int piles = 0;
+    for (const char *at = from; piles < 10 && (at = FindTag(at, to, "pile")) != NULL; ++piles) {
+        const char *end = TagEnd(at, to, "pile"), *good = FindTag(at, end, "good");
+        SBuildingInfo::SPile &pile = info.piles[piles];
+
+        pile.x = (signed char)TagInt(at, end, "xOffset", 0);
+        pile.y = (signed char)TagInt(at, end, "yOffset", 0);
+        pile.good = good != NULL ? (signed char)TagDefine(good, end) : 0;
+        pile.type = (signed char)TagInt(at, end, "type", 0);
+        pile.appearance = (signed char)TagInt(at, end, "appearance", 0);
+        at = end;
+    }
     const char *kind = FindTag(from, to, "kind");
     info.kind = kind != NULL ? (unsigned char)HouseKind(kind, to) : 0;
     for (const char *at = from; (at = FindTag(at, to, "settler")) != NULL;) {
@@ -529,6 +542,24 @@ void CCastleRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
     info->image = image;
 }
 
+namespace {
+
+// 0x00424AF0's roles whose +0x18 makes piles.
+bool HasPiles(int kind)
+{
+    return kind == 2 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 0xB ||
+           kind == 0xC || kind == 0xD || kind == 0x10;
+}
+
+// Their +0x18 only start the update: simple 0x00438A70, residence 0x00437540, big temple
+// 0x0041E870.
+bool HasUpdate(int kind)
+{
+    return kind == 1 || kind == 0xE || kind == 0x11;
+}
+
+}  // namespace
+
 CEyeCatcherRole::CEyeCatcherRole()
 {
     memset(m_patches, 0, sizeof(m_patches));
@@ -546,6 +577,54 @@ void CEyeCatcherRole::Init(CBuilding *building)
         if (patch.slot >= 0 && patch.slot < 10 && patch.job > 0)
             m_patches[patch.slot][0] = (unsigned int)patch.job;
     }
+}
+
+// The piles of the roles' +0x18 (0x00424AF0's kinds): all with the place's
+// offsets, a gather hut and a farm only the first, a production building's
+// type 0 the spiral's tiles around the flag, its others only type 1.
+void CWorkBuildingRole::Init(CBuilding *building)
+{
+    CEyeCatcherRole::Init(building);
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    int count = !HasPiles(m_nHouseKind) ? 0 : m_nHouseKind == 6 || m_nHouseKind == 8 ? 1
+                : info != NULL ? info->pileCount : 0;
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16), around = 0;
+
+    for (int i = 0; i < count; ++i) {
+        const SBuildingInfo::SPile &pile = info->piles[i];
+        int tx = x + pile.x, ty = y + pile.y;
+
+        if (m_nHouseKind == 4) {
+            if (pile.type == 0) {
+                int dx = 0, dy = 0;
+
+                SpiralOffset(around++, dx, dy);
+                tx = (int)(building->m_nFlagPosition & 0xFFFF) + dx;
+                ty = (int)(building->m_nFlagPosition >> 16) + dy;
+            } else if (pile.type != 1) {
+                continue;
+            }
+        }
+        // 0x0043C6F0: a trade building's piles start without a good
+        int id = AddPile(tx, ty, m_nHouseKind == 0xD ? 0 : pile.good, 0, pile.type);
+        IEntity *entity = id != 0 ? GetEntity((unsigned int)id) : NULL;
+
+        if (entity != NULL && pile.appearance == 1 && m_nHouseKind != 4 && m_nHouseKind != 6 &&
+            m_nHouseKind != 0xB)
+            entity->m_nFlags &= ~0x100u;
+    }
+    // 0x00470C70: storage and trade 0xE; barracks, residence and the temples 0x1F (a small
+    // temple's 0x0042955A without a free priest); the others 2
+    m_nDelta = m_nHouseKind == 0xC || m_nHouseKind == 0xD ? 0xE
+               : m_nHouseKind == 0xB || m_nHouseKind == 0xE || m_nHouseKind == 0x10 || m_nHouseKind == 0x11 ? 0x1F
+                                                                                                            : 2;
+    building->Schedule(m_nDelta);
+}
+
+// Port: the role's work is not in yet, the update only keeps its rhythm.
+void CWorkBuildingRole::LogicUpdate(CBuilding *building)
+{
+    building->Schedule(m_nDelta);
 }
 
 // 0x0042FAA0: the picture and its patches. Not yet: the update before
@@ -570,6 +649,8 @@ int AddBuilding(int x, int y, int player, int type)
         role = new CMilitaryBuildingRole();
     } else if (info != NULL && info->kind == kCastle) {
         role = new CCastleRole();
+    } else if (info != NULL && (HasPiles(info->kind) || HasUpdate(info->kind))) {
+        role = new CWorkBuildingRole(info->kind);
     } else if (info != NULL) {
         // Port: the roles not reconstructed yet draw as the eye catcher
         // (the picture and its PERMANENT patches).

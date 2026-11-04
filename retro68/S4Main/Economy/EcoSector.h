@@ -16,6 +16,8 @@
 class CEcoSector {
 public:
     explicit CEcoSector(int player);
+    int Player() const { return m_nPlayer; }
+    int Stock(int good) const { return m_stock[good]; }
     // 0x0049A730: id at the head of type's list.
     void ListSettler(int type, int id);
     // 0x0049A7E0
@@ -57,6 +59,8 @@ private:
     unsigned short m_stock[0x2B];             // +0x2AC
 };
 
+// The goods of player in all sectors.
+int EcoStockOfPlayer(int player, int good);
 // The sector of the land at position (y << 16 | x), NULL none.
 CEcoSector *EcoSectorAt(unsigned int position);
 // The sector at position when it is player's (the check all the settlers'

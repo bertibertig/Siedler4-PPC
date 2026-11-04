@@ -1929,3 +1929,25 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   the memory given by its first two arguments (a buffer and its size). Output stays
   outside the repository.
 
+## Buildings' piles, house workers and the AI's start draw (m5.6, 2026-11-04)
+
+- The roles' +0x18 make the piles of `buildingInfo.xml` (`pileNumber`; `<pile>`: `xOffset`,
+  `yOffset`, `good`, `type`, `appearance`), empty, the building's place + offset. All of them:
+  workup and animal ranch (both kind 2, 0x00444070), workshop 0x00442DB0, mine 0x00434FC0,
+  barracks 0x0041D960, storage 0x0043A150, trade 0x0043C6F0 (good 0), small temple 0x00439590.
+  Only the first: gather 0x004306A0, farm 0x0042FE10. Production 0x00436370: type 0 on
+  the spiral's tiles from the flag, type 1 offset, others none. An `appearance` of 1 clears
+  flag 0x100 (not production, gather, barracks).
+- Pile kinds (0x0041B2D0): 0 output: update every 31 ticks (0x0041C1A0, 0x0041C1D0); 1 input
+  and 4 trade: none; 3 the map's as before.
+- Update start (0x00470C70): 2 for most; storage and trade 0xE; barracks, residence, big
+  temple 0x1F; small temple 0x1F through 0x0042955A when no priest is free (0x0049B9B0).
+- Settler role kind 4, house worker (types 14, 15 here): in state 0x11 the next update is
+  random, 1-4 ticks (0x0044F3D0), one draw each.
+- The last draw before tick 1 is an AI settlement's (0x0050CCE0 -> 0x00512650 ->
+  0x00503540 attack module -> 0x005037D0, `(r >> 16 & 0x7F) + 0x200` a time). Tutorial 5: player
+  2 with buildings and settlers draws, player 3 with nothing does not. No AI draws in
+  ticks 1-300 there.
+- A missing script function makes a stub return nil; `Goods.Amount(...) < 1` was the script
+  error per tick. Without it the logic zone fell from a 14 ms to a 2.5 ms median.
+
