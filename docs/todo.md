@@ -180,7 +180,8 @@ takes (menus -> game start -> playing -> saving).
 - [ ] LaunchAPPLServer stopped answering once after a profile run
       (2026-11-02, after the `yield_ticks=120` run; restarted by hand).
       Again 2026-11-03: port 1984 open in test_connection, then
-      "Connection refused" on execute_binary (exit -13).
+      "Connection refused" on execute_binary (exit -13). Third time
+      2026-11-04 after a run of about 20 autotests.
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.
 

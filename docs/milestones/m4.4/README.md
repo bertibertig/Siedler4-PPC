@@ -19,6 +19,8 @@ Comparison of the random map screen (Windows | PowerBook | differences):
   renderer. Build: `retro68/build-german-debug`. Script:
   `tests/autotest/randommap.txt` (result=pass); s4ref ran the same steps.
 - What is new since m4.3:
+  - Territories: owners, tower claims, the border in the fog and on the
+    minimap; player colours in the lobby.
   - Random maps: the "?" button of the map list, size, mirror, land,
     resources, seed and the 8 character code, the preview, Start -> game
     settings -> game on the generated map (MapGenerator, the holder and
@@ -43,6 +45,8 @@ Comparison of the random map screen (Windows | PowerBook | differences):
 - Other acceptance runs of this build: PowerBook `m3-frontend`,
   `m4-tutorial1`, `m4-tutorial1-hw` (RAVE landscape), `m4-scroll`,
   `m4-freegame` all pass; QEMU (software) `m4-tutorial1` passes, the first
-  emulator run of the game.
+  emulator run of the game. The released binary was relinked after these
+  runs from the same sources and passed `randommap` in QEMU; the PowerBook's
+  LaunchAPPLServer had stopped answering by then (docs/todo.md).
 - Not done: hardware objects (`ObjectHardware`, off by default in the
   original too); see docs/plan.md.
