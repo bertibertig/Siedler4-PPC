@@ -311,7 +311,7 @@ S4_Main.exe,0x0040D620,,?class:CUserLogoChunk..class:IDecoObject,unknown,gap
 S4_Main.exe,0x0040D640,IDecoObject::IDecoObject,MapObjects/DecoObject.cpp,reconstructed,
 S4_Main.exe,0x0040D750,,DecoObject.cpp?,unknown,class=IDecoObject vtable
 S4_Main.exe,0x0040D770,,DecoObject.cpp?,unknown,class=IDecoObject ctor
-S4_Main.exe,0x0040D800,,?class:IDecoObject..class:IAnimatedEntity,unknown,gap
+S4_Main.exe,0x0040D800,IDecoObject::~IDecoObject,MapObjects/DecoObject.cpp,reconstructed,the fixed layer; name inferred
 S4_Main.exe,0x0040D8B0,,?class:IDecoObject..class:IAnimatedEntity,unknown,gap
 S4_Main.exe,0x0040D8F0,,AnimatedEntity.cpp?,unknown,class=IAnimatedEntity vtable
 S4_Main.exe,0x0040D910,,?class:IAnimatedEntity..class:IDecoObject,unknown,gap
@@ -344,16 +344,16 @@ S4_Main.exe,0x0040E8D0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapEx
 S4_Main.exe,0x0040E920,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException range
 S4_Main.exe,0x0040E9A0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException range
 S4_Main.exe,0x0040E9D0,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
-S4_Main.exe,0x0040EA10,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x0040EA50,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x0040EA10,CLandscapeObjectMgr::Remove,MapObjects/DecoObject.cpp,reconstructed,name inferred
+S4_Main.exe,0x0040EA50,CLandscapeObjectMgr::List,MapObjects/DecoObject.cpp,reconstructed,inlined into List (0x0040FC10)
 S4_Main.exe,0x0040EA80,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0040EAC0,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0040EAE0,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0040EB20,CLandscapeObjectMgr::Reserve,MapObjects/DecoObject.cpp,reconstructed,last argument 0 only
-S4_Main.exe,0x0040ECA0,,?class:CS4InvalidMapException..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x0040ECA0,CLandscapeObjectMgr::Release,MapObjects/DecoObject.cpp,partial,name inferred; last argument 0 only
 S4_Main.exe,0x0040EE20,PlantObjectType,MapObjects/DecoObject.cpp,reconstructed,
-S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; CPlant/CMushroom/0xD8/0xD9 missing
-S4_Main.exe,0x0040FC10,,?class:CEntityEvent..class:CStateGame,unknown,gap
+S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; CMushroom/0xD8/0xD9 and loading missing
+S4_Main.exe,0x0040FC10,CLandscapeObjectMgr::List,MapObjects/DecoObject.cpp,reconstructed,name inferred
 S4_Main.exe,0x0040FC80,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x0040FCC0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004100E0,CLandscapeObjectMgr::LoadObjectInfo,MapObjects/DecoObject.cpp,partial,pingPong only
@@ -406,7 +406,7 @@ S4_Main.exe,0x00411BD0,,Plant.cpp?,unknown,class=CPlant range
 S4_Main.exe,0x00411CA0,,Plant.cpp?,unknown,class=CPlant vtable
 S4_Main.exe,0x00411D70,,Plant.cpp?,unknown,class=CPlant range
 S4_Main.exe,0x00411DE0,,Plant.cpp?,unknown,class=CPlant range
-S4_Main.exe,0x00411EA0,CPlant::LogicUpdate,MapObjects/DecoObject.cpp,reconstructed,"ripe listing, end not yet"
+S4_Main.exe,0x00411EA0,CPlant::LogicUpdate,MapObjects/DecoObject.cpp,reconstructed,"faster growth (flag 0x100000) not yet"
 S4_Main.exe,0x00412090,,?class:CPlant..class:CShadowHerb,unknown,gap
 S4_Main.exe,0x004120A0,,?class:CPlant..class:CShadowHerb,unknown,gap
 S4_Main.exe,0x004120D0,,?class:CPlant..class:CShadowHerb,unknown,gap
@@ -445,8 +445,10 @@ S4_Main.exe,0x00412DC0,,Tree.cpp?,unknown,class=CTree vtable
 S4_Main.exe,0x00412E70,,Tree.cpp?,unknown,class=CTree range
 S4_Main.exe,0x00412EE0,,Tree.cpp?,unknown,class=CTree range
 S4_Main.exe,0x00412F20,CTree::GetGfxInfo,MapObjects/Tree.cpp,reconstructed,
-S4_Main.exe,0x00412FB0,CTree::LogicUpdate,MapObjects/Tree.cpp,reconstructed,growth only
-S4_Main.exe,0x004131A0,,Tree.cpp?,unknown,class=CTree vtable
+S4_Main.exe,0x00412FB0,CTree::LogicUpdate,MapObjects/Tree.cpp,reconstructed,the fall's sound 0x60 not yet
+S4_Main.exe,0x004131A0,CTree::WorkDone,MapObjects/Tree.cpp,reconstructed,vtable +0x20; name inferred
+S4_Main.exe,0x00413220,CTree::TakeResource,MapObjects/Tree.cpp,reconstructed,vtable +0x24; name inferred
+S4_Main.exe,0x00413280,CTree::ResourceGood,MapObjects/DecoObject.h,reconstructed,vtable +0x3C; name inferred
 S4_Main.exe,0x004132A0,,?class:CTree..class:CAnimal,unknown,gap
 S4_Main.exe,0x004132B0,,?class:CTree..class:CAnimal,unknown,gap
 S4_Main.exe,0x004132E0,,?class:CTree..class:CAnimal,unknown,gap
@@ -1195,7 +1197,9 @@ S4_Main.exe,0x00439410,,?class:CSimpleBuildingRole..class:CSmallTempleRole,unkno
 S4_Main.exe,0x00439430,,?class:CSimpleBuildingRole..class:CSmallTempleRole,unknown,gap
 S4_Main.exe,0x004394D0,,SmallTempleRole.cpp?,unknown,class=CSmallTempleRole vtable
 S4_Main.exe,0x00439590,CSmallTempleRole::Init,MapObjects/Building/Building.cpp,partial,"name inferred; partial, piles"
-S4_Main.exe,0x00439A80,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
+S4_Main.exe,0x004396B0,CSmallTempleRole::Enter,MapObjects/Building/Building.cpp,partial,in CWorkBuildingRole::Enter; statistic 0x004B7430 not yet
+S4_Main.exe,0x00439810,CSmallTempleRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,UpdateSmallTemple (state 3) and the common states; selected flag not yet
+S4_Main.exe,0x00439A80,CSmallTempleRole::HasWine,MapObjects/Building/Building.cpp,reconstructed,inlined; name inferred
 S4_Main.exe,0x00439C90,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x00439CA0,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x00439CD0,,?class:CSmallTempleRole..class:CStorageBuildingRole,unknown,gap
@@ -1530,8 +1534,9 @@ S4_Main.exe,0x0044A1D0,,FreeWorkerRole.cpp?,unknown,class=CFreeWorkerRole ctor
 S4_Main.exe,0x0044A220,,FreeWorkerRole.cpp?,unknown,class=CFreeWorkerRole vtable
 S4_Main.exe,0x0044A240,,FreeWorkerRole.cpp?,unknown,class=CFreeWorkerRole range
 S4_Main.exe,0x0044A3A0,,FreeWorkerRole.cpp?,unknown,class=CFreeWorkerRole vtable
-S4_Main.exe,0x0044A580,CFreeWorkerRole::Update,MapObjects/Settler/WorkerRoles.cpp,reconstructed,states 1 6 0x10 0x15 0x19
-S4_Main.exe,0x0044AB80,CFreeWorkerRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,goals 0xA 0xE 0x10 0x11 0x13 0x15 0x18 0x19
+S4_Main.exe,0x0044A580,CFreeWorkerRole::Update,MapObjects/Settler/WorkerRoles.cpp,reconstructed,states 0 1 2 6 0xD 0x10 0x15 0x19 0x1C-0x1E; 4/5/0x16 not yet
+S4_Main.exe,0x0044AA70,CFreeWorkerRole::UpdateJob,MapObjects/Settler/WorkerRoles.cpp,reconstructed,
+S4_Main.exe,0x0044AB80,CFreeWorkerRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,goals 0-2 0xA 0xD 0xE 0x10 0x11 0x13 0x15 0x18 0x19 0x1C-0x1E; 4/5/0x16 and the lost target not yet
 S4_Main.exe,0x0044B0B0,CHomeWorkerRole::NextGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,
 S4_Main.exe,0x0044B0E0,CFreeWorkerRole::ConvertEventIntoGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,"events 5, 6; 9 not yet"
 S4_Main.exe,0x0044B330,,FreeWorkerRole.cpp?,unknown,class=CFreeWorkerRole vtable
@@ -2399,7 +2404,7 @@ S4_Main.exe,0x00475F50,CMapObjectMgr::GetFreeSlot,MapObjects/MapObjectMgr.cpp,re
 S4_Main.exe,0x00475FE0,SetEntity,MapObjects/MapObjectMgr.cpp,partial,highest slot 0x00778A50
 S4_Main.exe,0x00476030,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
 S4_Main.exe,0x00476070,CMapObjectMgr::Kill,MapObjects/MapObjectMgr.cpp,reconstructed,
-S4_Main.exe,0x004763F0,MapObjectsLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,slot release
+S4_Main.exe,0x004763F0,DeleteEntity,MapObjects/MapObjectMgr.cpp,reconstructed,name inferred; the slot and the highest id
 S4_Main.exe,0x00476470,CMapObjectMgr::LogicUpdate,MapObjects/MapObjectMgr.cpp,partial,checksum with the trace; delete list not yet
 S4_Main.exe,0x004767E0,CMapObjectMgr::RegisterForLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,32-slot wheel; trace ring not yet
 S4_Main.exe,0x00476940,CMapObjectMgr::UnregisterLogicUpdate,MapObjects/MapObjectMgr.cpp,reconstructed,

@@ -2110,3 +2110,49 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   - Without the wear, tick 678 had a step time of 8 instead of 9.
 - In the port, UpdateWorldPosition redraws the whole landscape: 10 frames of ~120 ms in the
   soldiers run. A partial redraw is open (todo, performance).
+
+## Felling, the plant pool and the small temple (m5.10, 2026-11-05)
+
+- A longer reference: `tests/autotest/ref-trace-t5-long.txt` (Tutorial 5 without input,
+  300 s of trace) gives 4135 ticks (`.s4ref-out/t5-long-trace.txt`); the port's counterpart
+  is `tests/autotest/m5-trace-t5-long.txt`. The first differences after m5.9 were the
+  woodcutter at tick 949 (only the slot sizes in the update checksum: an entry 9 ticks
+  ahead missing) and the small temple at tick 969.
+- The CRCs of `CMapObjectMgr::LogicUpdate` tell which slot differs: the fourth one sums
+  the 32 slot sizes (adler32), a size one too small in slot k changes `a` by 1 and `b`
+  by 128 - 4k.
+- Woodcutter (free worker, WORK list): GO_TO_TARGET, WORK_ON_ENTITY 0x1C (35 ticks, 12
+  frames), then GO_VIRTUAL 0 and WORK_ON_ENTITY_VIRTUAL 0x1D three times,
+  RESOURCE_GATHERING_VIRTUAL 0x1E (the trunk), back, PUT_GOOD 0x15.
+  - StartGoal 0x1C/0x1D (0x0044AB80) checks that the fixed layer at the settler's
+    place minus search 0's offset (0x0044B460) is still the target, sets +0x2D and waits
+    frames - 1. Update steps min(left, frames) and waits the ticks just used; at the end
+    the target's vtable +0x20 (one stroke) and the place's blocking bit 0x20 is cleared.
+  - 0xD/0x1E: the target's +0x3C is the good (a tree: 0x16), then +0x24 (a tree's is
+    +0x20 again); the good goes to role +0x2C for PUT_GOOD.
+  - GO_VIRTUAL on the map (0x0044AB80 case 0) works in 255 units per tile, half a row per
+    y, from role +0x24/+0x28 (+127.5, +255): steps = round(|d| / 255) per axis, 9 ticks
+    each; the free worker's UpdateJob 0x0044AA70 adds the step per tick (its role +0x30,
+    +0x34). The house worker's (24 px per tile) is the same shape.
+- CTree (vtable 0x005C2E44): +0x20 0x004131A0 is the stroke (stage 3 clears the object
+  flags, stage 4 is the fall: an update after frames - 1 ticks, 9 the stump: every 31
+  ticks). LogicUpdate stage 4 -> 5 (sound 0x60 if visible, no update), 9 -> 10 after two
+  updates (one frame), 10 fades a frame every two updates and then 0x0040EA10 ends it.
+- 0x0040EA10 frees the footprint (0x0040ECA0, Reserve's opposite) and deletes the entity
+  at once (0x004763F0: the slot is free for the next GetFreeSlot, the highest id drops).
+  The deco destructor 0x0040D800 clears the fixed layer of an object of its own.
+- 0x0040FC10: a grown tree or ripe plant deletes itself and places a pooled object of its
+  type (PlaceObject with pooled = 1); ripe plants have a pool per type, one entity per
+  frame of stage 3, like the trees.
+- Harvest: SEARCH_GRAIN (0x004380E0) copies a ripe pooled field into a CPlant of its own
+  (0x00411B20: stage 3, the pool's frame and frames, flag 0x2000000) with a new id. The
+  farmer's list: GO_TO_TARGET, WORK_ON_ENTITY (CPlant +0x20 does nothing), RESOURCE_GATHERING
+  0xD (+0x3C the plant's good, +0x24 0x00411FF0: stage + 1, flag 0x2000000 off, an update
+  every 31 ticks until the withered field ends), GO_TO_DESTINATION_PILE 0x13 to the role's
+  +0x38 pile, which for the farm (0x00425650) and the gather huts is their one pile (+0x17C).
+- The temples: building type 0x2B is the small temple (define 43, `BUILDING_SMALLTEMPLE`),
+  0x2C the big one; settler type 56 is the temple servant (a house worker). The small
+  temple (vtable 0x005C4A10) Enter 0x004396B0 is the common "inside" Enter (event 8 to the
+  linked entities, the servant at the door's place, wait 14 ticks); its update 0x00439810
+  sends event 3 {0, first job, 0} when the wine pile (+0x17C, the type 1 pile) has goods.
+  The big temple's Enter (0x0041CF90) does nothing.

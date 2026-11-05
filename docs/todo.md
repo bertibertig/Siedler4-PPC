@@ -8,31 +8,31 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-04 after m5.9, for the next session)
+## Start here: Phase 5 (updated 2026-11-05 after m5.10, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
 logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
 counts as done when it matches on the PowerBook. Each milestone is documented and
-published (below). Background: findings "The logic trace", newest "The buildings' work".
+published (below). Background: findings "The logic trace", newest "Felling, the plant pool and the small temple".
 
-Where it stands (last published: m5.9, tag and release m5.9):
+Where it stands (last published: m5.10, tag and release m5.10):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter on the PowerBook.
   Expected output: one different line (tick 712), three flag differences at tick 967.
-- Tutorial 5: seed, counter and lines equal for all 896 reference ticks on the PowerBook
-  (`tests/autotest/m5-trace-t5-896.txt`; the merged update form counted as equal). Farms
-  sow, the forester plants, smiths and mines work, carriers wear paths (m5.9).
-- The reference ends at tick 896. Next: a longer reference
-  (`tools/ref_trace.sh` with a longer script) to find the next difference (harvests and
-  felling come later in the game).
+- Tutorial 5, long reference `.s4ref-out/t5-long-trace.txt` (4135 ticks, no input,
+  `tests/autotest/ref-trace-t5-long.txt`; port `tests/autotest/m5-trace-t5-long.txt`):
+  lines equal for ticks 1-3936, seed equal to 4030 (host). Woodcutters fell trees,
+  farmers harvest, the temple servant works in the small temple (m5.10).
+- First difference: tick 3937, a carrier's transport (event 10 from pile 515) goes to 518 in
+  the original and 523 in the port: the transport's choice of destination (item 2 below).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
 # stderr goes to the log). Expect "Init tail: equal" and the numbers above.
 tools/host_run.sh --build-only
-S4_HOST_SCRIPT=tests/autotest/m5-trace-t5.txt timeout 300 tools/host_run.sh
-tools/compare_ticks.py .s4ref-out/t5-trace.txt S4TRACE.txt --ticks 2
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-long.txt timeout 1800 tools/host_run.sh   # ~7 min
+tools/compare_ticks.py .s4ref-out/t5-long-trace.txt S4TRACE.txt --ticks 4135
 S4_HOST_SCRIPT=tests/autotest/m5-long-t1.txt timeout 400 tools/host_run.sh
 tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 967 --ignore PostAIEvent
 tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
@@ -40,7 +40,7 @@ tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
 cmake --build retro68/build-german-debug -j8
 cmake --build retro68/build-profile-nolog -j8
 # PowerBook (machine powerbook-g3-s4; the same trace comparisons on OUT/S4TRACE.txt):
-python3 tools/machw.py autotest tests/autotest/m5-trace-t5.txt --build retro68/build-german-debug --out OUT
+python3 tools/machw.py autotest tests/autotest/m5-trace-t5-long.txt --build retro68/build-german-debug --out OUT  # ~6 min, keep hands off the PowerBook
 python3 tools/machw.py autotest tests/autotest/m5-long-t1.txt --build retro68/build-german-debug --out OUT
 python3 tools/machw.py autotest tests/autotest/m5-soldiers-perf.txt --build retro68/build-profile-nolog --out OUT
 tools/s4prof_report.py OUT/S4PROF.csv
@@ -59,15 +59,10 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **A longer Tutorial 5 reference, then the work's next pieces** (m5.9 has farm,
-   forester, production, mine, path wear). Open, by the trace: the harvest of a ripe field
-   (SEARCH_GRAIN's object 0x00411B20, ripe plants' listing 0x0040FC10, CPlant stages 3-5);
-   felling (tree stages 4/9/10, 0x0040EA10, the grown tree's listing); the player's tool orders
-   for the toolsmith; the mines' AI bonus (0x00507950, assumed 0) and their message 0x9DE;
-   the free worker's event 9; the simple house type 0x1B (healer). Also the specialists'
-   requests (0x0049BF80, sector update 0x004A0940 between transports and workers), the strike
-   (0x004A1190), building sites.
-2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
+1. **The transports' choice of destination** (first difference, tick 3937: pile 515's
+   carrier goes to 518 in the original, 523 in the port). See item 2.
+2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98; tick 3937's
+   destination is the next case): output piles'
    offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other
    events, pile event 7. A requester whose role has no input pile scores 0 in the port (the
@@ -93,6 +88,14 @@ Next, in this order:
    they get exercised: 0x00520EC0's second argument, 0x00521F30's return, the start of
    0x00520980's spiral, the owner in 0x00522A40's key. Logic peaks of 139 ms in a walk.
 
+Where the m5.10 code is: `MapObjects/Settler/WorkerRoles.cpp` (`CFreeWorkerRole`: goals 0, 2, 0xD,
+0x1C-0x1E, `UpdateJob`); `MapObjects/Tree.cpp` (`WorkDone`, stages 4/9/10); `MapObjects/DecoObject.cpp`
+(`Release`, `Remove`, `List`, pooled plants, `CPlant` copy and `TakeResource`, `~IDecoObject`);
+`MapObjects/MapObjectMgr.cpp` (`DeleteEntity`); `MapObjects/Building/Building.cpp` (SEARCH_GRAIN,
+`UpdateSmallTemple`, the small temple's Enter, the farm's pile). Stand-ins left from m5.10: the tree's fall
+sound 0x60, a free worker whose target is gone (0x0044AB80) or who got no good, the small temple's
+statistic 0x004B7430, CPlant's faster growth (flag 0x100000), the free worker's GO_VIRTUAL offset is
+not drawn (the settler stands on its tile).
 Where the m5.9 code is: `MapObjects/Building/Building.cpp` (`UpdateFarm`, `UpdateForester`,
 `UpdateProduction`, `UpdateMine`/`MineWork`/`MineEat`/`MineTry`, `MarkInputs`, `SearchTile`);
 `Economy/EcoSector.cpp` (`ChooseProduct`); `MapObjects/DecoObject.cpp` (`Reserve`, `CanPlace`,

@@ -236,14 +236,21 @@ void MapObjectsLogicUpdate()
         entity->LogicUpdate();
     }
     std::vector<unsigned short> &killed = gKilled[gUpdateSlot];
-    for (size_t i = 0; i < killed.size(); ++i) {
-        // 0x004763F0
-        delete gEntities[killed[i]];
-        if (killed[i] < gNextSlot)
-            gNextSlot = killed[i];
-    }
+    for (size_t i = 0; i < killed.size(); ++i)
+        DeleteEntity(killed[i]);
     killed.clear();
     gUpdateSlot = (gUpdateSlot + 1) & 0x1F;
+}
+
+void DeleteEntity(unsigned int id)
+{
+    if (id >= kSlots)
+        return;
+    delete gEntities[id];
+    gEntities[id] = NULL;
+    if ((int)id < gNextSlot)
+        gNextSlot = (int)id;
+    SetEntity(id, NULL);
 }
 
 // 0x00476070: at once off the map, deleted when the slot before the current

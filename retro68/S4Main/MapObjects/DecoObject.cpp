@@ -29,6 +29,13 @@ IDecoObject::IDecoObject(int x, int y, int type, int id, bool pooled)
     g_pFixedLayer[y * g_nMapSize + x] = (unsigned short)id;
 }
 
+// 0x0040D800: an object of its own leaves its tile.
+IDecoObject::~IDecoObject()
+{
+    if (!m_bPooled)
+        g_pFixedLayer[(int)(m_nPosition >> 16) * g_nMapSize + (int)(m_nPosition & 0xFFFF)] = 0;
+}
+
 SGfxObjectInfo *IDecoObject::Picture(unsigned int frame, int direction, unsigned char kind)
 {
     SGfxGuiImage image;
@@ -59,6 +66,28 @@ CPlant::CPlant(int x, int y, int type, int id, int good, int stage)
     }
 }
 
+CPlant::CPlant(const CPlant &from, int id, int x, int y)
+    : IDecoObject(x, y, from.m_nType, id, false), m_nGood(from.m_nGood), m_nGrowth(0)
+{
+    m_nFlags |= 0x2000000;
+    m_nStage = 3;
+    m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+    m_nFrames = from.m_nFrames;
+    m_nFrame = from.m_nFrame;
+    m_nState = 1;
+}
+
+void CPlant::TakeResource(int stages)
+{
+    m_nStage = (unsigned char)(m_nStage + stages);
+    m_nFlags &= ~0x2000000u;
+    m_nFrame = 0;
+    m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+    m_nFrames = (unsigned char)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0);
+    m_nGrowth = 0;
+    m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
 SGfxObjectInfo *CPlant::GetGfxInfo()
 {
     unsigned int passed = g_gameLogic.tick - m_nLastTick;
@@ -69,8 +98,9 @@ SGfxObjectInfo *CPlant::GetGfxInfo()
     return Picture(m_nFrame, 1, 0x10);
 }
 
-// Not yet: flag 0x100000's faster growth (the speed 0x005D78A8 + 8), the
-// ripe plant's listing (0x0040FC10), the end of a withered one (0x0040EA10).
+// 0x00411EA0: a ripe plant goes back to the type's pool; a withered one
+// (stages 4, 5) ends after 30 updates (fields) or fades a frame per 30.
+// Not yet: flag 0x100000's faster growth (the speed 0x005D78A8 + 8).
 void CPlant::LogicUpdate()
 {
     switch (m_nStage) {
@@ -83,7 +113,8 @@ void CPlant::LogicUpdate()
             m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
             if (m_nStage == 3) {
                 m_nFlags |= 0x2000000;
-                S4Log("unported: ripe plant %u (0x0040FC10)", m_nId);
+                // deletes this plant
+                g_landscapeObjects.List((int)(m_nPosition & 0xFFFF), (int)(m_nPosition >> 16), m_nType);
                 return;
             }
         }
@@ -91,8 +122,16 @@ void CPlant::LogicUpdate()
     case 4:
     case 5:
         if (++m_nGrowth > 0x1D) {
-            S4Log("unported: withered plant %u (0x0040EA10)", m_nId);
-            return;
+            if (m_nType == 0xD1 || m_nType == 0xD2) {
+                g_landscapeObjects.Remove(m_nId);
+                return;
+            }
+            m_nGrowth = 0;
+            ++m_nFrame;
+            if ((unsigned int)m_nFrame >= g_pGfxManager->GetJobFrameCount(5, m_nJob, 0)) {
+                g_landscapeObjects.Remove(m_nId);
+                return;
+            }
         }
         break;
     default:
@@ -264,6 +303,52 @@ void CLandscapeObjectMgr::Reserve(int x, int y, int type)
     }
 }
 
+void CLandscapeObjectMgr::Release(int x, int y, int type)
+{
+    SObjectFootprint footprint = {false, 0, 0};
+
+    if (type >= 0 && type < kObjectDefines)
+        footprint = m_footprints[type];
+    int inner = RingStart(footprint.inner), outer = RingStart(footprint.outer);
+    int dx, dy;
+
+    if (!footprint.flag) {
+        for (int entry = 0; entry < inner; ++entry) {
+            SpiralOffset(entry, dx, dy);
+            if (g_pTiling != NULL)
+                g_pTiling->Unblock(x + dx, y + dy);
+            g_pBlocking[(y + dy) * g_nMapSize + x + dx] &= ~0x40;
+        }
+    } else {
+        g_pBlocking[y * g_nMapSize + x] &= ~(2 | 0x40);
+    }
+    for (int entry = inner; entry < outer; ++entry) {
+        SpiralOffset(entry, dx, dy);
+        g_pBlocking[(y + dy) * g_nMapSize + x + dx] &= ~0x40;
+    }
+}
+
+void CLandscapeObjectMgr::Remove(unsigned int id)
+{
+    IEntity *entity = GetEntity(id);
+
+    if (id == 0 || entity == NULL)
+        return;
+    Release((int)(entity->m_nPosition & 0xFFFF), (int)entity->m_nPosition >> 16, entity->m_nType);
+    DeleteEntity(id);
+}
+
+void CLandscapeObjectMgr::List(int x, int y, int type)
+{
+    unsigned int id = g_pFixedLayer[y * g_nMapSize + x];
+    IEntity *entity = id != 0 ? GetEntity(id) : NULL;
+
+    // 0x0040EA50
+    if (entity != NULL && entity->m_nKind == 0x20)
+        DeleteEntity(id);
+    PlaceObject(x, y, type, 0, true);
+}
+
 bool CLandscapeObjectMgr::CanPlace(int x, int y, int type, bool anyFixed, int extra) const
 {
     const unsigned int size = (unsigned int)g_nMapSize;
@@ -408,13 +493,28 @@ int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool poo
         g_pObjectFlags[tile] = (unsigned char)((type - 0x7B) | 0x60);
         return id;
     }
-    case 0xA2: case 0xD1: case 0xD2: case 0xD3: case 0xFF:
+    case 0xA2: case 0xD1: case 0xD2: case 0xD3: case 0xFF: {
+        int good = type == 0xA2 ? 0x25 : type == 0xD3 ? 1 : type == 0xFF ? 0x2A : 0x10;
+
         if (!pooled) {
-            new CPlant(x, y, type, id, type == 0xA2 ? 0x25 : type == 0xD3 ? 1 : type == 0xFF ? 0x2A : 0x10, 0);
+            new CPlant(x, y, type, id, good, 0);
             return id;
         }
-        S4Log("unported: map object type 0x%X at (%d, %d) (0x0040EFD0)", type, x, y);
+        // ripe ones share a pool, one entity per frame of the ripe stage
+        SPool &pool = m_pool[type];
+        if (pool.count == 0)
+            pool.max = (signed char)g_pGfxManager->GetJobFrameCount(5, g_pGfxManager->GetObjectJob(type) + 3, 0);
+        if (pool.count < pool.max) {
+            new CPlant(x, y, type, id, good, 3);
+            pool.ids[(int)pool.count] = id;
+            ++pool.count;
+            return id;
+        }
+        if (++pool.cycle >= pool.max)
+            pool.cycle = 0;
+        g_pFixedLayer[tile] = (unsigned short)pool.ids[(int)pool.cycle];
         return id;
+    }
     case 0xD4: case 0xD5: case 0xD6:
     case 0xD8: case 0xD9:
         S4Log("unported: map object type 0x%X at (%d, %d) (0x0040EFD0)", type, x, y);

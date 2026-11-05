@@ -2,6 +2,7 @@
 // inferred).
 
 #include "win32.h"
+#include "s4_platform.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/WorkerRoles.h"
 #include "MapObjects/Building/Building.h"
@@ -249,6 +250,105 @@ void CFreeWorkerRole::Update(CSettler &settler)
         settler.Schedule(half - 1);
         return;
     }
+    case 0:
+        // GO_VIRTUAL, 9 ticks a step
+        m_nStepTicks = (signed char)(m_nStepTicks - 9);
+        if (m_nStepTicks < 1)
+            NextGoal(settler);
+        else
+            settler.Schedule(9);
+        return;
+    case 2:
+        NextGoal(settler);
+        return;
+    case 0x1C:
+    case 0x1D: {
+        // WORK_ON_ENTITY: the target gets the stroke, the place is free again
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(ticks);
+            return;
+        }
+        IEntity *target = GetEntity(m_nTarget);
+
+        if (target != NULL)
+            target->WorkDone(1);
+        if (m_nDestination != 0)
+            g_pBlocking[(int)(m_nDestination >> 16) * g_nMapSize + (int)(m_nDestination & 0xFFFF)] &= 0xDF;
+        NextGoal(settler);
+        return;
+    }
+    case 0xD:
+    case 0x1E: {
+        // RESOURCE_GATHERING: the target's good into the hands
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            settler.Schedule(ticks);
+            return;
+        }
+        IEntity *target = GetEntity(m_nTarget);
+
+        m_nCarried = target != NULL ? target->ResourceGood() : 0;
+        if (m_nCarried > 0x2A)
+            m_nCarried = 0;
+        m_nTarget = 0;
+        m_bWorking = false;
+        if ((int)m_nDestination >= 0)
+            g_pBlocking[(int)(m_nDestination >> 16) * g_nMapSize + (int)(m_nDestination & 0xFFFF)] &= 0xDF;
+        if (m_nCarried != 0) {
+            target->TakeResource(1);
+            NextGoal(settler);
+            return;
+        }
+        S4Log("unported: free worker %u got no good (0x0044A580, back to the default list)", settler.m_nId);
+        return;
+    }
+    default:
+        return;
+    }
+}
+
+// 0x0044AA70 (from Animate): a GO_VIRTUAL's picture and its step per tick
+// (role +0x24/+0x28, the settler's inside offset in the port), the
+// pictures of PUT_GOOD (backwards) and GET_GOOD.
+void CFreeWorkerRole::UpdateJob(CSettler &settler)
+{
+    switch (m_nState) {
+    case 0:
+        if (m_nFrames == 0) {
+            settler.m_nFrame = 0;
+        } else {
+            unsigned int frame = ((unsigned int)m_nTicks + settler.m_nFrame) % m_nFrames;
+
+            settler.m_nFrame = frame == 0 && m_nFrames > 1 ? 1 : (unsigned char)frame;
+        }
+        for (unsigned int i = m_nTicks; i != 0; --i) {
+            settler.m_fInsideX = settler.m_fInsideX + m_fStepX;
+            settler.m_fInsideY = settler.m_fInsideY + m_fStepY;
+        }
+        return;
+    case 4:
+    case 0x15:
+        if (m_nTicks < settler.m_nFrame) {
+            settler.m_nFrame = (unsigned char)(settler.m_nFrame - m_nTicks);
+            return;
+        }
+        settler.m_nFrame = 0;
+        return;
+    case 5:
+    case 0x16: {
+        unsigned int frame = (unsigned int)m_nTicks + settler.m_nFrame;
+
+        if (frame < m_nFrames)
+            settler.m_nFrame = (unsigned char)frame;
+        else
+            settler.m_nFrame = m_nFrames != 0 ? (unsigned char)(m_nFrames - 1) : 0;
+        return;
+    }
     default:
         return;
     }
@@ -454,6 +554,64 @@ void CFreeWorkerRole::StartGoal(CSettler &settler)
         settler.m_nAction = 10;
         settler.Schedule(m_nFrames - 1);
         return;
+    case 0: {
+        // GO_VIRTUAL: to the goal's offset on the tile (255 units per tile,
+        // half a row per y), 9 ticks per step of the longer axis; the x87
+        // arithmetic of the original (truncating _ftol, a float temporary)
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        double y = (double)(short)m_nY * 255.0, x = (double)(short)m_nX * 255.0;
+        float dx = (float)(x - y * 0.5 - ((double)settler.m_fInsideX + 127.5));
+        double dy = y - ((double)settler.m_fInsideY + 255.0);
+        int stepsY = (int)dy, stepsX = (int)((double)dx - dy * 0.5);
+
+        stepsY = (int)((double)(stepsY < 0 ? -stepsY : stepsY) * (double)0.003921568859368563f + 0.5);
+        stepsX = (int)((double)(stepsX < 0 ? -stepsX : stepsX) * (double)0.003921568859368563f + 0.5);
+        int ticks = (stepsX < stepsY ? stepsY : stepsX) * 9;
+
+        m_nStepTicks = (signed char)ticks;
+        if (ticks > 0) {
+            double step = 1.0 / (double)ticks;
+
+            m_fStepX = (float)(step * (double)dx);
+            m_fStepY = (float)(step * dy);
+            settler.Schedule(9);
+        } else {
+            m_fStepX = m_fStepY = 0.0f;
+            settler.Schedule(1);
+        }
+        return;
+    }
+    case 1:
+    case 2:
+    case 0xD:
+    case 0x1E:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.Schedule(m_nFrames < 2 ? 1 : m_nFrames - 1);
+        return;
+    case 0x1C:
+    case 0x1D: {
+        // WORK_ON_ENTITY: the target must be where the search found it
+        if (!CheckHome(settler))
+            return;
+        int tribe = settler.m_nOwner & 0xF, dx, dy;
+
+        SearchOffset(SettlerSearch(tribe, settler.m_nType, 0), dx, dy);
+        int x = (int)(settler.m_nPosition & 0xFFFF) - dx, y = (int)(settler.m_nPosition >> 16) - dy;
+
+        if (g_pFixedLayer[y * g_nMapSize + x] != m_nTarget) {
+            S4Log("unported: free worker %u lost its target %u (0x0044AB80, back to the default list)", settler.m_nId,
+                  m_nTarget);
+            return;
+        }
+        m_bWorking = true;
+        settler.m_nAction = 10;
+        settler.Schedule(m_nFrames - 1);
+        return;
+    }
     case 0x15:
         if (!CheckHome(settler))
             return;

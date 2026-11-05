@@ -18,6 +18,7 @@ class IDecoObject : public IEntity {
 public:
     // 0x0040D640: pooled objects have no position of their own.
     IDecoObject(int x, int y, int type, int id, bool pooled);
+    ~IDecoObject();
 
     unsigned char m_nFrame;            // +0x24
     unsigned short m_nJob;             // +0x26
@@ -51,6 +52,11 @@ public:
     CTree(const CTree &from, int id, int x, int y);
     SGfxObjectInfo *GetGfxInfo();      // 0x00412F20
     void LogicUpdate();                // 0x00412FB0
+    // 0x004131A0: the woodcutter's strokes: stage 3 falls (4, then 5 on
+    // its update), 5-8 the trunk cut up, 9 the stump.
+    void WorkDone(int);
+    void TakeResource(int);            // 0x00413220
+    unsigned char ResourceGood() { return 0x16; }  // 0x00413280: wood
 
     int m_nGrowth;                     // +0x4C: updates in the stage
 };
@@ -61,8 +67,14 @@ public:
 class CPlant : public IDecoObject {
 public:
     CPlant(int x, int y, int type, int id, int good, int stage);  // 0x004119F0
+    // 0x00411B20 (0x0040D770): a ripe plant of its own at (x, y) in place
+    // of the pooled one from, at the same picture (a farmer's harvest).
+    CPlant(const CPlant &from, int id, int x, int y);
     SGfxObjectInfo *GetGfxInfo();      // 0x00411E20
     void LogicUpdate();                // 0x00411EA0
+    // 0x00411FF0: harvested, it withers (stage + n) and grows old every 31 ticks.
+    void TakeResource(int stages);
+    unsigned char ResourceGood() { return m_nGood; }  // 0x00411AE0
 
     unsigned char m_nGood;             // +0x4B: what it gives (vtable +0x3C)
     int m_nGrowth;                     // +0x4C: updates in the stage
@@ -109,6 +121,14 @@ public:
     // & 0x7B clear, without a fixed object unless anyFixed), its inner rings
     // without a moving entity and free, the outer rings and extra more free.
     bool CanPlace(int x, int y, int type, bool anyFixed, int extra) const;
+    // 0x0040ECA0 (the last argument 0): Reserve's footprint free again.
+    void Release(int x, int y, int type);
+    // 0x0040EA10: an object of its own off the map, its footprint free
+    // and its entity deleted at once.
+    void Remove(unsigned int id);
+    // 0x0040FC10: the object at (x, y) (a grown tree, a ripe plant) gives
+    // its entity back and the tile shares the type's pool.
+    void List(int x, int y, int type);
 
 private:
     struct SPool {                     // +0x20 + type * 0x84

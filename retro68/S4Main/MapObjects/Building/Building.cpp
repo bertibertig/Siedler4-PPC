@@ -768,6 +768,10 @@ void CWorkBuildingRole::LogicUpdate(CBuilding *building)
         UpdateForester(building);
         return;
     }
+    if (m_nHouseKind == 0x10 && m_nState == 3) {
+        UpdateSmallTemple(building);
+        return;
+    }
     switch (m_nState) {
     case 1:
         if (RequestInhabitant(building))
@@ -884,6 +888,30 @@ void CWorkBuildingRole::UpdateForester(CBuilding *building)
     event.data[1] = (unsigned int)plant;
     event.data[2] = m_nTargetPosition;
     worker->SetEvent(event);
+}
+
+// 0x00439810's state 3: with something on the input pile (+0x17C, the
+// wine; 0x00439A80) the servant gets event 3 {0, the building's first
+// job, 0} and the temple waits for him without an update. Not yet: the
+// selected flag (+0x58).
+void CWorkBuildingRole::UpdateSmallTemple(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    CPile *pile = !m_inputs.empty() ? static_cast<CPile *>(GetEntity(m_inputs[0])) : NULL;
+
+    if (!m_bInhabited || (building->m_nFlags & 0x1000) == 0 || pile == NULL || pile->m_nCount == 0) {
+        building->Schedule(0x1F);
+        return;
+    }
+    SEntityEvent event;
+
+    event.event = 3;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = !info->jobs.empty() ? info->jobs[0] : 0;
+    event.data[2] = 0;
+    static_cast<CSettler *>(GetEntity(m_nWorker))->SetEvent(event);
+    MarkInputs(true);
 }
 
 // 0x00436690's state 3: with room on the output piles (0x00436810: less
@@ -1281,15 +1309,16 @@ int SearchTile(int search, int x, int y)
         }
         return -1;
     }
-    case 3: {  // SEARCH_GRAIN, 0x004380E0: a ripe field
+    case 3: {  // SEARCH_GRAIN, 0x004380E0: a ripe pooled field gets an entity of its own
         IEntity *field = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
 
-        // Not yet: the harvest's object (0x00411B20 with a new id), the
-        // fields (types 0xD1, 0xD2) themselves.
-        if (field != NULL && field->m_nKind == 0x20 && (field->m_nType == 0xD1 || field->m_nType == 0xD2) &&
-            (field->m_nFlags & 0x2000000) != 0 && static_cast<IDecoObject *>(field)->m_bPooled)
-            S4Log("unported: SEARCH_GRAIN found a ripe field (0x004380E0)");
-        return 0;
+        if (field == NULL || field->m_nKind != 0x20 || (field->m_nType != 0xD1 && field->m_nType != 0xD2) ||
+            (field->m_nFlags & 0x2000000) == 0 || !static_cast<IDecoObject *>(field)->m_bPooled)
+            return 0;
+        int id = GetFreeSlot();
+
+        new CPlant(*static_cast<CPlant *>(field), id, x, y);
+        return id;
     }
     case 17:  // SEARCH_WATER, 0x004386F0
         return (gLandscape[y * g_nMapSize + x].type & 0xF0) == 0x60;
@@ -1413,8 +1442,8 @@ bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
 
 int CWorkBuildingRole::InputPile(int good)
 {
-    // gather 0x00425420: its output pile (+0x17C), whatever the good
-    if (m_nHouseKind == 6)
+    // gather 0x00425420, farm 0x00425650: its one pile (+0x17C), whatever the good
+    if (m_nHouseKind == 6 || m_nHouseKind == 8)
         return m_outputs.empty() ? 0 : m_outputs[0];
     if (m_nHouseKind != 2 && m_nHouseKind != 4 && m_nHouseKind != 5 && m_nHouseKind != 7)
         return 0;
@@ -1449,15 +1478,17 @@ void CWorkBuildingRole::GoodsArrived(CBuilding *building, int)
 }
 
 // 0x004441F0, 0x00438B00, 0x00436520, 0x00430790, 0x0042FF50, 0x004351A0,
-// 0x00442F40. Not yet: a simple house's type 0x1B,
-// the workshop's vehicle (+0x17E).
+// 0x00442F40, the small temple's 0x004396B0. Not yet: a simple house's type
+// 0x1B, the workshop's vehicle (+0x17E), the small temple's statistic
+// 0x004B7430 for a servant who comes back.
 bool CWorkBuildingRole::Enter(CBuilding *building, int id)
 {
     CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
     const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
-    // workup, production, workshop, mine: the piles start to wait for goods
-    // and the worker is at the place of the door
-    bool inside = m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 5 || m_nHouseKind == 7;
+    // workup, production, workshop, mine, small temple: the piles start to
+    // wait for goods and the worker is at the place of the door
+    bool inside = m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 5 || m_nHouseKind == 7 ||
+                  m_nHouseKind == 0x10;
 
     if (!m_bInhabited) {
         m_bInhabited = true;
@@ -1497,7 +1528,7 @@ bool CWorkBuildingRole::Enter(CBuilding *building, int id)
             m_nState = 2;
     }
     // workup: the inputs are free again (+0x48 with 0)
-    if (m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 8)
+    if (m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 8 || m_nHouseKind == 0x10)
         MarkInputs(false);
     return true;
 }

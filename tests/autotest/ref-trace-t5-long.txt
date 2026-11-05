@@ -1,0 +1,7 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 without input, for a long
+# reference (harvest, felling, later work). The port's counterpart is
+# m5-trace-t5-long.txt.
+click 630 149
+wait 2
+click 630 248
+wait 280

@@ -162,6 +162,7 @@ private:
     void UpdateFarm(CBuilding *building);
     void UpdateProduction(CBuilding *building);
     void UpdateForester(CBuilding *building);
+    void UpdateSmallTemple(CBuilding *building);
     void InitMine(CBuilding *building);
     void UpdateMine(CBuilding *building);
     void MineWork(CBuilding *building);

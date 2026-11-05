@@ -39,6 +39,13 @@ public:
     virtual void SetEvent(const SEntityEvent &) {}
     // vtable +0x10: out of the map at its Kill (KillEntity).
     virtual void OnKilled() {}
+    // vtable +0x20 (names inferred): a worker's WORK_ON_ENTITY on it is
+    // done (a tree falls a stage).
+    virtual void WorkDone(int) {}
+    // vtable +0x24: a worker took its good (RESOURCE_GATHERING).
+    virtual void TakeResource(int) {}
+    // vtable +0x3C: the good a worker gathers from it, 0 none.
+    virtual unsigned char ResourceGood() { return 0; }
 
     unsigned short m_nId;              // +0x08
     unsigned char m_nKind;             // +0x0A: 1 settler, 8 building, 0x10 pile, 0x20 object, 0x80 animal
@@ -141,6 +148,8 @@ void MapObjectsLogicUpdate();
 // 0x00476070 CMapObjectMgr::Kill: the entity is removed; its id stays taken
 // for the next 31 ticks.
 void KillEntity(unsigned int id);
+// 0x004763F0: the entity is deleted at once and its id is free.
+void DeleteEntity(unsigned int id);
 
 // The entities per 16x16 block of the map (0x009A4690), by kind: settlers,
 // vehicles, buildings, animals, piles.

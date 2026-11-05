@@ -34,10 +34,14 @@ CTree::CTree(const CTree &from, int id, int x, int y)
 }
 
 // A planted tree grows a stage every 40 updates of 31 ticks; at stage 3
-// it is grown. Not yet: the grown tree's listing (0x0040FC10), the felled
-// tree's stages 4, 9 and 10 (falling, the stump, its end 0x0040EA10).
+// it is grown and goes back to the type's pool. A felled one: stage 4 is
+// the fall (one update after its picture), 9 the stump, which turns into
+// stage 10 after two updates and fades a frame every two more. Not yet:
+// the fall's sound 0x60 (0x004F35F0, when the tile is visible).
 void CTree::LogicUpdate()
 {
+    int tile = (int)(m_nPosition >> 16) * g_nMapSize + (int)(m_nPosition & 0xFFFF);
+
     switch (m_nStage) {
     case 0:
     case 1:
@@ -47,17 +51,62 @@ void CTree::LogicUpdate()
             ++m_nStage;
             m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
             if (m_nStage == 3) {
-                g_pObjectFlags[(int)(m_nPosition >> 16) * g_nMapSize + (int)(m_nPosition & 0xFFFF)] = 0x71;
-                S4Log("unported: grown tree %u (0x0040FC10)", m_nId);
+                g_pObjectFlags[tile] = 0x71;
+                // deletes this tree
+                g_landscapeObjects.List((int)(m_nPosition & 0xFFFF), (int)(m_nPosition >> 16), m_nType);
+                return;
+            }
+        }
+        break;
+    case 4:
+        ++m_nStage;
+        m_nGrowth = 0;
+        m_nFrame = 0;
+        m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+        m_nFrames = (unsigned char)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0);
+        return;
+    case 9:
+        if (++m_nGrowth > 1) {
+            ++m_nStage;
+            m_nGrowth = 0;
+            m_nFrame = 0;
+            m_nFrames = 1;
+            m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+        }
+        break;
+    case 10:
+        if (++m_nGrowth > 1) {
+            m_nGrowth = 0;
+            ++m_nFrame;
+            if ((int)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0) - 1 < (int)m_nFrame) {
+                g_landscapeObjects.Remove(m_nId);
                 return;
             }
         }
         break;
     default:
-        S4Log("unported: tree %u stage %d (0x00412FB0)", m_nId, m_nStage);
         return;
     }
     m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+void CTree::WorkDone(int)
+{
+    if (m_nStage == 3)
+        g_pObjectFlags[(int)(m_nPosition >> 16) * g_nMapSize + (int)(m_nPosition & 0xFFFF)] = 0;
+    ++m_nStage;
+    m_nFrame = 0;
+    m_nJob = (unsigned short)(g_pGfxManager->GetObjectJob(m_nType) + m_nStage);
+    m_nFrames = (unsigned char)g_pGfxManager->GetJobFrameCount(5, m_nJob, 0);
+    if (m_nStage == 4)
+        m_nUpdateSlot = RegisterForLogicUpdate(m_nFrames - 1, m_nId);
+    if (m_nStage == 9)
+        m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+void CTree::TakeResource(int)
+{
+    WorkDone(1);
 }
 
 // 0x00412F20: one frame per tick but at stage 10.

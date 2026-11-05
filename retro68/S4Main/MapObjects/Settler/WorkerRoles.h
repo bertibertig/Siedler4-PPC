@@ -38,16 +38,19 @@ protected:
 
 class CFreeWorkerRole : public CHomeWorkerRole {   // 0x0044A520 and following, 0x0044B0B0, 0x0044AB80
 public:
-    CFreeWorkerRole() : m_nCarried(0), m_nPlant(0) {}
+    CFreeWorkerRole() : m_nCarried(0), m_bWorking(false), m_nPlant(0), m_fStepX(0.0f), m_fStepY(0.0f) {}
     void StartGoal(CSettler &settler);
     void Update(CSettler &settler);                // 0x0044A580
+    void UpdateJob(CSettler &settler);             // 0x0044AA70
     void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x0044B0E0
 
 private:
     // The home's pile for the good (its role +0x38).
     CPile *HomePile(int good);
-    unsigned char m_nCarried;          // +0x2C: the good from a GET_GOOD (the gatherers have none)
+    unsigned char m_nCarried;          // +0x2C: the good from a GET_GOOD or RESOURCE_GATHERING
+    bool m_bWorking;                   // +0x2D: at WORK_ON_ENTITY on the target
     unsigned short m_nPlant;           // +0x2E: the object to sow (event 6)
+    float m_fStepX, m_fStepY;          // +0x30, +0x34: a GO_VIRTUAL's step per tick
 };
 
 // The priests (role kind 9, vtable 0x005C7E0C, constructor 0x00452C70; file
