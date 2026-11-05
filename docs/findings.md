@@ -2156,3 +2156,10 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   linked entities, the servant at the door's place, wait 14 ticks); its update 0x00439810
   sends event 3 {0, first job, 0} when the wine pile (+0x17C, the type 1 pile) has goods.
   The big temple's Enter (0x0041CF90) does nothing.
+- The smith's product (after m5.10): house worker PUT_GOOD 4 (0x0044F070) takes, for
+  settler type 0xF (the tool and weapon smiths' worker), the good from the building role's
+  +0x17C (the production's chosen good) before the role's +0x38 pile; the other house
+  workers put down the goal's good (+0x0B, kept from the last goal that named one). Without
+  it the weaponsmith put the iron bar from his GET_GOOD back on his input pile, the pile
+  stayed full and did not ask for one at tick 3922 (T5 tick 3937's transport went to the
+  toolsmith). With it all 4135 ticks of the long reference match.

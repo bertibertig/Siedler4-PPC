@@ -393,8 +393,7 @@ CPile *CHouseWorkerRole::HomePile(int good)
 }
 
 // 0x0044F070. Not yet: state 1's settler type 0x14 (its target's +0x18),
-// state 3 (the produced good, 0x00469AC0), PUT_GOOD of type 0xF (the good
-// from the building's +0x17C).
+// state 3 (the produced good, 0x00469AC0).
 void CHouseWorkerRole::Update(CSettler &settler)
 {
     if (!CheckHome(settler))
@@ -433,6 +432,12 @@ void CHouseWorkerRole::Update(CSettler &settler)
         m_nStepTicks = (signed char)(m_nStepTicks - half);
         if (half > m_nStepTicks)
             break;
+        // the smith (settler type 0xF) puts down what his building makes
+        if (m_nState == 4 && settler.m_nType == 0xF) {
+            CBuilding *home = static_cast<CBuilding *>(GetEntity(m_nHome));
+
+            m_nGood = static_cast<CWorkBuildingRole *>(home->m_pRole)->Product();
+        }
         CPile *pile = HomePile(m_nGood);
 
         if (m_nState == 4) {

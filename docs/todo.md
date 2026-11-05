@@ -18,14 +18,15 @@ published (below). Background: findings "The logic trace", newest "Felling, the 
 
 Where it stands (last published: m5.10, tag and release m5.10):
 
-- Tutorial 1: 967 reference ticks with the original's seed and counter on the PowerBook.
-  Expected output: one different line (tick 712), three flag differences at tick 967.
+- Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
+  different line (tick 712, only with `--strict`), three flag differences at tick 967.
 - Tutorial 5, long reference `.s4ref-out/t5-long-trace.txt` (4135 ticks, no input,
   `tests/autotest/ref-trace-t5-long.txt`; port `tests/autotest/m5-trace-t5-long.txt`):
-  lines equal for ticks 1-3936, seed equal to 4030 (host). Woodcutters fell trees,
-  farmers harvest, the temple servant works in the small temple (m5.10).
-- First difference: tick 3937, a carrier's transport (event 10 from pile 515) goes to 518 in
-  the original and 523 in the port: the transport's choice of destination (item 2 below).
+  all 4135 ticks line-equal (host, after m5.10: the smith puts down his product, not the
+  iron bar he took). Woodcutters fell trees, farmers harvest, the temple servant works in
+  the small temple (m5.10).
+- Next difference: beyond the reference. Take a longer one (e.g. 8000 ticks, `wait 560` in a
+  copy of `ref-trace-t5-long.txt`) or one with player input.
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -59,10 +60,8 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The transports' choice of destination** (first difference, tick 3937: pile 515's
-   carrier goes to 518 in the original, 523 in the port). See item 2.
-2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98; tick 3937's
-   destination is the next case): output piles'
+1. **A longer reference** for Tutorial 5 (see above), then its first difference.
+2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
    offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other
    events, pile event 7. A requester whose role has no input pile scores 0 in the port (the

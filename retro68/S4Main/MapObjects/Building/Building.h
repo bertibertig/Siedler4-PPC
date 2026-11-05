@@ -149,6 +149,8 @@ public:
     int DeliveryPile(int good);
     // mine 0x00435540: it wakes up; the others' are empty
     void GoodsArrived(CBuilding *building, int good);
+    // +0x17C of a production building: the good being made
+    unsigned char Product() const { return m_nProduct; }
 
 private:
     void UpdateResidence(CBuilding *building);
