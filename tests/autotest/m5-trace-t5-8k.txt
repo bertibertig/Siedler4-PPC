@@ -1,0 +1,14 @@
+# Phase 5: the logic trace of Tutorial 5 without input over 8360 ticks.
+# Against .s4ref-out/t5-8k-trace.txt (tests/autotest/ref-trace-t5-8k.txt,
+# 8361 ticks) with tools/compare_ticks.py.
+timeout 3600
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 4135
+shot m5-trace-t5-8k-tick4135
+tick 8360
+shot m5-trace-t5-8k-tick8360
+quit

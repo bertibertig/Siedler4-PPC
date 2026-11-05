@@ -338,6 +338,72 @@ void CLandscapeObjectMgr::Remove(unsigned int id)
     DeleteEntity(id);
 }
 
+bool CLandscapeObjectMgr::IsFading(int tile) const
+{
+    IEntity *entity = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+    return entity != NULL && entity->m_nKind == 0x20 && entity->m_nType > 0xC0 && entity->m_nType < 0xD1;
+}
+
+int CLandscapeObjectMgr::Clear(int x, int y)
+{
+    int tile = y * g_nMapSize + x;
+    unsigned int id = g_pFixedLayer[tile];
+    IEntity *entity = id != 0 ? GetEntity(id) : NULL;
+
+    if (id == 0)
+        return 0;
+    if (entity == NULL || entity->m_nKind != 0x20)
+        return -1;
+    if (static_cast<IDecoObject *>(entity)->m_bPooled) {
+        g_pFixedLayer[tile] = 0;
+        Release(x, y, entity->m_nType);
+    } else {
+        Remove(id);
+    }
+    g_pObjectFlags[tile] = 0;
+    return 1;
+}
+
+// The pooled plants share stage 3's job (the object's first + 3); one whose
+// job is the last withered one (+ the stages it skips) leaves the tile.
+void CLandscapeObjectMgr::Age(int tile)
+{
+    IEntity *entity = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+    if (entity == NULL || entity->m_nKind != 0x20 || !static_cast<IDecoObject *>(entity)->m_bPooled)
+        return;
+    int stages;
+
+    switch (entity->m_nType) {
+    case 0xA2:
+    case 0xD3:
+        stages = 1;
+        break;
+    case 0xD1:
+    case 0xD2:
+    case 0xFF:
+        stages = 2;
+        break;
+    default:
+        return;
+    }
+    CPlant *plant = static_cast<CPlant *>(entity);
+    int x = tile % g_nMapSize, y = tile / g_nMapSize;
+
+    if (plant->m_nJob == g_pGfxManager->GetObjectJob(plant->m_nType) + 3 + stages) {
+        Clear(x, y);
+        return;
+    }
+    int id = GetFreeSlot();
+
+    if (id == -1)
+        return;
+    CPlant *copy = new CPlant(*plant, id, x, y);
+
+    copy->TakeResource(stages);
+}
+
 void CLandscapeObjectMgr::List(int x, int y, int type)
 {
     unsigned int id = g_pFixedLayer[y * g_nMapSize + x];

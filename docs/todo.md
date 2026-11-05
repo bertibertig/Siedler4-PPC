@@ -8,7 +8,7 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-05 after m5.10, for the next session)
+## Start here: Phase 5 (updated 2026-11-05 after m5.11, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
@@ -16,24 +16,25 @@ logic trace, reconstruct what the original does there (`s4-re`), run, compare; a
 counts as done when it matches on the PowerBook. Each milestone is documented and
 published (below). Background: findings "The logic trace", newest "Felling, the plant pool and the small temple".
 
-Where it stands (last published: m5.10, tag and release m5.10):
+Where it stands (last published: m5.11, tag and release m5.11):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
   different line (tick 712, only with `--strict`), three flag differences at tick 967.
-- Tutorial 5, long reference `.s4ref-out/t5-long-trace.txt` (4135 ticks, no input,
-  `tests/autotest/ref-trace-t5-long.txt`; port `tests/autotest/m5-trace-t5-long.txt`):
-  all 4135 ticks line-equal (host, after m5.10: the smith puts down his product, not the
-  iron bar he took). Woodcutters fell trees, farmers harvest, the temple servant works in
-  the small temple (m5.10).
-- Next difference: beyond the reference. Take a longer one (e.g. 8000 ticks, `wait 560` in a
-  copy of `ref-trace-t5-long.txt`) or one with player input.
+- Tutorial 5, reference `.s4ref-out/t5-8k-trace.txt` (8361 ticks, no input,
+  `tests/autotest/ref-trace-t5-8k.txt`, 600 s of trace; port `tests/autotest/m5-trace-t5-8k.txt`,
+  ~15 min on the host): all 8360 ticks line-equal and seed-equal (host, 2026-11-05). The
+  first 4135 ticks are the same as `.s4ref-out/t5-long-trace.txt` (the original is
+  deterministic). In after m5.10: the smith's product, the animal ranch (kind 3), the
+  ground pass's ageing plants and object removal, the AI resource map's sweep.
+- Next difference: beyond 8361 ticks or with player input; a longer reference needs a
+  longer trace (the `wait` in a copy of `ref-trace-t5-8k.txt`, the seconds to `ref_trace.sh`).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
 # stderr goes to the log). Expect "Init tail: equal" and the numbers above.
 tools/host_run.sh --build-only
-S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-long.txt timeout 1800 tools/host_run.sh   # ~7 min
-tools/compare_ticks.py .s4ref-out/t5-long-trace.txt S4TRACE.txt --ticks 4135
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-8k.txt timeout 2400 tools/host_run.sh   # ~15 min
+tools/compare_ticks.py .s4ref-out/t5-8k-trace.txt S4TRACE.txt --ticks 8360
 S4_HOST_SCRIPT=tests/autotest/m5-long-t1.txt timeout 400 tools/host_run.sh
 tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 967 --ignore PostAIEvent
 tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
@@ -41,7 +42,7 @@ tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
 cmake --build retro68/build-german-debug -j8
 cmake --build retro68/build-profile-nolog -j8
 # PowerBook (machine powerbook-g3-s4; the same trace comparisons on OUT/S4TRACE.txt):
-python3 tools/machw.py autotest tests/autotest/m5-trace-t5-long.txt --build retro68/build-german-debug --out OUT  # ~6 min, keep hands off the PowerBook
+python3 tools/machw.py autotest tests/autotest/m5-trace-t5-8k.txt --build retro68/build-german-debug --out OUT  # ~11 min, keep hands off the PowerBook
 python3 tools/machw.py autotest tests/autotest/m5-long-t1.txt --build retro68/build-german-debug --out OUT
 python3 tools/machw.py autotest tests/autotest/m5-soldiers-perf.txt --build retro68/build-profile-nolog --out OUT
 tools/s4prof_report.py OUT/S4PROF.csv
@@ -60,7 +61,10 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **A longer reference** for Tutorial 5 (see above), then its first difference.
+1. **Beyond the 8k reference** (see above): a longer one or one with player input, then
+   its first difference. Stand-ins from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture
+   only), the resource map's 3x3 sums (0x0050E430) and its incremental update (PostAIEvent
+   type 2, 0x0050E9A0; no such event in T5), the AI's update besides the sweep (0x0050AFC0).
 2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
    offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other

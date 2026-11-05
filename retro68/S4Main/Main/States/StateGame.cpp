@@ -30,6 +30,7 @@
 #include "Main/InputProcessor.h"
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Animal/AnimalMgr.h"
+#include "AI/AI_ResourceMap.h"
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
@@ -234,9 +235,9 @@ int gGroundX, gGroundY;
 
 // 0x004B2DE0: per tick edge * edge / 2000 tiles, every 13th: a path's wear
 // fades, a fish (the tile's objects flags, low nibble, high nibble clear)
-// moves to a random neighbour with water and fish, and the tile's object
-// may age. Not yet: 0x0040FC80 / 0x0040FCC0, the objects 0xC1-0xD0 removed
-// and the bushes' growth.
+// moves to a random neighbour with water and fish, and with a draw below
+// 0x11EB an object 0xC1-0xD0 leaves the tile, below 0x1EB8 a pooled ripe
+// plant on it ages (0x0040FCC0).
 void UpdateGround()
 {
     const int edge = gLandscapeSize;
@@ -267,7 +268,12 @@ void UpdateGround()
                 }
             }
         }
-        g_gameLogic.Random();
+        unsigned int random = g_gameLogic.Random();
+
+        if (random < 0x11EB && g_landscapeObjects.IsFading(tile))
+            g_pFixedLayer[tile] = 0;
+        if (random < 0x1EB8)
+            g_landscapeObjects.Age(tile);
     }
 }
 
@@ -297,6 +303,7 @@ void LogicTick()
     EcoSectorsUpdate();
     UpdateGround();
     TraceRun("AI::Update()");
+    ResourceMapUpdate();
     TraceRun("Tiling::Update()");
     if (g_pFogging != NULL)
         g_pFogging->Tick(gTick);

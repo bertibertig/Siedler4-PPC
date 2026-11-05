@@ -2163,3 +2163,35 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   it the weaponsmith put the iron bar from his GET_GOOD back on his input pile, the pile
   stayed full and did not ask for one at tick 3922 (T5 tick 3937's transport went to the
   toolsmith). With it all 4135 ticks of the long reference match.
+
+## The animal ranch, ageing plants and the resource map (after m5.10, 2026-11-05)
+
+- Reference `tests/autotest/ref-trace-t5-8k.txt` (Tutorial 5 without input, 600 s): 8361
+  ticks; its first 4135 equal the 300 s reference line by line (the original is
+  deterministic for the same input).
+- Watching the RNG (`s4ref.sh rngwatch`) and the port's draws side by side (the caller of
+  each `Random()`) finds a draw the port lacks: compare the counts per caller in the tick.
+  `s4ref.sh bpwatch` on 0x00413A50 (the animal's step, arg = direction, [ecx+8] = id) and
+  the same log in the port find a walk that went elsewhere without a trace line.
+- HOUSE_KIND_ANIMALRANCH is kind 3 (0x00424AF0 makes CAnimalRanchRole, vtable 0x005C41C0):
+  the workup's piles, Enter, InputPile and MarkInputs, its own Init 0x0041D0C0 and update
+  0x0041D140. Init: one animal (+0x190), patch 0 = the building's first direction entry
+  (0x00586090) + 1 + animals, the flag's tile ground |= 7 and blocking |= 2. State 3 with
+  goods on every input: the pig ranch (type 12) with room on its output pile sends event 3
+  {0, job 0, 0} to the worker and with a draw above 0x3AE1 adds an animal (up to 6); with
+  6 it puts a pig onto its output pile itself (one animal less) and waits 31 ticks. The
+  donkey ranch (type 13): event 3, then a draw below 0x4000 adds an animal up to 3, with 3
+  a donkey (settler 0x3C) leaves at the flag when the tile is walkable and free.
+- The ground pass 0x004B2DE0 uses its per-tile draw: below 0x11EB an object 0xC1-0xD0
+  (0x0040FC80) leaves the fixed layer; below 0x1EB8 0x0040FCC0(tile, 0) ages a pooled
+  ripe plant: a copy of its own (0x00411B20) that withers by 1 (0xA2, 0xD3) or 2 (0xD1,
+  0xD2, 0xFF) stages (+0x24), or, when the pooled one's job is already the last (first job
+  + 3 + those stages: 0x182, 0x1B6, 0x1BC, 0x1C1, 0x204), 0x004105E0 clears the tile.
+  Object first jobs: 0xA2 0x17E, 0xD1 0x1B1, 0xD2 0x1B7, 0xD3 0x1BD, 0xFF 0x1FF.
+- The AI resource map (0x007DB3A8, 0x2A bytes per block) is counted again by a sweep in
+  the AI's update (0x0050AFC0 -> 0x0050E890): (blocks^2 + 47) / 48 blocks per tick from
+  where it stopped, each 0x0050E390 (the object flags' amounts) and 0x0050E430 (the 3x3
+  sums at +0x10). The animals' BlockFits (0x004187D0) reads the block's own tree count
+  (+0x0E): without the sweep a deer chose another way (T5 tick 5404). PostAIEvent type 2
+  (0x0050B0F0 -> 0x0050E9A0) updates a block when a tile's object flags change; T5 posts
+  none.

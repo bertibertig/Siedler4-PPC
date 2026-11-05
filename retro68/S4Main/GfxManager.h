@@ -57,6 +57,10 @@ public:
     // of settler type in the tribe's file (0x14 + tribe); 0 for an empty
     // job, 1 when the file is not loaded.
     int GetSettlerFirstJob(int tribe, int type);
+    // 0x00586090 (0x00587D60 for files 10-0x13): the first direction entry
+    // of building type's job in the tribe's building file (10 + tribe), the
+    // number a patch names.
+    int GetBuildingFirstDirection(int tribe, int type);
     // 0x00586050: the first job of animal type in Gfx file 8.
     int GetAnimalFirstJob(int type);
     // 0x005866B0: image frame (0 past the end) of job, direction direction

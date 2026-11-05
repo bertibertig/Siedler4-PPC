@@ -113,7 +113,7 @@ int HouseKind(const char *text, const char *to)
         const char *name;
         int kind;
     } kKinds[] = {
-        {"BUILDINGSITE", 0}, {"SIMPLE", 1}, {"WORKUP", 2}, {"ANIMALRANCH", 2}, {"PRODUCTION", 4}, {"WORKSHOP", 5}, {"GATHER", 6},
+        {"BUILDINGSITE", 0}, {"SIMPLE", 1}, {"WORKUP", 2}, {"ANIMALRANCH", 3}, {"PRODUCTION", 4}, {"WORKSHOP", 5}, {"GATHER", 6},
         {"MINE", 7}, {"FARM", 8}, {"LOOKOUTTOWER", 9}, {"MILITARY", 10}, {"BARRACK", 0xB},
         {"STORAGE", 0xC}, {"TRADE", 0xD}, {"RESIDENCE", 0xE}, {"CASTLE", 0xF}, {"SMALLTEMPLE", 0x10},
         {"BIGTEMPLE", 0x11}, {"DARKTEMPLE", 0x12}, {"EYECATCHER", 0x13}, {"MUSHROOMFARM", 0x14},
@@ -581,7 +581,7 @@ namespace {
 // 0x00424AF0's roles whose +0x18 makes piles.
 bool HasPiles(int kind)
 {
-    return kind == 2 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 0xB ||
+    return kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 0xB ||
            kind == 0xC || kind == 0xD || kind == 0x10;
 }
 
@@ -621,7 +621,8 @@ bool FreeTileInSector(int &x, int &y)
 // The roles whose update starts with asking for the worker.
 bool HasWorker(int kind)
 {
-    return kind == 1 || kind == 2 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 || kind == 0x10;
+    return kind == 1 || kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8 ||
+           kind == 0x10;
 }
 
 }  // namespace
@@ -703,6 +704,22 @@ void CWorkBuildingRole::Init(CBuilding *building)
         m_nState = 3;
     if (m_nHouseKind == 7)
         InitMine(building);
+    if (m_nHouseKind == 3)
+        InitRanch(building);
+}
+
+// 0x0041D0C0, after the workup's 0x00444070: one animal in the pen (patch 0
+// the building's first picture + 1 + animals) and the flag's tile an object
+// for the walkers. Not yet: +0x9C = 1, +0x9E = 0 (read by nothing ported).
+void CWorkBuildingRole::InitRanch(CBuilding *building)
+{
+    int tile = (int)(building->m_nFlagPosition >> 16) * g_nMapSize + (int)(building->m_nFlagPosition & 0xFFFF);
+
+    m_nAnimals = 1;
+    m_patches[0][0] = (unsigned int)(g_pGfxManager->GetBuildingFirstDirection(building->m_nOwner & 0xF,
+                                                                              building->m_nType) + 1 + m_nAnimals);
+    g_pWalkFlags[tile] |= 7;
+    g_pBlocking[tile] |= 2;
 }
 
 // 0x00434FC0's end, 0x004355F0: ten tries before the first meal, the food
@@ -796,6 +813,10 @@ void CWorkBuildingRole::LogicUpdate(CBuilding *building)
         }
         if (m_nHouseKind == 2) {
             UpdateWorkup(building);
+            return;
+        }
+        if (m_nHouseKind == 3) {
+            UpdateRanch(building);
             return;
         }
         building->Schedule(0x1F);
@@ -1218,6 +1239,80 @@ void CWorkBuildingRole::UpdateWorkup(CBuilding *building)
     MarkInputs(true);
 }
 
+// 0x0041D140's state 3 (CAnimalRanchRole, vtable 0x005C41C0), with goods on
+// every input pile (0x00444650):
+// - the pig ranch (type 12) with room on the output pile: up to 5 animals
+//   the worker gets event 3 {0, the building's job, 0}, then a draw above
+//   0x3AE1 adds an animal to the pen; with 6 the ranch puts one onto the
+//   output pile itself and waits 31 ticks.
+// - the donkey ranch (type 13): event 3, then a draw below 0x4000 adds an
+//   animal up to 3; with 3 a donkey (settler type 0x3C) leaves at the flag
+//   when its tile is walkable and free.
+void CWorkBuildingRole::UpdateRanch(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    bool ready = m_bInhabited && (building->m_nFlags & 0x1000) != 0;
+    int tribe = building->m_nOwner & 0xF;
+
+    for (size_t i = 0; ready && i < m_inputs.size(); ++i) {
+        CPile *pile = static_cast<CPile *>(GetEntity(m_inputs[i]));
+
+        if (pile->m_nCount <= pile->m_nReserved)
+            ready = false;
+    }
+    if (!ready || (building->m_nBuildingType != 0xC && building->m_nBuildingType != 0xD)) {
+        building->Schedule(0x1F);
+        return;
+    }
+    SEntityEvent event;
+
+    event.event = 3;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = info->jobs.empty() ? 0 : info->jobs[0];
+    event.data[2] = 0;
+    if (building->m_nBuildingType == 0xC) {
+        CPile *output = m_outputs.empty() ? NULL : static_cast<CPile *>(GetEntity(m_outputs[0]));
+
+        if (output == NULL || output->m_nCount >= 8) {
+            building->Schedule(0x1F);
+            return;
+        }
+        if (m_nAnimals >= 6) {
+            --m_nAnimals;
+            m_patches[0][0] = (unsigned int)(g_pGfxManager->GetBuildingFirstDirection(tribe, building->m_nType) + 1 +
+                                             m_nAnimals);
+            output->AddGoods(1);
+            building->Schedule(0x1F);
+            return;
+        }
+        GetEntity(m_nWorker)->SetEvent(event);
+        if (g_gameLogic.Random() > 0x3AE1) {
+            ++m_nAnimals;
+            m_patches[0][0] = (unsigned int)(g_pGfxManager->GetBuildingFirstDirection(tribe, building->m_nType) + 1 +
+                                             m_nAnimals);
+        }
+        MarkInputs(true);
+        return;
+    }
+    GetEntity(m_nWorker)->SetEvent(event);
+    MarkInputs(true);
+    if (g_gameLogic.Random() >= 0x4000)
+        return;
+    if (m_nAnimals < 3) {
+        ++m_nAnimals;
+    } else {
+        int x = (int)(building->m_nFlagPosition & 0xFFFF), y = (int)(building->m_nFlagPosition >> 16);
+        int tile = y * g_nMapSize + x;
+
+        if ((g_pBlocking[tile] & 1) != 0 || g_pMovingLayer[tile] != 0)
+            return;
+        --m_nAnimals;
+        AddSettler(x, y, building->m_nOwner >> 4, 0x3C);
+    }
+    m_patches[0][0] = (unsigned int)(g_pGfxManager->GetBuildingFirstDirection(tribe, building->m_nType) + 1 + m_nAnimals);
+}
+
 void CWorkBuildingRole::MarkInputs(bool on)
 {
     // the farm's 0x00430480: its pile (+0x17C); production 0x00437310:
@@ -1445,7 +1540,7 @@ int CWorkBuildingRole::InputPile(int good)
     // gather 0x00425420, farm 0x00425650: its one pile (+0x17C), whatever the good
     if (m_nHouseKind == 6 || m_nHouseKind == 8)
         return m_outputs.empty() ? 0 : m_outputs[0];
-    if (m_nHouseKind != 2 && m_nHouseKind != 4 && m_nHouseKind != 5 && m_nHouseKind != 7)
+    if (m_nHouseKind != 2 && m_nHouseKind != 3 && m_nHouseKind != 4 && m_nHouseKind != 5 && m_nHouseKind != 7)
         return 0;
     for (size_t i = 0; i < m_inputs.size(); ++i) {
         if (static_cast<CPile *>(GetEntity(m_inputs[i]))->m_nGood == good)
@@ -1487,7 +1582,7 @@ bool CWorkBuildingRole::Enter(CBuilding *building, int id)
     const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
     // workup, production, workshop, mine, small temple: the piles start to
     // wait for goods and the worker is at the place of the door
-    bool inside = m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 5 || m_nHouseKind == 7 ||
+    bool inside = m_nHouseKind == 2 || m_nHouseKind == 3 || m_nHouseKind == 4 || m_nHouseKind == 5 || m_nHouseKind == 7 ||
                   m_nHouseKind == 0x10;
 
     if (!m_bInhabited) {
@@ -1528,7 +1623,7 @@ bool CWorkBuildingRole::Enter(CBuilding *building, int id)
             m_nState = 2;
     }
     // workup: the inputs are free again (+0x48 with 0)
-    if (m_nHouseKind == 2 || m_nHouseKind == 4 || m_nHouseKind == 8 || m_nHouseKind == 0x10)
+    if (m_nHouseKind == 2 || m_nHouseKind == 3 || m_nHouseKind == 4 || m_nHouseKind == 8 || m_nHouseKind == 0x10)
         MarkInputs(false);
     return true;
 }

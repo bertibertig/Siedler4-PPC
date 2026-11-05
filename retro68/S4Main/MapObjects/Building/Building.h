@@ -129,7 +129,7 @@ class CWorkBuildingRole : public CEyeCatcherRole {
 public:
     explicit CWorkBuildingRole(int kind)
         : m_nHouseKind(kind), m_nDelta(0), m_nState(0), m_nWait(0), m_nSettlers(0), m_bInhabited(false), m_nWorker(0),
-          m_nTarget(0), m_nTargetPosition(0), m_bNothingFound(false), m_nJobTurn(0), m_nProduct(0), m_nLastOrder(0), m_nResource(0),
+          m_nTarget(0), m_nTargetPosition(0), m_bNothingFound(false), m_nJobTurn(0), m_nProduct(0), m_nLastOrder(0), m_nAnimals(0), m_nResource(0),
           m_nCharges(10),
           m_nEmpty(0)
     {
@@ -157,6 +157,8 @@ private:
     void UpdateBigTemple(CBuilding *building);
     void UpdateGather(CBuilding *building);
     void UpdateWorkup(CBuilding *building);
+    void InitRanch(CBuilding *building);
+    void UpdateRanch(CBuilding *building);
     // workup 0x00444970 (role +0x48): the input piles' flag 0x10 while the
     // worker uses them.
     void MarkInputs(bool on);
@@ -186,6 +188,7 @@ private:
     unsigned char m_nProduct;          // +0x17C (production): the good being made
     unsigned char m_nLastOrder;        // +0x17D (production): the index of the last ordered one
     std::vector<unsigned char> m_produce;   // +0x1A4 (production): the goods of its output piles
+    unsigned char m_nAnimals;          // +0x190 (animal ranch): the animals in the pen
     unsigned char m_nResource;         // +0x17C (mine): the resource layer's type, 0x10-0x50
     unsigned char m_nCharges;          // +0x17D (mine): tries left from the food eaten
     signed char m_history[15];         // +0x1A8 (mine): 100 a find, 0 none, the latest last

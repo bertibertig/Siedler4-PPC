@@ -129,6 +129,14 @@ public:
     // 0x0040FC10: the object at (x, y) (a grown tree, a ripe plant) gives
     // its entity back and the tile shares the type's pool.
     void List(int x, int y, int type);
+    // 0x0040FC80: the tile's object is one of types 0xC1-0xD0.
+    bool IsFading(int tile) const;
+    // 0x0040FCC0 (the second argument 0): a pooled ripe plant on the tile
+    // ages, the tile gets a copy of its own that withers (TakeResource).
+    void Age(int tile);
+    // 0x004105E0 (the last argument 0): the tile's object goes; a pooled
+    // one only from the tile, its footprint free; 1 done, 0 nothing there.
+    int Clear(int x, int y);
 
 private:
     struct SPool {                     // +0x20 + type * 0x84

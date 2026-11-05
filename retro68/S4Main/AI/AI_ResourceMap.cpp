@@ -8,6 +8,10 @@
 namespace {
 
 SResourceBlock *gBlocks;
+// 0x00805EBC, 0x00805EB8: the sweep's next block; 0x00805E28 blocks per
+// update, 0x00805E3C blocks per line; 0x00805EC0 on after the first count.
+int gSweepX, gSweepY, gSweepCount, gBlocksPerLine;
+bool gSweeping;
 
 // 0x0050DFD0 (0x00805E74): the land class per high nibble of the tile's type.
 int LandClass(unsigned char type)
@@ -113,6 +117,11 @@ void ResourceMapInit()
     memset(gBlocks, 0, sizeof(SResourceBlock) * kResourceBlocksPerLine * kResourceBlocksPerLine);
     int blocks = g_nMapSize >> 4;
 
+    gBlocksPerLine = blocks;
+    gSweepCount = (blocks * blocks + 0x2F) / 0x30;
+    gSweepX = gSweepY = 0;
+    gSweeping = true;
+
     for (int y = 0; y < blocks; ++y) {
         for (int x = 0; x < blocks; ++x) {
             CountResources(x, y);
@@ -122,8 +131,27 @@ void ResourceMapInit()
     }
 }
 
+// 0x0050E890 (from the AI's update 0x0050AFC0): the next blocks' resources
+// counted again (0x0050E900 -> 0x0050E390), the whole map every 48 updates.
+// Not yet: the 3x3 sums around each (0x0050E430, +0x10), read by nothing
+// ported.
+void ResourceMapUpdate()
+{
+    if (!gSweeping || gBlocks == NULL)
+        return;
+    for (int count = gSweepCount; count > 0; --count) {
+        CountResources(gSweepX, gSweepY);
+        if (++gSweepX >= gBlocksPerLine) {
+            gSweepX = 0;
+            if (++gSweepY >= gBlocksPerLine)
+                gSweepY = 0;
+        }
+    }
+}
+
 void ResourceMapShutdown()
 {
+    gSweeping = false;
     delete[] gBlocks;
     gBlocks = NULL;
 }

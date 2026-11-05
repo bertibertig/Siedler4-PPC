@@ -354,13 +354,13 @@ S4_Main.exe,0x0040ECA0,CLandscapeObjectMgr::Release,MapObjects/DecoObject.cpp,pa
 S4_Main.exe,0x0040EE20,PlantObjectType,MapObjects/DecoObject.cpp,reconstructed,
 S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; CMushroom/0xD8/0xD9 and loading missing
 S4_Main.exe,0x0040FC10,CLandscapeObjectMgr::List,MapObjects/DecoObject.cpp,reconstructed,name inferred
-S4_Main.exe,0x0040FC80,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x0040FCC0,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x0040FC80,CLandscapeObjectMgr::IsFading,MapObjects/DecoObject.cpp,reconstructed,inferred name
+S4_Main.exe,0x0040FCC0,CLandscapeObjectMgr::Age,MapObjects/DecoObject.cpp,partial,inferred name; second argument 0 only
 S4_Main.exe,0x004100E0,CLandscapeObjectMgr::LoadObjectInfo,MapObjects/DecoObject.cpp,partial,pingPong only
 S4_Main.exe,0x0041055A,Catch@0041055a,,library,region
 S4_Main.exe,0x00410590,,?class:CStateGame..class:CDarkTribe,unknown,gap
 S4_Main.exe,0x004105D0,,,library,region
-S4_Main.exe,0x004105E0,,?class:CStateGame..class:CDarkTribe,unknown,gap
+S4_Main.exe,0x004105E0,CLandscapeObjectMgr::Clear,MapObjects/DecoObject.cpp,partial,inferred name; last argument 0 only
 S4_Main.exe,0x00410690,,?class:CStateGame..class:CDarkTribe,unknown,gap
 S4_Main.exe,0x00410740,,DarkTribe.cpp?,unknown,class=CDarkTribe callers
 S4_Main.exe,0x00410800,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException callers
@@ -752,6 +752,8 @@ S4_Main.exe,0x0041CF40,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x0041CFF0,,AnimalRanchRole.cpp?,unknown,class=CAnimalRanchRole vtable
 S4_Main.exe,0x0041D010,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x0041D050,,AnimalRanchRole.cpp?,unknown,class=CAnimalRanchRole vtable
+S4_Main.exe,0x0041D0C0,CAnimalRanchRole::Init,MapObjects/Building/Building.cpp,reconstructed,inferred; port CWorkBuildingRole::InitRanch (kind 3)
+S4_Main.exe,0x0041D140,CAnimalRanchRole::LogicUpdate,MapObjects/Building/Building.cpp,reconstructed,inferred; port CWorkBuildingRole::UpdateRanch (state 3); +0x9C/+0x9E not yet
 S4_Main.exe,0x0041D530,,?class:CAnimalRanchRole..class:CBarrackRole,unknown,gap
 S4_Main.exe,0x0041D540,,?class:CAnimalRanchRole..class:CBarrackRole,unknown,gap
 S4_Main.exe,0x0041D570,,?class:CAnimalRanchRole..class:CBarrackRole,unknown,gap
@@ -3427,7 +3429,7 @@ S4_Main.exe,0x004B29B0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004B29E0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004B2A20,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004B2D00,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004B2DE0,UpdateGround,Main/States/StateGame.cpp,partial,"0x0040FC80, 0x0040FCC0 not yet"
+S4_Main.exe,0x004B2DE0,UpdateGround,Main/States/StateGame.cpp,reconstructed,
 S4_Main.exe,0x004B2F90,,?class:CStateGame..class:$07::?$TStaticConfigIntArray,unknown,gap
 S4_Main.exe,0x004B2FA0,,?class:CStateGame..class:$07::?$TStaticConfigIntArray,unknown,gap
 S4_Main.exe,0x004B2FD0,,?class:CStateGame..class:$07::?$TStaticConfigIntArray,unknown,gap
@@ -5470,7 +5472,7 @@ S4_Main.exe,0x0050E430,,?AI/AI_ResourceMap.cpp..class:CAIMain,unknown,gap
 S4_Main.exe,0x0050E530,CResourceMap::CountGround,AI/AI_ResourceMap.cpp,reconstructed,
 S4_Main.exe,0x0050E6A0,CResourceMap::CountLand,AI/AI_ResourceMap.cpp,reconstructed,part: steepness
 S4_Main.exe,0x0050E880,,?AI/AI_ResourceMap.cpp..class:CAIMain,unknown,gap
-S4_Main.exe,0x0050E890,,AIMain.cpp?,unknown,class=CAIMain callers
+S4_Main.exe,0x0050E890,ResourceMapUpdate,AI/AI_ResourceMap.cpp,partial,inferred name; without the 3x3 sums 0x0050E430
 S4_Main.exe,0x0050E900,,?class:CAIMain..class:CAIConfigIntEx,unknown,gap
 S4_Main.exe,0x0050E9A0,,?class:CAIMain..class:CAIConfigIntEx,unknown,gap
 S4_Main.exe,0x0050EAC0,,?class:CAIMain..class:CAIConfigIntEx,unknown,gap
@@ -7138,7 +7140,7 @@ S4_Main.exe,0x00585FC0,CGfxManager::GetSettlerFirstJob,GfxManager.cpp,reconstruc
 S4_Main.exe,0x00586030,CGfxManager::GetObjectJob,GfxManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x00586050,CGfxManager::GetAnimalFirstJob,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00586070,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586090,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00586090,CGfxManager::GetBuildingFirstDirection,GfxManager.cpp,reconstructed,inferred name; building files via 0x00587D60
 S4_Main.exe,0x005860C0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005860E0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586100,,GfxManager.cpp,unknown,range

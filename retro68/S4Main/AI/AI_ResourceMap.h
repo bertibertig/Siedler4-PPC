@@ -24,6 +24,8 @@ enum { kResourceBlocksPerLine = 0x40 };
 // 0x0050E280: from the map as it is loaded now.
 void ResourceMapInit();
 void ResourceMapShutdown();
+// 0x0050E890: a share of the blocks counted again, per AI update.
+void ResourceMapUpdate();
 SResourceBlock &ResourceBlockAt(int blockX, int blockY);
 
 #endif

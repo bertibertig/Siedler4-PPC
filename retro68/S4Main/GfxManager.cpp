@@ -257,6 +257,16 @@ int CGfxManager::GetObjectJob(int type)
     return (int)((Entry(m_typeIndex[file], m_typeIndexSize[file], 0x14 + type * 4) - 0x14) >> 2);
 }
 
+// 0x00586090
+int CGfxManager::GetBuildingFirstDirection(int tribe, int type)
+{
+    int file = tribe + 10;
+
+    if (!Ready(file) || m_jobIndex[file] == NULL)
+        return 0;
+    return (int)((Entry(m_jobIndex[file], m_jobIndexSize[file], 0x14 + type * 4) - 0x14) >> 2);
+}
+
 // 0x00585FC0
 int CGfxManager::GetSettlerFirstJob(int tribe, int type)
 {
