@@ -911,7 +911,7 @@ S4_Main.exe,0x00426AB0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AD0,CBuildingMgr::LoadBuildings,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,partial,stock checks not yet
 S4_Main.exe,0x00426D90,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00427610,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00427610,,BuildingRole.cpp?,unknown,placement check + building site (net message 5025 -> (x,y,player,type,1)); next
 S4_Main.exe,0x00427DD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00427E30,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00428250,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -2591,11 +2591,14 @@ S4_Main.exe,0x004850B0,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x00485230,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485460,,GameScriptManager.cpp?,unknown,class=CGameScriptManager callers
 S4_Main.exe,0x00485750,LuaGoodsAmount,Script/ScriptObjects.cpp,partial,name inferred; stand-in: sectors stock
+S4_Main.exe,0x00486060,LuaMapSetScreenPos,Script/ScriptTutorial.cpp,done,event 0x13 -> 0x004CAA30
 S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D00,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
+S4_Main.exe,0x00486EF0,LuaTutorialPressButton,Script/ScriptTutorial.cpp,done,Tutorial.PressButton(dialog,control) -> SelectControl
 S4_Main.exe,0x00486F80,Tutorial.DisableExcept,Script/ScriptTutorial.cpp,reconstructed,Lua
+S4_Main.exe,0x004871E0,LuaTutorialSetZoom,Script/ScriptTutorial.cpp,done,event 0x12 (CStateGame: zoom stand-in)
 S4_Main.exe,0x00487440,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x004875F0,RegisterLuaConstants,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
 S4_Main.exe,0x00487750,RegisterLuaTables,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
@@ -3632,7 +3635,7 @@ S4_Main.exe,0x004B7AD0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B10,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B40,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B70,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
-S4_Main.exe,0x004B7BB0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x004B7BB0,CNetInputProcessor::Process,Main/InputProcessor.cpp,partial,name from trace; 0x1396 only (5025 -> 0x00427610 next)
 S4_Main.exe,0x004B87F0,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
 S4_Main.exe,0x004B8800,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
 S4_Main.exe,0x004B8830,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
@@ -3749,11 +3752,11 @@ S4_Main.exe,0x004BBDA0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDB0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDE0,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004BBDF0,,?class:CEntityEvent..class:CStateGame,unknown,gap
-S4_Main.exe,0x004BBE30,GuiLockInit,Gui/GameGui.cpp,partial,name inferred; status callback part
+S4_Main.exe,0x004BBE30,GuiLockInit,Gui/GameGui.cpp,partial,name inferred; status callback; registers 0x007B3F98
 S4_Main.exe,0x004BBF10,ControlStatus,Gui/GameGui.cpp,reconstructed,name inferred; GUI status callback
 S4_Main.exe,0x004BBFD0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004BC020,GuiLockRefresh,Gui/GameGui.cpp,reconstructed,name inferred
-S4_Main.exe,0x004BC040,,Tutorial.cpp?,unknown,class=CTutorial vtable
+S4_Main.exe,0x004BC040,CScriptEventsHandle::OnEvent,Gui/GameGui.cpp,partial,name inferred (object 0x007B3F98 vtable 0x005D7FBC); 0x275/0x276 -> COMMAND 0x6B0/0x6AF only
 S4_Main.exe,0x004BC580,,Tutorial.cpp?,unknown,class=CTutorial calls
 S4_Main.exe,0x004BC620,,Tutorial.cpp?,unknown,class=CTutorial calls
 S4_Main.exe,0x004BC6D0,GuiLockReset,Gui/GameGui.cpp,reconstructed,name inferred
@@ -3984,7 +3987,7 @@ S4_Main.exe,0x004C7580,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C7590,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75C0,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75D0,,Main/States/StateGameII.cpp,unknown,range
-S4_Main.exe,0x004C75F0,,Main/States/StateGameII.cpp,unknown,class=CStateGame path
+S4_Main.exe,0x004C75F0,CStateGame::OnEvent,Main/States/StateGame.cpp,partial,camera; selection; GUI input +0x1F (events 7-10); 0x12 zoom stand-in; 0x13 SetScreenPos
 S4_Main.exe,0x004CA690,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
@@ -6614,7 +6617,7 @@ S4_Main.exe,0x00560940,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unk
 S4_Main.exe,0x00560960,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560AA0,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560C70,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
-S4_Main.exe,0x00560D90,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
+S4_Main.exe,0x00560D90,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,event 0x25A: opens the panel dialog by the page struct (+4 kind, +8 page: 0x1C build pages 0-4 -> dialogs 9 0xB 0xA 0xC 0xD)
 S4_Main.exe,0x00561270,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00561430,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x005618F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -6734,9 +6737,9 @@ S4_Main.exe,0x0056D4C0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D4D0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D500,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D510,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056D530,TextWindowOpen,Gui/GameGui.cpp,partial,name inferred; fonts; event 0x276 open
+S4_Main.exe,0x0056D530,TextWindowOpen,Gui/GameGui.cpp,done,name inferred; fonts; event 0x276 on open (in TextWindowCallback case 0)
 S4_Main.exe,0x0056D5F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056D630,TextWindowCallback,Gui/GameGui.cpp,partial,event 0 only
+S4_Main.exe,0x0056D630,TextWindowCallback,Gui/GameGui.cpp,partial,events 0 and 3 (lines -> 0x276/0x275); not the sound and hover texts
 S4_Main.exe,0x0056D930,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D940,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap

@@ -1,6 +1,7 @@
 // S4_Main.exe: the map scripts' Lua table Tutorial (0x00630038; file name
 // inferred) and the lookup of the reconstructed API functions by name
-// (GameScriptManager.h). So far ShowText, DisableExcept and RWM.
+// (GameScriptManager.h). So far ShowText, DisableExcept, RWM, PressButton,
+// SetZoom and Map.SetScreenPos.
 
 #include <string.h>
 
@@ -81,6 +82,42 @@ void RevealWorldMap()
         g_pFogging->SetNoFog(ScriptArgInt(1) == 1);
 }
 
+// 0x00486EF0: Tutorial.PressButton(dialog, control): the control as if
+// clicked (a page button calls its dialog's callback).
+void PressButton()
+{
+    int dialog = ScriptArgInt(1), control = ScriptArgInt(2);
+
+    S4Log("Tutorial.PressButton %d 0x%X", dialog, control);
+    if (dialog >= 0 && dialog < 0x4E && control > 0 && control < 0xB8B)
+        g_pGuiEngine->SelectControl(dialog, control, true);
+}
+
+// 0x004871E0: Tutorial.SetZoom(level), 1-99: event 0x12 to the game.
+void SetZoom()
+{
+    int level = ScriptArgInt(1);
+
+    if (level > 0 && level < 100) {
+        CEvn_Event event(0x12, 0, (unsigned int)level, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
+// 0x00486060: Map.SetScreenPos(x, y): event 0x13, the tile to the middle
+// of the screen.
+void SetScreenPos()
+{
+    int x = ScriptArgInt(1), y = ScriptArgInt(2);
+
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(0x13, (unsigned int)y, (unsigned int)x, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
 struct SFunction {
     const char *table, *name;
     ScriptFunction function;
@@ -90,6 +127,9 @@ const SFunction kFunctions[] = {
     {"Tutorial", "ShowText", ShowText},
     {"Tutorial", "DisableExcept", DisableExcept},
     {"Tutorial", "RWM", RevealWorldMap},
+    {"Tutorial", "PressButton", PressButton},
+    {"Tutorial", "SetZoom", SetZoom},
+    {"Map", "SetScreenPos", SetScreenPos},
     {"Goods", "AddPileEx", LuaGoodsAddPileEx},
     {"Goods", "Amount", LuaGoodsAmount},
     {"Game", "LocalPlayer", LuaGameLocalPlayer},

@@ -533,6 +533,7 @@ public:
 private:
     // 0x004C75F0, the camera's part: the mouse and the cursor keys.
     void OnMouseMove(int x, int y);
+    void EnableGuiInput(bool enable);
     void OnLeftDown(int x, int y);
     void OnLeftUp(int x, int y);
     void OnRightDown(int x, int y);
@@ -553,6 +554,7 @@ private:
     DWORD m_nRendered;                 // +0x0C: bit 31 per Update that drew a picture, shifted each Update
     bool m_bStarted;                   // +0x1D: the game runs (else Update only draws)
     bool m_bTicksStopped;              // +0x1E: no logic ticks (the pictures go on)
+    bool m_bGuiInput;                  // +0x1F: the GUI takes input (1 from the constructor)
     bool m_bDrawn;                     // +0x85: this Update drew a picture
     unsigned int m_nRenderSlice;       // 0x007B65B0: GFXOPTIONS RenderSlice
 };
@@ -624,7 +626,7 @@ void LoadMapObjects(const std::string &path)
 CStateGame::CStateGame()
     : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
       m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0),
-      m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bStarted(false), m_bTicksStopped(false),
+      m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bStarted(false), m_bTicksStopped(false), m_bGuiInput(true),
       m_bDrawn(false)
 {
     g_nGameSpeed = 1;
@@ -682,6 +684,7 @@ CStateGame::CStateGame()
 
 CStateGame::~CStateGame()
 {
+    GuiLockShutdown();
     delete g_pScriptManager;
     InputShutdown();
     if (m_bRunning)
@@ -817,6 +820,16 @@ bool CStateGame::OnEvent(CEvn_Event &event)
         return true;
     int x = (int)(event.m_event.position & 0xFFFF), y = (int)(event.m_event.position >> 16);
     switch (event.m_event.type) {
+    case 0x12:
+        // Tutorial.SetZoom: the zoom (+0x3C) and the view's size (+0x34,
+        // +0x38) from the level; the port has one zoom only.
+        if (event.m_event.position != 1)
+            S4Log("unported: zoom level %u (0x004C75F0 event 0x12)", event.m_event.position);
+        return true;
+    case 0x13:
+        // Map.SetScreenPos (0x004CAA30)
+        CentreCamera(gCamera, (int)event.m_event.position, (int)event.m_event.flags);
+        return true;
     case kEvnChar:
         if (event.m_event.flags == 0x1B) {
             RequestGameState(CreateStateMainMenu, 0);
@@ -908,8 +921,23 @@ void CStateGame::OnMouseMove(int x, int y)
 }
 
 // Event 7.
+// 0x004C75F0 events 7-10: the GUI's input on or off (+0x1F), only on a
+// change.
+void CStateGame::EnableGuiInput(bool enable)
+{
+    if (m_bGuiInput == enable)
+        return;
+    g_pGuiEngine->EnableEventInput(enable);
+    m_bGuiInput = enable;
+}
+
 void CStateGame::OnLeftDown(int x, int y)
 {
+    // The GUI takes no input while a button is held on the map; a menu
+    // that left it off (the tutorials' list) is undone by the first click
+    // on the map, which the GUI does not see.
+    if (!m_bTicksStopped)
+        EnableGuiInput(false);
     m_bLeftDown = true;
     m_nLeftX = x;
     m_nLeftY = y;
@@ -921,6 +949,8 @@ void CStateGame::OnLeftDown(int x, int y)
 // minimap, both buttons.
 void CStateGame::OnLeftUp(int x, int y)
 {
+    if (!m_bTicksStopped)
+        EnableGuiInput(true);
     if (!m_bLeftDown)
         return;
     m_bLeftDown = false;
@@ -938,6 +968,8 @@ void CStateGame::OnLeftUp(int x, int y)
 // Event 9. Not yet: the minimap (0x004C6690), both buttons (zoom).
 void CStateGame::OnRightDown(int x, int y)
 {
+    if (!m_bTicksStopped)
+        EnableGuiInput(false);
     m_bRightDown = true;
     if (m_bLeftDown)
         return;
@@ -956,6 +988,8 @@ void CStateGame::OnRightUp(int x, int y)
     m_bRightDown = false;
     m_bLeftDown = false;
     ReleaseCapture();
+    if (!m_bTicksStopped)
+        EnableGuiInput(true);
     if (!m_bDragging) {
         unsigned int tile;
         if (x >= kGuiWidth && InputSelectionCount() > 0 && IGfxEngine::GetClosestMapPoint(x, y, tile))

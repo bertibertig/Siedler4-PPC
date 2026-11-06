@@ -2195,3 +2195,42 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   (+0x0E): without the sweep a deer chose another way (T5 tick 5404). PostAIEvent type 2
   (0x0050B0F0 -> 0x0050E9A0) updates a block when a tile's object flags change; T5 posts
   none.
+
+## Tutorial 5 to 16811 ticks, and the first player input (2026-11-06)
+
+- Without input Tutorial 5 is equal over the whole new reference
+  (`tests/autotest/ref-trace-t5-17k.txt`, 1200 s of trace, 16812 ticks;
+  port `m5-trace-t5-17k.txt`, ~35 min on the host): every line and seed of
+  the 16811 common ticks. Nothing more to find there without input.
+- Reference with input (`ref-trace-t5-tower.txt`, 4980 ticks): "Weiter!"
+  five times, the small tower, its place. The order is network message 5025
+  (0x13A1), sent at tick 598 (wParam the building type 0x2E, lParam
+  x | y << 16, here (121, 219)) and processed at tick 601
+  (`CNetInputProcessor::Process` 0x004B7BB0 -> 0x00427610(x, y, player,
+  type, 1)): building 651 of type 46, eight GetFreeSlot calls (797-799),
+  update in 16 ticks, PostAIEvent type 5. Port with the same clicks
+  (`m5-trace-t5-tower.txt`): equal to tick 597 on the host and the
+  PowerBook.
+- The GUI's input after the tutorials' list: CStateTutorial calls
+  `EnableEventInput(false)`, and nothing turns it on before the game.
+  CStateGame +0x1F (1 from the constructor 0x004C4A71) tracks it:
+  0x004C75F0 events 7/9 (a button down on the map) turn the GUI's input off,
+  8/10 (up) on. So the first click of a tutorial never reaches the GUI, it
+  only turns the input on; the first reference run lost its first "Weiter!"
+  and placed nothing.
+- The text window (0x0056D630): a click on line 0x6AF sends event 0x276,
+  on 0x6B0 event 0x275; opening it (0x0056D530) sends 0x276 too. The
+  receiver is the object 0x007B3F98 (vtable 0x005D7FBC, OnEvent 0x004BC040,
+  registered in 0x004BBE30): 0x276/0x275 become the script's COMMAND
+  (event 0x10) with 0x6AF/0x6B0 when a function waits for it. Tutorial 5's
+  script answers the opening's COMMAND with Map.SetScreenPos (event 0x13 to
+  CStateGame, 0x004CAA30), Tutorial.SetZoom 17 (event 0x12), ClearMarker
+  and PressButton(0, 0x25E), PressButton(3, 0x21C) (SelectControl: the
+  military build page).
+- Build pages (0x0056DB80, dialog 3): controls 0x218-0x21C fill the page
+  struct 0x00793FA8 (+4 0x1C, +8 page 0-4, then ten building types; some
+  by the tribe 0x007D19B4) and send 0x1CC, 0x260 (closes the dialog in
+  CGuiEventHandler +0x20), 0x192 and 0x1AC (the logic fills the counts).
+  The logic's answer 0x25A opens the panel (0x00560D90): kind 0x1C, page
+  0-4 -> dialogs 9, 0xB, 0xA, 0xC, 0xD. Page 0x21C (4, dialog 0xD): 0x18,
+  0x2E (small tower), 0x2F, 0x2D, 0x30, 0x1B, 0x17, 0, 0, 0x1C (Vikings).

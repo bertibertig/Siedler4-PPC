@@ -1,0 +1,7 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 without input over ~20
+# minutes (about 17000 ticks), the reference after the 8361-tick one.
+# Run with 1200 seconds of trace. The port's counterpart is m5-trace-t5-17k.txt.
+click 630 149
+wait 2
+click 630 248
+wait 1180

@@ -12,6 +12,9 @@
 #include "GuiEngine2/GuiEngine.h"
 #include "Gui/GameGui.h"
 #include "StringEngineEx.h"
+#include "EventEngine/EventEngine.h"
+#include "Main/GameState.h"
+#include "Script/GameScriptManager.h"
 
 namespace {
 
@@ -114,17 +117,31 @@ bool GameMainCallback(int, int, int)
     return true;
 }
 
-// 0x0056D630. Not yet: the buttons (event 3), the hover texts (5, 6, 8,
-// 9) and the window's size switch (1).
-bool TextWindowCallback(int event, int, int)
+// 0x0056D630. Not yet: the hover texts (5, 6, 8, 9), the window's size
+// switch (1) and the sound 0x005723D0(0) after a click.
+bool TextWindowCallback(int event, int control, int)
 {
     switch (event) {
+    case 3:
+        // A click on a line ("Weiter!"): line 0 sends 0x276, line 1 0x275
+        // (the script's COMMAND with the line's id, 0x004BC040).
+        if ((control & 0xFFFF) == kCtrlTextLine0 || (control & 0xFFFF) == kCtrlTextLine1) {
+            CEvn_Event message((control & 0xFFFF) == kCtrlTextLine0 ? 0x276 : 0x275, 0, 0, 0);
+
+            g_pEventEngine->SendAMessage(message);
+            S4Log("unported: text window sound 0x005723D0, line state 0x0056D5F0");
+        }
+        break;
     case 0:
-        // 0x0056D530: the two lines' fonts; then event 0x276 to the
-        // script events (COMMAND 0x6AF), not reconstructed yet.
+        // 0x0056D530: the two lines' fonts; then event 0x276 (the
+        // script's COMMAND 0x6AF, as a click on line 0).
         g_pGuiEngine->SetFontTemplate(kTextWindow, kCtrlTextLine0, 0xB);
         g_pGuiEngine->SetFontTemplate(kTextWindow, kCtrlTextLine1, 0xE);
-        S4Log("unported: text window event 0x276 (0x004BC040)");
+        {
+            CEvn_Event message(0x276, 0, 0, 0);
+
+            g_pEventEngine->SendAMessage(message);
+        }
         break;
     }
     return true;
@@ -193,13 +210,51 @@ bool ControlStatus(int dialog, int id, int type, bool enabled, int reason)
 }
 }  // namespace
 
-// 0x004BBE30 (in part): the status callback, nothing locked.
+namespace {
+// 0x007B3F98 (vtable 0x005D7FBC): the receiver of the GUI's events for the
+// script (name unknown), registered by 0x004BBE30.
+class CScriptEventsHandle : public IEvn_Handle {
+public:
+    bool OnEvent(CEvn_Event &event);
+};
+CScriptEventsHandle gScriptEvents;
+
+// 0x004BC040, so far the text window's lines (0x275, 0x276). Not yet: the
+// build menu (0x1AC-0x1CB), the selection and command events (9, 0xB,
+// 0x14, 0x6A, 0x192-0x1A3, 0x25D, 0x1389, 0x138B) with their script
+// events. Never takes the event.
+bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
+{
+    switch (event.m_event.type) {
+    case 0x275:
+        if (g_pScriptManager != NULL && g_pScriptManager->Wants(kScriptCommand))
+            g_pScriptManager->SendEvent(kScriptCommand, kCtrlTextLine1);
+        break;
+    case 0x276:
+        if (g_pScriptManager != NULL && g_pScriptManager->Wants(kScriptCommand))
+            g_pScriptManager->SendEvent(kScriptCommand, kCtrlTextLine0);
+        break;
+    }
+    return false;
+}
+}  // namespace
+
+// 0x004BBE30 (in part): the status callback, nothing locked, the script's
+// event receiver.
 void GuiLockInit()
 {
     memset(gEnabled, 0xFF, sizeof(gEnabled));
     g_pGuiEngine->SetDlgToIgnore(0x24, true);
     g_pGuiEngine->SetCtrlStatusCallback(ControlStatus);
+    g_pEventEngine->UnRegisterHandle(&gScriptEvents);
+    g_pEventEngine->RegisterHandle(&gScriptEvents);
     GuiLockReset();
+}
+
+// Port: the game's end takes the receiver back (the original keeps it).
+void GuiLockShutdown()
+{
+    g_pEventEngine->UnRegisterHandle(&gScriptEvents);
 }
 
 // 0x004BC6D0

@@ -20,5 +20,6 @@ void GuiLockReset();                   // 0x004BC6D0: nothing locked
 void GuiLockExcept();                  // 0x004BC700: all locked but a few
 void GuiLockAllow(int id);             // 0x004BC800
 void GuiLockRefresh();                 // 0x004BC020
+void GuiLockShutdown();                // port: unregisters 0x007B3F98
 
 #endif

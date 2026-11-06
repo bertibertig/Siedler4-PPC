@@ -8,26 +8,29 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-05 after m5.11, for the next session)
+## Start here: Phase 5 (updated 2026-11-06, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
 logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
 counts as done when it matches on the PowerBook. Each milestone is documented and
-published (below). Background: findings "The logic trace", newest "Felling, the plant pool and the small temple".
+published (below). Background: findings "The logic trace", newest "Tutorial 5 to 16811
+ticks, and the first player input".
 
 Where it stands (last published: m5.11, tag and release m5.11):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
   different line (tick 712, only with `--strict`), three flag differences at tick 967.
-- Tutorial 5, reference `.s4ref-out/t5-8k-trace.txt` (8361 ticks, no input,
-  `tests/autotest/ref-trace-t5-8k.txt`, 600 s of trace; port `tests/autotest/m5-trace-t5-8k.txt`,
-  ~15 min on the host): all 8360 ticks line-equal and seed-equal (host, 2026-11-05). The
-  first 4135 ticks are the same as `.s4ref-out/t5-long-trace.txt` (the original is
-  deterministic). In after m5.10: the smith's product, the animal ranch (kind 3), the
-  ground pass's ageing plants and object removal, the AI resource map's sweep.
-- Next difference: beyond 8361 ticks or with player input; a longer reference needs a
-  longer trace (the `wait` in a copy of `ref-trace-t5-8k.txt`, the seconds to `ref_trace.sh`).
+- Tutorial 5 without input: reference `.s4ref-out/t5-17k-trace.txt` (16812 ticks,
+  `tests/autotest/ref-trace-t5-17k.txt`, 1200 s of trace; port `m5-trace-t5-17k.txt`, ~35 min
+  on the host): all 16811 ticks line-equal and seed-equal (host, 2026-11-06; the 8k one
+  `m5-trace-t5-8k.txt` stays the PowerBook check). Nothing left to find without input.
+- Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
+  4980 ticks: "Weiter!" x5, the small tower, its place), port `m5-trace-t5-tower.txt`: equal
+  to tick 597 (host and PowerBook, 2026-11-06; the texts advance as in s4ref). In since m5.11: the text window's lines (0x0056D630 event 3, 0x276 on
+  open), the script events' receiver 0x004BC040 (COMMAND), CStateGame +0x1F (GUI input on
+  with the first map click), Tutorial.PressButton/SetZoom, Map.SetScreenPos.
+- Next difference: tick 598, the build order (network message 5025, see 1. below).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -35,6 +38,8 @@ Where it stands (last published: m5.11, tag and release m5.11):
 tools/host_run.sh --build-only
 S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-8k.txt timeout 2400 tools/host_run.sh   # ~15 min
 tools/compare_ticks.py .s4ref-out/t5-8k-trace.txt S4TRACE.txt --ticks 8360
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-tower.txt timeout 600 tools/host_run.sh   # input, ~1 min
+tools/compare_ticks.py .s4ref-out/t5-tower-trace.txt S4TRACE.txt --ticks 700
 S4_HOST_SCRIPT=tests/autotest/m5-long-t1.txt timeout 400 tools/host_run.sh
 tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 967 --ignore PostAIEvent
 tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
@@ -61,10 +66,21 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **Beyond the 8k reference** (see above): a longer one or one with player input, then
-   its first difference. Stand-ins from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture
-   only), the resource map's 3x3 sums (0x0050E430) and its incremental update (PostAIEvent
-   type 2, 0x0050E9A0; no such event in T5), the AI's update besides the sweep (0x0050AFC0).
+1. **The first build order** (Tutorial 5 with input, tick 598): the logic first, the GUI
+   after it. Logic: `CNetInputProcessor::Process` 0x004B7BB0 message 5025 -> 0x00427610
+   (x, y, player, type, 1): placement check (ground, owner, the levelling cost 0x00426D90, the
+   per-player levelling records +0x2ECD, 30 of 0x401 bytes) and the site 0x00424750(.., 1):
+   building 651 type 46 at tick 601, GetFreeSlot 797-799, update in 16 ticks, PostAIEvent 5;
+   then the site's builders and diggers (CBuildingSiteRole) tick by tick. A host-script
+   command that queues a network message at a tick lets the logic go first. GUI: the page
+   switch (0x0056DB80 0x218-0x21C, events 0x1CC/0x260/0x192/0x1AC, the logic's answer 0x25A
+   -> 0x00560D90 opens dialogs 9-0xD), dialog 0xD's callback (the building buttons), the
+   placement mode with its markers, the map click -> SendNetMessage 5025 (sent at 598,
+   processed at 601: three ticks), Tutorial.SetMarker/ClearMarker/SetWorldCursor,
+   Buildings.Amount, the zoom (Tutorial.SetZoom 17; the port has one zoom).
+   Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
+   resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
+   0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).
 2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
    offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other

@@ -1,0 +1,25 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 with the first player input:
+# the text window's "Weiter!" five times (the first only turns the GUI's input
+# on: the tutorials' list left it off, the game turns it on with the first
+# click the GUI does not take; then four texts, the last unlocks the build menu),
+# the small tower (build page) and its place on the map, then ~5 minutes of
+# construction. Run with 360 seconds of trace. The orders reach their own ticks:
+# place them with tools/trace_events.py and the port script's "tick <n>".
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 130 285
+wait 2
+click 548 331
+wait 300
