@@ -19,7 +19,8 @@ published (below). Background: findings "The logic trace", newest "The first bui
 Where it stands (last published: m5.12, tag and release m5.12):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
-  different line (tick 712, only with `--strict`), three flag differences at tick 967.
+  different line (tick 712, only with `--strict`); the entities at tick 967 all equal (the
+  three flag differences were the soldiers' list flag 0x40000000, 0x00455740).
 - Tutorial 5 without input: reference `.s4ref-out/t5-17k-trace.txt` (16812 ticks,
   `tests/autotest/ref-trace-t5-17k.txt`, 1200 s of trace; port `m5-trace-t5-17k.txt`, ~35 min
   on the host): all 16811 ticks line-equal and seed-equal (host, 2026-11-06; the 8k one
@@ -27,16 +28,17 @@ Where it stands (last published: m5.12, tag and release m5.12):
 - Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
   600 s, 14688 ticks: "Weiter!" x5, the small tower, the camera to the world cursor, the
   tower on (128, 191)), port `m5-trace-t5-tower.txt` (the same clicks through the build
-  menu and the placement mode): equal to tick 1652 (host). On the PowerBook a click counts
+  menu and the placement mode): equal to tick 1851 (host; the script order on the PowerBook too). On the PowerBook a click counts
   at its frame's tick (the order went out at 655), so `m5-trace-t5-tower-net.txt` (the
   order by the script command `net 5025 0x2e 0x00bf0080` at tick 628) is the tick-exact
-  check there (1700 ticks). In: the network's even-tick delay, placement 0x00427610,
+  check there (1850 ticks). In: the network's even-tick delay, placement 0x00427610,
   levelling 0x00426D90, the site 0x00424750 with the lists and counts, CBuildingSiteRole
   (states 2-5: diggers, material, the ground taken, builders, the work, Ready), the digger
-  (CDiggerRole), the builder (CBuilderRole), the finished tower's role (0x0041F3D0); findings
-  "The construction".
-- Next difference: tick 1653, the finished tower calls its soldier (0x00432C00's 0x004332C0,
-  0x004338D0; see 1. below).
+  (CDiggerRole), the builder (CBuilderRole), the finished tower's role (0x0041F3D0), the
+  tower's soldier (called at 1653, in at 1750); findings "The construction", "The tower's
+  soldier".
+- Next difference: tick 1852, the stonecutter (building 434) finds stones in the land the
+  tower won (new entity 823, event 5 to its worker 619; see 1. below).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -72,10 +74,14 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The tower's soldiers** (Tutorial 5 with input, tick 1653): the military role's update
-   0x00432C00 (the soldier stock check 0x00433290, 0x00434680, 0x004335C0, 0x004337C0,
-   0x004336F0, 0x004338D0) calls soldier 572 (event 1 at 1654); the soldier walks in and
-   occupies the tower (0x00432790 is in). Left from the construction: types 0x31/0x50
+1. **The stonecutter in the new land** (Tutorial 5 with input, tick 1852): building 434
+   (type 4) finds stones after the tower's territory grew (a new entity 823 and event 5 to
+   worker 619). Left from the tower's soldier: sending a soldier out (0x004332C0's
+   0x00434680, 0x004335C0, 0x004337C0, 0x004336F0, and the enemy check 0x0051CDB0 with its
+   count grid 0x00820324), the soldier at the door (0x00455B50, building +0x10), the damage
+   state (0x00432AE0), the messages 0x99D/0x2BD and the AI events 10/0x12, a tower taken by
+   an enemy (0x00432430's other branch), the soldier events 7/9/0x18/0x19/0x1C. Left from
+   the construction: types 0x31/0x50
    (states 6-8), the water lines of a site, the urgent sites' holds (sector +0x14-+0x1D,
    role +0x1B8-+0x1BC: who sets them), the selected site's window (+0x58), the statistics
    (0x004B92C0, 0x004B9420), message 0x1FD; the common abort 0x00459470 is in for diggers and

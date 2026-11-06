@@ -38,6 +38,9 @@ struct SBuildingInfo {
         unsigned char direction;       // +0x08
         bool top;                      // +0x09: on the tower (bowmen), else at its foot
     } places[8];
+    unsigned char groundPlaces;        // +0xDD: the places not on top
+    unsigned char topPlaces;           // +0xDE
+    signed char firstTop;              // +0xDF: the first top place, -1 none
     int patchCount;
     struct SPatch {
         int slot;                      // 0-9
@@ -106,8 +109,23 @@ public:
     void LogicUpdate(CBuilding *building);                       // 0x00432C00
     bool Enter(CBuilding *building, int id);                     // 0x00432790
     bool FlagShown() const { return m_bFlag; }
+    // 0x00433180: room for one more soldier of class (2 ground, 3 top);
+    // unless test, it is wanted and counted as called.
+    bool AddSoldierPlace(int settlerClass, bool test);
+    // 0x004338D0: calls a soldier when fewer are in or on the way than
+    // wanted, or the building has none at all (then one is wanted).
+    void CallSoldiers(CBuilding *building);
+    // 0x004332C0: sends a soldier out when more are in than wanted.
+    void ReleaseSoldiers(CBuilding *building);
+    // 0x00433CF0 / 0x00433DA0: the door settler (a hidden settler at the
+    // door) made / killed.
+    void AddDoorSettler(CBuilding *building);
+    void RemoveDoorSettler();
 
     bool m_bFlag;                      // +0x1D: the flag is shown
+    // +0x17C-+0x181: the soldiers in (top, ground), called (top, ground)
+    // and wanted (top, ground); bytes, as the original counts them
+    unsigned char m_nTopIn, m_nGroundIn, m_nTopCalled, m_nGroundCalled, m_nTopWanted, m_nGroundWanted;
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
     unsigned short m_nDoor;            // +0x182: the door, a hidden settler
     unsigned short m_nInhabitant;      // +0x184: the settler living here

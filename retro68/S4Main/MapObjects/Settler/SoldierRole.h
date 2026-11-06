@@ -3,11 +3,12 @@
 // CWarriorBehavior (+0x30, vtable 0x005C9664): the role of the swordsmen,
 // bowmen, spear/blowgun warriors and medics, and for now of the squad
 // leader (CSquadLeaderRole derives from it). Reconstructed so far: the
-// player's order to walk (event 0x11) and the walk.
+// player's order to walk (event 0x11), the walk, and a military
+// building's call (event 1): to its door and in.
 //
 // Not yet: fighting (the enemy search of CWarriorBehavior, states 0x10 and
-// 0x22, 0x0045B8C0's attack branch), entering a tower or a ship at the
-// target (0x00454700, 0x0045CCD0, 0x00452E80), patrols (goal 0x11 with
+// 0x22, 0x0045B8C0's attack branch), a tower or a ship at an order's
+// target (0x00454700, 0x00452E80), patrols (goal 0x11 with
 // flags bit 0), healing (types 0x23-0x25), CSquadLeaderRole's own parts.
 #ifndef S4MAIN_MAPOBJECTS_SETTLER_SOLDIERROLE_H
 #define S4MAIN_MAPOBJECTS_SETTLER_SOLDIERROLE_H
@@ -48,6 +49,8 @@ public:
     void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event); // +0x38, 0x0045C600
     // +0x24 (0x0045C550): on to the next goal.
     void NextGoal(CSettler &settler);
+    // 0x0045CCD0: to building id's door and into it.
+    void GoToBuilding(CSettler &settler, unsigned short id);
     // +0x28 (0x0045C1E0): starts the current goal.
     void StartGoal(CSettler &settler);
     // 0x0045BF10: walk to (x, y) with the order's flags (bit 1: after the

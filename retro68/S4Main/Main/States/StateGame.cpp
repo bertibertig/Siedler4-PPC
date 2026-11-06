@@ -594,6 +594,7 @@ void LoadMapObjects(const std::string &path)
     g_landscapeObjects.LoadObjectInfo();
     LoadBuildingInfo();
     LoadSettlerValues();
+    SettlerMgrInit();
     EcoSectorsInit();
     for (unsigned int i = 0; i < sizeof(kChunks) / sizeof(kChunks[0]); ++i) {
         unsigned int size;

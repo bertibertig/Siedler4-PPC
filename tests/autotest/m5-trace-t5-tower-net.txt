@@ -7,8 +7,9 @@
 # GUI; on the PowerBook its click lands at the frame's tick (the logic runs
 # in bursts there: tick 655 instead of 628), so this one is the PowerBook's
 # tick-exact check.
-# Equal to tick 1652 (the diggers leave, three builders build, the tower is
-# done at 1637; the tower calling its soldier at 1653 is next).
+# Equal to tick 1851 (the diggers leave, three builders build, the tower is
+# done at 1637, calls its soldier at 1653, the soldier is in at 1750; the
+# stonecutter finding stones at 1852 is next).
 timeout 600
 trace
 wait 3000
@@ -30,6 +31,6 @@ click 130 285
 tick 588
 tick 628
 net 5025 0x2e 0x00bf0080
-tick 1700
-shot m5-trace-t5-tower-tick1700
+tick 1850
+shot m5-trace-t5-tower-tick1850
 quit

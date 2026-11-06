@@ -7,6 +7,7 @@
 #include "s4_platform.h"
 #include "GfxManager.h"
 #include "BB_Support/BBSupport.h"
+#include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SoldierRole.h"
 #include "Pathing/Walking.h"
@@ -160,11 +161,19 @@ void CSoldierRole::UpdateJob(CSettler &settler)
     }
 }
 
-// 0x0045C600, event 0x11 (the player's order, SendSettlers). Not yet: the
-// other events, a friendly tower or ship at the target (0x00452E80,
-// 0x00454700, 0x0045CCD0).
+// 0x0045C600, events 1 (a building calls the soldier, 0x004558E0) and
+// 0x11 (the player's order, SendSettlers). Not yet: the other events
+// (7, 9, 0x18, 0x19, 0x1C), a friendly tower or ship at the target
+// (0x00452E80, 0x00454700, 0x0045CCD0).
 void CSoldierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
 {
+    if (event.event == 1) {
+        if (m_nHome == 0)
+            Abort(settler);
+        else
+            GoToBuilding(settler, m_nHome);
+        return;
+    }
     if (event.event != 0x11)
         return;
     if ((settler.m_nFlags & 0x2000) == 0) {
@@ -178,11 +187,42 @@ void CSoldierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &e
     settler.m_nFlags |= 0x80000000;
 }
 
+// 0x0045CCD0: to the building's door (walk mode 0x200000), then its
+// second default list (stand, go in; JobInfo.cpp). Not yet: the AI's
+// event 0x12 (not for type 0x18).
+void CSoldierRole::GoToBuilding(CSettler &settler, unsigned short id)
+{
+    CBuilding *building = static_cast<CBuilding *>(GetEntity(id));
+    int tribe = settler.m_nOwner & 0xF;
+    int index = SettlerAnimList(tribe, settler.m_nType, 0);
+
+    m_behavior.SetTarget(*this, settler, (int)building->m_nDoorPosition, 0x200000);
+    // Port: the order's goals give way to the list (one goal list in the
+    // original, the settler's +0x58).
+    m_goals.clear();
+    m_nCurrent = 0;
+    settler.SetJob(GetJobList(tribe, index), index);
+    settler.m_nFlags &= 0xFFFFDDFF;
+}
+
 // 0x0045C550. Not yet: patrols (back to the first goal when the wait goal
 // has flags bit 0, more than two goals and the target is more than 3
 // tiles away).
 void CSoldierRole::NextGoal(CSettler &settler)
 {
+    if (m_goals.empty()) {
+        if (settler.CurrentGoal().type == 0x11) {
+            if (m_bRestart) {
+                m_bRestart = false;
+                StartGoal(settler);
+            }
+            return;
+        }
+        ++settler.m_nGoal;
+        m_bRestart = false;
+        StartGoal(settler);
+        return;
+    }
     if (m_nCurrent < m_goals.size() && m_goals[m_nCurrent].type == 0x11) {
         if (m_bRestart) {
             m_bRestart = false;
@@ -195,8 +235,8 @@ void CSoldierRole::NextGoal(CSettler &settler)
     StartGoal(settler);
 }
 
-// 0x0045C1E0. Not yet: goals 0x0A (stand), 0x10 / 0x22 (fight), 0x18
-// (die).
+// 0x0045C1E0. Not yet: goals 0x10 / 0x22 (fight); 0x18 into a ship or a
+// vehicle (kinds 2, 4, 0x40).
 void CSoldierRole::StartGoal(CSettler &settler)
 {
     if (!m_goals.empty() && m_nCurrent >= m_goals.size())
@@ -225,12 +265,41 @@ void CSoldierRole::StartGoal(CSettler &settler)
         m_behavior.SetTarget(*this, settler, (int)places[0], mode);
         return;
     }
+    case 0x0A:
+        // the walk to the target the event set (0x0045CCD0) goes on
+        m_nState = 0x1B;
+        settler.m_nAction = 5;
+        settler.Schedule(1);
+        settler.m_nFrame = 1;
+        m_nResult = 1;
+        return;
     case 0x11:
         m_nState = 0x1B;
         settler.m_nAction = 0;
         settler.Schedule(1);
         m_behavior.SetTarget(*this, settler, -1, 0);
         return;
+    case 0x18: {
+        // into the home: the building's role takes the settler (and may
+        // replace this role, so nothing of it is used afterwards)
+        settler.m_nAction = 10;
+        UnregisterLogicUpdate(settler.m_nUpdateSlot, settler.m_nId);
+        BlockListRemove(&settler);
+        g_pMovingLayer[(settler.m_nPosition >> 16) * (unsigned int)g_nMapSize + (settler.m_nPosition & 0xFFFF)] = 0;
+        settler.m_nFlags |= 0x8000;
+        IEntity *home = GetEntity(m_nHome);
+        if (home == NULL) {
+            Abort(settler);
+            return;
+        }
+        if (home->m_nKind == 8) {
+            CBuilding *building = static_cast<CBuilding *>(home);
+            building->m_pRole->Enter(building, settler.m_nId);
+        } else {
+            BBSupportTracePrintF(1, "unported: soldier into entity kind %d (0x0045C1E0)", home->m_nKind);
+        }
+        return;
+    }
     default:
         BBSupportTracePrintF(3, "SoldierJob::TakeJob unknown task %d", goal.type);
         return;

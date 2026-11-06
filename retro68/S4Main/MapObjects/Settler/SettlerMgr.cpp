@@ -1,13 +1,17 @@
 // S4_Main.exe: CSettlerMgr (MapObjects\Settler\SettlerMgr.cpp), the
 // settlers of the map (Settler.h).
 
+#include <string.h>
+
 #include "win32.h"
 #include "s4_platform.h"
+#include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/CarrierRole.h"
 #include "MapObjects/Settler/SoldierRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "MapObjects/Settler/WorkerRoles.h"
+#include "Pathing/TilesAndLinks.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
 
@@ -15,8 +19,128 @@ namespace {
 
 int gSettlers;                         // +0x18: at most 0x7FFF
 unsigned int gRoleReported;            // port: the role kinds logged as unported, a bit each
+// +0x1C: per player and type the first settler with a class (a soldier;
+// linked through the entities' +0x28/+0x2A), +0x12F4 their counts
+unsigned short gSoldierHead[9][0x43];
+int gSoldierCount[9][0x43];
+
+CSettler *SettlerOf(unsigned int id)
+{
+    IEntity *entity = GetEntity(id);
+
+    return entity != NULL && entity->m_nKind == 1 ? static_cast<CSettler *>(entity) : NULL;
+}
 
 }  // namespace
+
+void SettlerMgrInit()
+{
+    gSettlers = 0;
+    memset(gSoldierHead, 0, sizeof(gSoldierHead));
+    memset(gSoldierCount, 0, sizeof(gSoldierCount));
+}
+
+// 0x00455740
+void ListSoldier(CSettler *settler)
+{
+    int player = settler->m_nOwner >> 4, type = settler->m_nType;
+    unsigned short head = gSoldierHead[player][type];
+
+    settler->m_nFlags = (settler->m_nFlags & ~0x40u) | 0x40000000;
+    ++gSoldierCount[player][type];
+    gSoldierHead[player][type] = settler->m_nId;
+    settler->m_nSectorPrev = 0;
+    settler->m_nSectorNext = head;
+    if (head != 0)
+        SettlerOf(head)->m_nSectorPrev = settler->m_nId;
+}
+
+// 0x004557C0
+void UnlistSoldier(CSettler *settler)
+{
+    int player = settler->m_nOwner >> 4, type = settler->m_nType;
+    unsigned short prev = settler->m_nSectorPrev, next = settler->m_nSectorNext;
+
+    settler->m_nFlags &= 0xBFFFFFBF;
+    if (gSoldierCount[player][type] > 0)
+        --gSoldierCount[player][type];
+    if (prev == 0)
+        gSoldierHead[player][type] = next;
+    else
+        SettlerOf(prev)->m_nSectorNext = next;
+    if (next != 0)
+        SettlerOf(next)->m_nSectorPrev = prev;
+    settler->m_nSectorPrev = settler->m_nSectorNext = 0;
+}
+
+// 0x00455720
+unsigned int SoldierListHead(int player, int type)
+{
+    return gSoldierHead[player][type];
+}
+
+namespace {
+
+unsigned int GroundSectorOf(unsigned int position)
+{
+    unsigned int tile = (position >> 16) * (unsigned int)g_nMapSize + (position & 0xFFFF);
+
+    return RegionGround(g_pTileRegions[g_pTileLayer[0][tile]]);
+}
+
+// The rest of 0x004558E0 and 0x00455B50: the soldier is the building's
+// and goes there (event 1, CSoldierRole). Not yet: out of the player's
+// selection (0x004AF230) and the group bar (0x00472A30).
+void SendSoldier(CBuilding *building, CSettler *soldier)
+{
+    soldier->m_nFlags &= ~0x2000u;
+    building->Link(soldier->m_nId);
+    SEntityEvent event;
+    event.event = 1;
+    event.type = 0;
+    event.data[0] = building->m_nId;
+    event.data[1] = event.data[2] = 0;
+    soldier->SetEvent(event);
+}
+
+}  // namespace
+
+// 0x004558E0: the nearest free soldier (flag 0x2000) of type of the
+// building's player within radius in the ground sector of its flag; its
+// id or 0.
+unsigned int CallSoldier(unsigned short buildingId, int type, unsigned int radius)
+{
+    CBuilding *building = static_cast<CBuilding *>(GetEntity(buildingId));
+    unsigned int sector = GroundSectorOf(building->m_nFlagPosition);
+    unsigned int found = 0, best = 0xFFFFFFFFu;
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)building->m_nPosition >> 16;
+
+    for (unsigned int id = SoldierListHead(building->m_nOwner >> 4, type); id != 0;) {
+        CSettler *settler = SettlerOf(id);
+
+        if ((settler->m_nFlags & 0x2000) != 0 && GroundSectorOf(settler->m_nPosition) == sector) {
+            unsigned int distance = (unsigned int)HexDistance(x - (int)(settler->m_nPosition & 0xFFFF),
+                                                              y - ((int)settler->m_nPosition >> 16));
+            if (distance < radius && distance < best) {
+                found = id;
+                best = distance;
+            }
+        }
+        id = settler->m_nSectorNext;
+    }
+    if (found == 0)
+        return 0;
+    SendSoldier(building, SettlerOf(found));
+    return found;
+}
+
+// 0x00455B50: the building's soldier of class at its door. Port: always
+// 0; the settler it looks at (through the building's +0x10, a pointer
+// whose +2 is the id) is not identified yet.
+unsigned int CallDoorSoldier(unsigned short, int)
+{
+    return 0;
+}
 
 // 0x00455E70. It runs before the settler gets its slot: the carrier's
 // constructor draws from the random generator.
@@ -50,7 +174,7 @@ ISettlerRole *MakeSettlerRole(int tribe, int type)
 }
 
 // 0x004551D0. Not yet: a carrier outside its player's land flees (the role
-// 0x00449C20), the player's settler counts (0x00455740, 0x00455860).
+// 0x00449C20), the player's settler counts (0x00455860).
 int AddSettler(int x, int y, int player, int type)
 {
     if (gSettlers >= 0x7FFF)
@@ -62,7 +186,9 @@ int AddSettler(int x, int y, int player, int type)
         delete role;
         return 0;
     }
-    new CSettler(x, y, type, player, id, role);
+    CSettler *settler = new CSettler(x, y, type, player, id, role);
+    if (SettlerClass(type) != 0)
+        ListSoldier(settler);
     return id;
 }
 

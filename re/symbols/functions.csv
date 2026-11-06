@@ -911,7 +911,7 @@ S4_Main.exe,0x00426970,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426990,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AB0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AD0,CBuildingMgr::LoadBuildings,MapObjects/Building/Building.cpp,reconstructed,
-S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,partial,stock checks not yet
+S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,reconstructed,"room (0x00433180), wanted, Link, Enter"
 S4_Main.exe,0x00426D90,CBuildingMgr::Level,MapObjects/Building/Building.cpp,reconstructed,name inferred; 31x31 levelling grids +0x467DB/+0x46BDB
 S4_Main.exe,0x00427610,CBuildingMgr::PlaceBuilding,MapObjects/Building/Building.cpp,partial,"name inferred; no types 0x1F/0x20 (0x00427DD0), no dark tribe (0x00427E30)",y,player,type,1)); next
 S4_Main.exe,0x00427DD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -1092,29 +1092,29 @@ S4_Main.exe,0x00431D40,,?class:CManakopterHallRole..class:CMilitaryBuildingRole,
 S4_Main.exe,0x00431D50,,?class:CManakopterHallRole..class:CMilitaryBuildingRole,unknown,gap
 S4_Main.exe,0x00431D70,,?class:CManakopterHallRole..class:CMilitaryBuildingRole,unknown,gap
 S4_Main.exe,0x00431F90,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
-S4_Main.exe,0x00432270,CMilitaryBuildingRole::Init,MapObjects/Building/Building.cpp,partial,"sight, door state not yet"
-S4_Main.exe,0x00432430,Occupy,MapObjects/Building/Building.cpp,partial,own soldier only
+S4_Main.exe,0x00432270,CMilitaryBuildingRole::Init,MapObjects/Building/Building.cpp,partial,"door tile unblocked (tiling +0x14); not the window +0x58, the door state"
+S4_Main.exe,0x00432430,Occupy,MapObjects/Building/Building.cpp,partial,"own soldier: door settler anew, territory; not an enemy taking it, the AI/GUI events"
 S4_Main.exe,0x00432710,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00432790,CMilitaryBuildingRole::Enter,MapObjects/Building/Building.cpp,partial,
+S4_Main.exe,0x00432790,CMilitaryBuildingRole::Enter,MapObjects/Building/Building.cpp,partial,"places and in/called counts; not the inhabitant (+0x184), 0x0042A660"
 S4_Main.exe,0x004329F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00432AE0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00432C00,CMilitaryBuildingRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,full health only
+S4_Main.exe,0x00432AE0,,MilitaryBuildingRole.cpp?,unknown,repair draw of a damaged military building (state +0x18C); not ported
+S4_Main.exe,0x00432C00,CMilitaryBuildingRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,"release + call soldiers; not the damage draw, the window +0x58; trace T5 tower to 1851"
 S4_Main.exe,0x00432CA0,CMilitaryBuildingRole::GetGfxInfo,MapObjects/Building/Building.cpp,partial,"no heads, door, vtable+0x10"
 S4_Main.exe,0x00433000,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433070,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433120,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
-S4_Main.exe,0x00433180,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
+S4_Main.exe,0x00433180,CMilitaryBuildingRole::AddSoldierPlace,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x00433290,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
-S4_Main.exe,0x004332C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
+S4_Main.exe,0x004332C0,CMilitaryBuildingRole::ReleaseSoldiers,MapObjects/Building/Building.cpp,partial,stand-in: logs when it would send a soldier out
 S4_Main.exe,0x00433340,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004335C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
 S4_Main.exe,0x004336F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004337C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x004338D0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
+S4_Main.exe,0x004338D0,CMilitaryBuildingRole::CallSoldiers,MapObjects/Building/Building.cpp,partial,not the message 0x99D
 S4_Main.exe,0x00433C00,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433C20,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00433CF0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00433DA0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
+S4_Main.exe,0x00433CF0,CMilitaryBuildingRole::AddDoorSettler,MapObjects/Building/Building.cpp,partial,door shut only (arg 0); not +0x94/+0x98/+0x150
+S4_Main.exe,0x00433DA0,CMilitaryBuildingRole::RemoveDoorSettler,MapObjects/Building/Building.cpp,partial,not +0x94/+0x98/+0x150
 S4_Main.exe,0x00433E00,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433E40,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433E60,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
@@ -1122,7 +1122,7 @@ S4_Main.exe,0x00433E70,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x00434140,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004341C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00434620,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00434680,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
+S4_Main.exe,0x00434680,,MilitaryBuildingRole.cpp?,unknown,"the last place of a kind (top/ground) with a soldier, -1 none (soldier release); not ported"
 S4_Main.exe,0x00434700,,?class:CMilitaryBuildingRole..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004347D0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x00434860,,?class:CEntityEvent..class:CMilitaryBuildingRole,unknown,gap
@@ -1749,14 +1749,14 @@ S4_Main.exe,0x00455420,CSettlerMgr::AddDoor,MapObjects/Settler/SettlerMgr.cpp,re
 S4_Main.exe,0x00455550,,?class:CDoorRole..class:CSettler,unknown,gap
 S4_Main.exe,0x00455570,,Settler.cpp?,unknown,class=CSettler callers
 S4_Main.exe,0x00455660,,Settler.cpp?,unknown,class=CSettler range
-S4_Main.exe,0x00455720,,Settler.cpp?,unknown,class=CSettler range
-S4_Main.exe,0x00455740,,Settler.cpp?,unknown,class=CSettler range
-S4_Main.exe,0x004557C0,,Settler.cpp?,unknown,class=CSettler callers
+S4_Main.exe,0x00455720,CSettlerMgr::SoldierListHead,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
+S4_Main.exe,0x00455740,CSettlerMgr::ListSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,"per player and type, links +0x28/+0x2A"
+S4_Main.exe,0x004557C0,CSettlerMgr::UnlistSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
 S4_Main.exe,0x00455860,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x004558A0,,Settler.cpp?,unknown,class=CSettler callers
-S4_Main.exe,0x004558E0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x004558E0,CSettlerMgr::CallSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,"not the selection 0x004AF230, group bar 0x00472A30"
 S4_Main.exe,0x00455A90,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x00455B50,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x00455B50,CSettlerMgr::CallDoorSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,stand-in 0: the building +0x10 it reads is not identified
 S4_Main.exe,0x00455CD0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x00455E70,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
 S4_Main.exe,0x004563B0,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
@@ -1849,11 +1849,11 @@ S4_Main.exe,0x0045B860,,?class:CHJBRole..class:CEntityTask,unknown,gap
 S4_Main.exe,0x0045B8C0,CSoldierRole::Update,MapObjects/Settler/SoldierRole.cpp,partial,"fight, healing not yet"
 S4_Main.exe,0x0045BE40,CSoldierRole::UpdateJob,MapObjects/Settler/SoldierRole.cpp,partial,name from trace; fight states not yet
 S4_Main.exe,0x0045BF10,CSoldierRole::WalkTo,MapObjects/Settler/SoldierRole.cpp,partial,patrol flag not yet
-S4_Main.exe,0x0045C1E0,CSoldierRole::StartGoal,MapObjects/Settler/SoldierRole.cpp,partial,"goals 7-9, 0x11"
+S4_Main.exe,0x0045C1E0,CSoldierRole::StartGoal,MapObjects/Settler/SoldierRole.cpp,partial,"goals 7-9, 0x0A, 0x11, 0x18 (into a building); not 0x10/0x22"
 S4_Main.exe,0x0045C550,CSoldierRole::NextGoal,MapObjects/Settler/SoldierRole.cpp,partial,patrol not yet
-S4_Main.exe,0x0045C600,CSoldierRole::ConvertEventIntoGoal,MapObjects/Settler/SoldierRole.cpp,partial,event 0x11 only
+S4_Main.exe,0x0045C600,CSoldierRole::ConvertEventIntoGoal,MapObjects/Settler/SoldierRole.cpp,partial,events 1 and 0x11
 S4_Main.exe,0x0045CC70,CSoldierRole::StepDone,MapObjects/Settler/SoldierRole.cpp,reconstructed,
-S4_Main.exe,0x0045CCD0,,?class:CEntityTask..class:CSoldierRole,unknown,gap
+S4_Main.exe,0x0045CCD0,CSoldierRole::GoToBuilding,MapObjects/Settler/SoldierRole.cpp,partial,not the AI event 0x12
 S4_Main.exe,0x0045CD60,CSoldierRole::Step,MapObjects/Settler/SoldierRole.cpp,reconstructed,CWarriorBehavior vtable +4
 S4_Main.exe,0x0045CD90,,SoldierRole.cpp?,unknown,class=CSoldierRole vtable
 S4_Main.exe,0x0045CF80,CSoldierRole::Arrived,MapObjects/Settler/SoldierRole.cpp,reconstructed,CWarriorBehavior vtable +0x10

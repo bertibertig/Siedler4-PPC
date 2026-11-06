@@ -52,8 +52,7 @@ public:
     void ReplaceRole(ISettlerRole *role);
     // 0x00453C50: the settler becomes type: with a new role, its default
     // list when assign, into its sector's list when list. Not yet: the
-    // player's settler counts (0x004558A0, 0x00455860), the settlers with
-    // a class (0x004557C0, 0x00455740), +0x21.
+    // player's settler counts (0x004558A0, 0x00455860), +0x21.
     void ChangeType(int type, bool assign, bool list);
     // 0x00479FF0: the step's progress down by amount (0xFF counts as 256).
     void ProgressDown(unsigned int amount);
@@ -81,6 +80,19 @@ public:
 
 // 0x004551D0: a new settler of type for player at (x, y); its id or 0.
 int AddSettler(int x, int y, int player, int type);
+// Port: the settler manager's state for a new game (its constructor).
+void SettlerMgrInit();
+// 0x00455740 / 0x004557C0: the settlers with a class (the soldiers) per
+// player and type, linked through +0x28/+0x2A; flag 0x40000000 while
+// listed. 0x00455720: the list's first settler, 0 none.
+void ListSoldier(CSettler *settler);
+void UnlistSoldier(CSettler *settler);
+unsigned int SoldierListHead(int player, int type);
+// 0x004558E0: calls the nearest free soldier of type within radius to the
+// building (Link, event 1); its id or 0. 0x00455B50: the same for the
+// soldier of class at the building's door.
+unsigned int CallSoldier(unsigned short building, int type, unsigned int radius);
+unsigned int CallDoorSoldier(unsigned short building, int settlerClass);
 // 0x00455E70, the roles reconstructed so far; NULL for the others. It may
 // draw from the random generator (the carrier's constructor).
 ISettlerRole *MakeSettlerRole(int tribe, int type);

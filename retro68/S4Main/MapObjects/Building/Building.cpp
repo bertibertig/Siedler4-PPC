@@ -226,6 +226,18 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
         }
         at = end;
     }
+    // 0x00421C4E
+    info.groundPlaces = info.topPlaces = 0;
+    info.firstTop = -1;
+    for (int i = 0; i < info.placeCount; ++i) {
+        if (!info.places[i].top) {
+            ++info.groundPlaces;
+            continue;
+        }
+        ++info.topPlaces;
+        if (info.firstTop < 0)
+            info.firstTop = (signed char)i;
+    }
     for (const char *at = from; (at = FindTag(at, to, "patch")) != NULL;) {
         const char *end = TagEnd(at, to, "patch");
         const char *type = FindTag(at, end, "type"), *job = FindTag(at, end, "job");
@@ -475,20 +487,24 @@ SGfxObjectInfo *CBuilding::GetGfxInfo()
 }
 
 CMilitaryBuildingRole::CMilitaryBuildingRole()
-    : m_bFlag(false), m_nDoor(0), m_nInhabitant(0), m_pInfo(NULL)
+    : m_bFlag(false), m_nTopIn(0), m_nGroundIn(0), m_nTopCalled(0), m_nGroundCalled(0), m_nTopWanted(0),
+      m_nGroundWanted(0), m_nDoor(0), m_nInhabitant(0), m_pInfo(NULL)
 {
     memset(m_patches, 0, sizeof(m_patches));
     memset(m_soldiers, 0, sizeof(m_soldiers));
 }
 
-// 0x00432270, the part the port has: the PERMANENT patches, the door
-// (0x00433CF0) and the first update. Not yet: the sight (tiling +0x14 at
-// the door's tile), the door's state (+0x94, +0x98, +0x150).
+// 0x00432270, the part the port has: the PERMANENT patches, the door's
+// tile walkable again (the site blocked it), the door (0x00433CF0) and the
+// first update. Not yet: the window of a selected one (+0x58), the door's
+// state (+0x94, +0x98, +0x150).
 void CMilitaryBuildingRole::Init(CBuilding *building)
 {
-    m_bFlag = false;
     RoleInit(building);
     building->m_nFlags = (building->m_nFlags & ~3u) | 0x203000C;
+    m_bFlag = false;
+    m_nTopIn = m_nGroundIn = m_nTopCalled = m_nGroundCalled = m_nTopWanted = m_nGroundWanted = 0;
+    m_nInhabitant = 0;
     int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
 
     m_pInfo = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
@@ -499,48 +515,166 @@ void CMilitaryBuildingRole::Init(CBuilding *building)
                 m_patches[patch.slot][0] = (unsigned int)patch.job;
         }
     }
-    if (x < g_nMapSize && y < g_nMapSize) {
-        m_nDoor = (unsigned short)AddDoor(x, y, building->m_nOwner >> 4);
-        CSettler *door = static_cast<CSettler *>(GetEntity(m_nDoor));
-        if (door != NULL) {
-            door->m_pRole->SetHome(building->m_nId);
-            door->m_nFlags |= 0x10000;
-        }
+    if (m_pInfo != NULL && g_pTiling != NULL) {
+        int bx = (int)(building->m_nPosition & 0xFFFF), by = (int)(building->m_nPosition >> 16);
+        g_pTiling->Unblock(bx + m_pInfo->doorX, by + m_pInfo->doorY);
     }
+    if (x < g_nMapSize && y < g_nMapSize)
+        AddDoorSettler(building);
     building->Schedule(0x10);
 }
 
-// 0x00432C00. A building at full health draws nothing here.
+// 0x00433CF0 with 0 (the door shut; not yet: the door's state +0x94,
+// +0x98, +0x150)
+void CMilitaryBuildingRole::AddDoorSettler(CBuilding *building)
+{
+    int x = (int)(building->m_nDoorPosition & 0xFFFF), y = (int)(building->m_nDoorPosition >> 16);
+
+    m_nDoor = (unsigned short)AddDoor(x, y, building->m_nOwner >> 4);
+    CSettler *door = static_cast<CSettler *>(GetEntity(m_nDoor));
+    if (door != NULL) {
+        door->m_pRole->SetHome(building->m_nId);
+        door->m_nFlags |= 0x10000;
+    }
+}
+
+// 0x00433DA0
+void CMilitaryBuildingRole::RemoveDoorSettler()
+{
+    unsigned short id = m_nDoor;
+
+    if (id == 0)
+        return;
+    m_nDoor = 0;
+    CSettler *door = static_cast<CSettler *>(GetEntity(id));
+    door->m_nFlags &= ~0x100u;
+    door->m_pRole->SetHome(0);
+    KillEntity(id);
+}
+
+// 0x00432C00. Not yet: a damaged building (its hit points, vtable +0x28,
+// below info +0x1F4) draws for its repair (0x00432AE0); the window of a
+// selected one (role +0x58).
 void CMilitaryBuildingRole::LogicUpdate(CBuilding *building)
 {
+    ReleaseSoldiers(building);
+    CallSoldiers(building);
     building->Schedule(0xF);
+}
+
+// 0x00433180
+bool CMilitaryBuildingRole::AddSoldierPlace(int settlerClass, bool test)
+{
+    if (settlerClass == 2) {
+        if (m_nGroundWanted >= m_pInfo->groundPlaces ||
+            (unsigned int)m_nGroundIn + m_nGroundCalled >= m_pInfo->groundPlaces)
+            return false;
+        if (!test) {
+            ++m_nGroundWanted;
+            ++m_nGroundCalled;
+        }
+        return true;
+    }
+    if (settlerClass == 3) {
+        if (m_nTopWanted >= m_pInfo->topPlaces || (unsigned int)m_nTopIn + m_nTopCalled >= m_pInfo->topPlaces)
+            return false;
+        if (!test) {
+            ++m_nTopWanted;
+            ++m_nTopCalled;
+        }
+        return true;
+    }
+    return false;
+}
+
+// 0x004332C0. Not yet: the soldier sent out (0x00434680, 0x004335C0,
+// 0x004337C0, 0x004336F0) and the check for enemies within 10 tiles that
+// keeps it in (0x00433290, 0x0051CDB0).
+void CMilitaryBuildingRole::ReleaseSoldiers(CBuilding *building)
+{
+    static bool reported;
+
+    if ((m_nGroundWanted < m_nGroundIn || m_nTopWanted < m_nTopIn) && !reported) {
+        reported = true;
+        S4Log("unported: a military building sends a soldier out (building %u, 0x004332C0)", building->m_nId);
+    }
+}
+
+namespace {
+
+// 0x004338D0's search: the soldier of class at the door, else the nearest
+// of the three ranks (best first) within 20, then 40, then 80 tiles.
+bool CallSoldierOfClass(unsigned short building, int settlerClass)
+{
+    static const unsigned int kRadius[3] = {0x14, 0x28, 0x50};
+    int best = settlerClass == 2 ? 0x1F : 0x22;
+
+    if (CallDoorSoldier(building, settlerClass) != 0)
+        return true;
+    for (int r = 0; r < 3; ++r) {
+        for (int type = best; type > best - 3; --type) {
+            if (CallSoldier(building, type, kRadius[r]) != 0)
+                return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
+// 0x004338D0. Not yet: the message 0x99D (no soldier in and none on the
+// way, to the local player).
+void CMilitaryBuildingRole::CallSoldiers(CBuilding *building)
+{
+    bool noneIn = m_nTopIn + m_nGroundIn == 0;
+    bool noneCalled = m_nTopCalled + m_nGroundCalled == 0;
+    bool noneWanted = m_nTopWanted + m_nGroundWanted == 0;
+    bool empty = noneCalled && noneWanted && noneIn;
+
+    if ((unsigned int)m_nGroundCalled + m_nGroundIn < m_nGroundWanted || empty) {
+        if (CallSoldierOfClass(building->m_nId, 2)) {
+            ++m_nGroundCalled;
+            if (empty)
+                m_nGroundWanted = 1;
+        }
+    }
+    if ((unsigned int)m_nTopCalled + m_nTopIn < m_nTopWanted || (m_nGroundCalled == 0 && empty)) {
+        if (CallSoldierOfClass(building->m_nId, 3)) {
+            ++m_nTopCalled;
+            if (m_nGroundCalled == 0 && empty)
+                m_nTopWanted = 1;
+        }
+    }
 }
 
 namespace {
 
 // 0x00432430, the first soldier in (an own one): the flag goes up and the
-// building claims its territory; while the map's buildings load only the
-// land the map gave its player is marked. Not yet: a building taken by
-// another player's soldier (its events, 0x00476030, 0x004282D0,
-// 0x0041F570), the messages and 0x00433CF0; a Dark Tribe soldier (the
-// original removes it) is let in.
+// building claims its territory, its door settler made anew; while the
+// map's buildings load only the land the map gave its player is marked.
+// Not yet: a building taken by another player's soldier (its events,
+// 0x00476030, 0x004282D0, 0x0041F570), the AI's event 10 and the GUI's
+// 0x2BD; a Dark Tribe soldier (the original removes it) is let in.
 void Occupy(CMilitaryBuildingRole *role, CBuilding *building)
 {
     int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
 
     role->m_bFlag = true;
-    if (gLoading)
+    if (gLoading) {
         MarkTerritory(x, y, building->m_nType, building->m_nOwner >> 4);
-    else
-        UpdateTerritory(x, y);
+        return;
+    }
+    role->RemoveDoorSettler();
+    UpdateTerritory(x, y);
+    role->AddDoorSettler(building);
 }
 
 }  // namespace
 
 // 0x00432790, a soldier taking its place: class 2 the first free ground
-// place, class 3 the first free top one (0x004329F0). The first top place
-// is the role's kind 1, the others kind 2 (info +0xDF, the port takes it
-// as the first).
+// place, class 3 the first free top one (0x004329F0), counted as in and
+// no longer called. The first top place (info +0xDF) is the role's kind
+// 1, the others kind 2.
 bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
 {
     CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
@@ -556,22 +690,26 @@ bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
     settler->m_nPosition = building->m_nPosition;
     settler->AssignJob();
     settler->m_nFlags &= 0xFFFCFFDF;
-    int settlerClass = settler->m_nFlags & 0xF;
+    int settlerClass = SettlerClass(settler->m_nType);
     if (settlerClass != 2 && settlerClass != 3)
         return true;
-    int firstTop = -1;
     for (int i = 0; i < m_pInfo->placeCount && i < 8; ++i) {
         const SBuildingInfo::SPlace &place = m_pInfo->places[i];
-        if (place.top && firstTop < 0)
-            firstTop = i;
         if (place.top != (settlerClass == 3) || m_soldiers[i] != 0)
             continue;
         m_soldiers[i] = (unsigned short)id;
         settler->m_fInsideX = (float)place.x;
         settler->m_fInsideY = (float)place.y;
         settler->m_nDirection = place.direction;
-        role->SetPlace(i, !place.top ? 0 : i != firstTop ? 2 : 1, place.direction);
+        role->SetPlace(i, !place.top ? 0 : i != m_pInfo->firstTop ? 2 : 1, place.direction);
         break;
+    }
+    if (settlerClass == 2) {
+        ++m_nGroundIn;
+        --m_nGroundCalled;
+    } else {
+        ++m_nTopIn;
+        --m_nTopCalled;
     }
     return true;
 }
@@ -1869,13 +2007,16 @@ void FillBuildPage(SBuildPage &page, bool refresh, bool sector)
 namespace {
 
 // 0x00426C20: a soldier of kind (settler type kind + 0x1D) into the
-// building: made on the first free tile around the flag, it goes in at
-// once.
+// building when it has room for one: made on the first free tile around
+// the flag, wanted, linked and in at once.
 void AddSoldier(int buildingId, int kind)
 {
     CBuilding *building = static_cast<CBuilding *>(GetEntity((unsigned int)buildingId));
 
     if (building == NULL || building->m_pRole == NULL)
+        return;
+    CMilitaryBuildingRole *military = dynamic_cast<CMilitaryBuildingRole *>(building->m_pRole);
+    if (military == NULL || !military->AddSoldierPlace(SettlerClass(kind + 0x1D), true))
         return;
     int x = (int)(building->m_nFlagPosition & 0xFFFF), y = (int)(building->m_nFlagPosition >> 16);
     int limit = SpiralLimit(kSpiralWide);
@@ -1894,10 +2035,13 @@ void AddSoldier(int buildingId, int kind)
         CSettler *settler = static_cast<CSettler *>(GetEntity((unsigned int)id));
         if (settler == NULL)
             return;
+        military->AddSoldierPlace(settler->m_nFlags & 0xF, false);
         settler->m_nFlags &= ~0x2000u;
         UnregisterLogicUpdate(settler->m_nUpdateSlot, (unsigned int)id);
+        BlockListRemove(settler);
         g_pMovingLayer[tile] = 0;
         settler->m_nFlags |= 0x8000;
+        building->Link((unsigned short)id);
         building->m_pRole->Enter(building, id);
         return;
     }

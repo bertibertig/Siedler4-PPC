@@ -231,6 +231,8 @@ void CSettler::ChangeType(int type, bool assign, bool list)
         return;
     if (type == 1 && SettlerTool(m_nOwner & 0xF, m_nType) != 0)
         AddPilesAround((int)(m_nPosition & 0xFFFF), (int)(m_nPosition >> 16), SettlerTool(m_nOwner & 0xF, m_nType), 1);
+    if ((m_nFlags & 0xF) != 0)
+        UnlistSoldier(this);
     if ((m_nFlags & 0xF) == 0)
         sector->AddSettlerCount(m_nType, -1);
     BlockListRemove(this);
@@ -241,6 +243,8 @@ void CSettler::ChangeType(int type, bool assign, bool list)
     ReplaceRole(role);
     if (assign)
         AssignJob();
+    if ((m_nFlags & 0xF) != 0)
+        ListSoldier(this);
     if ((m_nFlags & 0xF) == 0) {
         sector->AddSettlerCount(type, 1);
         if (list)

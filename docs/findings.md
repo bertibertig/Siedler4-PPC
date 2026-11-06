@@ -2490,3 +2490,47 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   leave, builders 584, 586, 581 at 1235/1248/1265, the tower done at 1637.
   At 1653 the military role's update (0x00432C00: 0x004332C0, 0x004338D0)
   calls its soldier (572, event 1 at 1654): not in yet.
+
+## The tower's soldier (2026-11-06)
+
+- The military role's counters (+0x17C-+0x181, bytes): soldiers in (top, ground), called
+  (top, ground), wanted (top, ground). Info +0xDD / +0xDE are the counts of ground and top
+  places, +0xDF the first top place (-1 none), counted after the places are read
+  (0x00421C4E). 0x00433180 (class, test): room when wanted < places and in + called <
+  places; without test wanted and called go up. The map's soldiers (0x00426C20) go through it
+  as well, then Link and Enter; Enter (0x00432790) counts the soldier in and no longer called
+  (class from 0x0072E0B4 by type).
+- Update 0x00432C00 every 15 ticks: a damaged building draws once for its damage state
+  (0x00432AE0; hit points vtable +0x28 below info +0x1F4, not ported), then 0x004332C0 sends
+  a soldier out when more are in than wanted (not with an enemy within 10 tiles,
+  0x0051CDB0; port: a logged stand-in), then 0x004338D0 calls: a ground soldier when called +
+  in < wanted, or when everything is 0 (then wanted ground = 1); a top one the same way
+  (with nothing at all and no ground soldier called: wanted top = 1). Message 0x99D to the
+  local player when none is in or called.
+- The call: first the building's soldier of the class at its door (0x00455B50, reads the
+  building's +0x10, not identified; port 0), then 0x004558E0 for types 0x1F, 0x1E, 0x1D
+  (bowmen 0x22-0x20) within 20, then 40, then 80 tiles: the settler manager's list of the
+  player and type (0x0072C450 +0x1C, (player * 0x43 + type) * 4; linked through the
+  entities' +0x28/+0x2A, which the soldiers do not use for a sector; 0x00455740 lists every
+  settler with a class at AddSettler and ChangeType, flag 0x40000000), free ones (flag
+  0x2000) in the ground sector of the building's flag (0x00681DFC is the tiling's layer 0),
+  the nearest by HexDistance from the building's place, strictly below the radius, the first
+  in the list on equal distance (the list is newest first). It clears 0x2000, Links the soldier
+  (building vtable +0x74 = 0x0047A0E0) and sends event 1 (data building).
+- The soldier (0x0045C600 event 1, 0x0045CCD0): target the building's +0x48 (the door) in walk
+  mode 0x200000 (behavior mode 4), then its type's second default list (index 0x42 + type:
+  goal 10 stand, goal 0x18 in; SettlerValues' first animList), flags 0x2200 cleared. Arrived,
+  NextGoal steps to goal 0x18; StartGoal 0x18 unregisters, leaves the block list and the
+  moving layer, flag 0x8000, and the home's role vtable +0x4C (Enter). Tutorial 5: soldier 572
+  called at 1653, in at 1750 (s4ref bpwatch on 0x00432790: from 0x0045C3EB).
+- The door tile: the site blocks it (tiling +0x0C) when it takes the ground; the military
+  role's Init unblocks it (tiling +0x14 at position + info +0x28/+0x29; the port had taken
+  that call for the sight). Without it the walk to the door fails at once (GoalCheck: the
+  target's sector 0).
+- The first own soldier in (0x00432430): flag up, the door settler killed (0x00433DA0) and
+  made anew after the territory (0x00433CF0), the AI's event 10 and the GUI's 0x2BD.
+- Tutorial 5 with the tower: line-equal to 1851, seed-equal to 3132 (host); 1850 ticks
+  line-equal on the PowerBook (script order). Tutorial 1's three flag differences at tick 967
+  are gone (the list flag 0x40000000). Next at 1852:
+  the stonecutter (building 434, type 4) finds stones in the new land (new entity 823,
+  event 5 to its worker 619).
