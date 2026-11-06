@@ -40,9 +40,34 @@ Where it stands (last published: m5.12, tag and release m5.12):
   tower's soldier (called at 1653, in at 1750), the stonecutter in the new land (the stone
   search, own stones, their sizes, 1852-2520); findings "The construction", "The tower's
   soldier", "The stonecutter and the stones".
-- Next difference: none left in this reference. The next step needs a longer or new
-  reference with input (s4ref's trace ring keeps ~7400 ticks; `tools/ref_trace.sh` with a
-  later start, or a new script: more buildings, roads, the next tutorial missions).
+- The long run: reference `.s4ref-out/t5-tower-long-trace.txt` (21037 ticks, the tower script
+  without its last wait plus 7 x "wait 200", 1500 s of trace), port
+  `m5-trace-t5-tower-21k.txt` (placement click at tick 629: this reference sent the order at
+  630, run at 633), ~45 min on the host: all 21000 ticks line- and seed-equal (2026-11-06).
+  The one line `compare_ticks.py` shows (tick 2517, EcoSector `seed 0x000001f3, counter 16`)
+  is a torn read in the reference, not the port. The tutorial waits at "Weiter!" (text
+  "Jetzt hat Ihr Steinmetz Zugang zu den Felsen") from at least 200 s after the placement to
+  the end; nothing left to find with this input.
+- **Next: the demolish mission** (see 1. below). In s4ref after that "Weiter!": the camera
+  goes to the big tower, text "Wenn Türme und Burgen wieder abgerissen werden müssen ...",
+  "Markieren Sie den Turm!". Click (410, 240) selects it: the building window ("Großer
+  Turm", count 1, the building's picture, the bomb at (175, 268), an arrow, two soldier
+  buttons, the soldiers in the lower boxes with green bars); text "Wenn Sie ein Gebäude
+  markieren, erscheint das jeweilige Kontextmenü ...", "Reissen Sie den großen Turm im Bild
+  ab!". The bomb opens "Gebäude abreissen" with "Wollen Sie dieses Gebäude wirklich
+  abreißen?" and thumb up (44, 482) / thumb down. Screenshots `.s4ref-out/ex-*.png`,
+  `ex2-*.png`, `dm-*.png` (git-ignored). Reference script
+  `tests/autotest/ref-trace-t5-demolish.txt` to `.s4ref-out/t5-demolish-trace.txt`
+  (`tools/ref_trace.sh ... 1000`); recorded 2026-11-07: 13995 ticks; the tower order at 629/631 as in the
+  first reference (so the port's placement click at tick 628); the demolish order is
+  **message 5002, wparam 0x1AB (the big tower, entity 427), sent at 5049, run at 5051**. At
+  5051 the original kills 428 (type 1/69, the door settler), posts AI event 21 for the
+  soldiers 429-433 and the tiling's events 12 for the freed tiles. In the shots right after
+  it the tower is gone at once, its five soldiers stand on the bare ground with a stone
+  pile, and the next text is "Sie können auch mit Pionieren neues Land einnehmen." with
+  "Weiter!". The GUI clicks before 5049 ("Weiter!", select, bomb, thumb) have no net
+  messages; their ticks are not in the trace (the Lua step after "Weiter!" may be: look for
+  the script's lines between 3000 and 5049 first).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -78,9 +103,17 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **A new reference with input** (the stonecutter is in, Tutorial 5 equal to 7400; findings
-   "The stonecutter and the stones"): trace the ticks after 7400 or a further mission. Left
-   from the stones: type 0x29 placed with stage 0 (the pool's header, not reproduced), the
+1. **The demolish mission** (Tutorial 5 equal to 21000 with the tower; the start section
+   has what s4ref shows). Steps, each against `.s4ref-out/t5-demolish-trace.txt`:
+   a) a port script `m5-trace-t5-demolish.txt` = `m5-trace-t5-tower-21k.txt`'s clicks (check
+      the placement tick in this reference first) plus "Weiter!" and the clicks at the
+      reference's ticks (`tools/trace_events.py`, the net messages' ticks); b) the text and
+      camera after "Weiter!" (Lua: the tutorial's next step); c) selecting a building with a
+      click (the GUI's map click on a building, the selection, the building window for a
+      military building: name, picture, bomb, soldiers); d) the bomb's question page and the
+      thumb up sending the demolish order (net message; its number from the reference);
+      e) the demolish in the logic (the soldiers out, the building's end, the territory kept,
+      the materials). Left from the stones: type 0x29 placed with stage 0 (the pool's header, not reproduced), the
    AI events of the tiling (12-15). Left from the tower's soldier: sending a soldier out (0x004332C0's
    0x00434680, 0x004335C0, 0x004337C0, 0x004336F0, and the enemy check 0x0051CDB0 with its
    count grid 0x00820324), the soldier at the door (0x00455B50, building +0x10), the damage

@@ -2560,3 +2560,26 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   equal (not with `--strict`).
 - Tutorial 5 with the tower through the GUI: line-equal and seed-equal for all 7400 ticks of
   the run (host; reference 7438).
+
+## The long tower run and the next mission (2026-11-06)
+
+- Reference `.s4ref-out/t5-tower-long-trace.txt` (1500 s of trace, 21037 ticks; s4ref's trace
+  keeps the whole run, the 7438 of the first tower reference were its 600 s). The same
+  clicks put the order one tick later than in the first reference (sent 630, run 633 instead
+  of 629/631): clicks under Proton are wall-clock, so every new reference needs its order
+  ticks read off (`SendNetMessage`/`CNetInputProcessor::Process` lines) before the port
+  script's ticks are set.
+- Port (`m5-trace-t5-tower-21k.txt`, host): all 21000 ticks line- and seed-equal. A torn
+  read in the reference (tick 2517, an EcoSector line with `seed 0x000001f3, counter 16`
+  between lines of the real seed) is the only line shown.
+- The tutorial after the tower: "Jetzt hat Ihr Steinmetz Zugang zu den Felsen ..." and
+  "Weiter!"; it waits there. After "Weiter!" the camera goes to the big tower, and
+  the mission is to select it ("Markieren Sie den Turm!") and demolish it with the bomb
+  in its window ("Reissen Sie den großen Turm im Bild ab!"); the bomb asks "Wollen Sie
+  dieses Gebäude wirklich abreißen?" (thumb up / thumb down) before the order goes out.
+- Demolish reference (`ref-trace-t5-demolish.txt`, `.s4ref-out/t5-demolish-trace.txt`, 13995
+  ticks): the thumb up sends message 5002 with the building's id (0x1AB = 427, the big tower)
+  and lparam 0; sent at 5049, run at 5051. Run: Kill of the door settler 428, AI event 21 for
+  each soldier (429-433, data building 427), the tiling's events 12 for the building's tiles.
+  The tower disappears at once; its soldiers stay on the ground beside a stone pile. Next
+  text: "Sie können auch mit Pionieren neues Land einnehmen." (pioneers).

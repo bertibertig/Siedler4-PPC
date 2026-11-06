@@ -1,0 +1,48 @@
+# Phase 5: Tutorial 5 with the small tower, the long run: against
+# .s4ref-out/t5-tower-long-trace.txt (s4ref: ref-trace-t5-tower.txt without
+# its last wait plus 7 x "wait 200", 1500 s of trace, 21037 ticks). The same
+# clicks as m5-trace-t5-tower.txt; in this reference the order went out one
+# tick later (sent 630, run 633), so the placement click is at tick 629.
+# Host (~45 min): line- and seed-equal for all 21000 ticks (2026-11-06; the
+# one line at 2517 is the reference's: its EcoSector line read a torn seed).
+# 200 s after the placement the tutorial already waits at "Weiter!" (the
+# stonecutter text) and still does at the end.
+timeout 7000
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 600
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+tick 629
+click 573 358
+tick 21000
+shot m5-trace-t5-tower-tick21000
+quit

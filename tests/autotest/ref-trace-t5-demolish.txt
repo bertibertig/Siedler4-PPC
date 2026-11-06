@@ -1,0 +1,56 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 as in ref-trace-t5-tower.txt
+# (the small tower on (128, 191)), then the next mission: after ~5 minutes the
+# text "Jetzt hat Ihr Steinmetz Zugang zu den Felsen" and "Weiter!" (the camera
+# goes to the big tower), the big tower selected (its window with the bomb),
+# the bomb, the question "Wollen Sie dieses Gebaeude wirklich abreissen?" and
+# its thumb up (44, 482), then ~10 minutes. Run with 1000 seconds of trace.
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 130 285
+wait 2
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 1
+click 573 358
+wait 300
+click 232 577
+wait 5
+click 410 240
+wait 5
+shot dm-1.png
+click 175 268
+wait 3
+shot dm-2.png
+click 44 482
+wait 3
+shot dm-2b.png
+wait 30
+shot dm-3.png
+wait 120
+shot dm-4.png
+wait 450
+shot dm-5.png
