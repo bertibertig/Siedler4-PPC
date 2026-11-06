@@ -368,6 +368,28 @@ int SpiralRing(int entry)
     return table[entry * 4 + 2];
 }
 
+int SpiralDirection(int entry)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("spiral", &size);
+
+    if (table == NULL || entry < 0 || (unsigned int)entry * 4 + 4 > size)
+        return -1;
+    return table[entry * 4 + 3];
+}
+
+int SpiralEntry(int dx, int dy)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("spiral", &size);
+
+    for (unsigned int entry = 0; table != NULL && entry * 4 + 4 <= size; ++entry) {
+        if ((signed char)table[entry * 4] == dx && (signed char)table[entry * 4 + 1] == dy)
+            return (int)entry;
+    }
+    return -1;
+}
+
 int RingStart(int ring)
 {
     if (ring <= 1)

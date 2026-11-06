@@ -33,4 +33,12 @@ int InputSelectionCount();
 void InputRunMessages();
 void InputShutdown();
 
+// INetworkEngine::SendNetMessage (0x0057C980) for a local game: the message
+// goes out in the next tick's Logic::Update and CNetInputProcessor::Process
+// (0x004B7BB0) runs it three ticks later (Tutorial 5: sent at 598, run at
+// 601). So far message 5025 (0x13A1, a building site: wParam the type,
+// lParam y << 16 | x).
+void InputSendNetMessage(unsigned int message, unsigned int wParam, unsigned int lParam);
+void InputRunNetMessages(unsigned int tick);
+
 #endif

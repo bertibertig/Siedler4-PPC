@@ -10,6 +10,7 @@
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Settler/SettlerRole.h"
 #include "Pathing/Walking.h"
+#include "S4Main.h"
 
 // 0x00444CC0, 0x004477F0, 0x0044AB80's neighbour: the block's list.
 void CIdleWorkerRole::Init(CSettler &settler)
@@ -635,4 +636,199 @@ void CFreeWorkerRole::StartGoal(CSettler &settler)
     default:
         return;
     }
+}
+
+namespace {
+
+// The site of the digger's home building, NULL when it is none (any more).
+CBuildingSiteRole *HomeSite(unsigned short home, CBuilding *&building)
+{
+    building = static_cast<CBuilding *>(GetEntity(home));
+    if (building == NULL || building->m_nKind != 8)
+        return NULL;
+    return dynamic_cast<CBuildingSiteRole *>(building->m_pRole);
+}
+
+// The levelling's rule for one step at the tile: lowering needs no
+// neighbour above-left 7 or below-right 5 higher than the tile now,
+// raising none 5 / 7 lower.
+bool StepAllowed(int x, int y, int height, bool lower)
+{
+    int above = lower ? height + 7 : height - 5, below = lower ? height + 5 : height - 7;
+
+    return gLandscape[(y - 1) * g_nMapSize + x - 1].height != above &&
+           gLandscape[(y - 1) * g_nMapSize + x].height != above &&
+           gLandscape[(y + 1) * g_nMapSize + x].height != below &&
+           gLandscape[(y + 1) * g_nMapSize + x + 1].height != below;
+}
+
+}  // namespace
+
+void CDiggerRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    if (event.event == 1) {
+        m_bDigging = false;
+        IEntity *building = GetEntity(event.data[0]);
+
+        if (building != NULL && (building->m_nFlags & 0x1000) != 0) {
+            SetDestination(settler, building->m_nPosition);
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x44), 0x44);
+        }
+        return;
+    }
+    if (event.event == 7 || event.event == 9) {
+        Abort(settler);
+        return;
+    }
+    if ((settler.m_nFlags & 0x20000000) == 0)
+        settler.Schedule(1);
+}
+
+void CDiggerRole::Abort(CSettler &settler)
+{
+    // the site role's +0x70 (0x0042A8F0) is always 0
+    CBuilding *building;
+    CBuildingSiteRole *site = m_nHome != 0 ? HomeSite(m_nHome, building) : NULL;
+
+    if (site != NULL)
+        site->WorkerLeft(settler.m_nType);
+    m_bDigging = false;
+    CIdleWorkerRole::Abort(settler);
+}
+
+void CDiggerRole::StartGoal(CSettler &settler)
+{
+    TakeGoal(settler, settler.CurrentGoal());
+    switch (m_nState) {
+    case 7:
+    case 0xA:
+        settler.m_nFrame = 1;
+        settler.m_pWalking->SetTarget((int)m_nDestination, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x10: {
+        m_bDigging = true;
+        CBuilding *building;
+        CBuildingSiteRole *site = HomeSite(m_nHome, building);
+        unsigned char *record = site != NULL ? LevelRecord(settler.m_nOwner >> 4, site->m_nSlot) : NULL;
+        if (record == NULL)
+            return;
+        int dx = (int)(settler.m_nPosition & 0xFFFF) - (int)(building->m_nPosition & 0xFFFF);
+        int dy = (int)(settler.m_nPosition >> 16) - (int)(building->m_nPosition >> 16);
+        m_nHeight = record[1 + (15 + dx) * 0x20 + 15 + dy];
+        if (Dig(settler)) {
+            settler.m_nAction = 10;
+            settler.Schedule(m_nStepTicks);
+        }
+        return;
+    }
+    case 0x11:
+        settler.m_nAction = 0;
+        settler.Schedule(1);
+        return;
+    case 0x18: {
+        // at the site: its work list
+        settler.m_nAction = 10;
+        CBuilding *building = static_cast<CBuilding *>(GetEntity(m_nHome));
+        if (building != NULL && building->m_pRole != NULL)
+            building->m_pRole->Enter(building, settler.m_nId);
+        settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0xA1), 0xA1);
+        return;
+    }
+    }
+}
+
+void CDiggerRole::Update(CSettler &settler)
+{
+    if (m_nState == 6) {
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+    } else if (m_nState == 0x10) {
+        // the list node's +0x10: the goal's frames
+        m_nFrames = settler.CurrentGoal().frames;
+        if (Dig(settler))
+            settler.Schedule(m_nFrames);
+    }
+}
+
+bool CDiggerRole::Dig(CSettler &settler)
+{
+    int x = (int)(settler.m_nPosition & 0xFFFF), y = (int)(settler.m_nPosition >> 16);
+    int tile = y * g_nMapSize + x;
+    int height = gLandscape[tile].height, target = m_nHeight;
+    CBuilding *building;
+    CBuildingSiteRole *site = HomeSite(m_nHome, building);
+
+    if (site == NULL)
+        return false;
+    if (height == target || target == 0) {
+        unsigned char *record = LevelRecord(settler.m_nOwner >> 4, site->m_nSlot);
+        int dx = x - (int)(building->m_nPosition & 0xFFFF), dy = y - (int)(building->m_nPosition >> 16);
+        if (record != NULL)
+            record[1 + (15 + dx) * 0x20 + 15 + dy] = 0;
+        g_pBlocking[tile] &= 0xEF;
+        g_pBlocking[tile] &= 0xDF;
+    } else if (StepAllowed(x, y, height, target < height)) {
+        gLandscape[tile].height = (unsigned char)(target < height ? height - 1 : height + 1);
+        g_pGfxEngine->UpdateWorldPosition(x, y);
+        --site->m_nCost;
+        if (g_pGfxEngine->CanChangeGround(x, y, 0x1C)) {
+            SetGroundType(x, y, 0x1C);
+            g_pGfxEngine->UpdateWorldPosition(x, y);
+        }
+        return true;
+    } else {
+        g_pBlocking[tile] &= 0xDF;
+    }
+    NextTile(settler);
+    return false;
+}
+
+void CDiggerRole::NextTile(CSettler &settler)
+{
+    int xi = (int)((g_gameLogic.Random() * 0x1F) >> 16);
+    int yi = (int)((g_gameLogic.Random() * 0x1F) >> 16);
+    CBuilding *building;
+    CBuildingSiteRole *site = HomeSite(m_nHome, building);
+    unsigned char *record = site != NULL ? LevelRecord(settler.m_nOwner >> 4, site->m_nSlot) : NULL;
+
+    if (record == NULL) {
+        Abort(settler);
+        return;
+    }
+    int bx = (int)(building->m_nPosition & 0xFFFF), by = (int)(building->m_nPosition >> 16);
+    for (int count = 1;; ++count) {
+        // 13 tiles on in the row, the next row past its end
+        xi += 13;
+        if (xi > 30) {
+            xi -= 31;
+            if (++yi > 30)
+                yi = 0;
+        }
+        int target = record[1 + xi * 0x20 + yi];
+        if (target != 0) {
+            int tx = bx - 15 + xi, ty = by - 15 + yi, tile = ty * g_nMapSize + tx;
+            int height = gLandscape[tile].height;
+
+            if (target != height && (g_pBlocking[tile] & 0x20) == 0 &&
+                StepAllowed(tx, ty, height, target < height)) {
+                if (count >= 0x3C2)
+                    break;
+                g_pBlocking[tile] |= 0x20;
+                // 0x00459000
+                m_nOrigin = settler.m_nPosition;
+                m_nDestination = (unsigned int)(ty << 16 | tx);
+                m_nHeight = (unsigned short)target;
+                NextGoal(settler);
+                return;
+            }
+        }
+        if (count > 0x3C1)
+            break;
+    }
+    if (site->m_nCalled == 1)
+        site->Levelled(building);
+    Abort(settler);
 }

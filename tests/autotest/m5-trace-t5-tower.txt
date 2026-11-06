@@ -1,9 +1,10 @@
 # Phase 5: Tutorial 5 with the first player input, against
 # .s4ref-out/t5-tower-trace.txt (tests/autotest/ref-trace-t5-tower.txt):
 # "Weiter!" five times (the first turns the GUI's input on), the small tower
-# on the build page, its place on the map. The reference's build order goes
-# out at tick 598 (message 5025) and runs at 601; the port has the GUI's
-# part of the placement not yet, so equal up to tick 597 is the target.
+# on the build page, then its build order (message 5025 for (128, 191), sent
+# at tick 629 and run at 631 as in the reference). The port has the GUI's
+# part of the placement not yet; the script command net stands in for it.
+# Equal to tick 1202 (the levelling done; the builders are next).
 timeout 600
 trace
 wait 3000
@@ -24,6 +25,8 @@ tick 560
 click 130 285
 tick 588
 click 548 331
-tick 700
-shot m5-trace-t5-tower-tick700
+tick 628
+net 5025 0x2e 0x00bf0080
+tick 1200
+shot m5-trace-t5-tower-tick1200
 quit

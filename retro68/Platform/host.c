@@ -158,6 +158,11 @@ static void ScriptStep(void)
             S4DumpEntities(argument);
         } else if (strcmp(command, "view") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
             S4ViewEntity(x, y);
+        } else if (strcmp(command, "net") == 0) {
+            char *end;
+            unsigned long message = strtoul(argument, &end, 0), wParam = strtoul(end, &end, 0);
+
+            S4SendNetMessage((unsigned int)message, (unsigned int)wParam, (unsigned int)strtoul(end, NULL, 0));
         } else if (strcmp(command, "tick") == 0) {
             gScriptTick = (unsigned int)atoi(argument);
         } else if (strcmp(command, "wait") == 0) {

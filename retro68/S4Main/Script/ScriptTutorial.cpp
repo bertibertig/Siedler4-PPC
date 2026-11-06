@@ -118,6 +118,20 @@ void SetScreenPos()
     }
 }
 
+// 0x00486C10: Tutorial.SetMarker(x, y): an event to the GUI (the marker on
+// the map). Port: logged only, no marker drawn yet.
+void SetMarker()
+{
+    S4Log("unported: Tutorial.SetMarker %d %d not drawn (0x00486C10)", ScriptArgInt(1), ScriptArgInt(2));
+}
+
+// 0x00487290: Tutorial.SetWorldCursor(x, y), inside the map: 0x004BC880.
+// Port: logged only.
+void SetWorldCursor()
+{
+    S4Log("unported: Tutorial.SetWorldCursor %d %d (0x004BC880)", ScriptArgInt(1), ScriptArgInt(2));
+}
+
 struct SFunction {
     const char *table, *name;
     ScriptFunction function;
@@ -130,6 +144,8 @@ const SFunction kFunctions[] = {
     {"Tutorial", "PressButton", PressButton},
     {"Tutorial", "SetZoom", SetZoom},
     {"Map", "SetScreenPos", SetScreenPos},
+    {"Tutorial", "SetMarker", SetMarker},
+    {"Tutorial", "SetWorldCursor", SetWorldCursor},
     {"Goods", "AddPileEx", LuaGoodsAddPileEx},
     {"Goods", "Amount", LuaGoodsAmount},
     {"Game", "LocalPlayer", LuaGameLocalPlayer},

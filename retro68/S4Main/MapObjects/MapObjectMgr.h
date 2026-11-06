@@ -183,6 +183,10 @@ int SpiralLimit(int word);
 int RingStart(int ring);
 // Entry i's ring (its byte +2), -1 past the table.
 int SpiralRing(int entry);
+// Entry i's direction 0-5 from the center (its byte +3), -1 past the table.
+int SpiralDirection(int entry);
+// The first entry with the offset (dx, dy), -1 none.
+int SpiralEntry(int dx, int dy);
 enum { kSpiralSmall = 1, kSpiralNear = 7, kSpiralWide = 27 };
 
 // The value of the define name (OBJECT_..., BUILDING_..., the names the

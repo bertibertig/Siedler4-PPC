@@ -298,6 +298,7 @@ void LogicTick()
     g_nS4LogicTick = gTick;
     S4TRACE("==> GameRun::Run(): tick %u, seed 0x%08x, counter %u", gTick, g_gameLogic.seed, g_gameLogic.calls);
     TraceRun("Logic::Update()");
+    InputRunNetMessages(gTick);
     InputRunMessages();
     MapObjectsLogicUpdate();
     EcoSectorsUpdate();

@@ -9,6 +9,8 @@
 #include "Main/InputProcessor.h"
 #include "GfxManager.h"
 #include "GfxEngine/GfxEngine.h"
+#include "MapObjects/Building/Building.h"
+#include "s4_trace.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -213,8 +215,82 @@ void InputRunMessages()
     gMessages.clear();
 }
 
+namespace {
+
+enum { kNetBuild = 0x13A1 };
+
+// 0x00579DE0: the network engine sends the queued messages on the ticks
+// with tick & 0x0066480C (1) clear, before that tick's Logic::Update; each
+// player runs them the tick after. A message sent at tick s runs at the
+// first even tick after s, plus one (598 -> 601, 629 -> 631).
+unsigned int NetRunTick(unsigned int sent)
+{
+    return ((sent + 2) & ~1u) + 1;
+}
+
+struct SNetMessage {
+    unsigned int message, owner, wParam, lParam;
+    unsigned int tick;                 // 0: not sent yet
+};
+std::vector<SNetMessage> gNetMessages;
+
+// 0x004B7BB0, so far message 5025: 0x00427610(x, y, player, type, 1).
+void ProcessNetMessage(const SNetMessage &message)
+{
+    S4TRACE("CNetInputProcessor::Process(): msg %u, owner %u, wparam 0x%08x, lparam 0x%08x",
+            message.message, message.owner, message.wParam, message.lParam);
+    switch (message.message) {
+    case kNetBuild:
+        PlaceBuilding((int)(message.lParam & 0xFFFF), (int)message.lParam >> 16, (int)message.owner,
+                      (int)message.wParam, 1);
+        break;
+    default:
+        S4Log("unported: network message %u (0x004B7BB0)", message.message);
+        break;
+    }
+}
+
+}  // namespace
+
+void InputSendNetMessage(unsigned int message, unsigned int wParam, unsigned int lParam)
+{
+    SNetMessage entry = {message, (unsigned int)g_nLocalPlayer, wParam, lParam, 0};
+
+    gNetMessages.push_back(entry);
+}
+
+// The tick's network part of Logic::Update: messages due now run, new ones
+// go out.
+void InputRunNetMessages(unsigned int tick)
+{
+    for (size_t i = 0; i < gNetMessages.size();) {
+        SNetMessage message = gNetMessages[i];
+
+        if (message.tick != 0 && NetRunTick(message.tick) <= tick) {
+            gNetMessages.erase(gNetMessages.begin() + (long)i);
+            ProcessNetMessage(message);
+            continue;
+        }
+        ++i;
+    }
+    for (size_t i = 0; i < gNetMessages.size(); ++i)
+        if (gNetMessages[i].tick == 0) {
+            gNetMessages[i].tick = tick;
+            S4TRACE("INetworkEngine::SendNetMessage(): msg %u, owner %u, wparam 0x%08x, wparam 0x%08x.",
+                    gNetMessages[i].message, gNetMessages[i].owner, gNetMessages[i].wParam,
+                    gNetMessages[i].lParam);
+        }
+}
+
 void InputShutdown()
 {
     gSelection.clear();
     gMessages.clear();
+    gNetMessages.clear();
+}
+
+// The autotest's "net MESSAGE WPARAM LPARAM".
+extern "C" void S4SendNetMessage(unsigned int message, unsigned int wParam, unsigned int lParam)
+{
+    InputSendNetMessage(message, wParam, lParam);
 }

@@ -9,6 +9,7 @@
 #include "s4_trace.h"
 #include "ExeData.h"
 #include "GfxManager.h"
+#include "S4Main.h"
 #include "MapObjects/Building/Building.h"
 #include "Economy/EcoSector.h"
 #include "Pathing/TilesAndLinks.h"
@@ -152,7 +153,16 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     info.known = true;
     info.hotX = TagInt(from, to, "iHotSpotX", 0);
     info.hotY = TagInt(from, to, "iHotSpotY", 0);
+    info.stone = (unsigned char)TagInt(from, to, "stone", 0);
+    info.boards = (unsigned char)TagInt(from, to, "boards", 0);
+    info.gold = (unsigned char)TagInt(from, to, "gold", 0);
+    info.builders = (unsigned char)TagInt(from, to, "builderNumber", 0);
     TagLines(from, to, "buildingPosLines", info.buildingLines);
+    TagLines(from, to, "digPosLines", info.digLines);
+    std::vector<unsigned int> water;
+    TagLines(from, to, "waterPosLines", water);
+    for (unsigned int i = 0; i < water.size(); ++i)
+        info.water = info.water || water[i] != 0;
     TagLines(from, to, "blockPosLines", info.blockLines);
     TagLines(from, to, "repealingPosLines", info.repealingLines);
     x = y = 0;
@@ -257,11 +267,14 @@ void TakeGround(CBuilding *building, const SBuildingInfo &info)
 
 // 0x0042A160, the roles' common start (all 19 roles' vtable +0x18): the
 // building is on the map (flag 0x2000000, 0x1000000 cleared; CFogging
-// counts its sight). Not yet: 0x00429A30, the role's building info
+// counts its sight) and in the moving layer at its place (a site is not:
+// its diggers walk onto that tile). Not yet: 0x00429A30, the role's building info
 // (0x0068CFB0) and 0x0042A210.
 void RoleInit(CBuilding *building)
 {
     building->m_nFlags = (building->m_nFlags & ~0x1000000u) | 0x2000000u;
+    g_pMovingLayer[(building->m_nPosition >> 16) * (unsigned int)g_nMapSize + (building->m_nPosition & 0xFFFF)] =
+        building->m_nId;
 }
 
 }  // namespace
@@ -355,7 +368,6 @@ CBuilding::CBuilding(int x, int y, int type, int player, int id, IBuildingRole *
     m_nFlags |= 0x1100;
     if (IsMilitary(m_nType))
         m_nFlags |= 0xC;
-    g_pMovingLayer[y * g_nMapSize + x] = (unsigned short)id;
     if (m_pRole != NULL)
         m_pRole->Init(this);
 }
@@ -1635,18 +1647,71 @@ void CEyeCatcherRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
     g_pGfxManager->GetBuildingImage(info, building->m_nOwner & 0xF, building->m_nType, 1, &m_patches[0][0]);
 }
 
-// 0x00424750 for a new finished building (the original's last argument:
-// from a save, 0 here). Not yet: the Manakopter hall (type 0x50).
-int AddBuilding(int x, int y, int player, int type)
+namespace {
+
+enum { kPlayers = 9, kLevelRecords = 30, kLevelRecord = 0x401, kGrid = 0x20, kGridEdge = 31 };
+
+unsigned short gTypeHeads[kPlayers][kTypes];  // +0x1C: the players' buildings per type
+int gCounts[kPlayers][kTypes][2];             // +0xBC8: sites, finished
+// +0x2ECD: per player 30 levelling records (byte 0: 1 in use; then the
+// target heights, 0 none, of the 31x31 tiles around the site, xi * 0x20 +
+// yi).
+unsigned char gLevelRecords[kPlayers][kLevelRecords][kLevelRecord];
+// +0x467DB, +0x46BDB: the levelling's heights and states (0 open, 1 to
+// pass on, 100 done or fixed) of the same 31x31 tiles.
+unsigned char gLevelHeight[0x400];
+unsigned char gLevelState[0x400];
+
+void LevelRecordFree(int player, int slot)
+{
+    if (player >= 0 && player < kPlayers && slot >= 0 && slot < kLevelRecords)
+        gLevelRecords[player][slot][0] = 0;
+}
+
+// 0x004262C0: the mines (tribe 0's table).
+bool IsMine(int type)
+{
+    return type >= 0 && type < kTypes && gInfo[0][type].kind == 7;
+}
+
+// 0x00426100: the building at the head of player's list of type
+// (entity +0x28 previous, +0x2A next).
+void ListBuilding(int player, int type, int id)
+{
+    IEntity *entity = GetEntity((unsigned int)id);
+    unsigned short &head = gTypeHeads[player][type];
+
+    entity->m_nSectorPrev = 0;
+    if (head != 0)
+        GetEntity(head)->m_nSectorPrev = (unsigned short)id;
+    entity->m_nSectorNext = head;
+    head = (unsigned short)id;
+}
+
+// 0x00426250
+void CountBuilding(int player, int type, int kind, int delta)
+{
+    if (kind == 0 || kind == 1)
+        gCounts[player][type][kind] += delta;
+}
+
+// 0x00424750: a building of type for player at (x, y), a site or
+// finished; its id or 0. Not yet: the Manakopter hall (type 0x50,
+// 0x00426020, 0x00428B90, 0x00425D50), the statistic (0x004B92C0).
+int CreateBuilding(int x, int y, int player, int type, bool site)
 {
     if (gBuildings >= 4000)
         return 0;
+    if (type == 0x50)
+        S4Log("unported: the Manakopter hall's place (0x00424750)");
     ++gBuildings;
     int tribe = PlayerTribe(player);
     const SBuildingInfo *info = GetBuildingInfo(tribe, type);
     IBuildingRole *role = NULL;
     // 0x00424AF0
-    if (info != NULL && info->kind == kMilitary) {
+    if (site) {
+        role = new CBuildingSiteRole();
+    } else if (info != NULL && info->kind == kMilitary) {
         role = new CMilitaryBuildingRole();
     } else if (info != NULL && info->kind == kCastle) {
         role = new CCastleRole();
@@ -1667,10 +1732,32 @@ int AddBuilding(int x, int y, int player, int type)
         return 0;
     }
     CBuilding *building = new CBuilding(x, y, type, player, id, role);
-    if (info != NULL)
-        TakeGround(building, *info);
-    building->m_nFlags |= 0x10000;
+    if (!site) {
+        if (info != NULL)
+            TakeGround(building, *info);
+        building->m_nFlags |= 0x10000;
+    }
+    ListBuilding(player, type, id);
+    CountBuilding(player, type, site ? 0 : 1, 1);
     return id;
+}
+
+}  // namespace
+
+// 0x00424750 for a new finished building (the original's last argument:
+// from a save, 0 here).
+int AddBuilding(int x, int y, int player, int type)
+{
+    return CreateBuilding(x, y, player, type, false);
+}
+
+int BuildingCount(int player, int type, int kind)
+{
+    if (player < 0 || player >= kPlayers || type < 0 || type >= kTypes)
+        return 0;
+    if (kind == 2)
+        return gCounts[player][type][0] + gCounts[player][type][1];
+    return kind == 0 || kind == 1 ? gCounts[player][type][kind] : 0;
 }
 
 namespace {
@@ -1754,6 +1841,9 @@ void LoadBuildings(const unsigned char *chunk, unsigned int size)
 {
     gBuildings = 0;
     gRoleReported = 0;
+    memset(gTypeHeads, 0, sizeof(gTypeHeads));
+    memset(gCounts, 0, sizeof(gCounts));
+    memset(gLevelRecords, 0, sizeof(gLevelRecords));
     gLoading = true;
     for (unsigned int at = 0; chunk != NULL && at + 0x14 <= size; at += 0x14) {
         const unsigned char *record = chunk + at;
@@ -1773,4 +1863,559 @@ void LoadBuildings(const unsigned char *chunk, unsigned int size)
         }
     }
     gLoading = false;
+}
+
+namespace {
+
+// CTiling vtable +0x40 (0x00523020): no tile under the lines (bit 31 the
+// column x0, row 0 at y0) has a bit of mask in its blocking.
+bool LinesFree(const std::vector<unsigned int> &lines, int x0, int y0, unsigned char mask)
+{
+    for (unsigned int row = 0; row < lines.size(); ++row) {
+        for (int bit = 31; bit >= 0; --bit) {
+            if ((lines[row] & (1u << bit)) != 0 && (g_pBlocking[(y0 + (int)row) * g_nMapSize + x0 + 31 - bit] & mask) != 0)
+                return false;
+        }
+    }
+    return true;
+}
+
+// One of a tile's six neighbours has a bit of mask in its blocking.
+bool NeighbourBlocked(int tile, unsigned char mask)
+{
+    for (int direction = 0; direction < 6; ++direction) {
+        if ((g_pBlocking[tile + DirectionIndexStep(direction)] & mask) != 0)
+            return true;
+    }
+    return false;
+}
+
+// The levelling's rule from cell c to its neighbour n: the neighbour's
+// height at most up below and down above c's; an open neighbour takes the
+// new height and passes it on, a fixed one fails.
+enum { kLevelOk, kLevelChanged, kLevelFail };
+
+int LevelNeighbour(int n, unsigned int h, int up, int down)
+{
+    int result = kLevelOk;
+
+    if ((unsigned int)gLevelHeight[n] + up < h) {
+        if (gLevelState[n] == 0) {
+            gLevelState[n] = 1;
+            gLevelHeight[n] = (unsigned char)(h - up);
+            result = kLevelChanged;
+        } else if (gLevelState[n] == 1 || gLevelState[n] == 2 || gLevelState[n] == 100) {
+            return kLevelFail;
+        }
+    }
+    if ((int)h < (int)gLevelHeight[n] - down) {
+        if (gLevelState[n] == 0) {
+            gLevelState[n] = 1;
+            gLevelHeight[n] = (unsigned char)(h + down);
+            result = kLevelChanged;
+        } else if (gLevelState[n] == 1 || gLevelState[n] == 2 || gLevelState[n] == 100) {
+            return kLevelFail;
+        }
+    }
+    return result;
+}
+
+// 0x00426D90: the ground a building of type for player needs at (x, y),
+// its dig area levelled to height: the 31x31 tiles around it (heights
+// gLevelHeight) settle so that no step to the next tile is more than 5-7
+// up or down; the edge, other owners' land, blocked tiles and those of
+// other sites' levelling stay. The height to dig summed over the inner
+// 29x29 tiles (at least 1), 0 when it cannot be done.
+int Level(int x, int y, int player, int owner, int type, int height)
+{
+    for (int yi = 0; yi < kGridEdge; ++yi) {
+        int ty = y - 15 + yi;
+
+        for (int xi = 0; xi < kGridEdge; ++xi) {
+            int tx = x - 15 + xi, tile = ty * g_nMapSize + tx, c = xi * kGrid + yi;
+
+            gLevelState[c] = 0;
+            gLevelHeight[c] = gLandscape[tile].height;
+            if (xi == 0 || yi == 0 || xi == 30 || yi == 30) {
+                gLevelState[c] = 100;
+            } else if ((g_pBlocking[tile] & 0x10) != 0) {
+                // another site's levelling: the tile and its neighbours stay
+                gLevelState[c] = 100;
+                gLevelState[c + kGrid] = 100;
+                gLevelState[c - kGrid] = 100;
+                gLevelState[c + 1] = 100;
+                gLevelState[c - 1] = 100;
+                gLevelState[c + kGrid + 1] = 100;
+                gLevelState[c - kGrid - 1] = 100;
+            } else if ((g_pBlocking[tile] & 0x49) != 0 || g_pTiling->Owner(tx, ty) != owner ||
+                       (gLandscape[tile].type & 0xF0) == 0x30) {
+                gLevelState[c] = 100;
+            }
+        }
+    }
+    const SBuildingInfo *info = GetBuildingInfo(PlayerTribe(player), type);
+    if (info != NULL) {
+        for (unsigned int row = 0; row < info->digLines.size(); ++row) {
+            for (int bit = 31; bit >= 0; --bit) {
+                if ((info->digLines[row] & (1u << bit)) == 0)
+                    continue;
+                int c = (15 + 31 - info->hotX - bit) * kGrid + 15 + (int)row - info->hotY;
+                gLevelHeight[c] = (unsigned char)height;
+                gLevelState[c] = 1;
+            }
+        }
+    }
+    for (;;) {
+        bool changed = false;
+
+        for (int yi = 1; yi < 30; ++yi) {
+            for (int xi = 1; xi < 30; ++xi) {
+                int c = xi * kGrid + yi;
+
+                if (gLevelState[c] != 1)
+                    continue;
+                gLevelState[c] = 100;
+                unsigned int h = gLevelHeight[c];
+                const int neighbours[4][3] = {
+                    {c - kGrid - 1, 5, 7}, {c - 1, 5, 7}, {c + kGrid + 1, 7, 5}, {c + 1, 7, 5}};
+                for (int i = 0; i < 4; ++i) {
+                    int result = LevelNeighbour(neighbours[i][0], h, neighbours[i][1], neighbours[i][2]);
+
+                    if (result == kLevelFail)
+                        return 0;
+                    if (result == kLevelChanged)
+                        changed = true;
+                }
+            }
+        }
+        for (int xi = 1; xi < 30; ++xi) {
+            for (int yi = 1; yi < 30; ++yi) {
+                if (gLevelState[xi * kGrid + yi] == 1)
+                    gLevelState[xi * kGrid + yi] = 0;
+            }
+        }
+        if (changed)
+            continue;
+        int cost = 0;
+        for (int yi = 1; yi < 30; ++yi) {
+            for (int xi = 1; xi < 30; ++xi) {
+                int ground = gLandscape[(y - 15 + yi) * g_nMapSize + x - 15 + xi].height;
+                int target = gLevelHeight[xi * kGrid + yi];
+
+                cost += ground < target ? target - ground : ground - target;
+            }
+        }
+        return cost == 0 ? 1 : cost;
+    }
+}
+
+// 0x00427DD0, 0x00427E30: the variants of types 0x1F/0x20 and the dark
+// tribe's placement.
+int PlaceUnported(const char *what, int type)
+{
+    S4Log("unported: %s for building type 0x%X", what, type);
+    return -1;
+}
+
+}  // namespace
+
+// 0x00427610 (CBuildingMgr): the ground check, the levelling, in mode 1
+// the site and its levelling record.
+int PlaceBuilding(int x, int y, int player, int type, int mode)
+{
+    if ((unsigned int)(y - 16) >= (unsigned int)(g_nMapSize - 32) ||
+        (unsigned int)(x - 16) >= (unsigned int)(g_nMapSize - 32))
+        return -1;
+    if (type == 0x1F || type == 0x20)
+        return PlaceUnported("the placement of the types 0x1F/0x20 (0x00427DD0)", type);
+    int owner = player;
+    if (mode > 1) {
+        mode -= 2;
+        owner = 0;
+    }
+    // the ground classes the tribe builds on (bit class >> 4)
+    int tribe = PlayerTribe(player), placeClass = 0;
+    unsigned int allowed = 10;
+    switch (tribe) {
+    case 1:
+        placeClass = 2;
+        allowed = 0x20A;
+        break;
+    case 2:
+        placeClass = 1;
+        allowed = 0x1A;
+        break;
+    case 3:
+        return PlaceUnported("the dark tribe's placement (0x00427E30)", type);
+    case 4:
+        placeClass = 4;
+        allowed = 0x21A;
+        break;
+    }
+    if (IsMine(type)) {
+        placeClass = 3;
+        allowed = 4;
+    }
+    const SBuildingInfo *info = GetBuildingInfo(tribe, type);
+    if (info == NULL)
+        return -1;
+    int tile = y * g_nMapSize + x, x0 = x - info->hotX, y0 = y - info->hotY;
+    if ((g_pBlocking[tile] & 0x5F) != 0 || g_pTiling->Owner(x, y) != owner ||
+        !LinesFree(info->buildingLines, x0, y0, 0x5F))
+        return -1;
+    // the building's tiles, row by row from the left
+    for (unsigned int row = 0; row < info->buildingLines.size(); ++row) {
+        for (int bit = 31; bit >= 0; --bit) {
+            if ((info->buildingLines[row] & (1u << bit)) == 0)
+                continue;
+            int tx = x0 + 31 - bit, ty = y0 + (int)row, at = ty * g_nMapSize + tx;
+            unsigned char ground = gLandscape[at].type;
+
+            if (g_pTiling->Owner(tx, ty) != owner)
+                return -1;
+            if (placeClass == 3) {
+                if (ground != 0x11 && (ground & 0xF0) != 0x20)
+                    return -1;
+                if (ground != 0x20 && NeighbourBlocked(at, 1))
+                    return -1;
+                continue;
+            }
+            if (ground == 0x15)
+                return -1;
+            if ((ground & 0xF0) == 0x30 && NeighbourBlocked(at, 0x5F))
+                return -1;
+            if ((allowed & (1u << ((ground & 0xF0) >> 4))) == 0)
+                return -1;
+        }
+    }
+    int cost = 1;
+    if (placeClass != 3) {
+        // the dig area's mean height
+        int count = 0, sum = 0;
+        for (unsigned int row = 0; row < info->digLines.size(); ++row) {
+            for (int bit = 31; bit >= 0; --bit) {
+                if ((info->digLines[row] & (1u << bit)) == 0)
+                    continue;
+                ++count;
+                sum += gLandscape[(y0 + (int)row) * g_nMapSize + x0 + 31 - bit].height;
+            }
+        }
+        cost = 0;
+        if (count > 0)
+            cost = Level(x, y, player, owner, type, ((count >> 1) + sum) / count);
+        if (cost == 0)
+            return 0;
+    }
+    if (mode == 1) {
+        int slot = 0;
+        if (placeClass != 3) {
+            while (slot < kLevelRecords && gLevelRecords[player][slot][0] != 0)
+                ++slot;
+            if (slot == kLevelRecords)
+                return 0;
+        }
+        int id = CreateBuilding(x, y, player, type, true);
+        if (id == 0)
+            return 0;
+        if (placeClass != 3 && cost != 1) {
+            CBuilding *building = static_cast<CBuilding *>(GetEntity((unsigned int)id));
+            CBuildingSiteRole *site = static_cast<CBuildingSiteRole *>(building->m_pRole);
+            unsigned char *record = gLevelRecords[player][slot];
+
+            site->SetLevelling(slot, cost);
+            record[0] = 1;
+            for (int yi = 0; yi < kGridEdge; ++yi) {
+                for (int xi = 0; xi < kGridEdge; ++xi) {
+                    int at = (y - 15 + yi) * g_nMapSize + x - 15 + xi, c = xi * kGrid + yi;
+                    int ground = gLandscape[at].height, target = gLevelHeight[c];
+
+                    if (ground == target) {
+                        record[1 + c] = 0;
+                        continue;
+                    }
+                    g_pBlocking[at] |= 0x10;
+                    record[1 + c] = (unsigned char)target;
+                    if (target != 0)
+                        site->m_nLevelled += ground > target ? ground - target : target - ground;
+                }
+            }
+        }
+    }
+    if (cost < 0x28)
+        return 1;
+    if (cost < 0x5A)
+        return 2;
+    if (cost < 0x96)
+        return 3;
+    if (cost < 0xDC)
+        return 4;
+    if (cost < 300)
+        return 5;
+    if (cost < 0x186)
+        return 6;
+    return cost < 0x1EA ? 7 : 8;
+}
+
+CBuildingSiteRole::CBuildingSiteRole()
+    : m_nBuilding(0), m_nWorkers(0), m_pInfo(NULL), m_nLevelled(0), m_nSlot(0), m_nDiggers(0), m_nCost(0),
+      m_nState(0), m_nCalled(0), m_nBuilders(0), m_nStep(0), m_nTarget(0), m_nTotal(0), m_nScale(0), m_nFrames(0),
+      m_nProgress(0), m_bUrgent(false), m_n1C4(0)
+{
+    memset(m_material, 0, sizeof(m_material));
+    memset(m_piles, 0, sizeof(m_piles));
+}
+
+void CBuildingSiteRole::SetLevelling(int slot, int cost)
+{
+    if (cost < 2) {
+        m_nCost = 0;
+        m_nDiggers = 0;
+        return;
+    }
+    m_nCost = cost;
+    m_nSlot = slot;
+    m_nDiggers = ((cost + 16) >> 5) + 1;
+    if (m_nDiggers > 8)
+        m_nDiggers = 8;
+}
+
+void SetGroundType(int x, int y, unsigned char type)
+{
+    int tile = y * g_nMapSize + x;
+
+    gLandscape[tile].type = type;
+    if ((TerrainFlags(type) & 0x10) != 0) {
+        g_pTiling->Block(x, y);
+        return;
+    }
+    g_pTiling->Unblock(x, y);
+    g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 0xFA) | 2);
+}
+
+unsigned char *LevelRecord(int player, int slot)
+{
+    if (player < 0 || player >= kPlayers || slot < 0 || slot >= kLevelRecords)
+        return NULL;
+    return gLevelRecords[player][slot];
+}
+
+namespace {
+
+// 0x0042CEE0: the site's ground: the building's tiles become a path
+// (terrain 0x1C) where GfxEngine allows it, lose their objects and are a
+// building's ground; a pole (object 0x7B) marks the farthest tile in each
+// of the six directions; the piles for the material at the flag. Not yet:
+// the types 0x31/0x50 (state 6) and the water lines (info +6, +0x334,
+// +0x344).
+void PrepareSite(CBuildingSiteRole *site, CBuilding *building)
+{
+    const SBuildingInfo &info = *site->m_pInfo;
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
+
+    if (building->m_nType == 0x31 || building->m_nType == 0x50) {
+        S4Log("unported: the site of building type 0x%X (0x0042CEE0)", building->m_nType);
+        g_pFixedLayer[y * g_nMapSize + x] = building->m_nId;
+        site->m_nState = 6;
+        return;
+    }
+    struct SFarthest {
+        int distance, x, y;
+    } farthest[6];
+    memset(farthest, 0, sizeof(farthest));
+    for (unsigned int row = 0; row < info.buildingLines.size(); ++row) {
+        int ty = y - info.hotY + (int)row;
+
+        for (int bit = 31; bit >= 0; --bit) {
+            if ((info.buildingLines[row] & (1u << bit)) == 0)
+                continue;
+            int tx = x - info.hotX + 31 - bit, tile = ty * g_nMapSize + tx;
+            if (g_pGfxEngine->CanChangeGround(tx, ty, 0x1C)) {
+                SetGroundType(tx, ty, 0x1C);
+                g_pGfxEngine->UpdateWorldPosition(tx, ty);
+            }
+            g_pFixedLayer[tile] = 0;
+            g_pBlocking[tile] |= 8;
+            if (tx == x && ty == y)
+                continue;
+            int entry = SpiralEntry(tx - x, ty - y), direction = SpiralDirection(entry);
+            if (direction < 0 || direction >= 6)
+                continue;
+            if (farthest[direction].distance <= SpiralRing(entry)) {
+                farthest[direction].distance = SpiralRing(entry);
+                farthest[direction].x = tx;
+                farthest[direction].y = ty;
+            }
+        }
+    }
+    for (int direction = 0; direction < 6; ++direction) {
+        if (farthest[direction].distance > 0) {
+            // 0x0040E8D0
+            g_landscapeObjects.PlaceObject(farthest[direction].x, farthest[direction].y, 0x7B, 0, true);
+            g_landscapeObjects.Reserve(farthest[direction].x, farthest[direction].y, 0x7B);
+        }
+    }
+    g_pFixedLayer[y * g_nMapSize + x] = building->m_nId;
+    int fx = x + info.flagX, fy = y + info.flagY;
+    static const struct {
+        int dx, good;
+    } kMaterial[3] = {{1, 7}, {-1, 0x20}, {0, 0xE}};
+    for (int i = 0; i < 3; ++i) {
+        if (site->m_material[i * 2] == 0)
+            continue;
+        site->m_piles[i] = (unsigned short)AddPile(fx + kMaterial[i].dx, fy, kMaterial[i].good, 0, 5);
+        // 0x0041A400
+        if (site->m_piles[i] != 0)
+            building->Link(site->m_piles[i]);
+    }
+    site->m_nState = IsMine(building->m_nType) ? 4 : 2;
+    if (info.water)
+        S4Log("unported: the water lines of a building site (0x0042CEE0)");
+}
+
+}  // namespace
+
+// Not yet: the AI's event (CAIMain vtable +0x2C: 5, player, id, 0).
+void CBuildingSiteRole::Init(CBuilding *building)
+{
+    int tribe = building->m_nOwner & 0xF;
+
+    m_n1C4 = 0;
+    m_pInfo = GetBuildingInfo(tribe, building->m_nBuildingType);
+    if (m_pInfo == NULL)
+        return;
+    m_nBuilders = m_pInfo->builders;
+    m_material[0] = m_pInfo->boards;
+    m_material[1] = 0;
+    m_material[2] = m_pInfo->stone;
+    m_material[3] = 0;
+    m_material[4] = m_pInfo->gold;
+    m_material[5] = 0;
+    // 0x00585FA0
+    m_nFrames = (int)g_pGfxManager->GetJobFrameCount(tribe + 0x14, 0x35, 2);
+    m_nTotal = (m_material[2] + m_material[4] + m_material[0]) * 200;
+    m_nScale = m_nTotal != 0 ? 0x1FFFE / m_nTotal : 0;
+    building->m_nFlags = (building->m_nFlags & ~0x2000000u) | 0x1001000u;
+    m_nWorkers = 0;
+    m_nBuilding = building->m_nId;
+    PrepareSite(this, building);
+    building->Schedule(0x10);
+}
+
+// The picture: the site (job direction 2), from half its progress the
+// building rising over it (3); +0x5C how much of it is still hidden.
+void CBuildingSiteRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
+{
+    if (m_nProgress < m_nTarget - (int)m_nStep)
+        m_nProgress = m_nProgress < m_nTarget - (int)m_nStep * 2 ? m_nTarget : m_nProgress + m_nStep;
+    int half = m_nTotal / 2;
+    unsigned int hidden, parts;
+    if (m_nProgress < half) {
+        hidden = 0xFFFFu - (unsigned int)(m_nScale * m_nProgress);
+        parts = 2;
+    } else {
+        hidden = 0xFFFFu - (unsigned int)((m_nProgress - half + 1) * m_nScale);
+        parts = 3;
+    }
+    info->building = (unsigned short)(hidden > 0xFFFF ? 0 : hidden);
+    g_pGfxManager->GetBuildingImage(info, building->m_nOwner & 0xF, building->m_nBuildingType, parts, NULL);
+}
+
+enum { kSettlerDigger = 2 };
+
+// 0x0042BD90: one more digger from the flag's sector while the levelling
+// has work for more (at most m_nDiggers, one per 10 height still to dig).
+void CBuildingSiteRole::CallDigger(CBuilding *building)
+{
+    if (m_nCost <= 0)
+        return;
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+    if (sector == NULL)
+        return;
+    if (!m_bUrgent && sector->SettlerCount(kSettlerDigger) <= sector->KeepDiggers())
+        return;
+    if ((m_nCalled == 0 || m_nCost / m_nCalled > 9) && m_nDiggers > m_nCalled &&
+        sector->CallWorker(building, kSettlerDigger) != 0)
+        ++m_nCalled;
+}
+
+// 0x0042CA90: the ground is level; the record is free again. Not yet: the
+// builders' start (0x0042AC60, 0x0042CEA0).
+void CBuildingSiteRole::Levelled(CBuilding *building)
+{
+    m_nState = 4;
+    if (m_nSlot != -1) {
+        LevelRecordFree(building->m_nOwner >> 4, m_nSlot);
+        m_nSlot = -1;
+    }
+    S4Log("unported: the building site's builders (0x0042AC60)");
+}
+
+// 0x0042BFD0: once the diggers are there (or past the levelling) each
+// material pile asks the flag's sector for one more while what lies there
+// and comes is below what the building still needs and 8. Not yet: the
+// role's +0x1B8 (0x0042CDE0, 0x0042CAE0, 0x0042CE10, 0x0042CBA0) and the
+// sector's holds +0x1C/+0x1D with the role's +0x1BB/+0x1BC (all 0 so far).
+void CBuildingSiteRole::RequestMaterial(CBuilding *building)
+{
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    if (sector == NULL || (m_nCalled == 0 && m_nState <= 2))
+        return;
+    static const int kGoods[3] = {7, 0x20, 0xE};
+    for (int i = 0; i < 3; ++i) {
+        CPile *pile = m_piles[i] != 0 ? static_cast<CPile *>(GetEntity(m_piles[i])) : NULL;
+
+        if (pile == NULL)
+            continue;
+        int there = (int)pile->m_nCount + (int)pile->m_nIncoming;
+        if (there < (int)m_material[i * 2] - (int)m_material[i * 2 + 1] && there < 8)
+            sector->RequestGood(building->m_nId, kGoods[i]);
+    }
+}
+
+void CBuildingSiteRole::WorkerLeft(int type)
+{
+    if (type == kSettlerDigger)
+        --m_nCalled;
+    else if (type == 3 && m_nStep != 0)
+        --m_nStep;
+}
+
+// 0x0042B3C0. Not yet: the selected site's window (vtable +0x58 with flag
+// 0x200), the material and builders (0x0042BFD0), states 4-8 (the
+// construction, 0x0042BE60, 0x0042BC70, 0x0042C200, 0x0041F3D0).
+void CBuildingSiteRole::LogicUpdate(CBuilding *building)
+{
+    building->Schedule(0xF);
+    if ((building->m_nFlags & 0x1000) == 0)
+        return;
+    if (building->m_nType != 0x31 && building->m_nType != 0x50 && EcoSectorAt(building->m_nFlagPosition) == NULL)
+        return;
+    switch (m_nState) {
+    case 2:
+        if (m_nCost < 1) {
+            Levelled(building);
+            return;
+        }
+        CallDigger(building);
+        if (m_nCalled != 0 && m_nCost / m_nCalled < 0x19)
+            m_nState = 3;
+        break;
+    case 3:
+        if (m_nCost < 1) {
+            Levelled(building);
+            return;
+        }
+        CallDigger(building);
+        RequestMaterial(building);
+        break;
+    default: {
+        static bool reported;
+        if (!reported) {
+            reported = true;
+            S4Log("unported: the building site's state %d (0x0042B3C0)", m_nState);
+        }
+        break;
+    }
+    }
 }

@@ -2234,3 +2234,103 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   The logic's answer 0x25A opens the panel (0x00560D90): kind 0x1C, page
   0-4 -> dialogs 9, 0xB, 0xA, 0xC, 0xD. Page 0x21C (4, dialog 0xD): 0x18,
   0x2E (small tower), 0x2F, 0x2D, 0x30, 0x1B, 0x17, 0, 0, 0x1C (Vikings).
+
+## The first building site (2026-11-06)
+
+- New tower reference (`ref-trace-t5-tower.txt`, 600 s, 14688 ticks): after
+  the tower icon 8 x Right and 6 x Up bring the script's world cursor
+  (Tutorial.SetWorldCursor 128 191, a map tile; SetMarker 150 309 is a
+  screen position, the arrow on the button) into view, the click at
+  573 358 places the tower on it. A tower elsewhere is killed by the
+  script in Script::Update (the first run's (121, 219)). Message 5025 for
+  (128, 191) goes out at tick 629 and runs at 631: building 674.
+- The network's delay (0x00579DE0): the engine sends its queue only on
+  ticks with tick & 0x0066480C (= 1) clear, before that tick's
+  Logic::Update, and the players run a batch the tick after. A message sent
+  at tick s runs at the first even tick after s, plus one (598 -> 601,
+  629 -> 631). Port: `NetRunTick` in InputProcessor.cpp.
+- Placement 0x00427610(x, y, player, type, mode) (CBuildingMgr): -1 when
+  (x-16) or (y-16) >= size-32; types 0x1F/0x20 via 0x00427DD0; mode > 1:
+  mode -= 2 and the land must have no owner. Tribe -> class and allowed
+  ground classes (bit class >> 4): Roman 0/10, Viking 2/0x20A, Maya 1/0x1A,
+  Trojan 4/0x21A, dark tribe 0x00427E30; mines (0x004262C0: tribe 0's
+  kind 7) 3/4. The center tile: blocking & 0x5F clear and the owner;
+  CTiling +0x40 (0x00523020): no blocking & 0x5F under buildingPosLines.
+  Each building tile: the owner; mines ground 0x11 or class 0x20 with the
+  six neighbours' bit 0 clear (not for 0x20); others not ground 0x15, class
+  0x30 needs the neighbours' blocking & 0x5F clear, and the class allowed.
+  The mean height of digPosLines ((n/2 + sum) / n) goes to the levelling;
+  cost 0 -> 0. Mode 1: a free levelling record (30 per player of 0x401
+  bytes at +0x2ECD + player * 0x781E; none -> 0), the site 0x00424750(..,
+  1); with cost != 1 the role's 0x0042B2A0 and the record: byte 0 = 1, per
+  tile of the 31x31 the target height (0 where it is already right),
+  blocking |= 0x10, role +0x17C += |height - target|. Returns a size class
+  1-8 of the cost (40, 90, 150, 220, 300, 390, 490).
+- Levelling 0x00426D90: grids H (+0x467DB) and S (+0x46BDB), index
+  xi * 0x20 + yi over (x-15..x+15, y-15..y+15), visited y outer, x inner.
+  S = 100 on the edge and on tiles with blocking & 0x49, another owner or
+  ground class 0x30; a tile already being levelled (blocking & 0x10) sets
+  100 on itself and its six neighbours (later cells of the loop overwrite
+  their own S again). The dig area gets H = mean, S = 1. Pass over 1..29:
+  a cell with S 1 becomes 100 and bounds the neighbours (-1,-1), (0,-1) to
+  [h-5, h+7] and (+1,+1), (0,+1) to [h-7, h+5]; a neighbour that must
+  change becomes S 1 if it was 0, and S 1/2/100 there fails (0). Then S 1
+  goes back to 0 and the pass repeats while something changed; the cost is
+  sum |ground - H| over the inner 29x29, at least 1.
+- Site 0x00424750 with the last argument 1: role CBuildingSiteRole
+  (vtable 0x005C50E0) instead of the building's, no TakeGround; for every
+  building the per (player, type) list 0x00426100 (entity +0x28/+0x2A, head
+  at +0x1C) and the count 0x00426250 (kind 0 sites +0xBC8, 1 finished
+  +0xBCC); 0x004261D0 reads them (kind 2 both).
+- Site Init 0x0042B170: info +7 builders, +3 boards, +2 stone, +4 gold
+  (each with a delivered counter after it), frames of job 0x35 of file
+  tribe + 0x14, total = material * 200, scale 0x1FFFE / total; flags
+  & ~0x2000000 | 0x1001000; 0x0042CEE0; update in 16; PostAIEvent 5.
+  0x0042CEE0: per buildingPosLines tile ground 0x1C where GfxEngine
+  allows (0x00401C90: TerrainFlags 0x10 blocks for the tiling, else
+  unblock and walk flags (w & 0xFA) | 2), fixed layer 0, blocking |= 8;
+  per direction (spiral entry's byte +3) the farthest tile (ring, later
+  ones win ties) gets a pooled pole, object 0x7B (0x0040E8D0 = PlaceObject
+  + Reserve); the pole pool has one entity, so GetFreeSlot shows 797 and
+  798 five times, then the boards (flag + (1, 0), good 7) and stone
+  (flag - (1, 0), good 0x20; gold at the flag, good 0xE) piles of kind 5
+  take 798 and 799, each linked to the building (0x0041A400 = building
+  vtable +0x74). State 2, or 4 for a mine; types 0x31/0x50 state 6.
+- Site update 0x0042B3C0 every 15 ticks: in states 2/3 0x0042BD90 calls one
+  digger per update from the flag's sector (0x0049B8F0: the nearest free
+  digger, event 1 with the building) while called < role +0x184 (cost / 32
+  + 1, at most 8) and cost / called > 9, unless the sector's +0x18 keeps
+  them (0 from the constructor) and +0x1B9 is clear; state 3 once cost /
+  called < 25, which adds 0x0042BFD0. Cost 0 -> 0x0042CA90 (state 4, the
+  record free).
+- The worker roles' vtables were swapped in the port's comments: by the
+  RTTI ranges CDiggerRole is vtable 0x005C6BBC (constructor 0x004475C0),
+  CBuilderRole 0x005C6720 (0x00444A60).
+- Digger (0x00447980 event 1): to the site's place (0x00458FE0) with job
+  list 0x44: walk there, then goal 0x18 (the site's +0x4C Enter, 0x0042C3A0
+  returns 1; job list 0xA1: walk to the tile, dig). The update (0x004477A0)
+  reads the list node's +0x10, i.e. the goal's frames (+0x08; the node is
+  {next, prev, goal}). The site's own tile is walkable: CBuilding's
+  constructor (0x0041EBB0) does not write the moving layer, the roles'
+  common Init (0x0042A160) does, the site's does not. Goal 0x10 (0x004477F0): the target height of its tile from
+  the site's record (role +0x2C), then 0x00447D70 one step: the height
+  -1/+1 (UpdateWorldPosition, site cost +0x188 - 1, ground 0x1C where
+  allowed via 0x00401C90) unless a neighbour (x-1, y-1)/(x, y-1) is h+7
+  (lowering; h-5 raising) or (x, y+1)/(x+1, y+1) h+5 (h-7). Done or
+  blocked: the record's entry 0 (done), blocking & ~0x30, then 0x00447AB0
+  draws two randoms (xi, yi = rand * 31 >> 16) and walks the record 13
+  tiles on per try (row + 1 past the end) for a tile not at its height,
+  without blocking 0x20 and allowed; it marks it 0x20 and goes on to the
+  next goal (walk there). After 0x3C1 tries: the last digger
+  (+0x18D == 1) ends the levelling (0x0042CA90), and gives up (+0x40,
+  0x00447A60: the site's 0x0042C3B0 counts the digger off).
+- Site material 0x0042BFD0 (state 3 on): per material pile (vtable +0x28 =
+  +0x45 count, + +0x47 incoming) below the still needed (+0x193 - +0x194
+  ...) and 8: RequestGood(building, good) to the flag's sector; the site's
+  +0x38 (0x0042C8A0) gives the transports the pile by good. The carriers
+  come with event 10 at the sector's next transport round (tick 687).
+- Port: Tutorial 5 with the tower equal to tick 1202 (lines and seeds; host,
+  and the PowerBook over the test's 1200 ticks):
+  the site, both diggers' whole levelling, the material transports. At
+  1203 the levelling is done and the builders start (0x0042CA90's
+  0x0042AC60/0x0042CEA0, state 4), not reconstructed yet.

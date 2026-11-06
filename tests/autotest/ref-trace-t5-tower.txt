@@ -2,8 +2,9 @@
 # the text window's "Weiter!" five times (the first only turns the GUI's input
 # on: the tutorials' list left it off, the game turns it on with the first
 # click the GUI does not take; then four texts, the last unlocks the build menu),
-# the small tower (build page) and its place on the map, then ~5 minutes of
-# construction. Run with 360 seconds of trace. The orders reach their own ticks:
+# the small tower (build page), the camera to the script's world cursor (128,
+# 191; 8 x Right, 6 x Up) and the tower on its marker, then ~9 minutes of
+# construction. Run with 600 seconds of trace. The orders reach their own ticks:
 # place them with tools/trace_events.py and the port script's "tick <n>".
 click 630 149
 wait 2
@@ -21,5 +22,20 @@ click 232 577
 wait 3
 click 130 285
 wait 2
-click 548 331
-wait 300
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 1
+click 573 358
+wait 520

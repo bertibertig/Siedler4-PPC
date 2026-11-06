@@ -6,9 +6,12 @@
 // chunk 8 with their pictures, the military buildings and the castle
 // with their soldiers, and the decorations (eye catchers).
 //
-// Not yet: the other roles (0x00424AF0's cases other than 10), building
-// sites and construction, the players' building counts (0x00426100,
-// 0x00426250), the soldier stock checks (0x00433180), the soldiers' heads
+// Building sites so far: the placement (0x00427610), the levelling
+// (0x00426D90), the players' lists and counts (0x00426100, 0x00426250) and
+// the site role's start.
+//
+// Not yet: the other roles (0x00424AF0's cases other than 10), the
+// construction (the site's update), the buildings' removal from the lists, the soldier stock checks (0x00433180), the soldiers' heads
 // over the tower (0x00586770, role +0x190), the door opening (role +0x150),
 // the animated patches (0x00429E00), a damaged building's repair (0x00432C00),
 // the soldiers called in (0x004332C0, 0x004338D0), loading saved games.
@@ -41,6 +44,11 @@ struct SBuildingInfo {
         int job;                       // a direction entry of the tribe's building file
     } patches[10];                     // the PERMANENT ones
     int hotX, hotY;                    // +0x00, +0x01
+    unsigned char stone, boards, gold; // +0x02, +0x03, +0x04: its building material
+    unsigned char builders;            // +0x07: <builderNumber>
+    // Port: a <waterPosLines> value is not 0 (the original's +0x06 flag and
+    // its lines +0x334/+0x344 are not identified yet).
+    bool water;
     int pileCount;                     // +0x39
     signed char inhabitant;            // +0x1DE: the settler type working here
     unsigned char productionDelay;     // +0x1E0
@@ -54,6 +62,7 @@ struct SBuildingInfo {
     } piles[10];
     // the ground as lines of bits (bit 31 the leftmost tile); 0x0041F570
     std::vector<unsigned int> buildingLines;   // +0x2D4
+    std::vector<unsigned int> digLines;        // +0x2E4: the ground levelled for it
     std::vector<unsigned int> blockLines;      // +0x2F4
     std::vector<unsigned int> repealingLines;  // +0x304
 };
@@ -121,6 +130,55 @@ public:
     bool Enter(CBuilding *, int) { return false; }
 
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
+};
+
+// CBuildingSiteRole (vtable 0x005C50E0; name inferred, the role 0x00424AF0
+// gives every building site): the site's levelling, material piles and
+// construction. Port: Init, the picture and the levelling's diggers; the
+// construction (states 4 and on) is not in yet.
+class CBuildingSiteRole : public IBuildingRole {
+public:
+    CBuildingSiteRole();
+    void Init(CBuilding *building);                              // 0x0042B170
+    void GetGfxInfo(CBuilding *building, SGfxObjectInfo *info);  // 0x0042B2F0
+    void LogicUpdate(CBuilding *building);                       // 0x0042B3C0
+    bool Enter(CBuilding *, int) { return true; }  // 0x0042C3A0
+    // 0x0042C8A0: the material piles (boards 7, stone 0x20, gold 0xE).
+    int InputPile(int good) { return good == 7 ? m_piles[0] : good == 0x20 ? m_piles[1] : good == 0xE ? m_piles[2] : 0; }
+    // 0x0042B2A0: the levelling record slot and its cost.
+    void SetLevelling(int slot, int cost);
+
+    // 0x0042CA90: the ground is level.
+    void Levelled(CBuilding *building);
+    // 0x0042C3B0: a worker of settler type gives up the site.
+    void WorkerLeft(int type);
+
+private:
+    void CallDigger(CBuilding *building);                        // 0x0042BD90
+    void RequestMaterial(CBuilding *building);                   // 0x0042BFD0
+
+public:
+
+    unsigned short m_nBuilding;        // +0x06
+    unsigned short m_nWorkers;         // +0x08
+    const SBuildingInfo *m_pInfo;      // +0x178
+    int m_nLevelled;                   // +0x17C: the height to dig, summed over the tiles
+    int m_nSlot;                       // +0x180: the levelling record (CBuildingMgr +0x2ECD)
+    int m_nDiggers;                    // +0x184: 1-8 for the cost
+    int m_nCost;                       // +0x188
+    unsigned char m_nState;            // +0x18C: 2 levelling, 3 levelling with builders, 4 a mine, 6 types 0x31/0x50
+    unsigned char m_nCalled;           // +0x18D: the diggers called
+    unsigned char m_nBuilders;         // +0x190
+    unsigned char m_nStep;             // +0x191: the picture's step per update
+    unsigned char m_material[6];       // +0x193: boards, delivered, stone, delivered, gold, delivered
+    int m_nTarget;                     // +0x19C
+    int m_nTotal;                      // +0x1A0: the material * 200
+    int m_nScale;                      // +0x1A4: 0x1FFFE / total
+    int m_nFrames;                     // +0x1A8: frames of the tribe's site job (0x35)
+    int m_nProgress;                   // +0x1AC
+    unsigned short m_piles[3];         // +0x1B0: boards, stone, gold
+    bool m_bUrgent;                    // +0x1B9: calls diggers the sector would keep (who sets it: not known yet)
+    int m_n1C4;                        // +0x1C4
 };
 
 // The roles of the working buildings as far as the port has them: their piles
@@ -234,6 +292,20 @@ void LoadBuildingInfo();
 // 0x00424750: a finished building of type for player at (x, y); its id
 // or 0.
 int AddBuilding(int x, int y, int player, int type);
+// The levelling record slot of player (CBuildingMgr +0x2ECD, 0x401 bytes:
+// byte 0 in use, then the target heights xi * 0x20 + yi of the 31x31 tiles
+// around the site), NULL outside.
+unsigned char *LevelRecord(int player, int slot);
+// 0x00401C90: the tile's ground becomes type; land not for buildings is
+// blocked for the tiling, other land free with the walkers' plain ground.
+void SetGroundType(int x, int y, unsigned char type);
+// 0x004261D0: player's buildings of type: kind 0 sites, 1 finished, 2 both.
+int BuildingCount(int player, int type, int kind);
+// 0x00427610: can a building of type stand at (x, y) for player; mode 1
+// places its site (network message 5025), mode 0 only checks (the GUI's
+// markers), modes 2/3 the same for land without an owner. -1 not possible,
+// 0 not now, else the levelling's size class 1-8.
+int PlaceBuilding(int x, int y, int player, int type, int mode);
 // 0x00424940: a finished building of type for player on the first tile
 // near (x, y) where it may stand (radius -1: ring 0x18); its id or 0.
 int AddBuildingAround(int x, int y, int player, int type, int radius);

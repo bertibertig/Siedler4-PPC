@@ -31,7 +31,7 @@ S4_Main.exe,0x004018E0,,?class:CWorldManager..class:CSettler,unknown,gap
 S4_Main.exe,0x004019E0,WearPath,MapObjects/MapObjectMgr.cpp,reconstructed,
 S4_Main.exe,0x00401AD0,FadePath,MapObjects/MapObjectMgr.cpp,reconstructed,
 S4_Main.exe,0x00401C40,SetFixedTile,MapObjects/MapObjectMgr.cpp,reconstructed,
-S4_Main.exe,0x00401C90,,?class:CStateGame..class:CMilitaryBuildingRole,unknown,gap
+S4_Main.exe,0x00401C90,SetGroundType,MapObjects/Building/Building.cpp,reconstructed,name inferred; tiling block/unblock by TerrainFlags 0x10
 S4_Main.exe,0x00401CF0,TerritoryInfluence,Pathing/Tiling.cpp,reconstructed,file inferred
 S4_Main.exe,0x00401D60,MarkTerritory,Pathing/Tiling.cpp,reconstructed,file inferred
 S4_Main.exe,0x00401E30,UpdateTerritory,Pathing/Tiling.cpp,reconstructed,file inferred; 0x00425D50 not yet
@@ -406,7 +406,7 @@ S4_Main.exe,0x00411BD0,,Plant.cpp?,unknown,class=CPlant range
 S4_Main.exe,0x00411CA0,,Plant.cpp?,unknown,class=CPlant vtable
 S4_Main.exe,0x00411D70,,Plant.cpp?,unknown,class=CPlant range
 S4_Main.exe,0x00411DE0,,Plant.cpp?,unknown,class=CPlant range
-S4_Main.exe,0x00411EA0,CPlant::LogicUpdate,MapObjects/DecoObject.cpp,reconstructed,"faster growth (flag 0x100000) not yet"
+S4_Main.exe,0x00411EA0,CPlant::LogicUpdate,MapObjects/DecoObject.cpp,reconstructed,faster growth (flag 0x100000) not yet
 S4_Main.exe,0x00412090,,?class:CPlant..class:CShadowHerb,unknown,gap
 S4_Main.exe,0x004120A0,,?class:CPlant..class:CShadowHerb,unknown,gap
 S4_Main.exe,0x004120D0,,?class:CPlant..class:CShadowHerb,unknown,gap
@@ -856,7 +856,7 @@ S4_Main.exe,0x00424303,Catch@00424303,,library,region
 S4_Main.exe,0x00424316,Catch@00424316,,library,region
 S4_Main.exe,0x00424329,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00424360,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
-S4_Main.exe,0x00424750,CBuildingMgr::AddBuilding,MapObjects/Building/Building.cpp,partial,"class inferred; no Manakopter hall, no ground marks"
+S4_Main.exe,0x00424750,CBuildingMgr::AddBuilding,MapObjects/Building/Building.cpp,partial,"class inferred; sites and finished; no Manakopter hall, no statistic 0x004B92C0"
 S4_Main.exe,0x00424940,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
 S4_Main.exe,0x00424A40,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
 S4_Main.exe,0x00424AF0,CBuildingMgr::CreateRole,MapObjects/Building/Building.cpp,partial,military role only
@@ -889,11 +889,11 @@ S4_Main.exe,0x00425D50,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426020,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426040,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426090,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426100,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426100,CBuildingMgr::ListBuilding,MapObjects/Building/Building.cpp,reconstructed,"name inferred; per (player, type) list via entity +0x28/+0x2A"
 S4_Main.exe,0x00426150,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x004261D0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426250,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x004262C0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x004261D0,CBuildingMgr::BuildingCount,MapObjects/Building/Building.cpp,reconstructed,"name inferred; kind 0 sites, 1 finished, 2 both"
+S4_Main.exe,0x00426250,CBuildingMgr::CountBuilding,MapObjects/Building/Building.cpp,reconstructed,name inferred
+S4_Main.exe,0x004262C0,IsMine,MapObjects/Building/Building.cpp,reconstructed,name inferred; tribe 0 kind 7
 S4_Main.exe,0x004262E0,IsMilitaryBuilding,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x00426310,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426340,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -910,8 +910,8 @@ S4_Main.exe,0x00426990,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AB0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AD0,CBuildingMgr::LoadBuildings,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,partial,stock checks not yet
-S4_Main.exe,0x00426D90,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00427610,,BuildingRole.cpp?,unknown,placement check + building site (net message 5025 -> (x,y,player,type,1)); next
+S4_Main.exe,0x00426D90,CBuildingMgr::Level,MapObjects/Building/Building.cpp,reconstructed,name inferred; 31x31 levelling grids +0x467DB/+0x46BDB
+S4_Main.exe,0x00427610,CBuildingMgr::PlaceBuilding,MapObjects/Building/Building.cpp,partial,"name inferred; no types 0x1F/0x20 (0x00427DD0), no dark tribe (0x00427E30)",y,player,type,1)); next
 S4_Main.exe,0x00427DD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00427E30,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00428250,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -937,7 +937,7 @@ S4_Main.exe,0x00429800,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unkn
 S4_Main.exe,0x00429930,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429A30,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429E00,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
-S4_Main.exe,0x0042A160,RoleInit,MapObjects/Building/Building.cpp,partial,roles common init: flag 0x2000000; 0x00429A30/0x0042A210 not yet; name ours
+S4_Main.exe,0x0042A160,RoleInit,MapObjects/Building/Building.cpp,partial,the moving layer now here (not in the constructor)
 S4_Main.exe,0x0042A210,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A3C0,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A630,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
@@ -956,22 +956,25 @@ S4_Main.exe,0x0042AC3D,,?class:IBuildingRole..class:CBuildingSiteRole,unknown,ga
 S4_Main.exe,0x0042AC60,,?class:IBuildingRole..class:CBuildingSiteRole,unknown,gap
 S4_Main.exe,0x0042ACB0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole vtable
 S4_Main.exe,0x0042B0F0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole vtable
-S4_Main.exe,0x0042B170,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole vtable
-S4_Main.exe,0x0042B2A0,,BuildingRole.cpp?,unknown,class=IBuildingRole callers
+S4_Main.exe,0x0042B170,CBuildingSiteRole::Init,MapObjects/Building/Building.cpp,partial,class inferred; no PostAIEvent 5
+S4_Main.exe,0x0042B2A0,CBuildingSiteRole::SetLevelling,MapObjects/Building/Building.cpp,reconstructed,name inferred
+S4_Main.exe,0x0042B2F0,CBuildingSiteRole::GetGfxInfo,MapObjects/Building/Building.cpp,reconstructed,class inferred; not compared with s4ref yet
+S4_Main.exe,0x0042B3C0,CBuildingSiteRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,states 2/3 (diggers); not 0x0042BFD0 or states 4-8
 S4_Main.exe,0x0042BB50,,BuilderRole.cpp?,unknown,class=CBuilderRole callers
 S4_Main.exe,0x0042BC70,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x0042BD90,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0042BD90,CBuildingSiteRole::CallDigger,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x0042BE60,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0042BF30,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0042BFD0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0042BFD0,CBuildingSiteRole::RequestMaterial,MapObjects/Building/Building.cpp,partial,name inferred; not the +0x1B8 part
 S4_Main.exe,0x0042C200,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x0042C3B0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0042C3B0,CBuildingSiteRole::WorkerLeft,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x0042C560,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x0042C6D0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole vtable
 S4_Main.exe,0x0042C740,,?class:CBuildingSiteRole..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x0042C8A0,CBuildingSiteRole::InputPile,MapObjects/Building/Building.h,reconstructed,vtable +0x38
 S4_Main.exe,0x0042C9E0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x0042CA20,,?class:CEntityEvent..class:CDiggerRole,unknown,gap
-S4_Main.exe,0x0042CA90,,DiggerRole.cpp?,unknown,class=CDiggerRole callers
+S4_Main.exe,0x0042CA90,CBuildingSiteRole::Levelled,MapObjects/Building/Building.cpp,partial,name inferred; not 0x0042AC60/0x0042CEA0
 S4_Main.exe,0x0042CAE0,,?class:CDiggerRole..class:CBuildingSiteRole,unknown,gap
 S4_Main.exe,0x0042CBA0,,?class:CDiggerRole..class:CBuildingSiteRole,unknown,gap
 S4_Main.exe,0x0042CC60,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole callers
@@ -981,7 +984,7 @@ S4_Main.exe,0x0042CDE0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole ra
 S4_Main.exe,0x0042CE10,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole range
 S4_Main.exe,0x0042CE40,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole range
 S4_Main.exe,0x0042CEA0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole range
-S4_Main.exe,0x0042CEE0,,BuildingSiteRole.cpp?,unknown,class=CBuildingSiteRole callers
+S4_Main.exe,0x0042CEE0,CBuildingSiteRole::PrepareSite,MapObjects/Building/Building.cpp,partial,"name inferred; no types 0x31/0x50, no water lines (+0x334/+0x344)"
 S4_Main.exe,0x0042D460,,?class:CBuildingSiteRole..class:CCastleRole,unknown,gap
 S4_Main.exe,0x0042D920,,?class:CBuildingSiteRole..class:CCastleRole,unknown,gap
 S4_Main.exe,0x0042D930,,?class:CBuildingSiteRole..class:CCastleRole,unknown,gap
@@ -1456,11 +1459,12 @@ S4_Main.exe,0x00447600,,DiggerRole.cpp?,unknown,class=CDiggerRole vtable
 S4_Main.exe,0x00447620,,SettlerRole.cpp?,unknown,class=ISettlerRole ctor
 S4_Main.exe,0x00447630,,?class:ISettlerRole..class:CDiggerRole,unknown,gap
 S4_Main.exe,0x004476D0,,DiggerRole.cpp?,unknown,class=CDiggerRole vtable
-S4_Main.exe,0x004477A0,,DiggerRole.cpp?,unknown,class=CDiggerRole vtable
-S4_Main.exe,0x004477F0,CBuilderRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,partial,wait only
-S4_Main.exe,0x00447A60,,DiggerRole.cpp?,unknown,class=CDiggerRole vtable
-S4_Main.exe,0x00447AB0,,DiggerRole.cpp?,unknown,class=CDiggerRole calls
-S4_Main.exe,0x00447D70,,DiggerRole.cpp?,unknown,class=CDiggerRole calls
+S4_Main.exe,0x004477A0,CDiggerRole::Update,MapObjects/Settler/WorkerRoles.cpp,reconstructed,class=CDiggerRole vtable
+S4_Main.exe,0x004477F0,CDiggerRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,wait only
+S4_Main.exe,0x00447980,CDiggerRole::ConvertEventIntoGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,class from RTTI range
+S4_Main.exe,0x00447A60,CDiggerRole::Abort,MapObjects/Settler/WorkerRoles.cpp,reconstructed,vtable +0x40
+S4_Main.exe,0x00447AB0,CDiggerRole::NextTile,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred
+S4_Main.exe,0x00447D70,CDiggerRole::Dig,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred
 S4_Main.exe,0x00447FE0,,?class:CDiggerRole..class:CDonkeyRole,unknown,gap
 S4_Main.exe,0x00447FF0,,?class:CDiggerRole..class:CDonkeyRole,unknown,gap
 S4_Main.exe,0x00448020,,?class:CDiggerRole..class:CDonkeyRole,unknown,gap
@@ -2836,7 +2840,7 @@ S4_Main.exe,0x0049A7C0,,?class:CUserLogoChunk..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0049A7E0,CEcoSector::UnlistSettler,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A8A0,CEcoSector::StartWorker,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A8D0,CEcoSector::EndWorker,Economy/EcoSector.cpp,done,m5.4
-S4_Main.exe,0x0049A900,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049A900,CEcoSector::SettlerCount,Economy/EcoSector.h,reconstructed,inline
 S4_Main.exe,0x0049A910,CEcoSector::AddSettlerCount,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049A960,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049A9A0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -2854,7 +2858,7 @@ S4_Main.exe,0x0049B550,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049B5F0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049B780,CEcoSector::Transport,Economy/EcoSector.cpp,reconstructed,nearest carrier, event 0xA {0, source, target}
 S4_Main.exe,0x0049B870,CEcoSector::NearestSettler,Economy/EcoSector.cpp,reconstructed,
-S4_Main.exe,0x0049B8F0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0049B8F0,CEcoSector::CallWorker,Economy/EcoSector.cpp,reconstructed,name inferred
 S4_Main.exe,0x0049B9B0,CEcoSector::RequestWorker,Economy/EcoSector.cpp,reconstructed,messages not yet
 S4_Main.exe,0x0049BCF0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BD40,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -3635,7 +3639,7 @@ S4_Main.exe,0x004B7AD0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B10,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B40,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B70,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
-S4_Main.exe,0x004B7BB0,CNetInputProcessor::Process,Main/InputProcessor.cpp,partial,name from trace; 0x1396 only (5025 -> 0x00427610 next)
+S4_Main.exe,0x004B7BB0,CNetInputProcessor::Process,Main/InputProcessor.cpp,partial,name from trace; 0x1396 and 5025 (0x00427610)
 S4_Main.exe,0x004B87F0,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
 S4_Main.exe,0x004B8800,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
 S4_Main.exe,0x004B8830,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
@@ -6015,7 +6019,7 @@ S4_Main.exe,0x005227C0,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 tic
 S4_Main.exe,0x00522A40,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00522B40,CTiling::SetOwner,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00522DF0,,Tiling.cpp?,unknown,class=CTiling vtable
-S4_Main.exe,0x00523020,,Tiling.cpp?,unknown,class=CTiling vtable
+S4_Main.exe,0x00523020,CTiling::LinesFree,MapObjects/Building/Building.cpp,reconstructed,"name inferred; vtable +0x40, as a local helper"
 S4_Main.exe,0x00523220,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00523280,,Pathing/TilesAndLinks.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x005232F0,,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
@@ -6897,7 +6901,7 @@ S4_Main.exe,0x00579640,,Net/GameHost.cpp,unknown,path
 S4_Main.exe,0x00579750,,Net/GameHost.cpp,unknown,calls
 S4_Main.exe,0x00579AB0,,?Net/GameHost.cpp..class:CNet_Event,unknown,gap
 S4_Main.exe,0x00579DA0,,?Net/GameHost.cpp..class:CNet_Event,unknown,gap
-S4_Main.exe,0x00579DE0,,?Net/GameHost.cpp..class:CNet_Event,unknown,gap
+S4_Main.exe,0x00579DE0,,Main/InputProcessor.cpp,partial,network send on even ticks (0x0066480C = 1); timing only (NetRunTick)
 S4_Main.exe,0x0057A050,,Net_Event.cpp?,unknown,class=CNet_Event callers
 S4_Main.exe,0x0057A0E0,,GameHost.cpp,unknown,trace
 S4_Main.exe,0x0057A2D0,,?GameHost.cpp..class:CStateGame,unknown,gap

@@ -1,5 +1,5 @@
-// S4_Main.exe: the workers without a house: CDiggerRole (vtable 0x005C6720,
-// constructor 0x00444A60), CBuilderRole (0x005C6BBC, 0x004475C0) and
+// S4_Main.exe: the workers without a house: CDiggerRole (vtable 0x005C6BBC,
+// constructor 0x004475C0), CBuilderRole (0x005C6720, 0x00444A60) and
 // CFreeWorkerRole (0x005C715C, 0x0044A1D0); class and file names inferred
 // from the role kinds. So far they stand and step aside until they get
 // work; building sites and the free workers' jobs are not reconstructed.
@@ -17,10 +17,28 @@ public:
     void Init(CSettler &settler);                  // +0x2C
 };
 
-class CDiggerRole : public CIdleWorkerRole {       // 0x00444CE0, 0x00444E60, 0x00444DB0, 0x00444CC0
+// The digger: called by a building site (event 1) it walks there and
+// digs the site's levelling record tile by tile, one height step per work
+// goal (job list 0x44: to the site, goal 0x18 switches to list 0xA1).
+class CDiggerRole : public CIdleWorkerRole {       // 0x00447770, 0x00447A10, 0x00447750
+public:
+    CDiggerRole() : m_nHeight(0), m_bDigging(false) {}
+    void Update(CSettler &settler);                // 0x004477A0
+    void StartGoal(CSettler &settler);             // 0x004477F0
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x00447980
+    void Abort(CSettler &settler);                 // 0x00447A60
+
+private:
+    // 0x00447D70: one step of the tile's height towards m_nHeight; false
+    // when the tile is done or blocked (then the next one, 0x00447AB0).
+    bool Dig(CSettler &settler);
+    // 0x00447AB0: the next tile of the record from a random place.
+    void NextTile(CSettler &settler);
+    unsigned short m_nHeight;          // +0x2C: the tile's target height
+    bool m_bDigging;                   // +0x2E
 };
 
-class CBuilderRole : public CIdleWorkerRole {      // 0x00447750 and following, 0x00447A10, 0x004477F0
+class CBuilderRole : public CIdleWorkerRole {      // 0x00444CE0, 0x00444E60, 0x00444DB0, 0x00444CC0
 };
 
 // What the workers with a house share: the way to the building and into it.

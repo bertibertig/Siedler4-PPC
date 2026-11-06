@@ -138,7 +138,7 @@ int TileDistance(int dx, int dy)
 
 // 0x004975A0
 CEcoSector::CEcoSector(int player)
-    : m_nPlayer((unsigned char)player), m_nKeepCarriers(5), m_nWorkersOnWay(0), m_nWeaponMode(100)
+    : m_nPlayer((unsigned char)player), m_nKeepDiggers(0), m_nKeepCarriers(5), m_nWorkersOnWay(0), m_nWeaponMode(100)
 {
     memset(m_weaponsMade, 0, sizeof(m_weaponsMade));
     memset(m_settlerCount, 0, sizeof(m_settlerCount));
@@ -325,6 +325,24 @@ int CEcoSector::NearestSettler(int type, int x, int y) const
     return found;
 }
 
+int CEcoSector::CallWorker(CBuilding *building, int type)
+{
+    int id = NearestSettler(type, (int)(building->m_nPosition & 0xFFFF), (int)(building->m_nPosition >> 16));
+
+    if (id == 0)
+        return 0;
+    UnlistSettler(id);
+    building->Link((unsigned short)id);
+    SEntityEvent event;
+    event.event = 1;
+    event.type = 0;
+    event.data[0] = building->m_nId;
+    event.data[1] = 0;
+    event.data[2] = 0;
+    GetEntity((unsigned int)id)->SetEvent(event);
+    return id;
+}
+
 // 0x0049B9B0. Not yet: the messages to the local player (no carrier, 0x99B
 // with 0x004F5E80; no tool, 0x0049BD40).
 int CEcoSector::RequestWorker(CBuilding *building, int type)
@@ -332,20 +350,12 @@ int CEcoSector::RequestWorker(CBuilding *building, int type)
     if (SettlerClass(type) != 0)
         return 0;
     int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
-    int id = NearestSettler(type, x, y);
+    int id = CallWorker(building, type);
     SEntityEvent event;
 
     event.type = 0;
-    if (id != 0) {
-        UnlistSettler(id);
-        building->Link((unsigned short)id);
-        event.event = 1;
-        event.data[0] = building->m_nId;
-        event.data[1] = 0;
-        event.data[2] = 0;
-        GetEntity((unsigned int)id)->SetEvent(event);
+    if (id != 0)
         return id;
-    }
     if ((int)m_nKeepCarriers >= (int)m_settlerCount[kSettlerCarrier] - (int)m_nWorkersOnWay)
         return 0;
     int tool = SettlerTool(building->m_nOwner & 0xF, type);

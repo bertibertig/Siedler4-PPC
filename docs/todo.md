@@ -14,8 +14,7 @@ Phase 4 is closed; the work is the simulation, the block "Playing [5]" below wit
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
 logic trace, reconstruct what the original does there (`s4-re`), run, compare; a piece
 counts as done when it matches on the PowerBook. Each milestone is documented and
-published (below). Background: findings "The logic trace", newest "Tutorial 5 to 16811
-ticks, and the first player input".
+published (below). Background: findings "The logic trace", newest "The first building site".
 
 Where it stands (last published: m5.11, tag and release m5.11):
 
@@ -26,11 +25,15 @@ Where it stands (last published: m5.11, tag and release m5.11):
   on the host): all 16811 ticks line-equal and seed-equal (host, 2026-11-06; the 8k one
   `m5-trace-t5-8k.txt` stays the PowerBook check). Nothing left to find without input.
 - Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
-  4980 ticks: "Weiter!" x5, the small tower, its place), port `m5-trace-t5-tower.txt`: equal
-  to tick 597 (host and PowerBook, 2026-11-06; the texts advance as in s4ref). In since m5.11: the text window's lines (0x0056D630 event 3, 0x276 on
-  open), the script events' receiver 0x004BC040 (COMMAND), CStateGame +0x1F (GUI input on
-  with the first map click), Tutorial.PressButton/SetZoom, Map.SetScreenPos.
-- Next difference: tick 598, the build order (network message 5025, see 1. below).
+  600 s, 14688 ticks: "Weiter!" x5, the small tower, the camera to the world cursor, the
+  tower on (128, 191)), port `m5-trace-t5-tower.txt` (the build order through the script
+  command `net 5025 0x2e 0x00bf0080` at tick 628, as the GUI does not place yet): equal to
+  tick 1202 (host; PowerBook all 1200 ticks of the test, 2026-11-06). In: the network's even-tick delay,
+  placement 0x00427610, levelling 0x00426D90, the site 0x00424750 with the lists and
+  counts, CBuildingSiteRole Init/picture, its digger calls and material requests (states
+  2/3), the digger (CDiggerRole) to the end of the levelling.
+- Next difference: tick 1203, the levelling is done and the builders start (0x0042CA90's
+  0x0042AC60/0x0042CEA0, state 4; see 1. below).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -66,18 +69,20 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The first build order** (Tutorial 5 with input, tick 598): the logic first, the GUI
-   after it. Logic: `CNetInputProcessor::Process` 0x004B7BB0 message 5025 -> 0x00427610
-   (x, y, player, type, 1): placement check (ground, owner, the levelling cost 0x00426D90, the
-   per-player levelling records +0x2ECD, 30 of 0x401 bytes) and the site 0x00424750(.., 1):
-   building 651 type 46 at tick 601, GetFreeSlot 797-799, update in 16 ticks, PostAIEvent 5;
-   then the site's builders and diggers (CBuildingSiteRole) tick by tick. A host-script
-   command that queues a network message at a tick lets the logic go first. GUI: the page
-   switch (0x0056DB80 0x218-0x21C, events 0x1CC/0x260/0x192/0x1AC, the logic's answer 0x25A
-   -> 0x00560D90 opens dialogs 9-0xD), dialog 0xD's callback (the building buttons), the
-   placement mode with its markers, the map click -> SendNetMessage 5025 (sent at 598,
-   processed at 601: three ticks), Tutorial.SetMarker/ClearMarker/SetWorldCursor,
-   Buildings.Amount, the zoom (Tutorial.SetZoom 17; the port has one zoom).
+1. **The building site** (Tutorial 5 with input, tick 1203): the builders (CBuilderRole,
+   vtable 0x005C6720, 0x00444xxx: event 1 -> 0x0042BF30 the builder's place from the info's
+   builder positions, 0x0042C740 material there, 0x0042BB50 the progress +0x19C and the
+   material used), 0x0042CA90's 0x0042AC60/0x0042CEA0, states 4-8 (0x0042BE60, 0x0042BC70,
+   0x0042C200, 0x0041F3D0), the site's +0x1B8 part of 0x0042BFD0. Not in yet from
+   the placement: types 0x1F/0x20 (0x00427DD0), the dark tribe (0x00427E30), the Manakopter
+   hall, the water lines (0x0042CEE0 info +6), the removal from the per-type lists, the
+   sector's +0x18 and the role's +0x1B9 (who sets them). The site's picture (0x0042B2F0) is
+   not compared with s4ref yet. AddBuildingAround could use PlaceBuilding mode 0 now.
+   GUI after the logic: the page switch (0x0056DB80 0x218-0x21C, events 0x1CC/0x260/0x192/
+   0x1AC, the logic's answer 0x25A -> 0x00560D90 opens dialogs 9-0xD), dialog 0xD's
+   callback (the building buttons), the placement mode with its markers (PlaceBuilding mode
+   0), the map click -> SendNetMessage 5025, Tutorial.SetMarker/ClearMarker/SetWorldCursor,
+   Buildings.Amount (0x00482F80 -> BuildingCount), the zoom (Tutorial.SetZoom 17).
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).

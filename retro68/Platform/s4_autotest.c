@@ -313,6 +313,13 @@ static int RunCommand(char *line)
         S4ViewEntity(x, y);
         return 0;
     }
+    if (strcmp(command, "net") == 0) {
+        char *end;
+        unsigned long message = strtoul(argument, &end, 0), wParam = strtoul(end, &end, 0);
+
+        S4SendNetMessage((unsigned int)message, (unsigned int)wParam, (unsigned int)strtoul(end, NULL, 0));
+        return 0;
+    }
     if (strcmp(command, "tick") == 0) {
         gWaitLogicTick = (unsigned int)strtoul(argument, NULL, 10);
         return 1;
