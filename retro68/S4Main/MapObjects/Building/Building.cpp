@@ -21,6 +21,9 @@
 #include "Pathing/Tiling.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
+#include "EventEngine/EventEngine.h"
+#include "Main/GameState.h"
+#include "Main/InputProcessor.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -1758,6 +1761,46 @@ int BuildingCount(int player, int type, int kind)
     if (kind == 2)
         return gCounts[player][type][0] + gCounts[player][type][1];
     return kind == 0 || kind == 1 ? gCounts[player][type][kind] : 0;
+}
+
+// 0x00426710: the local player's numbers of the page's buildings (event
+// 0x1AC, the input processor's handler 0x10), then event 0x25A to the GUI
+// manager (0x25C a refresh). Not yet: the numbers of one sector
+// (0x004A1D00, 0x00428390), the page stays at 0 then.
+void FillBuildPage(SBuildPage &page, bool refresh, bool sector)
+{
+    int player = g_nLocalPlayer, tribe = PlayerTribe(player);
+
+    page.sector = sector;
+    if (sector)
+        S4Log("unported: build page numbers of a sector (0x004A1D00, 0x00428390)");
+    for (int i = 0; i < kBuildButtons; ++i) {
+        SBuildButton &button = page.button[i];
+        int type = button.type;
+
+        button.count = 0;
+        button.sites = 0;
+        memset(button.costs, 0, sizeof(button.costs));
+        if (type < 1 || type > 0x52)
+            continue;
+        if (!sector) {
+            button.sites = (unsigned int)BuildingCount(player, type, 0);
+            button.count = (unsigned int)BuildingCount(player, type, 1);
+        }
+        // The eyecatchers' costs are the ones of 0x3A and 0x34.
+        const SBuildingInfo *info = GetBuildingInfo(tribe, type == 0x1F ? 0x3A : type == 0x20 ? 0x34 : type);
+        if (info != NULL) {
+            button.costs[0] = info->boards;
+            button.costs[1] = info->stone;
+            button.costs[2] = info->gold;
+        }
+    }
+    page.kind = kBuildPageKind;
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(refresh ? 0x25C : 0x25A, 0, (unsigned int)&page, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
 }
 
 namespace {

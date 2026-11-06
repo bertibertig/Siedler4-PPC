@@ -2334,3 +2334,54 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   the site, both diggers' whole levelling, the material transports. At
   1203 the levelling is done and the builders start (0x0042CA90's
   0x0042AC60/0x0042CEA0, state 4), not reconstructed yet.
+
+## The build menu and placing a building (2026-11-06)
+
+- Page buttons (dialog 3, callback 0x0056DB80): 0x218-0x21C are pages 0, 2,
+  1, 3, 4. A click on a page that is not open sends 0x1CC, 0x260, the GUI
+  sound 2, fills the page struct 0x00793FA8 (+4 kind 0x1C, +8 the page
+  byte, +0xC ten buttons of 0x10 bytes: type, finished, sites, three costs)
+  with the page's types, then 0x192 and 0x1AC (lParam the struct). Types:
+  page 0 3 2 4 1 0x28 0x29 0x2A 0xE; page 1 0xB 0xC 9 10 8 6 7 5 and per
+  tribe 0x23/- (Romans), 0x26/0x27 (Vikings), 0x24/0x25 (Mayas),
+  0x52/0x51 (Trojans); page 2 0xF 0x14 0x11 0x10 0x12 0x13 0x15 0x16
+  (+0x19 Vikings); page 3 0x22 0x21 0xD 0x20 0x1F 0x1E 0x2B 0x2C; page 4
+  0x18 0x2E 0x2F 0x2D 0x30 0x1B 0x17 (+0x1C not for Vikings).
+- The input state machine (0x004A99F0: transitions from, to, event,
+  handler; handlers in the table 0x004AA680, slot = handler * 4) takes
+  0x1AC in states 0 and 4 (handler 0x10, 0x004AB2F0): 0x00426710 fills the
+  numbers (BuildingCount kind 1 finished, kind 0 sites; costs from the
+  building info +3, +2, +4; types 0x1F/0x20 as 0x3A/0x34) and sends 0x25A
+  (0x25C for a refresh). The GUI manager's 0x00560D90 closes the open
+  build dialog (+0x1C) and opens the page's: 9, 0xB, 0xA, 0xC, 0xD.
+- The build dialogs' callbacks (9 0x00554B10, 0xB 0x00555F30, 0xA
+  0x00557E30, 0xC 0x0055A680, 0xD 0x00559330) share one pattern: event 3
+  on a building's button sends 0x1B5 with the type when pressed (bit 16),
+  else 0x191; event 7 0x1E6 (value 0x10001) or 0x1B6 with the type. The
+  control -> type tables come from their jump tables, the count and "+n"
+  labels from their label functions (tables in Gui/GameGui.cpp).
+- Placing: 0x1B5 -> handler 4 (0x004AB330): selection cleared, markers
+  cleared, state 4, type kept (+0x10), icon layer on, cursor 3. In state 4
+  the map click 0x1DD -> handler 5 (0x004ABBA0): 0x00427610(x, y, local,
+  type, 0) > 0 sends network message 5025 (wParam type, lParam y << 16 |
+  x), then 0x004AF340 and the state machine's 0x191 (handler 1 again):
+  state 0, cursor 0, events 0x260 and 0x259 (the GUI manager resets the
+  build dialog's radio group: 9 0x177, 0xA 0x1EC, 0xB 0x1B3, 0xC 0x221,
+  0xD 0x1F9). A right click (0x1E0) in state 4 is handler 1.
+- The script's receiver 0x004BC040: 0x1AC sets the global gActiveMenu to
+  0xD60 + page (0x0047DCD0); 0x192 and 0x25A send COMMAND 0; 0x1B5 sends
+  DRAG_BUILDING with the type.
+- Tutorial 5 opens page 4 itself (Tutorial.PressButton 3 0x21C at the
+  start); the click 130 285 is the small tower (0x1F9).
+- Markers (not yet): in state 4 the icon layer (0x00681CEC, lists per map
+  row of (x, icon)) gets 10 + size class - 1 (mines 0x4A + ...) per
+  possible tile, filled over the screen in parts by 0x004AFB20 and around
+  the pointer by 0x004AF740 (PlaceBuilding mode 0).
+- Port result: Tutorial 5 with the real clicks sends 5025 for (128, 191)
+  at tick 629 and is equal to the reference over all 1200 ticks (host).
+  On the PowerBook the order goes out at tick 655: the logic runs there in
+  bursts of ~20 ticks per frame, and a click counts at the frame that
+  handles it. The site is placed and levelled the same way.
+- Open: s4ref's page 4 shows 0 for all counts at that point, the port the
+  map's buildings (1 for 0x2E, 0x2F, 0x30): when the original counts the
+  map's buildings is not known.

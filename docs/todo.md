@@ -26,9 +26,11 @@ Where it stands (last published: m5.11, tag and release m5.11):
   `m5-trace-t5-8k.txt` stays the PowerBook check). Nothing left to find without input.
 - Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
   600 s, 14688 ticks: "Weiter!" x5, the small tower, the camera to the world cursor, the
-  tower on (128, 191)), port `m5-trace-t5-tower.txt` (the build order through the script
-  command `net 5025 0x2e 0x00bf0080` at tick 628, as the GUI does not place yet): equal to
-  tick 1202 (host; PowerBook all 1200 ticks of the test, 2026-11-06). In: the network's even-tick delay,
+  tower on (128, 191)), port `m5-trace-t5-tower.txt` (the same clicks through the build
+  menu and the placement mode): equal to tick 1202 (host). On the PowerBook a click counts
+  at its frame's tick (the order went out at 655), so `m5-trace-t5-tower-net.txt` (the
+  order by the script command `net 5025 0x2e 0x00bf0080` at tick 628) is the tick-exact
+  check there (all 1200 ticks equal, 2026-11-06); the GUI path places the same site there. In: the network's even-tick delay,
   placement 0x00427610, levelling 0x00426D90, the site 0x00424750 with the lists and
   counts, CBuildingSiteRole Init/picture, its digger calls and material requests (states
   2/3), the digger (CDiggerRole) to the end of the levelling.
@@ -78,11 +80,16 @@ Next, in this order:
    hall, the water lines (0x0042CEE0 info +6), the removal from the per-type lists, the
    sector's +0x18 and the role's +0x1B9 (who sets them). The site's picture (0x0042B2F0) is
    not compared with s4ref yet. AddBuildingAround could use PlaceBuilding mode 0 now.
-   GUI after the logic: the page switch (0x0056DB80 0x218-0x21C, events 0x1CC/0x260/0x192/
-   0x1AC, the logic's answer 0x25A -> 0x00560D90 opens dialogs 9-0xD), dialog 0xD's
-   callback (the building buttons), the placement mode with its markers (PlaceBuilding mode
-   0), the map click -> SendNetMessage 5025, Tutorial.SetMarker/ClearMarker/SetWorldCursor,
-   Buildings.Amount (0x00482F80 -> BuildingCount), the zoom (Tutorial.SetZoom 17).
+   GUI: the build menu (pages, the five dialogs' buttons and labels) and the placement
+   (state 4, map click -> 5025, right click ends it) are in (findings "The build menu and
+   placing a building"). Not yet: the markers of the possible places (icon layer
+   0x00681CEC, 0x004AFB20/0x004AF740, and GfxEngine's icon layer drawing), the site's
+   picture in GfxEngine (0x18C17350, "unported: GfxEngine building site"), the labels'
+   refresh after a change (the panel 0x00A32A28's refresh, event 0x25C), the hover
+   counters of pages 1-4, the tooltips, the sector button, the player flag 0x007D19DC,
+   s4ref's 0 counts on Tutorial 5's page 4 (the port counts the map's buildings),
+   Tutorial.SetMarker/ClearMarker/SetWorldCursor, Buildings.Amount (0x00482F80 ->
+   BuildingCount), the zoom (Tutorial.SetZoom 17).
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).

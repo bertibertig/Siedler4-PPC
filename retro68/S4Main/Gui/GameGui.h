@@ -5,13 +5,15 @@
 
 bool GameMainCallback(int event, int control, int value);    // 0x00563590, dialog 0
 bool BuildMenuCallback(int event, int control, int value);   // 0x00554B10, dialog 9
+bool BuildPagesCallback(int event, int control, int value);  // 0x0056DB80, dialog 3
 bool TextWindowCallback(int event, int control, int value);  // 0x0056D630, dialog 0x42
 
-// 0x0056DCC6: the build menu's basic page.
+// The build menu's basic page at the start (the GUI manager's event 0x27).
 void ShowBasicBuildPage();
 
 class CEvn_Event;
-// The GUI manager's events (so far 0x263, the tutorial window's texts).
+// The GUI manager's events (so far 0x263, the tutorial window's texts,
+// and the build menu's 0x259, 0x25A, 0x25C).
 bool GameGuiOnEvent(CEvn_Event &event);
 
 // The tutorial's control lock (Tutorial.DisableExcept).

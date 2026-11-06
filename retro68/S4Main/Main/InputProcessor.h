@@ -4,8 +4,10 @@
 // become selections and orders. Reconstructed so far: selecting settlers
 // (states 0 nothing selected, 1 settlers selected) and sending them.
 //
+// Building placement (state 4) from the build menu.
+//
 // Not yet: the state machine's other states and events (buildings,
-// building placement, the GUI's orders), the selection's GUI panel
+// the GUI's orders), the selection's GUI panel
 // (0x004B0320, "Militäreinheiten") and its markers, groups (0x004A9790),
 // vehicles, ships.
 #ifndef S4MAIN_MAIN_INPUTPROCESSOR_H
@@ -26,6 +28,21 @@ void InputSendSelection(unsigned int tile, unsigned int eventFlags);
 // 0x004B0240: nothing selected.
 void InputClearSelection();
 int InputSelectionCount();
+
+// The input state machine's state (+0x50): 0 nothing, 1 settlers
+// selected, 4 placing a building.
+int InputState();
+// 0x004AB330 (handler 4, event 0x1B5): placing a building of type.
+void InputStartPlacement(int type);
+// 0x004ABBA0 (handler 5, event 0x1DD in state 4): the site at the tile, if
+// possible, as network message 5025.
+void InputPlaceAt(unsigned int tile);
+// 0x004AF340 (handler 1): back to state 0.
+void InputCancel();
+// The GUI's events to the state machine (0x191, 0x192, 0x1AC, 0x1B5,
+// 0x1B6); never takes the event.
+class CEvn_Event;
+void InputOnEvent(CEvn_Event &event);
 
 // Port stand-in for the network engine's local messages (0x0057C980,
 // executed by CNetInputProcessor 0x004B7BB0 at the tick): the queued

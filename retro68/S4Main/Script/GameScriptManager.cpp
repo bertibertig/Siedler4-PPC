@@ -451,6 +451,14 @@ void CGameScriptManager::SendEvent(int event, int value)
     lua_endblock();
 }
 
+// 0x0047DCD0: a global number of the script (gActiveMenu).
+void CGameScriptManager::SetGlobal(const char *name, int value)
+{
+    lua_state = gState;
+    lua_pushnumber((double)value);
+    lua_setglobal((char *)name);
+}
+
 // 0x00487CF0 (0x0047F800: the two objects equal)
 int CGameScriptManager::FindFunction(int object)
 {

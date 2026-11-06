@@ -301,6 +301,24 @@ unsigned char *LevelRecord(int player, int slot);
 void SetGroundType(int x, int y, unsigned char type);
 // 0x004261D0: player's buildings of type: kind 0 sites, 1 finished, 2 both.
 int BuildingCount(int player, int type, int kind);
+
+// 0x00793FA8: a page of the build menu (the GUI's event 0x1AC with its
+// address), filled with the local player's numbers by FillBuildPage.
+enum { kBuildButtons = 10, kBuildPageKind = 0x1C };
+struct SBuildButton {                  // +0x0C + 0x10 * i
+    int type;                          // building type, 0: none
+    unsigned int count;                // +0x04: finished
+    unsigned int sites;                // +0x08: building sites ("+n")
+    unsigned char costs[4];            // +0x0C: boards, stone, gold
+};
+struct SBuildPage {
+    int kind;                          // +0x04: 0x1C, a build page
+    signed char page;                  // +0x08: 0-4 (page buttons 0x218, 0x21A, 0x219, 0x21B, 0x21C)
+    bool sector;                       // +0x09: the numbers of one sector
+    SBuildButton button[kBuildButtons];
+};
+// 0x00426710
+void FillBuildPage(SBuildPage &page, bool refresh, bool sector);
 // 0x00427610: can a building of type stand at (x, y) for player; mode 1
 // places its site (network message 5025), mode 0 only checks (the GUI's
 // markers), modes 2/3 the same for land without an owner. -1 not possible,

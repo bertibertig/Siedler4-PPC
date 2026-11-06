@@ -11,6 +11,9 @@
 #include "GfxEngine/GfxEngine.h"
 #include "MapObjects/Building/Building.h"
 #include "s4_trace.h"
+#include "EventEngine/EventEngine.h"
+#include "Main/GameState.h"
+#include "S4Main.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -21,6 +24,11 @@ namespace {
 enum { kMaxSelected = 100 };
 
 std::vector<unsigned short> gSelection;  // 0x00794C0C
+
+// The state machine's state (+0x50; the transitions 0x004A99F0) and the
+// building type being placed (+0x10).
+int gState;
+int gPlaceType;
 
 // A queued message 0x1396 (target, flags, ids).
 struct SSendMessage {
@@ -127,6 +135,8 @@ void InputSelectAt(unsigned int tile, bool add)
     int id = PickAt((int)(tile & 0xFFFF), (int)tile >> 16);
     IEntity *entity = id > 0 ? GetEntity((unsigned int)id) : NULL;
 
+    gState = 1;
+
     if (entity == NULL) {
         if (!add)
             InputClearSelection();
@@ -158,6 +168,11 @@ void InputSelectBox(int x0, int y0, int x1, int y1, bool add)
         y0 = y1;
         y1 = swap;
     }
+    // Port: from state 4 the cursor first (the original's transition to
+    // state 1 leaves it to the next state).
+    if (gState == 4 && g_pGfxEngine != NULL)
+        g_pGfxEngine->SetCursorShape(true, 0);
+    gState = 1;
     if (!add)
         InputClearSelection();
     for (int tile = 0; tile < g_nMapSize * g_nMapSize; ++tile) {
@@ -201,6 +216,115 @@ void InputSendSelection(unsigned int tile, unsigned int eventFlags)
                                                                     ? gSelection.size()
                                                                     : (size_t)kMaxSelected));
     gMessages.push_back(message);
+}
+
+namespace {
+
+void Send(unsigned int type, unsigned int wParam, unsigned int lParam)
+{
+    if (g_pEventEngine == NULL)
+        return;
+    CEvn_Event event(type, wParam, lParam, 0);
+
+    g_pEventEngine->SendAMessage(event);
+}
+
+// 0x004AF420: the placement's end: the cursor and the icon layer back.
+// Not yet: a selected building's +0x58 call, the info panel 0x00A32A28
+// +0x10-+0x18, the markers (the icon layer 0x00681CEC, 0x00794C20).
+void LeavePlacement()
+{
+    gState = 0;
+    if (g_pGfxEngine != NULL)
+        g_pGfxEngine->SetCursorShape(true, 0);
+}
+
+// 0x004AF340 (handler 1): back to state 0; the GUI closes its object
+// dialog (0x260) and lets go of the build buttons (0x259).
+void ToStateNone()
+{
+    LeavePlacement();
+    Send(0x260, 0, 0);
+    Send(0x259, 0, 0);
+}
+
+}  // namespace
+
+int InputState()
+{
+    return gState;
+}
+
+// 0x004AB330 (handler 4, event 0x1B5): placing a building of type. Not
+// yet: the player's flag 0x007D19DC (+0x28 of the player table; the port
+// takes it as set), the markers (0x00681CEC cleared, the icon layer on).
+void InputStartPlacement(int type)
+{
+    InputClearSelection();
+    gState = 4;
+    gPlaceType = type;
+    if (g_pGfxEngine != NULL)
+        g_pGfxEngine->SetCursorShape(true, 3);
+}
+
+// 0x004ABBA0 (handler 5, event 0x1DD in state 4): where the site is
+// possible (0x00427610 mode 0) it goes out as network message 5025, and
+// the state machine gets event 0x191 (back to state 0).
+void InputPlaceAt(unsigned int tile)
+{
+    int x = (int)(tile & 0xFFFF), y = (int)(tile >> 16);
+
+    if (PlaceBuilding(x, y, g_nLocalPlayer, gPlaceType, 0) <= 0)
+        return;
+    InputSendNetMessage(0x13A1, (unsigned int)gPlaceType, (unsigned int)(y << 16 | x));
+    ToStateNone();
+    // The event 0x191 (0x0059BB90) runs handler 1 again.
+    ToStateNone();
+}
+
+// Handler 1 (events 0x191, 0x1E0 in state 4).
+void InputCancel()
+{
+    ToStateNone();
+}
+
+// The state machine's (0x0059B810) events from the GUI, the parts
+// reconstructed so far. The event goes on to the other handlers.
+void InputOnEvent(CEvn_Event &event)
+{
+    switch (event.m_event.type) {
+    case 0x191:
+        // Handler 1 in states 0, 1, 4.
+        if (gState == 0 || gState == 1 || gState == 4)
+            ToStateNone();
+        break;
+    case 0x192:
+        // 0x004AF300 (handler 0x11): nothing selected, the info panel
+        // (0x00A32A28) empty.
+        InputClearSelection();
+        ToStateNone();
+        break;
+    case 0x1AC:
+        // 0x004AB2F0 (handler 0x10, states 0 and 4): a build page's
+        // numbers. Not yet: the panel 0x00A32A28 keeps it for its refresh.
+        if (gState == 0 || gState == 4) {
+            SBuildPage *page = (SBuildPage *)event.m_event.position;
+
+            if (page != NULL && page->kind == kBuildPageKind)
+                FillBuildPage(*page, false, false);
+        }
+        break;
+    case 0x1B5:
+        // Handler 4 in states 0, 1, 4.
+        if (gState == 0 || gState == 1 || gState == 4)
+            InputStartPlacement((int)event.m_event.position);
+        break;
+    case 0x1B6:
+        // 0x004AB240 (handler 0xF, states 0, 4): a right click on a build
+        // button.
+        S4Log("unported: build button right click, type %u (0x004AB240)", event.m_event.position);
+        break;
+    }
 }
 
 // CNetInputProcessor 0x004B7BB0, message 0x1396: CMapObjectMgr's
@@ -284,6 +408,7 @@ void InputRunNetMessages(unsigned int tick)
 
 void InputShutdown()
 {
+    gState = 0;
     gSelection.clear();
     gMessages.clear();
     gNetMessages.clear();

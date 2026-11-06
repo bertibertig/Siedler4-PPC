@@ -39,6 +39,7 @@ public:
     bool Wants(int event) const;       // the event's slot is not empty
     void SendEvent(int event);                     // 0x0047DDF0
     void SendEvent(int event, int value);          // 0x0047DE90
+    void SetGlobal(const char *name, int value);   // 0x0047DCD0
 
     // The functions the script registered (0x00487C60, an object of its
     // own in the original, 0x110 bytes).

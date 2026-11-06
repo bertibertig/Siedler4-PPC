@@ -363,8 +363,7 @@ void InitGameGui()
     // The text window (dialog 0x42) opens with the first text
     // (GameGuiOnEvent, event 0x263).
     g_pGuiEngine->OpenDialog(9, BuildMenuCallback);
-    g_pGuiEngine->OpenDialog(3, GameMainCallback);
-    // Port: the page the GUI manager starts with (s4ref: the basic page).
+    g_pGuiEngine->OpenDialog(3, BuildPagesCallback);
     ShowBasicBuildPage();
 }
 
@@ -817,6 +816,7 @@ bool CStateGame::Update()
 // buttons are not reconstructed yet.
 bool CStateGame::OnEvent(CEvn_Event &event)
 {
+    InputOnEvent(event);
     if (GameGuiOnEvent(event))
         return true;
     int x = (int)(event.m_event.position & 0xFFFF), y = (int)(event.m_event.position >> 16);
@@ -959,7 +959,12 @@ void CStateGame::OnLeftUp(int x, int y)
         return;
     if (abs(x - m_nLeftX) <= 4 && abs(y - m_nLeftY) <= 4) {
         unsigned int tile;
-        if (IGfxEngine::GetClosestMapPoint(m_nLeftX, m_nLeftY, tile))
+        if (!IGfxEngine::GetClosestMapPoint(m_nLeftX, m_nLeftY, tile))
+            return;
+        // State 4: event 0x1DD places the building (handler 5).
+        if (InputState() == 4)
+            InputPlaceAt(tile);
+        else
             InputSelectAt(tile, false);
         return;
     }
@@ -993,6 +998,11 @@ void CStateGame::OnRightUp(int x, int y)
         EnableGuiInput(true);
     if (!m_bDragging) {
         unsigned int tile;
+        // State 4: event 0x1E0 ends the placement (handler 1).
+        if (InputState() == 4) {
+            InputCancel();
+            return;
+        }
         if (x >= kGuiWidth && InputSelectionCount() > 0 && IGfxEngine::GetClosestMapPoint(x, y, tile))
             InputSendSelection(tile, 0);
     } else {
