@@ -10,7 +10,9 @@ lines (- reference, + port). AI events are left out.
 A reference line "LogicUpdate(): id X" against the port's merged "LogicUpdate() +
 RegisterForLogicUpdate(): id X" counts as equal unless --strict: the reference
 shows it after three one-tick waits; the next update and the seed stay equal
-(findings "The worker call"). Also checks the part of Init the reference
+(findings "The worker call"). So does a reference pair "LogicUpdate(): id X",
+"RegisterForLogicUpdate(): id X" that only AI events kept apart (the port has
+no AI events, so it writes the merged line). Also checks the part of Init the reference
 kept: its ring loses the start, and its first lines are a partial tail.
 """
 import argparse
@@ -19,12 +21,13 @@ import re
 
 RUN = re.compile(r"==> GameRun::Run\(\): tick (\d+), seed (\w+), counter (\d+)")
 UPDATE = re.compile(r"LogicUpdate\(\)(?: \+ RegisterForLogicUpdate\(\))?: id (\d+)")
+REGISTER = re.compile(r"RegisterForLogicUpdate\(\): id (\d+)")
 # The reference's first lines can be cut off in the ring.
 SKIP_REF_INIT = 8
 
 
 def load(path, strict):
-    init, ticks, seeds, tick = [], {}, {}, None
+    init, ticks, seeds, tick, bare = [], {}, {}, None, None
     with open(path, encoding="latin-1") as f:
         for line in f:
             line = line.rstrip()
@@ -39,6 +42,11 @@ def load(path, strict):
                 init.append(line)
             else:
                 update = UPDATE.match(line)
+                register = REGISTER.match(line)
+                if register and not strict and register.group(1) == bare:
+                    bare = None
+                    continue
+                bare = update.group(1) if update and "+" not in line else None
                 ticks[tick].append("update " + update.group(1) if update and not strict else line)
     return init, ticks, seeds
 

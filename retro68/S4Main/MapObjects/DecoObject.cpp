@@ -181,7 +181,6 @@ SGfxObjectInfo *CDecoObject::GetGfxInfo()
 CLandscapeObjectMgr::CLandscapeObjectMgr()
 {
     memset(m_pool, 0, sizeof(m_pool));
-    memset(m_stones, 0, sizeof(m_stones));
     memset(m_pingPong, 0, sizeof(m_pingPong));
     memset(m_footprints, 0, sizeof(m_footprints));
 }
@@ -404,7 +403,7 @@ void CLandscapeObjectMgr::Age(int tile)
     copy->TakeResource(stages);
 }
 
-void CLandscapeObjectMgr::List(int x, int y, int type)
+void CLandscapeObjectMgr::List(int x, int y, int type, int stage)
 {
     unsigned int id = g_pFixedLayer[y * g_nMapSize + x];
     IEntity *entity = id != 0 ? GetEntity(id) : NULL;
@@ -412,7 +411,7 @@ void CLandscapeObjectMgr::List(int x, int y, int type)
     // 0x0040EA50
     if (entity != NULL && entity->m_nKind == 0x20)
         DeleteEntity(id);
-    PlaceObject(x, y, type, 0, true);
+    PlaceObject(x, y, type, stage, true);
 }
 
 bool CLandscapeObjectMgr::CanPlace(int x, int y, int type, bool anyFixed, int extra) const
@@ -548,11 +547,15 @@ int CLandscapeObjectMgr::PlaceObject(int x, int y, int type, int stage, bool poo
     }
     case 0x7C: case 0x7D: case 0x7E: case 0x7F: case 0x80: case 0x81: case 0x82:
     case 0x83: case 0x84: case 0x85: case 0x86: case 0x87: case 0x88: {
-        // stones of a given size
-        int &shared = m_stones[type - 0x7C];
+        // stones of a given size, in type 0x29's pool
+        SPool &pool = m_pool[0x29];
+        if (pool.count == 0)
+            pool.max = 0xC;
+        int &shared = pool.ids[type - 0x7C];
         if (shared == 0) {
             new CStone(x, y, 0x29, type - 0x7B, id);
             shared = id;
+            ++pool.count;
         } else {
             g_pFixedLayer[tile] = (unsigned short)shared;
         }

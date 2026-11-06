@@ -2534,3 +2534,29 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   are gone (the list flag 0x40000000). Next at 1852:
   the stonecutter (building 434, type 4) finds stones in the new land (new entity 823,
   event 5 to its worker 619).
+
+## The stonecutter and the stones (2026-11-06)
+
+- The search SEARCH_STONE (15, table 0x00629228 entry {0x00437E10, 1, 2, 2}): a tile counts
+  when its blocking has no bit 2, its object flags' high nibble is 0x60 and its fixed entity
+  is a pooled stone (+0x44). The find is a stone of its own: a new slot and the copy
+  constructor 0x00412760 (IDecoObject at the tile, not pooled, same type and size +0x21, job
+  from the type), so the strokes do not touch the pool's shared entity.
+- Gathering takes it through the vtable (0x00412A10): the size goes down by one; while it is
+  above 0 the tile's flags keep their high nibble with the new size and 0x0040FC10 deletes
+  the own entity and places the tile again in the pool of the smaller size; at 0 the stone
+  is removed (0x0040EA10: the footprint unblocked, the entity deleted). The good is 0x20
+  (0x00412AB0). The destructor (0x004127E0) clears an own stone's object flags.
+- The pool: the stones of the map's types 0x7C-0x88 (CLandscapeObjectMgr +0x1358 + type *
+  4, max 0xC, count +0x1546) are type 0x29's pool (+0x20 + 0x29 * 0x84: max, cycle, count,
+  then ids[size - 1] from +0x1548): one table. The port had two, so a stone cut from size 2
+  to 1 made a new pooled entity (slot 823 taken, the next search got 825 instead of 823,
+  Tutorial 5 tick 2156). The map loader places every object with stage 0; for type 0x29
+  itself that index is ids[-1], the pool's header (not reproduced: the maps place stones as
+  0x7C-0x88).
+- A stone gone (Tutorial 5 tick 2520): the tiling's unblock posts the AI events 12-15 between
+  the worker's "LogicUpdate()" and "RegisterForLogicUpdate()" lines. The port has no AI
+  events yet, so it writes the merged line; `tools/compare_ticks.py` counts such a pair as
+  equal (not with `--strict`).
+- Tutorial 5 with the tower through the GUI: line-equal and seed-equal for all 7400 ticks of
+  the run (host; reference 7438).

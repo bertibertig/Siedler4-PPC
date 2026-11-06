@@ -84,7 +84,15 @@ public:
 class CStone : public IDecoObject {
 public:
     CStone(int x, int y, int type, int stage, int id);  // 0x00412690
+    // 0x00412760 (0x0040D770): a stone of its own at (x, y) in place of the
+    // pooled one from, of the same size (a stonecutter's target).
+    CStone(const CStone &from, int id, int x, int y);
+    ~CStone();                         // 0x004127E0
     SGfxObjectInfo *GetGfxInfo();      // 0x004129A0
+    // 0x00412A10: a stroke takes a size; the tile shares the pool of the
+    // smaller size again, the last one removes the stone.
+    void TakeResource(int);
+    unsigned char ResourceGood() { return 0x20; }  // 0x00412AB0: stone
 
     unsigned char m_nSize;             // +0x21: what is left, 0 gone
 };
@@ -126,9 +134,10 @@ public:
     // 0x0040EA10: an object of its own off the map, its footprint free
     // and its entity deleted at once.
     void Remove(unsigned int id);
-    // 0x0040FC10: the object at (x, y) (a grown tree, a ripe plant) gives
-    // its entity back and the tile shares the type's pool.
-    void List(int x, int y, int type);
+    // 0x0040FC10: the object at (x, y) (a grown tree, a ripe plant, a
+    // stone of stage, its size) gives its entity back and the tile shares
+    // the type's pool.
+    void List(int x, int y, int type, int stage = 0);
     // 0x0040FC80: the tile's object is one of types 0xC1-0xD0.
     bool IsFading(int tile) const;
     // 0x0040FCC0 (the second argument 0): a pooled ripe plant on the tile
@@ -143,8 +152,9 @@ private:
         signed char max, cycle, count;
         int ids[0x20];                 // +0x24 + (type * 0x21 + i) * 4
     };
+    // +0x1358 + type * 4, the stones of the map's types 0x7C-0x88, is
+    // m_pool[0x29].ids: the stones of a size share one pool.
     SPool m_pool[0x100];
-    int m_stones[0x0D];                // +0x1358 + type * 4 (types 0x7C-0x88)
     bool m_pingPong[0x100];            // +0x9633 + type * 8
     SObjectFootprint m_footprints[kObjectDefines];  // +0x962C + type * 8
 };

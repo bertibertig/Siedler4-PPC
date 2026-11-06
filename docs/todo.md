@@ -28,17 +28,21 @@ Where it stands (last published: m5.12, tag and release m5.12):
 - Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
   600 s, 14688 ticks: "Weiter!" x5, the small tower, the camera to the world cursor, the
   tower on (128, 191)), port `m5-trace-t5-tower.txt` (the same clicks through the build
-  menu and the placement mode): equal to tick 1851 (host; the script order on the PowerBook too). On the PowerBook a click counts
+  menu and the placement mode): equal to tick 2600, and with the same clicks run on to tick
+  7400 (all of the reference's ring, 7438 ticks; host). The PowerBook: 2600 ticks equal
+  (script order). On the PowerBook a click counts
   at its frame's tick (the order went out at 655), so `m5-trace-t5-tower-net.txt` (the
   order by the script command `net 5025 0x2e 0x00bf0080` at tick 628) is the tick-exact
   check there (1850 ticks). In: the network's even-tick delay, placement 0x00427610,
   levelling 0x00426D90, the site 0x00424750 with the lists and counts, CBuildingSiteRole
   (states 2-5: diggers, material, the ground taken, builders, the work, Ready), the digger
   (CDiggerRole), the builder (CBuilderRole), the finished tower's role (0x0041F3D0), the
-  tower's soldier (called at 1653, in at 1750); findings "The construction", "The tower's
-  soldier".
-- Next difference: tick 1852, the stonecutter (building 434) finds stones in the land the
-  tower won (new entity 823, event 5 to its worker 619; see 1. below).
+  tower's soldier (called at 1653, in at 1750), the stonecutter in the new land (the stone
+  search, own stones, their sizes, 1852-2520); findings "The construction", "The tower's
+  soldier", "The stonecutter and the stones".
+- Next difference: none left in this reference. The next step needs a longer or new
+  reference with input (s4ref's trace ring keeps ~7400 ticks; `tools/ref_trace.sh` with a
+  later start, or a new script: more buildings, roads, the next tutorial missions).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -46,7 +50,7 @@ Where it stands (last published: m5.12, tag and release m5.12):
 tools/host_run.sh --build-only
 S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-8k.txt timeout 2400 tools/host_run.sh   # ~15 min
 tools/compare_ticks.py .s4ref-out/t5-8k-trace.txt S4TRACE.txt --ticks 8360
-S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-tower.txt timeout 600 tools/host_run.sh   # input, ~1 min
+S4_HOST_SCRIPT=tests/autotest/m5-trace-t5-tower.txt timeout 900 tools/host_run.sh   # input, 2600 ticks
 tools/compare_ticks.py .s4ref-out/t5-tower-trace.txt S4TRACE.txt --ticks 700
 S4_HOST_SCRIPT=tests/autotest/m5-long-t1.txt timeout 400 tools/host_run.sh
 tools/compare_trace.py .s4ref-out/t1-trace.txt S4TRACE.txt --ticks 967 --ignore PostAIEvent
@@ -74,9 +78,10 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The stonecutter in the new land** (Tutorial 5 with input, tick 1852): building 434
-   (type 4) finds stones after the tower's territory grew (a new entity 823 and event 5 to
-   worker 619). Left from the tower's soldier: sending a soldier out (0x004332C0's
+1. **A new reference with input** (the stonecutter is in, Tutorial 5 equal to 7400; findings
+   "The stonecutter and the stones"): trace the ticks after 7400 or a further mission. Left
+   from the stones: type 0x29 placed with stage 0 (the pool's header, not reproduced), the
+   AI events of the tiling (12-15). Left from the tower's soldier: sending a soldier out (0x004332C0's
    0x00434680, 0x004335C0, 0x004337C0, 0x004336F0, and the enemy check 0x0051CDB0 with its
    count grid 0x00820324), the soldier at the door (0x00455B50, building +0x10), the damage
    state (0x00432AE0), the messages 0x99D/0x2BD and the AI events 10/0x12, a tower taken by

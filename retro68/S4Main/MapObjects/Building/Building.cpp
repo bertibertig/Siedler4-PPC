@@ -1545,8 +1545,8 @@ unsigned int TileEcoSector(int tile)
 }
 
 // The functions of the search table 0x00629228 (0x00438860): > 0 a find
-// with its value, < 0 a place, 0 nothing. Not yet: all but the grain and
-// the water.
+// with its value, < 0 a place, 0 nothing. Not yet: all but the grain, the
+// trees, the stones and the water.
 int SearchTile(int search, int x, int y)
 {
     int tile = y * g_nMapSize + x;
@@ -1617,6 +1617,17 @@ int SearchTile(int search, int x, int y)
         int id = GetFreeSlot();
 
         new CPlant(*static_cast<CPlant *>(field), id, x, y);
+        return id;
+    }
+    case 15: {  // SEARCH_STONE, 0x00437E10: a stone of the map gets an entity of its own
+        IEntity *stone = g_pFixedLayer[tile] != 0 ? GetEntity(g_pFixedLayer[tile]) : NULL;
+
+        if ((g_pBlocking[tile] & 4) != 0 || (g_pObjectFlags[tile] & 0xF0) != 0x60 || stone == NULL ||
+            !static_cast<IDecoObject *>(stone)->m_bPooled)
+            return 0;
+        int id = GetFreeSlot();
+
+        new CStone(*static_cast<CStone *>(stone), id, x, y);
         return id;
     }
     case 17:  // SEARCH_WATER, 0x004386F0

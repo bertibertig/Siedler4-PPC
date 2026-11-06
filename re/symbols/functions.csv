@@ -352,7 +352,7 @@ S4_Main.exe,0x0040EAE0,,?class:CS4InvalidMapException..class:CEntityEvent,unknow
 S4_Main.exe,0x0040EB20,CLandscapeObjectMgr::Reserve,MapObjects/DecoObject.cpp,reconstructed,last argument 0 only
 S4_Main.exe,0x0040ECA0,CLandscapeObjectMgr::Release,MapObjects/DecoObject.cpp,partial,name inferred; last argument 0 only
 S4_Main.exe,0x0040EE20,PlantObjectType,MapObjects/DecoObject.cpp,reconstructed,
-S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; CMushroom/0xD8/0xD9 and loading missing
+S4_Main.exe,0x0040EFD0,CLandscapeObjectMgr::PlaceObject,MapObjects/DecoObject.cpp,partial,class name inferred; types 0x7C-0x88 share type 0x29's pool (+0x1358 = m_pool[0x29].ids); CMushroom/0xD8/0xD9 and loading missing
 S4_Main.exe,0x0040FC10,CLandscapeObjectMgr::List,MapObjects/DecoObject.cpp,reconstructed,name inferred
 S4_Main.exe,0x0040FC80,CLandscapeObjectMgr::IsFading,MapObjects/DecoObject.cpp,reconstructed,inferred name
 S4_Main.exe,0x0040FCC0,CLandscapeObjectMgr::Age,MapObjects/DecoObject.cpp,partial,inferred name; second argument 0 only
@@ -425,13 +425,15 @@ S4_Main.exe,0x00412660,,?class:CShadowHerb..class:CStone,unknown,gap
 S4_Main.exe,0x00412670,,?class:CShadowHerb..class:CStone,unknown,gap
 S4_Main.exe,0x00412690,CStone::CStone,MapObjects/Stone.cpp,reconstructed,
 S4_Main.exe,0x00412740,,Stone.cpp?,unknown,class=CStone vtable
-S4_Main.exe,0x00412760,,Stone.cpp?,unknown,class=CStone ctor
-S4_Main.exe,0x004127E0,,Stone.cpp?,unknown,class=CStone ctor
+S4_Main.exe,0x00412760,CStone::CStone,MapObjects/Stone.cpp,reconstructed,copy of a pooled stone (a stonecutter's target); host trace equal
+S4_Main.exe,0x004127E0,CStone::~CStone,MapObjects/Stone.cpp,reconstructed,own stone clears the tile's object flags
 S4_Main.exe,0x00412840,,Stone.cpp?,unknown,class=CStone range
 S4_Main.exe,0x004128C0,,Stone.cpp?,unknown,class=CStone vtable
 S4_Main.exe,0x004128F0,,Stone.cpp?,unknown,class=CStone range
 S4_Main.exe,0x00412960,,Stone.cpp?,unknown,class=CStone range
 S4_Main.exe,0x004129A0,CStone::GetGfxInfo,MapObjects/Stone.cpp,reconstructed,
+S4_Main.exe,0x00412A10,CStone::TakeResource,MapObjects/Stone.cpp,reconstructed,vtable; a stroke takes a size: List with the smaller size or Remove
+S4_Main.exe,0x00412AB0,CStone::ResourceGood,MapObjects/Stone.cpp,reconstructed,0x20 stone
 S4_Main.exe,0x00412AD0,,?class:CStone..class:CTree,unknown,gap
 S4_Main.exe,0x00412AE0,,?class:CStone..class:CTree,unknown,gap
 S4_Main.exe,0x00412B10,,?class:CStone..class:CTree,unknown,gap
@@ -1183,6 +1185,7 @@ S4_Main.exe,0x00437AB0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole
 S4_Main.exe,0x00437AE0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
 S4_Main.exe,0x00437AF0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
 S4_Main.exe,0x00437B10,Slope,MapObjects/Building/Building.cpp,reconstructed,inlined in SearchGrainSeedPos
+S4_Main.exe,0x00437E10,SearchStone,MapObjects/Building/Building.cpp,reconstructed,SEARCH_STONE (15) in SearchTile; pooled stone -> own CStone copy
 S4_Main.exe,0x00437EE0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
 S4_Main.exe,0x00438040,SearchGrainSeedPos,MapObjects/Building/Building.cpp,reconstructed,SEARCH_GRAIN_SEED_POS
 S4_Main.exe,0x004381A0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
