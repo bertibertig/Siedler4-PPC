@@ -1671,11 +1671,15 @@ void LevelRecordFree(int player, int slot)
         gLevelRecords[player][slot][0] = 0;
 }
 
+}  // namespace
+
 // 0x004262C0: the mines (tribe 0's table).
 bool IsMine(int type)
 {
     return type >= 0 && type < kTypes && gInfo[0][type].kind == 7;
 }
+
+namespace {
 
 // 0x00426100: the building at the head of player's list of type
 // (entity +0x28 previous, +0x2A next).

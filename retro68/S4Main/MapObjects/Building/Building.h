@@ -317,6 +317,8 @@ struct SBuildPage {
     bool sector;                       // +0x09: the numbers of one sector
     SBuildButton button[kBuildButtons];
 };
+// 0x004262C0: a mine (tribe 0's table).
+bool IsMine(int type);
 // 0x00426710
 void FillBuildPage(SBuildPage &page, bool refresh, bool sector);
 // 0x00427610: can a building of type stand at (x, y) for player; mode 1

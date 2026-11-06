@@ -14,6 +14,8 @@
 #include "EventEngine/EventEngine.h"
 #include "Main/GameState.h"
 #include "S4Main.h"
+#include "Pathing/Tiling.h"
+#include "MapObjects/Settler/Settler.h"
 
 extern CGfxManager *g_pGfxManager;
 
@@ -229,14 +231,261 @@ void Send(unsigned int type, unsigned int wParam, unsigned int lParam)
     g_pEventEngine->SendAMessage(event);
 }
 
-// 0x004AF420: the placement's end: the cursor and the icon layer back.
-// Not yet: a selected building's +0x58 call, the info panel 0x00A32A28
-// +0x10-+0x18, the markers (the icon layer 0x00681CEC, 0x00794C20).
+// The placement markers (0x00681CEC): per map row a list of (x, icon)
+// sorted by x, where a new entry goes before the older ones of its x and
+// a look-up finds the newest. Port: one byte per tile, the newest entry
+// in both.
+std::vector<unsigned char> gIcons;
+int gIconRow;                          // 0x00681CEC +0x14: the engine's row
+
+// The marker fill's step (0x004AF680). Port: the original keeps it in the
+// state (+0x50: 4 the start, 5 the first fill, 6 the refresh; states 5
+// and 6 are placement as well); the port keeps state 4.
+int gMarkerStep;
+int gMarkerPass;                       // +0x20
+int gMarkerRect[4];                    // +0x24-+0x30: x0, y0, x1, y1
+int gRefreshRow;                       // 0x00794B8C
+bool gRefreshNext;                     // 0x00794F00
+bool gRefreshDone;                     // 0x00794C18
+int gRefreshTicks;                     // 0x00794B90
+int gHoverX, gHoverY;                  // 0x00794F0C, 0x00794F10
+int gHoverIcon;                        // +0x1C: the marker under the pointer
+SGfxObject gPreview;                   // 0x00794C20
+
+void ClearMarkers()
+{
+    gIcons.assign((size_t)g_nMapSize * (size_t)g_nMapSize, 0);
+}
+
+// 0x004B0940
+void SetMarker(int x, int y, unsigned char icon)
+{
+    if (x < 0 || y < 0 || x >= g_nMapSize || y >= g_nMapSize || gIcons.empty())
+        return;
+    gIcons[(size_t)y * (size_t)g_nMapSize + (size_t)x] = icon;
+}
+
+unsigned char Marker(int x, int y)
+{
+    if (x < 0 || y < 0 || x >= g_nMapSize || y >= g_nMapSize || gIcons.empty())
+        return 0;
+    return gIcons[(size_t)y * (size_t)g_nMapSize + (size_t)x];
+}
+
+// The first marker of the building type: 10 + size class - 1, mines 0x4A.
+int MarkerBase(int type)
+{
+    return IsMine(type) ? 0x4A : 10;
+}
+
+bool PlayerOwnsBlock(int x, int y, int player)
+{
+    return g_pTiling != NULL &&
+           (g_pTiling->BlockOwners(x >> 4, y >> 4) & (unsigned char)((1 << (player & 0x1F)) >> 1)) != 0;
+}
+
+// 0x004AFE70
+void Clamp(int &value, int low, int high)
+{
+    if (value < low)
+        value = low;
+    else if (value > high)
+        value = high;
+}
+
+// The screen's tiles (GetClosestMapPoint of (1, 1) and of the bottom right
+// corner), 4 tiles off the map's edges.
+void MarkerRect()
+{
+    unsigned int tile;
+    int high = g_nMapSize - 5;
+
+    if (IGfxEngine::GetClosestMapPoint(1, 1, tile)) {
+        gMarkerRect[0] = (int)(tile & 0xFFFF);
+        gMarkerRect[1] = (int)(tile >> 16);
+    }
+    if (g_pGfxEngine != NULL &&
+        IGfxEngine::GetClosestMapPoint(g_pGfxEngine->GetOutputWidth() - 2, g_pGfxEngine->GetOutputHeight() - 2,
+                                       tile)) {
+        gMarkerRect[2] = (int)(tile & 0xFFFF);
+        gMarkerRect[3] = (int)(tile >> 16);
+    }
+    for (int i = 0; i < 4; ++i)
+        Clamp(gMarkerRect[i], 4, high);
+}
+
+// Passes 0-3 take the rows 0, 2, 1, 3 (of every 4).
+int PassRow(int pass)
+{
+    return (pass >> 1 & 1) | (pass & 1) << 1 | (pass & ~3);
+}
+
+// 0x004AFB20: the markers where none is yet, one pass per call: passes 0-3
+// the screen's rows (every 4th), then 4-19 the whole map (every 16th row);
+// blocks the player owns nothing of are skipped. True once all passes ran.
+bool FillMarkers(int player, int type, bool start)
+{
+    int base = MarkerBase(type);
+    int high = g_nMapSize - 5;
+    int x0, x1, y, y1, step;
+
+    if (!start) {
+        if (gMarkerPass > 0x13)
+            return true;
+    } else {
+        gMarkerPass = 0;
+        MarkerRect();
+    }
+    if (gMarkerPass < 4) {
+        x0 = gMarkerRect[0];
+        x1 = gMarkerRect[2];
+        y = PassRow(gMarkerPass) + gMarkerRect[1];
+        y1 = gMarkerRect[3];
+        step = 4;
+    } else {
+        x0 = 4;
+        x1 = high;
+        y = gMarkerPass;
+        y1 = high;
+        step = 0x10;
+    }
+    for (; y <= y1; y += step) {
+        for (int x = x0; x < x1; ++x) {
+            if (!PlayerOwnsBlock(x, y, player)) {
+                // the next block, past its first tile (as the original)
+                x = (x + 0x10) & ~0xF;
+                continue;
+            }
+            unsigned char icon = Marker(x, y);
+            if ((icon >= 10 && icon <= 0x11) || icon == 0x4A)
+                continue;
+            int fit = PlaceBuilding(x, y, player, type, 0);
+            if (fit > 0)
+                SetMarker(x, y, (unsigned char)(base + fit - 1));
+        }
+    }
+    ++gMarkerPass;
+    return false;
+}
+
+// 0x004AFE90: the screen's markers again, two rows per call (every 4th
+// row, 4 passes); true once the 4 passes ran (the next call starts over).
+bool RefreshMarkers(int player, int type, bool start)
+{
+    int base = MarkerBase(type);
+
+    if (!start) {
+        if (gMarkerPass > 3)
+            return true;
+    } else {
+        gMarkerPass = 0;
+        MarkerRect();
+    }
+    if (start || gRefreshNext) {
+        gRefreshRow = PassRow(gMarkerPass) + gMarkerRect[1];
+        gRefreshNext = false;
+    }
+    for (int rows = 0; rows < 2; ++rows) {
+        for (int x = gMarkerRect[0]; x < gMarkerRect[2]; ++x) {
+            if (!PlayerOwnsBlock(x, gRefreshRow, player)) {
+                // the next block, past its first tile (as the original)
+                x = (x + 0x10) & ~0xF;
+                continue;
+            }
+            int fit = PlaceBuilding(x, gRefreshRow, player, type, 0);
+            SetMarker(x, gRefreshRow, fit < 1 ? 0 : (unsigned char)(base + fit - 1));
+        }
+        gRefreshRow += 4;
+        if (gRefreshRow > gMarkerRect[3]) {
+            ++gMarkerPass;
+            gRefreshNext = true;
+            break;
+        }
+    }
+    return false;
+}
+
+// 0x004AF740: the tile under the pointer and its neighbours again, its
+// marker the highlighted one (0x12 + size class - 1, mines 0x4B), and
+// the building there as the engine's object. Not yet: the types 0x1F and
+// 0x20 (their picture by 0x00427DD0).
+void HoverMarker()
+{
+    static const int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};  // 0x005F7F68
+    int base = MarkerBase(gPlaceType);
+    int x = 0, y = 0;
+    unsigned int tile;
+    POINT where;
+
+    if (gHoverX >= g_nMapSize || gHoverY >= g_nMapSize)
+        gHoverX = gHoverY = 0;
+    // the game state's pointer position (0x00A32A04 +0x40, +0x44)
+    GetCursorPos(&where);
+    ScreenToClient(g_hMainWindow, &where);
+    if (IGfxEngine::GetClosestMapPoint(where.x, where.y, tile)) {
+        x = (int)(tile & 0xFFFF);
+        y = (int)(tile >> 16);
+        if (x >= g_nMapSize || y >= g_nMapSize)
+            x = y = 0;
+    }
+    if (x != gHoverX || y != gHoverY) {
+        if (gHoverIcon != 0) {
+            SetMarker(gHoverX, gHoverY, (unsigned char)gHoverIcon);
+            gHoverIcon = 0;
+        }
+        int fit = PlaceBuilding(x, y, g_nLocalPlayer, gPlaceType, 0);
+        SetMarker(x, y, fit < 1 ? 0 : (unsigned char)(fit + base - 1));
+        for (int i = 0; i < 6; ++i) {
+            int nx = x + kNeighbours[i][0], ny = y + kNeighbours[i][1];
+            if (nx >= g_nMapSize || ny >= g_nMapSize)
+                continue;
+            fit = PlaceBuilding(nx, ny, g_nLocalPlayer, gPlaceType, 0);
+            SetMarker(nx, ny, fit < 1 ? 0 : (unsigned char)(fit + base - 1));
+        }
+    }
+    int icon = Marker(x, y);
+    if (icon == 0) {
+        gPreview.visible = false;
+        if (g_pGfxEngine != NULL)
+            g_pGfxEngine->SetGfxObject(&gPreview);
+        return;
+    }
+    if (icon >= 10 && icon <= 0x11) {
+        gHoverIcon = icon;
+        gHoverX = x;
+        gHoverY = y;
+        SetMarker(x, y, (unsigned char)(icon - base + 0x12));
+    } else if (icon == 0x4A) {
+        gHoverIcon = 0x4A;
+        gHoverX = x;
+        gHoverY = y;
+        SetMarker(x, y, 0x4B);
+    }
+    gPreview.x = x;
+    gPreview.y = y;
+    gPreview.enable = 1;
+    gPreview.visible = true;
+    if (g_pGfxManager != NULL)
+        g_pGfxManager->GetBuildingImage(&gPreview.info, PlayerTribe(g_nLocalPlayer), (unsigned int)gPlaceType, 1,
+                                        NULL);
+    if (g_pGfxEngine != NULL)
+        g_pGfxEngine->SetGfxObject(&gPreview);
+}
+
+// 0x004AF420: the placement's end: the cursor, the icon layer off, the
+// markers and the engine's object gone. Not yet: a selected building's
+// +0x58 call, the info panel 0x00A32A28 +0x10-+0x18.
 void LeavePlacement()
 {
     gState = 0;
-    if (g_pGfxEngine != NULL)
+    gMarkerStep = 0;
+    ClearMarkers();
+    gPreview.visible = false;
+    if (g_pGfxEngine != NULL) {
         g_pGfxEngine->SetCursorShape(true, 0);
+        g_pGfxEngine->EnableIconLayer(false);
+        g_pGfxEngine->SetGfxObject(&gPreview);
+    }
 }
 
 // 0x004AF340 (handler 1): back to state 0; the GUI closes its object
@@ -255,16 +504,62 @@ int InputState()
     return gState;
 }
 
-// 0x004AB330 (handler 4, event 0x1B5): placing a building of type. Not
-// yet: the player's flag 0x007D19DC (+0x28 of the player table; the port
-// takes it as set), the markers (0x00681CEC cleared, the icon layer on).
+// 0x004AB330 (handler 4, event 0x1B5): placing a building of type: the
+// markers cleared, the icon layer on. Not yet: the player's flag
+// 0x007D19DC (+0x28 of the player table; the port takes it as set).
 void InputStartPlacement(int type)
 {
     InputClearSelection();
+    ClearMarkers();
     gState = 4;
+    gMarkerStep = 4;
     gPlaceType = type;
-    if (g_pGfxEngine != NULL)
+    if (g_pGfxEngine != NULL) {
+        g_pGfxEngine->EnableIconLayer(true);
         g_pGfxEngine->SetCursorShape(true, 3);
+    }
+}
+
+// 0x004AF680 (from CInputProcessor's update 0x004AAA80, once per logic
+// tick): the markers filled over 21 ticks, then the screen's every 6
+// ticks; the pointer's tile every tick.
+void InputUpdateMarkers()
+{
+    if (gState != 4)
+        return;
+    switch (gMarkerStep) {
+    case 4:
+        FillMarkers(g_nLocalPlayer, gPlaceType, true);
+        gMarkerStep = 5;
+        return;
+    case 5:
+        if (FillMarkers(g_nLocalPlayer, gPlaceType, false)) {
+            gMarkerStep = 6;
+            gRefreshDone = true;
+            gRefreshTicks = 0;
+        }
+        break;
+    case 6:
+        if (++gRefreshTicks > 5) {
+            gRefreshDone = RefreshMarkers(g_nLocalPlayer, gPlaceType, gRefreshDone);
+            gRefreshTicks = 0;
+        }
+        break;
+    default:
+        return;
+    }
+    HoverMarker();
+}
+
+// 0x00402F20, 0x00402F30: the engine's icon callbacks.
+void InputIconRow(int row)
+{
+    gIconRow = row;
+}
+
+unsigned char InputIcon(int x)
+{
+    return Marker(x, gIconRow);
 }
 
 // 0x004ABBA0 (handler 5, event 0x1DD in state 4): where the site is

@@ -2373,10 +2373,7 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   DRAG_BUILDING with the type.
 - Tutorial 5 opens page 4 itself (Tutorial.PressButton 3 0x21C at the
   start); the click 130 285 is the small tower (0x1F9).
-- Markers (not yet): in state 4 the icon layer (0x00681CEC, lists per map
-  row of (x, icon)) gets 10 + size class - 1 (mines 0x4A + ...) per
-  possible tile, filled over the screen in parts by 0x004AFB20 and around
-  the pointer by 0x004AF740 (PlaceBuilding mode 0).
+- Markers: see "The placement markers and the building under the pointer".
 - Port result: Tutorial 5 with the real clicks sends 5025 for (128, 191)
   at tick 629 and is equal to the reference over all 1200 ticks (host).
   On the PowerBook the order goes out at tick 655: the logic runs there in
@@ -2385,3 +2382,46 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
 - Open: s4ref's page 4 shows 0 for all counts at that point, the port the
   map's buildings (1 for 0x2E, 0x2F, 0x30): when the original counts the
   map's buildings is not known.
+
+## The placement markers and the building under the pointer (2026-11-06)
+
+- The markers (0x00681CEC): per map row a list of (x, icon) sorted by x; a
+  new entry goes before the older ones of its x and the look-up
+  (0x00402F30) finds the newest, so a byte per tile behaves the same (the
+  port's way). Icon 10 + size class - 1 (the levelling's size class of
+  0x00427610 mode 0), mines (0x004262C0) 0x4A; the tile under the pointer
+  0x12 + size class - 1, mines 0x4B. The icons are Gfx file 7's images
+  0-95 (0x005873B0, PutAccessoryIcon; the engine keeps one palette, the
+  last one put).
+- 0x004AF680, from CInputProcessor's update 0x004AAA80 once per logic tick,
+  keeps its step in the state itself (+0x50: 4, 5, 6 are all placement;
+  the port keeps 4 and a separate step): 4 starts 0x004AFB20 (the screen's
+  tiles from GetClosestMapPoint (1, 1) and (w - 2, h - 2), clamped to 4 ..
+  size - 5); 5 runs its passes, 0-3 the screen's rows 0, 2, 1, 3 of every
+  4, then 4-19 the whole map every 16th row, a new marker only where none
+  is (21 ticks in all); 6 runs 0x004AFE90 every 6 ticks: two of the
+  screen's rows, markers set or cleared. 16x16 blocks the player owns no
+  tile of (0x00832828) are skipped, and the first tile of the next block
+  with them (x = (x + 16) & ~15, then x + 1).
+- 0x004AF740 every tick: when the pointer's tile changes, the old tile gets
+  its marker back (+0x1C), the new tile and its six neighbours (0x005F7F68:
+  (1,0) (1,1) (0,1) (-1,0) (-1,-1) (0,-1)) are checked again (0 where not
+  possible); a marker there becomes the highlighted one and the building
+  (0x00586370 parts 1, the local player's tribe; types 0x1F/0x20 by
+  0x00427DD0) goes to SetGfxObject (0x00794C20: enable, x, y, picture
+  info, +0x2DC visible); no marker: visible 0.
+- GfxEngine (FUN_18C11BB0): after the objects the SetGfxObject object
+  through the building drawer at GetScreenOffsetsByMapIndices, light 0xFF
+  (unless engine flags +0x740/+0x768 of 0x18C664F4); after the particles
+  the icon layer when on (EnableIconLayer, callbacks of SetIconCallbacks):
+  rows scrollY - 7 .. scrollY + 16 + rows on screen, the objects' columns,
+  per row the row callback, per tile the icon (0xFF ends the row), drawn
+  by 0x18C22550 at the tile's point minus fistp(height * triangle * 1.65 *
+  0.03125).
+- 0x004AB330 clears the markers and turns the layer on; 0x004AF420 turns it
+  off, clears them and hides the object.
+- Port result: Tutorial 5 with the tower chosen, pointer at (573, 358) and
+  (470, 300): host and PowerBook show the same markers, the highlighted one
+  and the tower as s4ref; the trace stays equal over 1200 ticks (host).
+  Not in s4ref's picture yet: the border stones and the script's red arrow
+  (Tutorial.SetMarker).

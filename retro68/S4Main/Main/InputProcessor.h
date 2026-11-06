@@ -34,6 +34,13 @@ int InputSelectionCount();
 int InputState();
 // 0x004AB330 (handler 4, event 0x1B5): placing a building of type.
 void InputStartPlacement(int type);
+// 0x004AF680, once per logic tick: the placement markers and the
+// building under the pointer.
+void InputUpdateMarkers();
+// 0x00402F20, 0x00402F30: GfxEngine's icon callbacks (the row, then
+// the row's tiles' markers).
+void InputIconRow(int row);
+unsigned char InputIcon(int x);
 // 0x004ABBA0 (handler 5, event 0x1DD in state 4): the site at the tile, if
 // possible, as network message 5025.
 void InputPlaceAt(unsigned int tile);

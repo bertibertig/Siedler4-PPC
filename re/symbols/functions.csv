@@ -45,8 +45,8 @@ S4_Main.exe,0x00402D70,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402D90,,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x00402DB0,,?class:CUserLogoChunk..class:CStateGame,unknown,gap
 S4_Main.exe,0x00402DD0,MiniMapColour,Main/States/StateGame.cpp,partial,territory fill and kinds 2/4 not yet
-S4_Main.exe,0x00402F20,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x00402F30,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x00402F20,InputIconRow,Main/InputProcessor.cpp,reconstructed,"GfxEngine row callback (0x00681CEC +0x14); file inferred"
+S4_Main.exe,0x00402F30,InputIcon,Main/InputProcessor.cpp,reconstructed,"GfxEngine icon callback; port: a byte per tile"
 S4_Main.exe,0x00402F90,MiniMapOwner,Main/States/StateGame.cpp,reconstructed,file inferred
 S4_Main.exe,0x00402FC0,,?class:CStateGame..class:E::?$TSparseMap,unknown,gap
 S4_Main.exe,0x00403040,,?class:CStateGame..class:E::?$TSparseMap,unknown,gap
@@ -3325,7 +3325,7 @@ S4_Main.exe,0x004AAA80,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AABD0,,S4ChunkObject.cpp?,unknown,class=IS4ChunkObject ctor
 S4_Main.exe,0x004AAD50,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB2F0,,Main/InputProcessor.cpp,partial,"handler 0x10 (event 0x1AC) in InputOnEvent: FillBuildPage; panel 0x00A32A28 refresh not yet"
-S4_Main.exe,0x004AB330,InputStartPlacement,Main/InputProcessor.cpp,partial,"handler 4 (event 0x1B5): state 4, cursor 3; player flag 0x007D19DC and the markers (0x00681CEC, icon layer) not yet"
+S4_Main.exe,0x004AB330,InputStartPlacement,Main/InputProcessor.cpp,partial,"handler 4 (event 0x1B5): state 4, markers cleared, icon layer on, cursor 3; player flag 0x007D19DC not yet"
 S4_Main.exe,0x004AB460,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB4A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB4E0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
@@ -3367,14 +3367,14 @@ S4_Main.exe,0x004AF1B0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x004AF230,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004AF300,,Main/InputProcessor.cpp,partial,"handler 0x11 (event 0x192) in InputOnEvent; panel 0x00A32A28 not yet"
 S4_Main.exe,0x004AF340,ToStateNone,Main/InputProcessor.cpp,partial,"handler 1: state 0, events 0x260 and 0x259"
-S4_Main.exe,0x004AF420,LeavePlacement,Main/InputProcessor.cpp,partial,"state 0, cursor 0; selected building +0x58, panel, markers not yet"
+S4_Main.exe,0x004AF420,LeavePlacement,Main/InputProcessor.cpp,partial,"state 0, cursor 0, markers and icon layer off, object hidden; selected building +0x58, panel not yet"
 S4_Main.exe,0x004AF560,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004AF5F0,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004AF680,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004AF740,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004AFB20,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004AFE70,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004AFE90,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x004AF680,InputUpdateMarkers,Main/InputProcessor.cpp,reconstructed,"steps 4/5/6 kept apart from the state in the port"
+S4_Main.exe,0x004AF740,HoverMarker,Main/InputProcessor.cpp,partial,"no types 0x1F/0x20 (0x00427DD0)"
+S4_Main.exe,0x004AFB20,FillMarkers,Main/InputProcessor.cpp,reconstructed,
+S4_Main.exe,0x004AFE70,Clamp,Main/InputProcessor.cpp,reconstructed,
+S4_Main.exe,0x004AFE90,RefreshMarkers,Main/InputProcessor.cpp,reconstructed,
 S4_Main.exe,0x004B0240,CInputProcessor::ClearSelection,Main/InputProcessor.cpp,partial,
 S4_Main.exe,0x004B02F0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004B0320,,StateGame.cpp?,unknown,class=CStateGame range
@@ -3382,7 +3382,7 @@ S4_Main.exe,0x004B0560,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004B0670,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004B0730,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004B0770,,StateGame.cpp?,unknown,class=CStateGame range
-S4_Main.exe,0x004B0940,,StateGame.cpp?,unknown,class=CStateGame callers
+S4_Main.exe,0x004B0940,SetMarker,Main/InputProcessor.cpp,reconstructed,port: a byte per tile
 S4_Main.exe,0x004B0A20,,?class:CStateGame..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004B0A30,,?class:CStateGame..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004B0A60,,?class:CStateGame..class:CEntityEvent,unknown,gap
@@ -7179,7 +7179,7 @@ S4_Main.exe,0x00586EB0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586FA0,CGfxManager::MapFile,GfxManager.cpp,reconstructed,path
 S4_Main.exe,0x00587362,Catch@00587362,,library,region
 S4_Main.exe,0x0058737A,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x005873B0,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x005873B0,CGfxManager::PutIcons,GfxManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x00587400,,GfxManager.cpp,unknown,trace
 S4_Main.exe,0x00587BE0,CGfxManager::ReloadLandscape,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00587D60,,GfxManager.cpp,unknown,calls
@@ -12077,13 +12077,13 @@ GfxEngine.dll,0x18C06B60,ConvertRgbToHicol,?start..end,unknown,gap
 GfxEngine.dll,0x18C06C00,ForceMiniMapRefresh,MiniMap.cpp,reconstructed,
 GfxEngine.dll,0x18C06C10,IGfxEngine::UpdateWorldPosition,GfxEngine/Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C06C90,UpdateWorldPosition,?start..end,unknown,gap
-GfxEngine.dll,0x18C06D00,SetIconCallbacks,?start..end,unknown,gap
-GfxEngine.dll,0x18C06D20,EnableIconLayer,?start..end,unknown,gap
+GfxEngine.dll,0x18C06D00,SetIconCallbacks,Objects.cpp,reconstructed,
+GfxEngine.dll,0x18C06D20,EnableIconLayer,Objects.cpp,reconstructed,
 GfxEngine.dll,0x18C06D30,,?start..end,unknown,gap
 GfxEngine.dll,0x18C06D70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C06DB0,SetWidthOfLeftGuiBorder,?start..end,unknown,gap
 GfxEngine.dll,0x18C06DC0,DrawRectangle,?start..end,unknown,gap
-GfxEngine.dll,0x18C06DE0,PutAccessoryIcon,?start..end,unknown,gap
+GfxEngine.dll,0x18C06DE0,PutAccessoryIcon,Objects.cpp,reconstructed,
 GfxEngine.dll,0x18C06E10,IGfxEngine::SetReloadCallback,Landscape.cpp,reconstructed,
 GfxEngine.dll,0x18C06E20,SetOwnerIDCallback,?start..end,unknown,gap
 GfxEngine.dll,0x18C06E30,SetTickCounterAdress,?start..end,unknown,gap
@@ -12112,7 +12112,7 @@ GfxEngine.dll,0x18C07500,BeginWriteToVideoSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C07520,EndWriteToVideoSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C07540,SetTemporaryText,?start..end,unknown,gap
 GfxEngine.dll,0x18C075D0,,?start..end,unknown,gap
-GfxEngine.dll,0x18C076E0,SetGfxObject,?start..end,unknown,gap
+GfxEngine.dll,0x18C076E0,SetGfxObject,Objects.cpp,reconstructed,
 GfxEngine.dll,0x18C07710,GetCurrentZoomFactor,?start..end,unknown,gap
 GfxEngine.dll,0x18C07720,IsHardwareRenderingAvailable,?start..end,unknown,gap
 GfxEngine.dll,0x18C078B0,IsSoftwareRenderingAvailable,?start..end,unknown,gap
@@ -12208,7 +12208,7 @@ GfxEngine.dll,0x18C17350,DrawBuilding,Engines/GfxEngine/Objects.cpp,partial,"fin
 GfxEngine.dll,0x18C1D060,DrawObject,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C1E790,,?start..end,unknown,gap
 GfxEngine.dll,0x18C1EF70,,?start..end,unknown,gap
-GfxEngine.dll,0x18C22550,,?start..end,unknown,gap
+GfxEngine.dll,0x18C22550,,Objects.cpp,reconstructed,"icon drawer (port: DrawImage, unlit palette)"
 GfxEngine.dll,0x18C22D10,BuildPlayerColours,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
 GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,?start..end,unknown,gap
 GfxEngine.dll,0x18C22F30,,?start..end,unknown,gap

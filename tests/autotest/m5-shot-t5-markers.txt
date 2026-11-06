@@ -1,0 +1,45 @@
+# Phase 5: Tutorial 5 in placement mode: the small tower chosen on the build
+# page, the camera at the marked place (as m5-trace-t5-tower.txt), the pointer
+# on the marked tile and then up left: the markers of the tiles where the tower
+# fits and the tower under the pointer, compared with s4ref (same moves).
+timeout 600
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 600
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+tick 628
+move 573 358
+tick 660
+shot m5-markers-1
+move 470 300
+tick 680
+shot m5-markers-2
+quit

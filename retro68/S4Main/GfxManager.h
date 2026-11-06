@@ -39,6 +39,9 @@ public:
     // file in slot 0x006662A8 (7: the minimap's player numbers), and its
     // palette.
     void GetJobImage(SGfxGuiImage *out, unsigned int id);
+    // 0x005873B0: images 0-95 of file 7 and their palettes as GfxEngine's
+    // icons 0-95 (the placement markers).
+    bool PutIcons();
 
     // 0x00583F40: loads file number file as the given type (9 = the GUI
     // file); mapped keeps the data file as a file mapping.

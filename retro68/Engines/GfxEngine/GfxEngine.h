@@ -64,6 +64,22 @@ struct SGfxObjectInfo {
 // engine passes -1 as the second argument).
 typedef SGfxObjectInfo *(*GfxObjectCallback)(unsigned int id, int);
 
+// SetGfxObject's object: a picture the engine draws over the objects at a
+// tile (the building under the pointer while placing; S4_Main.exe's
+// 0x00794C20, 0x2E0 bytes). enable < 0: none.
+struct SGfxObject {
+    int enable;                        // +0x00
+    int x, y;                          // +0x04, +0x08: the tile
+    SGfxObjectInfo info;               // +0x0C
+    bool visible;                      // +0x2DC
+};
+
+// SetIconCallbacks' functions (__fastcall in the original): the engine
+// asks per map row first the row, then the row's tiles from left to right
+// for their icon (0 none, 0xFF none further in this row).
+typedef void (*GfxIconRowCallback)(int row);
+typedef unsigned char (*GfxIconCallback)(int x);
+
 // A player colour, 8 bits per channel in ints (GetPlayerColor).
 struct SGfxColor {
     int red, green, blue;
@@ -170,6 +186,15 @@ public:
     void ForceMiniMapRefresh();                                      // 0x18C06C00
     void SetMiniMapColorCallback(GfxMiniMapColorCallback callback);  // 0x18C06B50
     void SetOwnerIDCallback(GfxOwnerIdCallback callback);            // 0x18C06E20
+
+    // The icon layer over the objects (Objects.cpp): icons 0-255 (an image
+    // of the objects' format; the palette of the last icon put is the
+    // palette of all), asked per tile through the callbacks while on.
+    void SetIconCallbacks(GfxIconRowCallback row, GfxIconCallback icon);  // 0x18C06D00
+    void EnableIconLayer(bool on);                                   // 0x18C06D20
+    bool PutAccessoryIcon(int index, const void *image, const void *palette);  // 0x18C06DE0
+    // 0x18C076E0: the object is copied (NULL: none).
+    void SetGfxObject(const SGfxObject *object);
 
     // Player colours 0-7 (Objects.cpp): the defaults of 0x18C337C0 (the
     // game never calls SetPlayerColor 0x18C069F0); false outside 0-7.

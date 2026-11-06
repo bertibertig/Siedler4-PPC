@@ -298,6 +298,8 @@ void LogicTick()
     g_nS4LogicTick = gTick;
     S4TRACE("==> GameRun::Run(): tick %u, seed 0x%08x, counter %u", gTick, g_gameLogic.seed, g_gameLogic.calls);
     TraceRun("Logic::Update()");
+    // CInputProcessor's update 0x004AAA80
+    InputUpdateMarkers();
     InputRunNetMessages(gTick);
     InputRunMessages();
     MapObjectsLogicUpdate();
@@ -656,6 +658,10 @@ CStateGame::CStateGame()
     // 0x004C64B0
     g_pGfxEngine->SetMiniMapColorCallback(MiniMapColour);
     g_pGfxEngine->SetGfxLayerAccess(gLandscapeSize, gLandscape);
+    // 0x004C64B0: the placement markers' icons and callbacks.
+    if (g_pGfxManager != NULL)
+        g_pGfxManager->PutIcons();
+    g_pGfxEngine->SetIconCallbacks(InputIconRow, InputIcon);
     LoadMapObjects(g_pGameSettings->m_mapPath);
     // 0x00522500 (the tiling's start): the fog on the landscape.
     g_pFogging = new CFogging;
@@ -693,6 +699,9 @@ CStateGame::~CStateGame()
     g_pGfxEngine->SetMiniMapColorCallback(NULL);
     g_pGfxEngine->SetOwnerIDCallback(NULL);
     g_pGfxEngine->SetObjectLayerAccess(NULL, NULL, NULL);
+    g_pGfxEngine->EnableIconLayer(false);
+    g_pGfxEngine->SetIconCallbacks(NULL, NULL);
+    g_pGfxEngine->SetGfxObject(NULL);
     // 0x00522660: the tiling's end clears the fog (vtable +0x0C).
     delete g_pFogging;
     g_pFogging = NULL;

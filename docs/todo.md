@@ -82,8 +82,9 @@ Next, in this order:
    not compared with s4ref yet. AddBuildingAround could use PlaceBuilding mode 0 now.
    GUI: the build menu (pages, the five dialogs' buttons and labels) and the placement
    (state 4, map click -> 5025, right click ends it) are in (findings "The build menu and
-   placing a building"). Not yet: the markers of the possible places (icon layer
-   0x00681CEC, 0x004AFB20/0x004AF740, and GfxEngine's icon layer drawing), the site's
+   placing a building"). The markers of the possible places and the building under the
+   pointer are in (findings "The placement markers"; s4ref and PowerBook equal). Not yet:
+   the preview for types 0x1F/0x20 (0x00427DD0), the site's
    picture in GfxEngine (0x18C17350, "unported: GfxEngine building site"), the labels'
    refresh after a change (the panel 0x00A32A28's refresh, event 0x25C), the hover
    counters of pages 1-4, the tooltips, the sector button, the player flag 0x007D19DC,

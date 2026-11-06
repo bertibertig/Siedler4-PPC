@@ -7,6 +7,10 @@
 // the renderer's drawers (0x18C7673C-0x18C76754; software: 0x18C160A0 the
 // settlers, 0x18C1D060 the objects, 0x18C17350 the buildings).
 //
+// After the objects the engine draws the object of SetGfxObject (the
+// building under the pointer while placing) and the icon layer (the
+// placement markers).
+//
 // Not yet: building sites (0x18C17350's other half), the settlers' icons and second
 // images, moving objects of kind 2/4 (carried goods, the per-column
 // queue), animals (0x18C1291D), the waves on water and the border stones
@@ -35,6 +39,12 @@ const float kHeightScale = 1.65f;      // 0x18C337B8
 const float kHeightUnit = 0.03125f;    // 0x18C3345C
 
 GfxObjectCallback gObject;             // 0x18C7675C
+GfxIconRowCallback gIconRow;           // 0x18C76760
+GfxIconCallback gIcon;                 // 0x18C76764
+bool gIconLayer;                       // 0x18C39079
+const unsigned char *gIcons[256];      // 0x18C7631C
+const unsigned char *gIconPalette;     // 0x18C76758
+SGfxObject gGfxObject = {-1};         // 0x18C3A038
 const unsigned short *gMoving;         // 0x18C39054
 const unsigned short *gFixed;          // 0x18C39058
 
@@ -611,6 +621,83 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
             }
         }
     }
+
+    // The object of SetGfxObject, unlit. Port: drawn from a copy, as the
+    // drawer clears the parts it drew and the game sets the object once
+    // per tick only (not checked whether the original's flickers).
+    // The engine flags +0x740 and +0x768 of 0x18C664F4 (not identified)
+    // are taken as clear.
+    if (gGfxObject.enable >= 0 && gGfxObject.visible) {
+        int sx, sy;
+        static SGfxObjectInfo info;
+
+        IGfxEngine::GetScreenOffsetsByMapIndices(gGfxObject.x, gGfxObject.y, sx, sy);
+        info = gGfxObject.info;
+        DrawBuilding(0xFF, sx << 16, sy << 16, &info);
+    }
+
+    // The icon layer (FUN_18C11BB0's end, the drawer 0x18C22550): per row
+    // the game's callbacks; an icon stands at its tile's point.
+    if (!gIconLayer || gIconRow == NULL || gIcon == NULL)
+        return;
+    int iconRowEnd = v.scrollY + 0x10 + ((v.height << 16) + row) / row;
+    y = -8 * row - (v.fracY << 16);
+    for (int r = v.scrollY - 7; r < iconRowEnd; ++r, y += row) {
+        if (r < 0 || r >= size)
+            continue;
+        int odd = r & 1;
+        int first = v.scrollX + r / 2 - 0x1E, last = v.scrollX + columns + r / 2 + 9;
+        int x = odd ? xBase : xBase - halfTri;
+
+        gIconRow(r);
+        for (int c = first; c < last; ++c, x += tri) {
+            int tx = c + odd;
+            if (tx < 0 || tx >= size)
+                continue;
+            unsigned char icon = gIcon(tx);
+            if (icon == 0xFF)
+                break;
+            if (icon == 0 || gIcons[icon] == NULL || gIconPalette == NULL)
+                continue;
+            // the height as the engine's fistp (chop mode) of one product
+            int height = (int)X87Chop((double)v.map[r * size + tx].height * v.triangleF * kHeightScale *
+                                      kHeightUnit);
+            DrawImage(gIcons[icon], x, y - height, ShadeFile(gIconPalette, 0xFF));
+        }
+    }
+}
+
+// GfxEngine.dll 0x18C06D00
+void IGfxEngine::SetIconCallbacks(GfxIconRowCallback row, GfxIconCallback icon)
+{
+    gIconRow = row;
+    gIcon = icon;
+}
+
+// GfxEngine.dll 0x18C06D20
+void IGfxEngine::EnableIconLayer(bool on)
+{
+    gIconLayer = on;
+}
+
+// GfxEngine.dll 0x18C06DE0: one palette for all icons, the last one's.
+bool IGfxEngine::PutAccessoryIcon(int index, const void *image, const void *palette)
+{
+    if (index < 0 || index >= 0x100)
+        return false;
+    gIcons[index] = (const unsigned char *)image;
+    gIconPalette = (const unsigned char *)palette;
+    return true;
+}
+
+// GfxEngine.dll 0x18C076E0
+void IGfxEngine::SetGfxObject(const SGfxObject *object)
+{
+    if (object == NULL) {
+        gGfxObject.enable = (int)0xFFFF0001;
+        return;
+    }
+    gGfxObject = *object;
 }
 
 // GfxEngine.dll 0x18C06A60: entry player of the table 0x18C739EC, which

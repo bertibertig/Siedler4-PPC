@@ -13,6 +13,7 @@
 #include "BaseLib/FileEx.h"
 #include "ExeData.h"
 #include "GfxEngine/GfxEngine.h"
+#include "S4Main.h"
 
 namespace {
 
@@ -83,6 +84,20 @@ void CGfxManager::GetGuiImage(SGfxGuiImage *out, unsigned int id)
     }
     out->image = m_imageIndex[file][id];
     out->palette = m_paletteIndex[file][id];
+}
+
+// 0x005873B0. Port: entries past the file's indexes are left empty.
+bool CGfxManager::PutIcons()
+{
+    const int file = 7;
+
+    if (g_pGfxEngine == NULL || m_imageIndex[file] == NULL || m_paletteIndex[file] == NULL)
+        return true;
+    for (unsigned int i = 0; i < 0x60; ++i) {
+        if (i < m_imageCount[file] && i < m_paletteCount[file])
+            g_pGfxEngine->PutAccessoryIcon((int)i, m_imageIndex[file][i], m_paletteIndex[file][i]);
+    }
+    return true;
 }
 
 // 0x00585E80
