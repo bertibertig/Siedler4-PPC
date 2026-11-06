@@ -4,8 +4,9 @@
 # on the build page the script opened (Tutorial.PressButton 3 0x21C), the
 # camera to the marked place (8 x Right, 6 x Up) and the tower placed there:
 # message 5025 for (128, 191), sent at tick 629 and run at 631 as in the
-# reference. Equal to tick 1202 on the host (the levelling done; the
-# builders are next). On the PowerBook the click lands at the tick of the
+# reference. Equal to tick 1652 on the host (the diggers leave, three
+# builders build, the tower is done at 1637; the tower calling its soldier at
+# 1653 is next). On the PowerBook the click lands at the tick of the
 # frame that handles it (655 in a run, the logic runs in bursts), so the
 # trace is not tick-equal there: m5-trace-t5-tower-net.txt for that.
 timeout 600
@@ -44,6 +45,6 @@ key Up
 key Up
 tick 628
 click 573 358
-tick 1200
-shot m5-trace-t5-tower-tick1200
+tick 1700
+shot m5-trace-t5-tower-tick1700
 quit

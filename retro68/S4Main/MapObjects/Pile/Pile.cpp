@@ -343,6 +343,44 @@ int AddPile(int x, int y, int good, int count, int kind)
     return id;
 }
 
+void CPile::LeaveBuilding()
+{
+    m_nFlags &= ~0x20u;
+    if (m_nBuilding == 0)
+        return;
+    if (m_nReservations != 0 || m_nIncoming != 0 || m_nReserved != 0)
+        S4Log("unported: the carriers of pile %u when it leaves its building (0x0041A790)", m_nId);
+    m_nIncoming = 0;
+    m_nReserved = 0;
+    m_nBuilding = 0;
+    if (m_nPileKind != 5) {
+        S4Log("unported: a pile of kind %d leaves its building (0x0041A980)", m_nPileKind);
+        return;
+    }
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL && (m_nFlags & 0x40) != 0)
+        sector->UnlistPile(m_nGood, m_nId);
+    m_nPileKind = 3;
+    m_bListable = true;
+    m_nFlags |= 0x100;
+    if (m_nCount == 0) {
+        RemovePile(m_nId);
+        return;
+    }
+    if (sector != NULL)
+        sector->ListPile(m_nGood, m_nId);
+    m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+void RemovePile(int id)
+{
+    if (id == 0)
+        return;
+    --gPiles;
+    KillEntity((unsigned int)id);
+}
+
 // 0x0041B6F0: count of good on the tiles nearest (x, y): entry k of the
 // spiral tops up a pile of the same good (kind 3) there to 8, entry
 // k - 50 takes a new pile with the rest (blocking & 0x39 clear, no

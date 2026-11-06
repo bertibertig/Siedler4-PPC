@@ -72,6 +72,15 @@ public:
         if (slot == 0)
             m_nHome = id;
     }
+    // 0x00459470, the part the digger and the builder use: the home lets
+    // the settler go, its walk's target mark goes, a settler without a
+    // class is listed in its sector again and takes its type's default list.
+    // True when it fled instead (not in yet). Not yet: the slots 1-4
+    // (0x00459790), the flight from land of another player (0x00449C20).
+    bool LeaveWork(CSettler &settler);
+    // +0x78 (0x00459630): the farthest tile of ring around the settler in its
+    // sector that nothing blocks (& 0x77) becomes m_nOrigin; false none.
+    bool FindFreeTile(CSettler &settler, int ring);
     // +0x7C (0x00459750): without a home the goals are given up.
     bool CheckHome(CSettler &settler);
     // 0x00458FE0: from here to the tile position.

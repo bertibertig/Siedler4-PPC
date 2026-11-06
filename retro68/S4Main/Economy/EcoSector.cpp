@@ -138,7 +138,7 @@ int TileDistance(int dx, int dy)
 
 // 0x004975A0
 CEcoSector::CEcoSector(int player)
-    : m_nPlayer((unsigned char)player), m_nKeepDiggers(0), m_nKeepCarriers(5), m_nWorkersOnWay(0), m_nWeaponMode(100)
+    : m_nPlayer((unsigned char)player), m_nKeepDiggers(0), m_nKeepBuilders(0), m_nKeepCarriers(5), m_nWorkersOnWay(0), m_nWeaponMode(100)
 {
     memset(m_weaponsMade, 0, sizeof(m_weaponsMade));
     memset(m_settlerCount, 0, sizeof(m_settlerCount));

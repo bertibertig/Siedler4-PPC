@@ -42,6 +42,11 @@ public:
     int AddGoods(int count);
     // 0x0041A560: a worker takes count of the goods not promised.
     void TakeGoods(int count);
+    // +0x44 (0x0041A980) with slot 0 cleared: the pile no longer belongs to
+    // its building. A site's pile (CBuildingSitePileRole +0x3C, 0x0041BFE0)
+    // becomes one of the map's (kind 3, 0x004194D0); an empty one goes.
+    // Not yet: the events to its carriers (0x0041A790), the other kinds.
+    void LeaveBuilding();
 
     unsigned char m_nGood;             // +0x44: 1-0x2A
     unsigned char m_nCount;            // +0x45: 1-8
@@ -74,6 +79,8 @@ private:
 
 // 0x0041B1D0: a new pile; its id or 0.
 int AddPile(int x, int y, int good, int count, int kind);
+// 0x0041B5E0: the pile id goes (CPileMgr's count, then the kill).
+void RemovePile(int id);
 // 0x0041B6F0: count (1-8) of good on piles on the tiles nearest (x, y).
 void AddPilesAround(int x, int y, int good, int count);
 // 0x0041B940: the piles of the map's chunk 9 (8 bytes each: x, y, good,

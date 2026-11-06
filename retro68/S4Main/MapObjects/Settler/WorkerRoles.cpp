@@ -693,7 +693,7 @@ void CDiggerRole::Abort(CSettler &settler)
     if (site != NULL)
         site->WorkerLeft(settler.m_nType);
     m_bDigging = false;
-    CIdleWorkerRole::Abort(settler);
+    LeaveWork(settler);
 }
 
 void CDiggerRole::StartGoal(CSettler &settler)
@@ -830,5 +830,119 @@ void CDiggerRole::NextTile(CSettler &settler)
     }
     if (site->m_nCalled == 1)
         site->Levelled(building);
+    Abort(settler);
+}
+
+void CBuilderRole::Init(CSettler &settler)
+{
+    CIdleWorkerRole::Init(settler);
+    m_bWorking = false;
+}
+
+void CBuilderRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    if (event.event == 1) {
+        m_bWorking = false;
+        CBuilding *building = static_cast<CBuilding *>(GetEntity(event.data[0]));
+        CBuildingSiteRole *site = building != NULL ? dynamic_cast<CBuildingSiteRole *>(building->m_pRole) : NULL;
+
+        if (building != NULL && (building->m_nFlags & 0x1000) != 0 && m_nHome != 0 && site != NULL) {
+            int x, y, direction;
+
+            m_nOrigin = settler.m_nPosition;
+            site->BuilderPlace(x, y, direction);
+            // 0x00459000
+            m_nOrigin = settler.m_nPosition;
+            m_nDestination = (unsigned int)(y << 16 | x);
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x95), 0x95);
+            m_nDirection = (signed char)direction;
+            return;
+        }
+        Abort(settler);
+        return;
+    }
+    if (event.event == 7 || event.event == 9) {
+        Abort(settler);
+        return;
+    }
+    if ((settler.m_nFlags & 0x20000000) == 0)
+        settler.Schedule(1);
+}
+
+// A builder that was working steps off the building onto a free tile of
+// ring 3 (walk flag 0x2000), else he stands.
+void CBuilderRole::Abort(CSettler &settler)
+{
+    CBuilding *building;
+
+    if (m_nHome != 0) {
+        CBuildingSiteRole *site = HomeSite(m_nHome, building);
+        if (site != NULL)
+            site->WorkerLeft(settler.m_nType);
+    }
+    bool working = m_bWorking;
+    if (LeaveWork(settler))
+        return;
+    if (working && FindFreeTile(settler, 3)) {
+        settler.m_nFrame = 1;
+        settler.m_pWalking->SetTarget((int)m_nOrigin, 0x2000);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        return;
+    }
+    settler.m_nFrame = 1;
+    m_nState = 0x11;
+}
+
+void CBuilderRole::StartGoal(CSettler &settler)
+{
+    TakeGoal(settler, settler.CurrentGoal());
+    switch (m_nState) {
+    case 7:
+        settler.m_nFrame = 1;
+        settler.m_pWalking->SetTarget((int)m_nDestination, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x10: {
+        if (!CheckHome(settler))
+            return;
+        CBuilding *home = static_cast<CBuilding *>(GetEntity(m_nHome));
+        home->m_pRole->Enter(home, settler.m_nId);
+        settler.m_nAction = 10;
+        settler.Schedule(m_nFrames);
+        settler.m_nDirection = (unsigned char)m_nDirection;
+        m_bWorking = true;
+        return;
+    }
+    case 0x11:
+        settler.m_nAction = 0;
+        settler.Schedule(1);
+        return;
+    }
+}
+
+// In state 0x10 a work of the goal's frames, while the site has material.
+void CBuilderRole::Update(CSettler &settler)
+{
+    if (m_nState == 6) {
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+        return;
+    }
+    if (m_nState != 0x10 || !CheckHome(settler))
+        return;
+    // the list node's +0x10: the goal's frames
+    m_nFrames = settler.CurrentGoal().frames;
+    settler.Schedule(m_nFrames);
+    m_nFrames = 1;
+    CBuilding *building;
+    CBuildingSiteRole *site = HomeSite(m_nHome, building);
+    if (site != NULL && site->HasMaterial()) {
+        m_nFrames = settler.CurrentGoal().frames;
+        site->Work(m_nFrames);
+        return;
+    }
     Abort(settler);
 }

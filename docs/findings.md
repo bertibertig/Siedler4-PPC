@@ -2425,3 +2425,68 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   and the tower as s4ref; the trace stays equal over 1200 ticks (host).
   Not in s4ref's picture yet: the border stones and the script's red arrow
   (Tutorial.SetMarker).
+
+## The construction: builders, the site's states 4/5, the finished building (2026-11-06)
+
+- Why the trace parted at 1203: both diggers stand idle on the site (state
+  0x11) after the levelling; the site's state 4 (0x0042B3C0) marks every
+  tile of the info's +0x2F4 lines (the port's blockLines) walk flags |= 7,
+  blocking |= 2, so at 1203 the idle diggers step off (a 12-tick step, no
+  random draw) instead of waiting 1-4 ticks.
+- State 4: per marked tile 0x00402970 (free: no entity on the tile and none
+  of the near spiral's entries 1-6 holds an entity id 1-6 (unsigned
+  id - 1 <= 5)); a military building also its door tile. Anyone there: the
+  next update again. Else: the door tile blocked in the tiling (vtable +0xC),
+  state 5, the building into the moving layer at its tile, TakeGround
+  (0x0041F570), the fixed layer there 0. The water lines (info +6, +0x334)
+  and the tiling layer-1 bit 0x10 at info +0x2A/+0x2B for types 0x3A-0x3F,
+  0x4C, 0x4D only with water: not in the port.
+- State 5: 0x0042BE60 calls one builder (settler type 3, 0x0049B8F0) per
+  update while a material pile has a good no carrier promised (0x0042C740:
+  +0x45 > +0x46), the sector's free builders > its +0x1A (or +0x1BA) and
+  +0x191 (called) < +0x190 (the info's +7); then the material requests;
+  work +0x19C >= total +0x1A0 (material * 200): 0x0042BC70 (the building
+  tiles' fixed layer cleared except piles, kind 0x10) and 0x0042C200.
+- The role's constructor 0x0042A800: +0x180 (levelling slot) = -1 and
+  +0x1C0 = 1: the goods used. 0x0042BB50 adds a builder's frames to +0x19C
+  and, when +0x1C0 * 200 <= +0x19C, takes one good from the first pile
+  (boards, stone, gold) with +0x46 < +0x45, +++0x1C0 and the pile's used
+  counter (+0x194/+0x196/+0x198). So goods go at 200, 400, ...; with 0 the
+  port ran out 200 work early (T5 tick 1572).
+- Builder places: info +0x08 + i * 3 = XML <builderInfo> xOffset, yOffset,
+  dir (0x00421300). 0x0042BF30 takes place +0x191 - 1 (the builder's
+  number) and the building's tile.
+- CBuilderRole (vtable 0x005C6720; +0x2C direction, +0x2D working): event
+  1 (0x00444F70): the building with flag 0x1000 and a home: place, job
+  list 0x95, else Abort. StartGoal 0x00444DB0: 7 walk; 0x10 the home's
+  Enter, action 10, wait the goal's step ticks, the place's direction,
+  working; 0x11 wait 1. Update 0x00444D10: 6 walk; 0x10 wait the goal's
+  frames, then with material the site's 0x0042BB50(frames), else Abort.
+  NextGoal wraps to the list's first goal. Abort 0x00444EB0: the site's
+  0x0042C3B0 (--+0x191), the common 0x00459470; a working builder then
+  walks (flag 0x2000) to the farthest free tile of ring 3 (+0x78,
+  0x00459630: same sector, blocking & 0x77 clear), else stands (0x11).
+- The common 0x00459470: slots 1-4 (0x00459790), the home's role +0x50
+  (empty for a site) and the home's +0x40 (0x00420360: out of the links,
+  the entity's +0x44(0, 0)), home 0, the walk target's blocking 0x20
+  cleared; a settler without a class off its player's land flees
+  (0x00449C20), else (flag 0x40 clear) it goes back into its sector's list
+  (0x0049A730); the type's default list. Port: `LeaveWork` for digger and
+  builder; the other roles keep the old stand-in.
+- 0x0042C200 ("Building nr %u ready", game trace): the holds back
+  (0x0042CDE0, 0x0042CE10, 0x0042CEA0, 0x0042CE40; nothing sets them yet),
+  each material pile out of the links and 0x0041B5E0; event 9 to the links
+  (the builders), 0x0047A160 (each +0x44(0, 0), list cleared), flags
+  & ~0x1000000 | 0x2000000, 0x0041F3D0: counts site -1 / finished +1,
+  statistics, AI event 6, the role of the type (0x00424AF0(type, tribe, 0);
+  the old one deleted), its Init, flags |= 0x10000; type 0x22 message 0x1FD.
+- A pile's +0x44 (0x0041A980) slot 0: Link sets +0x52 and flag 0x20; cleared,
+  0x0041A790 (events 9 to its carriers, +0x46/+0x47 to 0) and the role's
+  +0x3C: CBuildingSitePileRole (vtable 0x005C3830) 0x0041BFE0 makes it kind
+  3 (0x004194D0), whose Init removes an empty pile (0x0041B5E0). So each
+  site pile is killed twice; Kill (0x00476070) traces before its
+  killed check, both lines show.
+- Port: Tutorial 5 with the tower equal to tick 1652 (host): the diggers
+  leave, builders 584, 586, 581 at 1235/1248/1265, the tower done at 1637.
+  At 1653 the military role's update (0x00432C00: 0x004332C0, 0x004338D0)
+  calls its soldier (572, event 1 at 1654): not in yet.

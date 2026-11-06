@@ -160,6 +160,16 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     info.boards = (unsigned char)TagInt(from, to, "boards", 0);
     info.gold = (unsigned char)TagInt(from, to, "gold", 0);
     info.builders = (unsigned char)TagInt(from, to, "builderNumber", 0);
+    int builders = 0;
+    for (const char *at = from; builders < 8 && (at = FindTag(at, to, "builderInfo")) != NULL; ++builders) {
+        const char *end = TagEnd(at, to, "builderInfo");
+        SBuildingInfo::SBuilderPlace &place = info.builderPlaces[builders];
+
+        place.x = (signed char)TagInt(at, end, "xOffset", 0);
+        place.y = (signed char)TagInt(at, end, "yOffset", 0);
+        place.direction = (signed char)TagInt(at, end, "dir", 0);
+        at = end;
+    }
     TagLines(from, to, "buildingPosLines", info.buildingLines);
     TagLines(from, to, "digPosLines", info.digLines);
     std::vector<unsigned int> water;
@@ -398,8 +408,49 @@ void CBuilding::Link(unsigned short id)
     IEntity *entity = GetEntity(id);
 
     m_links.push_back(id);
-    if (entity->m_nKind == 1)
+    if (entity->m_nKind == 1) {
         static_cast<CSettler *>(entity)->m_pRole->SetSlot(0, m_nId);
+    } else if (entity->m_nKind == 0x10) {
+        // 0x0041A980
+        static_cast<CPile *>(entity)->m_nBuilding = m_nId;
+        entity->m_nFlags |= 0x20;
+    }
+}
+
+// 0x00420360 (0x0047A140, then the role's +0x7C, empty for the roles so far)
+void CBuilding::Unlink(unsigned short id)
+{
+    for (unsigned int i = 0; i < m_links.size(); ++i) {
+        if (m_links[i] == id) {
+            m_links.erase(m_links.begin() + i);
+            break;
+        }
+    }
+    // 0x0047A140: the entity's +0x44 (slot 0, 0)
+    IEntity *entity = GetEntity(id);
+    if (entity == NULL)
+        return;
+    if (entity->m_nKind == 1) {
+        static_cast<CSettler *>(entity)->m_pRole->SetSlot(0, 0);
+        entity->m_nFlags &= ~0x20u;
+    } else if (entity->m_nKind == 0x10) {
+        static_cast<CPile *>(entity)->LeaveBuilding();
+    }
+}
+
+// 0x0047A160: each one's +0x44 (slot 0, 0; a settler's 0x00454720 also
+// clears its flag 0x20), then the list is empty.
+void CBuilding::UnlinkAll()
+{
+    for (unsigned int i = 0; i < m_links.size(); ++i) {
+        IEntity *entity = GetEntity(m_links[i]);
+
+        if (entity != NULL && entity->m_nKind == 1) {
+            static_cast<CSettler *>(entity)->m_pRole->SetSlot(0, 0);
+            entity->m_nFlags &= ~0x20u;
+        }
+    }
+    m_links.clear();
 }
 
 // 0x0047A240
@@ -1702,6 +1753,32 @@ void CountBuilding(int player, int type, int kind, int delta)
         gCounts[player][type][kind] += delta;
 }
 
+}  // namespace
+
+// 0x00424AF0: the role of a building of type (info), a site's when site.
+IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site)
+{
+    if (site)
+        return new CBuildingSiteRole();
+    if (info == NULL)
+        return NULL;
+    if (info->kind == kMilitary)
+        return new CMilitaryBuildingRole();
+    if (info->kind == kCastle)
+        return new CCastleRole();
+    if (HasPiles(info->kind) || HasUpdate(info->kind))
+        return new CWorkBuildingRole(info->kind);
+    // Port: the roles not reconstructed yet draw as the eye catcher (the
+    // picture and its PERMANENT patches).
+    if (info->kind != kEyeCatcher && (gRoleReported & (1u << (info->kind & 31))) == 0) {
+        gRoleReported |= 1u << (info->kind & 31);
+        S4Log("unported: building role %d (type 0x%X) drawn as an eye catcher (0x00424AF0)", info->kind, type);
+    }
+    return new CEyeCatcherRole();
+}
+
+namespace {
+
 // 0x00424750: a building of type for player at (x, y), a site or
 // finished; its id or 0. Not yet: the Manakopter hall (type 0x50,
 // 0x00426020, 0x00428B90, 0x00425D50), the statistic (0x004B92C0).
@@ -1714,25 +1791,7 @@ int CreateBuilding(int x, int y, int player, int type, bool site)
     ++gBuildings;
     int tribe = PlayerTribe(player);
     const SBuildingInfo *info = GetBuildingInfo(tribe, type);
-    IBuildingRole *role = NULL;
-    // 0x00424AF0
-    if (site) {
-        role = new CBuildingSiteRole();
-    } else if (info != NULL && info->kind == kMilitary) {
-        role = new CMilitaryBuildingRole();
-    } else if (info != NULL && info->kind == kCastle) {
-        role = new CCastleRole();
-    } else if (info != NULL && (HasPiles(info->kind) || HasUpdate(info->kind))) {
-        role = new CWorkBuildingRole(info->kind);
-    } else if (info != NULL) {
-        // Port: the roles not reconstructed yet draw as the eye catcher
-        // (the picture and its PERMANENT patches).
-        role = new CEyeCatcherRole();
-        if (info->kind != kEyeCatcher && (gRoleReported & (1u << (info->kind & 31))) == 0) {
-            gRoleReported |= 1u << (info->kind & 31);
-            S4Log("unported: building role %d (type 0x%X) drawn as an eye catcher (0x00424AF0)", info->kind, type);
-        }
-    }
+    IBuildingRole *role = MakeBuildingRole(info, type, site);
     int id = GetFreeSlot();
     if (id <= 0) {
         delete role;
@@ -2203,10 +2262,12 @@ int PlaceBuilding(int x, int y, int player, int type, int mode)
     return cost < 0x1EA ? 7 : 8;
 }
 
+// 0x0042A800
 CBuildingSiteRole::CBuildingSiteRole()
-    : m_nBuilding(0), m_nWorkers(0), m_pInfo(NULL), m_nLevelled(0), m_nSlot(0), m_nDiggers(0), m_nCost(0),
-      m_nState(0), m_nCalled(0), m_nBuilders(0), m_nStep(0), m_nTarget(0), m_nTotal(0), m_nScale(0), m_nFrames(0),
-      m_nProgress(0), m_bUrgent(false), m_n1C4(0)
+    : m_nBuilding(0), m_nWorkers(0), m_pInfo(NULL), m_nLevelled(0), m_nSlot(-1), m_nDiggers(0), m_nCost(0),
+      m_nState(0), m_nCalled(0), m_nBuilders(0), m_nBuildersCalled(0), m_nPlace(0), m_nWork(0), m_nTotal(0),
+      m_nScale(0), m_nFrames(0), m_nProgress(0), m_bHolds(false), m_bUrgent(false), m_bUrgentBuilders(false),
+      m_bBoardsHold(false), m_bStoneHold(false), m_nUsed(1), m_n1C4(0)
 {
     memset(m_material, 0, sizeof(m_material));
     memset(m_piles, 0, sizeof(m_piles));
@@ -2348,12 +2409,16 @@ void CBuildingSiteRole::Init(CBuilding *building)
     building->Schedule(0x10);
 }
 
-// The picture: the site (job direction 2), from half its progress the
-// building rising over it (3); +0x5C how much of it is still hidden.
+
+// The picture: the site (job direction 2), from half its work the
+// building rising over it (3); +0x5C how much of it is still hidden. The
+// picture's work follows the builders' by their number per update.
 void CBuildingSiteRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
 {
-    if (m_nProgress < m_nTarget - (int)m_nStep)
-        m_nProgress = m_nProgress < m_nTarget - (int)m_nStep * 2 ? m_nTarget : m_nProgress + m_nStep;
+    int step = m_nBuildersCalled;
+
+    if (m_nProgress < m_nWork - step)
+        m_nProgress = m_nProgress < m_nWork - step * 2 ? m_nWork : m_nProgress + step;
     int half = m_nTotal / 2;
     unsigned int hidden, parts;
     if (m_nProgress < half) {
@@ -2367,7 +2432,7 @@ void CBuildingSiteRole::GetGfxInfo(CBuilding *building, SGfxObjectInfo *info)
     g_pGfxManager->GetBuildingImage(info, building->m_nOwner & 0xF, building->m_nBuildingType, parts, NULL);
 }
 
-enum { kSettlerDigger = 2 };
+enum { kSettlerDigger = 2, kSettlerBuilder = 3 };
 
 // 0x0042BD90: one more digger from the flag's sector while the levelling
 // has work for more (at most m_nDiggers, one per 10 height still to dig).
@@ -2385,8 +2450,25 @@ void CBuildingSiteRole::CallDigger(CBuilding *building)
         ++m_nCalled;
 }
 
-// 0x0042CA90: the ground is level; the record is free again. Not yet: the
-// builders' start (0x0042AC60, 0x0042CEA0).
+// 0x0042BE60: one more builder from the flag's sector while material lies
+// there and the info's builders are not all called.
+void CBuildingSiteRole::CallBuilder(CBuilding *building)
+{
+    if (!HasMaterial())
+        return;
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+    if (sector == NULL)
+        return;
+    if (!m_bUrgentBuilders && sector->SettlerCount(kSettlerBuilder) <= sector->KeepBuilders())
+        return;
+    if ((m_nState > 3 || (m_nCost < 0x28 && m_nCalled != 0)) && m_nBuilders > m_nBuildersCalled &&
+        sector->CallWorker(building, kSettlerBuilder) != 0)
+        ++m_nBuildersCalled;
+}
+
+// 0x0042CA90: the ground is level; the record is free again, and an urgent
+// site gives its diggers back to the sector (0x0042AC60: the flag's sector,
+// 0x0042CEA0).
 void CBuildingSiteRole::Levelled(CBuilding *building)
 {
     m_nState = 4;
@@ -2394,14 +2476,27 @@ void CBuildingSiteRole::Levelled(CBuilding *building)
         LevelRecordFree(building->m_nOwner >> 4, m_nSlot);
         m_nSlot = -1;
     }
-    S4Log("unported: the building site's builders (0x0042AC60)");
+    if (m_bUrgent && EcoSectorAt(building->m_nFlagPosition) != NULL)
+        ReleaseHolds(0);
+}
+
+// 0x0042CDE0, 0x0042CE10, 0x0042CEA0, 0x0042CE40: the site gives back what
+// it holds of the sector (+0x1C boards, +0x1D stone, +0x18 diggers, +0x1A
+// builders; +0x14-+0x16 the counts) and 0x0042CDA0. Port: nothing sets
+// the holds yet (the sector's urgent sites are not in).
+void CBuildingSiteRole::ReleaseHolds(int)
+{
+    if (m_bBoardsHold || m_bStoneHold || m_bUrgent || m_bUrgentBuilders)
+        S4Log("unported: an urgent building site's holds (0x0042CDE0-0x0042CEA0)");
+    m_bBoardsHold = m_bStoneHold = m_bUrgent = m_bUrgentBuilders = false;
+    m_bHolds = false;
 }
 
 // 0x0042BFD0: once the diggers are there (or past the levelling) each
 // material pile asks the flag's sector for one more while what lies there
 // and comes is below what the building still needs and 8. Not yet: the
-// role's +0x1B8 (0x0042CDE0, 0x0042CAE0, 0x0042CE10, 0x0042CBA0) and the
-// sector's holds +0x1C/+0x1D with the role's +0x1BB/+0x1BC (all 0 so far).
+// holds' part (+0x1B8: 0x0042CDE0, 0x0042CAE0, 0x0042CE10, 0x0042CBA0) and
+// the sector's holds +0x1C/+0x1D (nothing sets them yet).
 void CBuildingSiteRole::RequestMaterial(CBuilding *building)
 {
     CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
@@ -2414,6 +2509,7 @@ void CBuildingSiteRole::RequestMaterial(CBuilding *building)
 
         if (pile == NULL)
             continue;
+        // the pile's +0x28 is its count
         int there = (int)pile->m_nCount + (int)pile->m_nIncoming;
         if (there < (int)m_material[i * 2] - (int)m_material[i * 2 + 1] && there < 8)
             sector->RequestGood(building->m_nId, kGoods[i]);
@@ -2424,13 +2520,160 @@ void CBuildingSiteRole::WorkerLeft(int type)
 {
     if (type == kSettlerDigger)
         --m_nCalled;
-    else if (type == 3 && m_nStep != 0)
-        --m_nStep;
+    else if (type == kSettlerBuilder && m_nBuildersCalled != 0)
+        --m_nBuildersCalled;
+}
+
+void CBuildingSiteRole::BuilderPlace(int &x, int &y, int &direction)
+{
+    CBuilding *building = static_cast<CBuilding *>(GetEntity(m_nBuilding));
+
+    m_nPlace = (unsigned char)(m_nBuildersCalled - 1);
+    const SBuildingInfo::SBuilderPlace &place = m_pInfo->builderPlaces[m_nPlace & 7];
+    x = (int)(building->m_nPosition & 0xFFFF) + place.x;
+    y = (int)(building->m_nPosition >> 16) + place.y;
+    direction = place.direction;
+    ++m_nPlace;
+}
+
+bool CBuildingSiteRole::HasMaterial() const
+{
+    for (int i = 0; i < 3; ++i) {
+        CPile *pile = m_piles[i] != 0 ? static_cast<CPile *>(GetEntity(m_piles[i])) : NULL;
+
+        if (pile != NULL && pile->m_nCount > pile->m_nReserved)
+            return true;
+    }
+    return false;
+}
+
+void CBuildingSiteRole::Work(int ticks)
+{
+    m_nWork += ticks;
+    if (m_nUsed * 200 > m_nWork)
+        return;
+    for (int i = 0; i < 3; ++i) {
+        CPile *pile = m_piles[i] != 0 ? static_cast<CPile *>(GetEntity(m_piles[i])) : NULL;
+
+        if (pile != NULL && pile->m_nReserved < pile->m_nCount) {
+            ++m_nUsed;
+            ++m_material[i * 2 + 1];
+            pile->TakeGoods(1);
+            return;
+        }
+    }
+}
+
+namespace {
+
+// 0x00402970: nobody stands on the tile, and none of the six around it holds
+// one of the entities 1-6.
+bool TileFree(int x, int y)
+{
+    int tile = y * g_nMapSize + x;
+
+    if (g_pMovingLayer[tile] != 0)
+        return false;
+    for (int entry = 1; entry <= 6; ++entry) {
+        int dx = 0, dy = 0;
+
+        NearSpiralOffset(entry, dx, dy);
+        if ((unsigned int)(g_pMovingLayer[tile + dy * g_nMapSize + dx] - 1) <= 5)
+            return false;
+    }
+    return true;
+}
+
+// The walkers keep off the tile and it is a building's.
+bool CloseTile(int x, int y)
+{
+    int tile = y * g_nMapSize + x;
+
+    g_pWalkFlags[tile] |= 7;
+    g_pBlocking[tile] |= 2;
+    return TileFree(x, y);
+}
+
+}  // namespace
+
+// Not yet: the water lines (info +6, +0x334) and their door tile in the
+// tiling's layer 1 for the types 0x3A-0x3F, 0x4C, 0x4D (0x00426340).
+bool CBuildingSiteRole::TakeSite(CBuilding *building)
+{
+    const SBuildingInfo &info = *m_pInfo;
+    int bx = (int)(building->m_nPosition & 0xFFFF), by = (int)(building->m_nPosition >> 16);
+    bool busy = false;
+
+    for (unsigned int row = 0; row < info.blockLines.size(); ++row) {
+        for (int bit = 31; bit >= 0 && info.blockLines[row] != 0; --bit) {
+            if ((info.blockLines[row] & (1u << bit)) != 0 && !CloseTile(bx - info.hotX - bit + 0x1F, by - info.hotY + (int)row))
+                busy = true;
+        }
+    }
+    if (info.water)
+        S4Log("unported: the water lines of a building site's ground (0x0042B3C0 state 4)");
+    bool military = IsMilitary(building->m_nType);
+    if (military && !CloseTile(bx + info.doorX, by + info.doorY))
+        return false;
+    if (busy)
+        return false;
+    if (military)
+        g_pTiling->Block(bx + info.doorX, by + info.doorY);
+    m_nState = 5;
+    g_pMovingLayer[by * g_nMapSize + bx] = building->m_nId;
+    TakeGround(building, info);
+    g_pFixedLayer[by * g_nMapSize + bx] = 0;
+    return true;
+}
+
+// The objects left on the building's ground go, the piles (kind 0x10) stay.
+void CBuildingSiteRole::ClearObjects(CBuilding *building)
+{
+    const SBuildingInfo &info = *m_pInfo;
+    int bx = (int)(building->m_nPosition & 0xFFFF), by = (int)(building->m_nPosition >> 16);
+
+    for (unsigned int row = 0; row < info.buildingLines.size(); ++row) {
+        for (int bit = 31; bit >= 0 && info.buildingLines[row] != 0; --bit) {
+            if ((info.buildingLines[row] & (1u << bit)) == 0)
+                continue;
+            int tile = (by - info.hotY + (int)row) * g_nMapSize + bx - info.hotX - bit + 0x1F;
+            unsigned short id = g_pFixedLayer[tile];
+            // 0x00402DB0
+            IEntity *entity = id != 0 ? GetEntity(id) : NULL;
+            if (entity == NULL || entity->m_nKind != 0x10)
+                g_pFixedLayer[tile] = 0;
+        }
+    }
+}
+
+// The site is done: its piles go, its builders get event 9 and the building
+// takes the role of its type. This role is deleted on the way.
+void CBuildingSiteRole::Ready(CBuilding *building)
+{
+    BBSupportTracePrintF(0, "Building nr %u ready", building->m_nId);
+    if (EcoSectorAt(building->m_nFlagPosition) == NULL)
+        return;
+    ReleaseHolds(0);
+    for (int i = 0; i < 3; ++i) {
+        if (m_piles[i] != 0) {
+            building->Unlink(m_piles[i]);
+            RemovePile(m_piles[i]);
+        }
+    }
+    SEntityEvent event;
+    event.event = 9;
+    event.type = 0;
+    event.data[0] = 0;
+    event.data[1] = 0;
+    event.data[2] = 0;
+    building->Broadcast(event);
+    building->UnlinkAll();
+    building->m_nFlags = (building->m_nFlags & ~0x1000000u) | 0x2000000u;
+    building->Finish();
 }
 
 // 0x0042B3C0. Not yet: the selected site's window (vtable +0x58 with flag
-// 0x200), the material and builders (0x0042BFD0), states 4-8 (the
-// construction, 0x0042BE60, 0x0042BC70, 0x0042C200, 0x0041F3D0).
+// 0x200), the types 0x31/0x50 (states 6-8).
 void CBuildingSiteRole::LogicUpdate(CBuilding *building)
 {
     building->Schedule(0xF);
@@ -2456,6 +2699,19 @@ void CBuildingSiteRole::LogicUpdate(CBuilding *building)
         CallDigger(building);
         RequestMaterial(building);
         break;
+    case 4:
+        RequestMaterial(building);
+        TakeSite(building);
+        break;
+    case 5:
+        CallBuilder(building);
+        RequestMaterial(building);
+        if (m_nTotal <= m_nWork) {
+            ClearObjects(building);
+            Ready(building);
+            return;
+        }
+        break;
     default: {
         static bool reported;
         if (!reported) {
@@ -2465,4 +2721,24 @@ void CBuildingSiteRole::LogicUpdate(CBuilding *building)
         break;
     }
     }
+}
+
+// Not yet: the statistics (0x004B92C0, 0x004B9420), the AI's event 6, the
+// local player's message 0x1FD for type 0x22.
+void CBuilding::Finish()
+{
+    int player = m_nOwner >> 4;
+
+    CountBuilding(player, m_nType, 0, -1);
+    CountBuilding(player, m_nType, 1, 1);
+    IBuildingRole *role = MakeBuildingRole(GetBuildingInfo(m_nOwner & 0xF, m_nBuildingType), m_nBuildingType, false);
+    if (role != m_pRole) {
+        delete m_pRole;
+        m_pRole = role;
+    }
+    if (m_pRole != NULL)
+        m_pRole->Init(this);
+    m_nFlags |= 0x10000;
+    if (m_nBuildingType == 0x22 && player == g_nLocalPlayer)
+        S4Log("unported: the message 0x1FD for a finished building type 0x22 (0x0041F3D0)");
 }

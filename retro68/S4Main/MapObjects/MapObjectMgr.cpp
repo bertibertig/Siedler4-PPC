@@ -259,10 +259,13 @@ void KillEntity(unsigned int id)
 {
     IEntity *entity = GetEntity(id);
 
-    if (entity == NULL || entity->m_bKilled)
+    if (entity == NULL)
+        return;
+    // the trace comes before the check: a second kill shows too
+    S4TRACE("CMapObjectMgr::Kill(): id %u, type %u / %u, attacker 0", id, entity->m_nKind, entity->m_nType);
+    if (entity->m_bKilled)
         return;
     entity->m_bKilled = true;
-    S4TRACE("CMapObjectMgr::Kill(): id %u, type %u / %u, attacker 0", id, entity->m_nKind, entity->m_nType);
     unsigned int flags = entity->m_nFlags;
 
     flags = (flags & 0x1000000) == 0 ? flags & ~0x100000u : flags | 0x100000;

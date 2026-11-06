@@ -51,6 +51,8 @@ public:
     // +0x18 (0 from the constructor; who changes it is not known yet): the
     // diggers a building site leaves free.
     int KeepDiggers() const { return m_nKeepDiggers; }
+    // +0x1A (0 from the constructor, the same): the builders it leaves free.
+    int KeepBuilders() const { return m_nKeepBuilders; }
     // 0x0049B8F0: the nearest free settler of type goes to building (event
     // 1); its id or 0.
     int CallWorker(class CBuilding *building, int type);
@@ -96,6 +98,7 @@ private:
     int Distribution(int good, SSupply *out) const;
 
     unsigned short m_nKeepDiggers;            // +0x18
+    unsigned short m_nKeepBuilders;           // +0x1A
     unsigned short m_nKeepCarriers;           // +0x20
     unsigned short m_nWorkersOnWay;           // +0x22
     unsigned short m_settlerCount[0x43];      // +0x24

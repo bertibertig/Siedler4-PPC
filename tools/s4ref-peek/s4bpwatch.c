@@ -4,12 +4,15 @@
  * ecx, the dword at ecx + 8 (an entity's id), and the next 12 dwords of the stack that point into .text (the
  * callers). Detaches after HITS calls (default 100). With DUMP each call also
  * appends the memory at its first argument, the second argument's bytes, to
- * the file DUMP. Start it at the menu.
+ * the file DUMP. DUMP "@ecx,LEN" or "@HEXADDR,LEN" instead prints LEN bytes at ecx or at
+ * the address on the call's line. Each line also has the logic tick (0x00A32A04 +0x20).
+ * Start it at the menu.
  * Build: i686-w64-mingw32-gcc -O2 s4bpwatch.c -o s4bpwatch.exe */
 #include <windows.h>
 #include <tlhelp32.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static HANDLE proc;
 
@@ -73,9 +76,22 @@ int main(int argc, char **argv)
                         ++found;
                     }
                 }
+                fprintf(out, " tick %lu", read_dword(0x00A32A04) ? read_dword(read_dword(0x00A32A04) + 0x20) : 0);
+                if (argc > 4 && argv[4][0] == '@') {
+                    char *comma = strchr(argv[4], ',');
+                    DWORD from = strncmp(argv[4] + 1, "ecx", 3) == 0 ? c.Ecx : strtoul(argv[4] + 1, NULL, 16);
+                    DWORD size = comma ? strtoul(comma + 1, NULL, 0) : 0x40;
+                    unsigned char bytes[0x1000];
+                    if (size > sizeof bytes)
+                        size = sizeof bytes;
+                    ReadProcessMemory(proc, (void *)from, bytes, size, &got);
+                    fprintf(out, " mem");
+                    for (DWORD i = 0; i < size; ++i)
+                        fprintf(out, " %02x", bytes[i]);
+                }
                 fprintf(out, "\n");
                 fflush(out);
-                if (argc > 4) {
+                if (argc > 4 && argv[4][0] != '@') {
                     DWORD size = read_dword(c.Esp + 8);
                     if (size < 0x1000000) {
                         char *copy = malloc(size);

@@ -8,7 +8,7 @@
 //
 // Building sites so far: the placement (0x00427610), the levelling
 // (0x00426D90), the players' lists and counts (0x00426100, 0x00426250) and
-// the site role's start.
+// the site role with its construction.
 //
 // Not yet: the other roles (0x00424AF0's cases other than 10), the
 // construction (the site's update), the buildings' removal from the lists, the soldier stock checks (0x00433180), the soldiers' heads
@@ -46,6 +46,9 @@ struct SBuildingInfo {
     int hotX, hotY;                    // +0x00, +0x01
     unsigned char stone, boards, gold; // +0x02, +0x03, +0x04: its building material
     unsigned char builders;            // +0x07: <builderNumber>
+    struct SBuilderPlace {             // +0x08 + i * 3: <builderInfo> xOffset, yOffset, dir
+        signed char x, y, direction;
+    } builderPlaces[8];
     // Port: a <waterPosLines> value is not 0 (the original's +0x06 flag and
     // its lines +0x334/+0x344 are not identified yet).
     bool water;
@@ -134,8 +137,8 @@ public:
 
 // CBuildingSiteRole (vtable 0x005C50E0; name inferred, the role 0x00424AF0
 // gives every building site): the site's levelling, material piles and
-// construction. Port: Init, the picture and the levelling's diggers; the
-// construction (states 4 and on) is not in yet.
+// construction. Port: types 0x31/0x50 (states 6-8) and the water lines are
+// not in yet.
 class CBuildingSiteRole : public IBuildingRole {
 public:
     CBuildingSiteRole();
@@ -152,10 +155,26 @@ public:
     void Levelled(CBuilding *building);
     // 0x0042C3B0: a worker of settler type gives up the site.
     void WorkerLeft(int type);
+    // 0x0042BF30: the next builder's place (the info's builder places) and
+    // the direction he works in.
+    void BuilderPlace(int &x, int &y, int &direction);
+    // 0x0042C740: a material pile has a good no carrier has promised.
+    bool HasMaterial() const;
+    // 0x0042BB50: a builder's work of ticks; every 200 use one good.
+    void Work(int ticks);
 
 private:
     void CallDigger(CBuilding *building);                        // 0x0042BD90
+    void CallBuilder(CBuilding *building);                       // 0x0042BE60
     void RequestMaterial(CBuilding *building);                   // 0x0042BFD0
+    // 0x0042B3C0's state 4: the building's ground is taken once nobody
+    // stands on it; false while someone does.
+    bool TakeSite(CBuilding *building);
+    void ClearObjects(CBuilding *building);                      // 0x0042BC70
+    void Ready(CBuilding *building);                             // 0x0042C200
+    // 0x0042CDA0: the sector's count of sites with holds (+0x14) once none is left.
+    void HoldsGone(int sector);
+    void ReleaseHolds(int sector);  // 0x0042CDE0, 0x0042CE10, 0x0042CEA0, 0x0042CE40
 
 public:
 
@@ -166,18 +185,24 @@ public:
     int m_nSlot;                       // +0x180: the levelling record (CBuildingMgr +0x2ECD)
     int m_nDiggers;                    // +0x184: 1-8 for the cost
     int m_nCost;                       // +0x188
-    unsigned char m_nState;            // +0x18C: 2 levelling, 3 levelling with builders, 4 a mine, 6 types 0x31/0x50
+    unsigned char m_nState;            // +0x18C: 2 levelling, 3 levelling with material, 4 the ground taken, 5 building; 6-8 types 0x31/0x50
     unsigned char m_nCalled;           // +0x18D: the diggers called
-    unsigned char m_nBuilders;         // +0x190
-    unsigned char m_nStep;             // +0x191: the picture's step per update
-    unsigned char m_material[6];       // +0x193: boards, delivered, stone, delivered, gold, delivered
-    int m_nTarget;                     // +0x19C
+    unsigned char m_nBuilders;         // +0x190: the info's builders
+    unsigned char m_nBuildersCalled;   // +0x191: also the picture's step per update
+    unsigned char m_nPlace;            // +0x192: the next builder place
+    unsigned char m_material[6];       // +0x193: boards, used, stone, used, gold, used
+    int m_nWork;                       // +0x19C: the builders' work so far
     int m_nTotal;                      // +0x1A0: the material * 200
     int m_nScale;                      // +0x1A4: 0x1FFFE / total
     int m_nFrames;                     // +0x1A8: frames of the tribe's site job (0x35)
-    int m_nProgress;                   // +0x1AC
+    int m_nProgress;                   // +0x1AC: the picture's work
     unsigned short m_piles[3];         // +0x1B0: boards, stone, gold
-    bool m_bUrgent;                    // +0x1B9: calls diggers the sector would keep (who sets it: not known yet)
+    bool m_bHolds;                     // +0x1B8: one of the four holds below
+    bool m_bUrgent;                    // +0x1B9: calls diggers the sector would keep (who sets them: not known yet)
+    bool m_bUrgentBuilders;            // +0x1BA: the same for builders
+    bool m_bBoardsHold;                // +0x1BB: takes boards the sector holds back (+0x1C)
+    bool m_bStoneHold;                 // +0x1BC: the same for stone (+0x1D)
+    int m_nUsed;                       // +0x1C0: goods used, from 1 (a good per 200 of work after the first)
     int m_n1C4;                        // +0x1C4
 };
 
@@ -272,6 +297,12 @@ public:
     // vtable +0x74 (0x0047A0E0): the entity id belongs to the building (a
     // settler takes it as its home).
     void Link(unsigned short id);
+    // vtable +0x40 (0x00420360): the entity id no longer belongs to it.
+    void Unlink(unsigned short id);
+    // 0x0047A160: none belongs to it any more (each one's slot 0 cleared).
+    void UnlinkAll();
+    // 0x0041F3D0: the site is a finished building with the role of its type.
+    void Finish();
     // vtable +0x7C (0x0047A240): event to the entities that belong to it.
     void Broadcast(const SEntityEvent &event);
 
@@ -289,6 +320,9 @@ const SBuildingInfo *GetBuildingInfo(int tribe, int type);
 // Port of the XML part of the building information's loader: the tribes'
 // buildings from GameData\buildingInfo.xml.
 void LoadBuildingInfo();
+// 0x00424AF0: the role of a building of type (info NULL: none), a site's
+// when site.
+IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site);
 // 0x00424750: a finished building of type for player at (x, y); its id
 // or 0.
 int AddBuilding(int x, int y, int player, int type);

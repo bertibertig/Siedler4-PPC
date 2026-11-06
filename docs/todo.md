@@ -16,7 +16,7 @@ logic trace, reconstruct what the original does there (`s4-re`), run, compare; a
 counts as done when it matches on the PowerBook. Each milestone is documented and
 published (below). Background: findings "The logic trace", newest "The first building site".
 
-Where it stands (last published: m5.11, tag and release m5.11):
+Where it stands (last published: m5.12, tag and release m5.12):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
   different line (tick 712, only with `--strict`), three flag differences at tick 967.
@@ -27,15 +27,16 @@ Where it stands (last published: m5.11, tag and release m5.11):
 - Tutorial 5 with input: reference `.s4ref-out/t5-tower-trace.txt` (`ref-trace-t5-tower.txt`,
   600 s, 14688 ticks: "Weiter!" x5, the small tower, the camera to the world cursor, the
   tower on (128, 191)), port `m5-trace-t5-tower.txt` (the same clicks through the build
-  menu and the placement mode): equal to tick 1202 (host). On the PowerBook a click counts
+  menu and the placement mode): equal to tick 1652 (host). On the PowerBook a click counts
   at its frame's tick (the order went out at 655), so `m5-trace-t5-tower-net.txt` (the
   order by the script command `net 5025 0x2e 0x00bf0080` at tick 628) is the tick-exact
-  check there (all 1200 ticks equal, 2026-11-06); the GUI path places the same site there. In: the network's even-tick delay,
-  placement 0x00427610, levelling 0x00426D90, the site 0x00424750 with the lists and
-  counts, CBuildingSiteRole Init/picture, its digger calls and material requests (states
-  2/3), the digger (CDiggerRole) to the end of the levelling.
-- Next difference: tick 1203, the levelling is done and the builders start (0x0042CA90's
-  0x0042AC60/0x0042CEA0, state 4; see 1. below).
+  check there (1700 ticks). In: the network's even-tick delay, placement 0x00427610,
+  levelling 0x00426D90, the site 0x00424750 with the lists and counts, CBuildingSiteRole
+  (states 2-5: diggers, material, the ground taken, builders, the work, Ready), the digger
+  (CDiggerRole), the builder (CBuilderRole), the finished tower's role (0x0041F3D0); findings
+  "The construction".
+- Next difference: tick 1653, the finished tower calls its soldier (0x00432C00's 0x004332C0,
+  0x004338D0; see 1. below).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -71,13 +72,17 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The building site** (Tutorial 5 with input, tick 1203): the builders (CBuilderRole,
-   vtable 0x005C6720, 0x00444xxx: event 1 -> 0x0042BF30 the builder's place from the info's
-   builder positions, 0x0042C740 material there, 0x0042BB50 the progress +0x19C and the
-   material used), 0x0042CA90's 0x0042AC60/0x0042CEA0, states 4-8 (0x0042BE60, 0x0042BC70,
-   0x0042C200, 0x0041F3D0), the site's +0x1B8 part of 0x0042BFD0. Not in yet from
+1. **The tower's soldiers** (Tutorial 5 with input, tick 1653): the military role's update
+   0x00432C00 (the soldier stock check 0x00433290, 0x00434680, 0x004335C0, 0x004337C0,
+   0x004336F0, 0x004338D0) calls soldier 572 (event 1 at 1654); the soldier walks in and
+   occupies the tower (0x00432790 is in). Left from the construction: types 0x31/0x50
+   (states 6-8), the water lines of a site, the urgent sites' holds (sector +0x14-+0x1D,
+   role +0x1B8-+0x1BC: who sets them), the selected site's window (+0x58), the statistics
+   (0x004B92C0, 0x004B9420), message 0x1FD; the common abort 0x00459470 is in for diggers and
+   builders only (`LeaveWork`), the other roles still use the AssignJob stand-in.
+   Not in yet from
    the placement: types 0x1F/0x20 (0x00427DD0), the dark tribe (0x00427E30), the Manakopter
-   hall, the water lines (0x0042CEE0 info +6), the removal from the per-type lists, the
+   hall, the removal from the per-type lists, the
    sector's +0x18 and the role's +0x1B9 (who sets them). The site's picture (0x0042B2F0) is
    not compared with s4ref yet. AddBuildingAround could use PlaceBuilding mode 0 now.
    GUI: the build menu (pages, the five dialogs' buttons and labels) and the placement
@@ -94,7 +99,9 @@ Next, in this order:
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).
-2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98): output piles'
+2. **The transports, rest** (m5.8 has requests, dispatcher, carrier job 0x98; the building
+   site's material comes this way, equal to the original): a pile's carriers when it leaves
+   its building (0x0041A790), output piles'
    offers (0x0049D980, 0x0041AA00; kind 0's update 0x0041C1D0), storages (0x0049B360, +0x1CC),
    merging requests in TakeOver, script event 0x0047E050, carrier goal 0x14 and its other
    events, pile event 7. A requester whose role has no input pile scores 0 in the port (the

@@ -9,6 +9,9 @@
 #include "BB_Support/BBSupport.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "MapObjects/Building/Building.h"
+#include "Economy/EcoSector.h"
+#include "Pathing/Tiling.h"
 #include "Pathing/Walking.h"
 
 namespace {
@@ -297,6 +300,56 @@ void ISettlerRole::UpdateWalk(CSettler &settler)
 void ISettlerRole::Abort(CSettler &settler)
 {
     settler.AssignJob();
+}
+
+bool ISettlerRole::LeaveWork(CSettler &settler)
+{
+    if (m_nHome != 0) {
+        IEntity *home = GetEntity(m_nHome);
+
+        // a building's role +0x50 (0x0042A8E0 for a site: empty), then its +0x40
+        if (home != NULL && home->m_nKind == 8)
+            static_cast<CBuilding *>(home)->Unlink(settler.m_nId);
+        m_nHome = 0;
+    }
+    if (m_nDestination != 0)
+        g_pBlocking[(m_nDestination >> 16) * (unsigned int)g_nMapSize + (m_nDestination & 0xFFFF)] &= 0xDF;
+    if ((settler.m_nFlags & 0xF) == 0) {
+        int x = (int)(settler.m_nPosition & 0xFFFF), y = (int)(settler.m_nPosition >> 16);
+
+        if (g_pTiling->Owner(x, y) != settler.m_nOwner >> 4) {
+            S4Log("unported: settler %u off its land flees (0x00449C20)", settler.m_nId);
+        } else if ((settler.m_nFlags & 0x40) == 0) {
+            CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+            if (sector != NULL)
+                sector->ListSettler(settler.m_nType, settler.m_nId);
+        }
+    }
+    settler.AssignJob();
+    return false;
+}
+
+bool ISettlerRole::FindFreeTile(CSettler &settler, int ring)
+{
+    int first = SpiralLimit(ring * 2 - 6), last = SpiralLimit(ring * 2 - 3);
+    int x = (int)(settler.m_nPosition & 0xFFFF), y = (int)(settler.m_nPosition >> 16);
+    CEcoSector *here = EcoSectorAt(settler.m_nPosition);
+
+    for (int entry = last; entry >= first; --entry) {
+        int dx = 0, dy = 0;
+
+        SpiralOffset(entry, dx, dy);
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        unsigned int position = ty << 16 | tx;
+        if (EcoSectorAt(position) == here && (g_pBlocking[ty * (unsigned int)g_nMapSize + tx] & 0x77) == 0) {
+            m_nOrigin = position;
+            return true;
+        }
+    }
+    return false;
 }
 
 // 0x00459750

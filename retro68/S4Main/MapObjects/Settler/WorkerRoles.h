@@ -1,8 +1,7 @@
 // S4_Main.exe: the workers without a house: CDiggerRole (vtable 0x005C6BBC,
 // constructor 0x004475C0), CBuilderRole (0x005C6720, 0x00444A60) and
 // CFreeWorkerRole (0x005C715C, 0x0044A1D0); class and file names inferred
-// from the role kinds. So far they stand and step aside until they get
-// work; building sites and the free workers' jobs are not reconstructed.
+// from the role kinds. They stand and step aside until they get work.
 #ifndef S4MAIN_MAPOBJECTS_SETTLER_WORKERROLES_H
 #define S4MAIN_MAPOBJECTS_SETTLER_WORKERROLES_H
 
@@ -38,7 +37,22 @@ private:
     bool m_bDigging;                   // +0x2E
 };
 
-class CBuilderRole : public CIdleWorkerRole {      // 0x00444CE0, 0x00444E60, 0x00444DB0, 0x00444CC0
+// The builder: called by a building site in state 5 (event 1) he walks to
+// his place of the info's builder places (job list 0x95) and works there
+// (goal 0x10) while the site has material; each work's frames count as the
+// site's work (0x0042BB50).
+class CBuilderRole : public CIdleWorkerRole {      // 0x00444CE0, 0x00444E60, 0x00444CC0
+public:
+    CBuilderRole() : m_nDirection(0), m_bWorking(false) {}
+    void Init(CSettler &settler);                  // 0x00444CC0
+    void Update(CSettler &settler);                // 0x00444D10
+    void StartGoal(CSettler &settler);             // 0x00444DB0
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x00444F70
+    void Abort(CSettler &settler);                 // 0x00444EB0
+
+private:
+    signed char m_nDirection;          // +0x2C: the place's direction
+    bool m_bWorking;                   // +0x2D: at the place, working
 };
 
 // What the workers with a house share: the way to the building and into it.
