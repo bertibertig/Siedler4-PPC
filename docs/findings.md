@@ -2729,3 +2729,46 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   5049); keep shots away from the orders in net scripts.
 - Port: the pioneer's destructor leaves the block list to its callers (ChangeType,
   KillEntity; at the map's shutdown the list's neighbours are gone).
+
+## The speed keys and the minute skip (2026-11-07)
+
+Found for faster tests and reconstructed in the port (StateGame.cpp). All in CStateGame::OnEvent (0x004C75F0,
+the key switch at 0x004C91A1: VK - 8 through the byte table 0x004CA614 into 0x004CA5C8)
+and CStateGame::Update (0x004C54A0).
+
+- Numpad 1-6 (VK 0x61-0x66, 0x004C940E): the speed 0x00652250 = VK - 0x60, so the period
+  of findings "the game loop" (1: 71 ms, 2: 47, 3: 35, 4: 23, 5: 17, 6: 14). Not with the
+  game type 2 (0x007B65C0 +0x290, multiplayer). Without cheats only up to Numpad 3; Numpad
+  0 is not in the table (no pause by key).
+- F12 (VK 0x7B, 0x004C91BF): `+0x1C = 1`. Update's next call runs logic ticks in a loop
+  without pictures (each through the network gate 0x00579640, messages dispatched between
+  them) until more than 0x347 (839) ran, about one minute of game time, or `+0x84` is set;
+  then ShowFrame, RenderFrame, `+0x1C = 0` and the next tick time is now + period. `+0x84`
+  is the network game (the cheat check refuses it, the sync messages 0xFA3/0xFA6 need it),
+  so the skip works in single player only.
+- Cheats (`+0xDA`, 0 from the constructor 0x004C4950): the chat line `!incubation2`
+  toggles them (single player only, 0x004C8E38) and shows "Cheats activated!" /
+  "Cheats deactivated!" (0x00652378 / 0x0065238C through 0x004F5B10). With them Numpad 4-6
+  and Ctrl+Delete (event 0x17) work.
+- Use for tests: the speed only changes the period and the skip only drops pictures, so
+  the logic trace should stay the same by tick. s4ref references take real time today
+  (1200 s for 16812 ticks); Numpad 3 halves it, F12 between the inputs runs a minute at
+  CPU speed. The port's host and Mac runs also take real time (71 ms per tick); on the
+  PowerBook a tick costs ~60 ms with the picture and ~10 ms without, so F12 in the port's
+  autotest scripts would make the long Mac checks several times faster.
+- Checked (2026-11-07): s4ref with ten F12 presses in Tutorial 5 without input (150 s,
+  10398 ticks; the 17k reference needed 1200 s for 16812): every tick the trace recorded has
+  the same seed and counter as the run without F12. But `tools/s4ref.sh trace` misses ticks
+  during the skips (4092 of 10398 recorded, gaps from the first skip on), so references with
+  input use F12 only where no input falls, and the trace there is incomplete.
+- Port: F12 (`key F12` in the host and Mac scripts, the host maps "F12" and "Keypad N")
+  sets `m_bSkipMinute`; Update runs 840 ticks with DispatchSystemMessages between them (the
+  host's script and the Mac autotest step from that pump, so `tick N` and `net` still land
+  on their ticks), then ShowFrame unless skipped, RenderFrame(true, false), the clock anew,
+  ShowFrame, `next += period`. Numpad 1-6 as the original (not game kind 2, above 3 only
+  with cheats; the cheat chat line is not ported). The host's pioneers script with twelve
+  F12 between the inputs: all 13990 ticks equal to `t5-pioneers-trace.txt`, 4:46 min
+  instead of ~16. PowerBook (2026-11-07, the same script): all 13990 ticks equal, the game
+  356 s from start to quit (6:48 min with the deploy); each skip takes ~9 s there (840
+  ticks at ~11 ms without pictures) instead of ~50 s.
+- Still open: what 0x0057A2E0 writes to the logic object +0x24 each call.

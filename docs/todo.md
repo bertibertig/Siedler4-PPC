@@ -16,6 +16,12 @@ logic trace, reconstruct what the original does there (`s4-re`), run, compare; a
 counts as done when it matches on the PowerBook. Each milestone is documented and
 published (below). Background: findings "The logic trace", newest "The first building site".
 
+Faster tests (findings "The speed keys and the minute skip"): F12 (840 ticks without
+pictures) and Numpad 1-6 are in the port; the pioneers script with F12
+(`m5-trace-t5-pioneers-f12.txt`) is equal for 13990 ticks on the host (4:46 min) and on the
+PowerBook (356 s of game). Open: use F12 in the long references (s4ref's trace misses the
+skipped ticks, so only where no input falls).
+
 Where it stands (last published: m5.12, tag and release m5.12):
 
 - Tutorial 1: 967 reference ticks with the original's seed and counter. Expected output: one
@@ -63,7 +69,7 @@ Where it stands (last published: m5.12, tag and release m5.12):
   the figures tab, the settler production page, 3 x 5 pioneers, the pioneers sent to the world
   cursor (137, 167)), port `m5-trace-t5-pioneers-net.txt` (the orders by `net`: 5039 three
   times, 5014 at 6210; the GUI only where the Lua script needs it): host, all 13990 ticks
-  line- and seed-equal (the pioneers claim the land, step 19 adds the swordsman at 12748, the
+  line- and seed-equal; PowerBook the same with F12 (`m5-trace-t5-pioneers-f12.txt`) (the pioneers claim the land, step 19 adds the swordsman at 12748, the
   tutorial at step 20 "Bauen Sie einen kleinen Turm"). In: the specialists' requests
   (0x0049BF00/0x0049BF80), CPioneerRole, the order 5014 through the network delay, a killed
   entity out of the selection, the player's settler table 0x0072CDD8, `Settlers.Amount`,

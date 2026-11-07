@@ -553,10 +553,12 @@ private:
     DWORD m_nNextTick;                 // +0x04: when the next logic tick is due (0: not yet)
     DWORD m_nRenderTime;               // +0x08: how long the last RenderFrame took
     DWORD m_nRendered;                 // +0x0C: bit 31 per Update that drew a picture, shifted each Update
+    bool m_bSkipMinute;                // +0x1C: F12, the next Update runs 840 ticks without pictures
     bool m_bStarted;                   // +0x1D: the game runs (else Update only draws)
     bool m_bTicksStopped;              // +0x1E: no logic ticks (the pictures go on)
     bool m_bGuiInput;                  // +0x1F: the GUI takes input (1 from the constructor)
     bool m_bDrawn;                     // +0x85: this Update drew a picture
+    bool m_bCheats;                    // +0xDA: the chat line "!incubation2" (not ported)
     unsigned int m_nRenderSlice;       // 0x007B65B0: GFXOPTIONS RenderSlice
 };
 
@@ -628,8 +630,8 @@ void LoadMapObjects(const std::string &path)
 CStateGame::CStateGame()
     : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
       m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0),
-      m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bStarted(false), m_bTicksStopped(false), m_bGuiInput(true),
-      m_bDrawn(false)
+      m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bSkipMinute(false), m_bStarted(false), m_bTicksStopped(false),
+      m_bGuiInput(true), m_bDrawn(false), m_bCheats(false)
 {
     g_nGameSpeed = 1;
     // 0x004C48C0: a config value (section, key, default 0x40).
@@ -733,8 +735,10 @@ bool CStateGame::RenderPicture()
 // the last 25 calls), and it never drops ticks, so the game keeps its
 // pace and catches up without pictures. Not yet:
 // the first call's GUI messages (+0xD9), the network's tick gate
-// (0x00579640), the catch-up mode (+0x1C, up to 0x347 ticks per call),
-// the sync checks, the extra picture of 0x007B93E4.
+// (0x00579640), the sync checks, the extra picture of 0x007B93E4. With
+// F12 (+0x1C) the call runs 840 ticks without pictures between them, the
+// messages dispatched after each, then shows a picture and starts the
+// clock anew.
 bool CStateGame::Update()
 {
     if (!m_bRunning) {
@@ -808,9 +812,25 @@ bool CStateGame::Update()
     if (!m_bTicksStopped) {
         if (!g_pEventEngine->DispatchSystemMessages())
             return false;
-        S4_PROF_BEGIN(S4_PROF_LOGIC);
-        LogicTick();
-        S4_PROF_END(S4_PROF_LOGIC);
+        // the port has no network game (+0x84), which ends the skip at once
+        for (int ticks = 1;; ++ticks) {
+            S4_PROF_BEGIN(S4_PROF_LOGIC);
+            LogicTick();
+            S4_PROF_END(S4_PROF_LOGIC);
+            if (!m_bSkipMinute)
+                break;
+            if (ticks >= 0x348) {
+                if (!skip)
+                    g_pGfxEngine->ShowFrame();
+                g_pGfxEngine->RenderFrame(true, false);
+                m_bSkipMinute = false;
+                m_nNextTick = timeGetTime() + period;
+                skip = false;
+                break;
+            }
+            if (!g_pEventEngine->DispatchSystemMessages())
+                return false;
+        }
     }
     if (!skip)
         g_pGfxEngine->ShowFrame();
@@ -819,7 +839,8 @@ bool CStateGame::Update()
 }
 
 // 0x004C75F0, the parts reconstructed so far: the camera (cursor keys,
-// the screen's edges, dragging with the right button). Port: Escape
+// the screen's edges, dragging with the right button), F12 (0x004C91BF)
+// and the speed on Numpad 1-6 (0x004C940E). Port: Escape
 // leaves to the main menu (the original opens its menu); the selection
 // frame, clicks on the map and the minimap, and zooming with both
 // buttons are not reconstructed yet.
@@ -874,6 +895,17 @@ bool CStateGame::OnEvent(CEvn_Event &event)
         case VK_RIGHT: gCamera.x += step; break;
         case VK_UP: gCamera.y -= step; break;
         case VK_DOWN: gCamera.y += step; break;
+        case VK_F12:
+            m_bSkipMinute = true;
+            return true;
+        case VK_NUMPAD0 + 1: case VK_NUMPAD0 + 2: case VK_NUMPAD0 + 3:
+        case VK_NUMPAD0 + 4: case VK_NUMPAD0 + 5: case VK_NUMPAD0 + 6:
+            // not in a network game, without cheats up to Numpad 3
+            if (g_pGameSettings == NULL || g_pGameSettings->m_nGameKind == 2 ||
+                (!m_bCheats && event.m_event.flags > VK_NUMPAD0 + 3))
+                return false;
+            g_nGameSpeed = (int)event.m_event.flags - VK_NUMPAD0;
+            return true;
         default: return false;
         }
         ApplyCamera(gCamera);

@@ -192,6 +192,8 @@ static void ScriptStep(void)
                      : strcmp(argument, "Space") == 0 ? VK_SPACE : strcmp(argument, "Left") == 0 ? VK_LEFT
                      : strcmp(argument, "Right") == 0 ? VK_RIGHT : strcmp(argument, "Up") == 0 ? VK_UP
                      : strcmp(argument, "Down") == 0 ? VK_DOWN : strcmp(argument, "Backspace") == 0 ? VK_BACK
+                     : strcmp(argument, "F12") == 0 ? VK_F12
+                     : strncmp(argument, "Keypad ", 7) == 0 ? (UINT)(VK_NUMPAD0 + argument[7] - '0')
                      : (UINT)(unsigned char)argument[0];
 
             S4SetKeyState((int)key, 1);

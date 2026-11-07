@@ -3999,7 +3999,7 @@ S4_Main.exe,0x004C5250,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C52C0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5300,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5340,,StateGame.cpp?,unknown,class=CStateGame range
-S4_Main.exe,0x004C54A0,CStateGame::Update,Main/States/StateGame.cpp,partial,one logic tick per call; draws while ahead and sleeps; skips pictures when behind (RenderSlice); no net gate/catch-up/sync checks yet
+S4_Main.exe,0x004C54A0,CStateGame::Update,Main/States/StateGame.cpp,partial,one logic tick per call; draws while ahead and sleeps; skips pictures when behind (RenderSlice); F12 minute skip +0x1C (840 ticks without pictures); no net gate/sync checks yet
 S4_Main.exe,0x004C5B90,,StateGame.cpp?,unknown,class=CStateGame calls
 S4_Main.exe,0x004C60E0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C6110,CStateGame::RenderPicture,Main/States/StateGame.cpp,reconstructed,RenderFrame timed into +0x08 (name inferred)
@@ -4022,7 +4022,7 @@ S4_Main.exe,0x004C7580,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C7590,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75C0,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75D0,,Main/States/StateGameII.cpp,unknown,range
-S4_Main.exe,0x004C75F0,CStateGame::OnEvent,Main/States/StateGame.cpp,partial,camera; selection; GUI input +0x1F (events 7-10); 0x12 zoom stand-in; 0x13 SetScreenPos
+S4_Main.exe,0x004C75F0,CStateGame::OnEvent,Main/States/StateGame.cpp,partial,camera; selection; GUI input +0x1F (events 7-10); 0x12 zoom stand-in; 0x13 SetScreenPos; F12 (0x004C91BF); Numpad 1-6 speed 0x00652250 (0x004C940E); cheats +0xDA not ported
 S4_Main.exe,0x004CA690,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
