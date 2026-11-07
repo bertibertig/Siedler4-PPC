@@ -220,6 +220,23 @@ void CSettler::ReplaceRole(ISettlerRole *role)
     m_pRole->Init(*this);
 }
 
+// Not yet: the sector count flag 0x10000000, the role's vtable +0x40
+// (settler, -1), the death's sound for a visible one (0x29 with a random
+// variant; it draws from the generator: settlers without a class, or the
+// role kind 0x12).
+void CSettler::OnKilled()
+{
+    // 0x004729F0, 0x004729B0
+    if ((m_nFlags & 0x8000) == 0) {
+        m_nFlags |= 0x8000;
+        g_pMovingLayer[(m_nPosition >> 16) * (unsigned int)g_nMapSize + (m_nPosition & 0xFFFF)] = 0;
+    }
+    UnregisterLogicUpdate(m_nUpdateSlot, m_nId);
+    if (m_nType < 0x43 && (m_nFlags & 0xF) != 0 && (m_nFlags & 0x100) != 0)
+        S4Log("unported: a killed soldier's sound and its draw (0x004539D0)");
+    RemoveSettler(this);
+}
+
 // 0x00453C50
 void CSettler::ChangeType(int type, bool assign, bool list)
 {

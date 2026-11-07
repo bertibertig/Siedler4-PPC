@@ -28,6 +28,8 @@ void InputSendSelection(unsigned int tile, unsigned int eventFlags);
 // 0x004B0240: nothing selected.
 void InputClearSelection();
 int InputSelectionCount();
+// The id of the index-th selected entity (0x00794C0C).
+unsigned int InputSelectionId(int index);
 
 // The input state machine's state (+0x50): 0 nothing, 1 settlers
 // selected, 4 placing a building.

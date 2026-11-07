@@ -99,6 +99,26 @@ public:
     virtual void GoodsArrived(CBuilding *, int) {}
     // +0x1D of the military roles (CFogging reads it for types 0x2E-0x30).
     virtual bool FlagShown() const { return false; }
+    // +0x1D of every role, as Buildings.CheckBuildingInhabitants reads it:
+    // the military's flag, a work building's worker in (port: false for the
+    // other roles).
+    virtual bool Inhabited() const { return FlagShown(); }
+    // vtable +0x28 (0x0041F960's question): may the building be
+    // demolished now (most roles: yes).
+    virtual bool MayDemolish(CBuilding *) { return true; }
+    // vtable +0x58: the building's window for the GUI (event 0x25A, 0x25C
+    // with refresh) when it is the selection (0x004B0320).
+    virtual void ShowWindow(CBuilding *building, bool refresh);
+    // vtable +0x64, the demolish's first step: the settlers in the
+    // building go out (0x00429670 for most roles: its worker; port: not
+    // yet, logged).
+    virtual void Release(CBuilding *building);
+    // vtable +0x60 (0x00429800 for most roles): half of the building's
+    // material is left on piles around it.
+    virtual void DropMaterial(CBuilding *building);
+    // vtable +0x2C, after the building is killed (0x00425950 for most:
+    // nothing; port: logged for the roles without their own).
+    virtual bool Demolished(CBuilding *building);
 };
 
 class CMilitaryBuildingRole : public IBuildingRole {
@@ -121,6 +141,13 @@ public:
     // door) made / killed.
     void AddDoorSettler(CBuilding *building);
     void RemoveDoorSettler();
+    void Release(CBuilding *building);     // vtable +0x64, 0x00433000
+    bool Demolished(CBuilding *building);  // vtable +0x2C, 0x00432FD0
+    // 0x004335C0: the soldier of place goes out of the building at its
+    // door, a free soldier again.
+    void SendOut(CBuilding *building, int place);
+    void ShowWindow(CBuilding *building, bool refresh);  // vtable +0x58, 0x00434300
+    bool MayDemolish(CBuilding *building);                // vtable +0x28, 0x00432F80
 
     bool m_bFlag;                      // +0x1D: the flag is shown
     // +0x17C-+0x181: the soldiers in (top, ground), called (top, ground)
@@ -240,6 +267,7 @@ public:
     void Init(CBuilding *building);    // 0x00444070, 0x00442DB0, 0x00436370, ...
     void LogicUpdate(CBuilding *building);
     bool Enter(CBuilding *building, int id);
+    bool Inhabited() const { return m_bInhabited; }
     bool RequestInhabitant(CBuilding *building);
     // workup 0x004446A0, production 0x00436D10, mine 0x00435560: the input
     // piles, then the output piles; workshop 0x00443770: the input piles;
@@ -321,6 +349,14 @@ public:
     void UnlinkAll();
     // 0x0041F3D0: the site is a finished building with the role of its type.
     void Finish();
+    // 0x0041FA60 (message 5002): the building is demolished.
+    void Demolish();
+    // 0x0041F960 (the window's bomb, event 0x194): when the role allows
+    // it, the question (SDemolishQuestion) to the GUI.
+    void AskDemolish();
+    // vtable +0x10 (0x0041F2B0), from KillEntity: event 9 to the entities
+    // that belong to it, its logic update and its player's lists.
+    void OnKilled();
     // vtable +0x7C (0x0047A240): event to the entities that belong to it.
     void Broadcast(const SEntityEvent &event);
 
@@ -333,6 +369,15 @@ public:
     IBuildingRole *m_pRole;            // +0x58
 };
 
+// 0x004261D0: player's buildings of type: 0 the sites, 1 the finished
+// ones, 2 both; 0 for another which.
+int BuildingAmount(int player, int type, int which);
+// 0x00483560's test: every building of player's type has its role's +0x1D
+// set (false without one).
+bool AllBuildingsInhabited(int player, int type);
+// 0x00426020: the head of player's list of type (entity +0x2A the next),
+// 0 none.
+unsigned int FirstBuilding(int player, int type);
 // The building information of tribe and type, or NULL.
 const SBuildingInfo *GetBuildingInfo(int tribe, int type);
 // Port of the XML part of the building information's loader: the tribes'
@@ -369,6 +414,33 @@ struct SBuildPage {
     bool sector;                       // +0x09: the numbers of one sector
     SBuildButton button[kBuildButtons];
 };
+// 0x00794250 for a military building (the role's +0x58, 0x00434300; the
+// GUI manager's event 0x25A kind 4). The soldier lists hold per entry the
+// settler type and the health in percent; 0xFE a place wanted, 0xFF a
+// soldier on his way, 0 the end.
+enum { kMilitaryWindowKind = 4, kMilitaryWindowSoldiers = 10 };
+struct SMilitaryWindow {
+    int kind;                          // +0x04: 4
+    unsigned char type;                // +0x08: the building type
+    unsigned char tribe;               // +0x09
+    bool flag;                         // +0x0A: the role's +0x1D (occupied)
+    unsigned char unknown0B;           // +0x0B: 0
+    bool working;                      // +0x0C: flag 0x1000
+    unsigned char unknown0D;           // +0x0D: 0
+    unsigned char sites;               // +0x0F: the player's sites of the type
+    unsigned char finished;            // +0x10: and finished ones
+    unsigned char top[kMilitaryWindowSoldiers][2];     // +0x14
+    unsigned char ground[kMilitaryWindowSoldiers][2];  // +0x28
+};
+
+// 0x007940E0: the demolish question (the GUI manager's event 0x25A kind
+// 10, dialog 0x2B).
+enum { kDemolishQuestionKind = 10 };
+struct SDemolishQuestion {
+    int kind;                          // +0x04: 10
+    int lastMilitary;                  // +0x08: 1 the player's last occupied military building
+};
+
 // 0x004262C0: a mine (tribe 0's table).
 bool IsMine(int type);
 // 0x00426710

@@ -52,6 +52,8 @@ public:
     const char *GetText(int dialog, int id);                   // 0x188028E0
     bool SetControlVisibility(int dialog, int id, bool visible);  // 0x18802C80
     bool SetImages(int dialog, int id, int image, int pressedImage);  // 0x18802D80
+    // 0x188031E0: a slider's or bar's position 0-100 (+0x1E).
+    bool SetSliderPosition(int dialog, int id, int position);
     bool SetTooltipID(int dialog, int id, int tooltip, int tooltip2);  // 0x18802B30
     bool SetUserLogoImage(int dialog, int id, int image);     // 0x18802D00
     bool EnableControl(int dialog, int id, bool enable);       // 0x18802BC0

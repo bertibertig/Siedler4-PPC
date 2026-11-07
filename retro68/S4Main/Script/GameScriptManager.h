@@ -85,6 +85,10 @@ void LuaSettlersAddSettlers();         // 0x0047FAE0
 void LuaBuildingsAddBuildingEx();      // 0x00482E60
 void LuaGameLocalPlayer();             // 0x004844A0
 void LuaGoodsAmount();                 // 0x00485750
+void LuaBuildingsAmount();             // 0x00482F80
+void LuaBuildingsCheckBuildingInhabitants();  // 0x00483560
+void LuaBuildingsIsSelected();         // 0x00483440
+void LuaBuildingsExistsBuildingInArea();  // 0x00483070
 void LuaGamePlayerRace();              // 0x00484170
 
 // The reconstructed functions of the game's Lua tables, by table and

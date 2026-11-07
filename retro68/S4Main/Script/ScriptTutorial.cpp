@@ -125,6 +125,18 @@ void SetMarker()
     S4Log("unported: Tutorial.SetMarker %d %d not drawn (0x00486C10)", ScriptArgInt(1), ScriptArgInt(2));
 }
 
+// 0x00486D00: Tutorial.ClearMarker(): event 0x26E (0x10001) to the GUI.
+// Port: no marker is drawn yet.
+void ClearMarker()
+{
+}
+
+// 0x00487310: Tutorial.DeleteWorldCursor(): 0x004BC8C0. Port: no world
+// cursor yet (SetWorldCursor).
+void DeleteWorldCursor()
+{
+}
+
 // 0x00487290: Tutorial.SetWorldCursor(x, y), inside the map: 0x004BC880.
 // Port: logged only.
 void SetWorldCursor()
@@ -146,11 +158,17 @@ const SFunction kFunctions[] = {
     {"Map", "SetScreenPos", SetScreenPos},
     {"Tutorial", "SetMarker", SetMarker},
     {"Tutorial", "SetWorldCursor", SetWorldCursor},
+    {"Tutorial", "ClearMarker", ClearMarker},
+    {"Tutorial", "DeleteWorldCursor", DeleteWorldCursor},
     {"Goods", "AddPileEx", LuaGoodsAddPileEx},
     {"Goods", "Amount", LuaGoodsAmount},
     {"Game", "LocalPlayer", LuaGameLocalPlayer},
     {"Settlers", "AddSettlers", LuaSettlersAddSettlers},
     {"Buildings", "AddBuildingEx", LuaBuildingsAddBuildingEx},
+    {"Buildings", "Amount", LuaBuildingsAmount},
+    {"Buildings", "CheckBuildingInhabitants", LuaBuildingsCheckBuildingInhabitants},
+    {"Buildings", "IsSelected", LuaBuildingsIsSelected},
+    {"Buildings", "ExistsBuildingInArea", LuaBuildingsExistsBuildingInArea},
     {"Game", "PlayerRace", LuaGamePlayerRace},
 };
 

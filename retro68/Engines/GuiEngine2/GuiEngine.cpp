@@ -313,8 +313,86 @@ void DrawEditCursor(unsigned short *pixels, unsigned int pitch, const unsigned c
         *(unsigned short *)((unsigned char *)pixels + (y + i) * pitch + x * 2) = 0xFFFF;
 }
 
+// 0x188072D0: a bar's 16 shades of its empty part (0x18811B80, from dark
+// red) and its filled part (0x18811BA0, from green), each step 8 % lighter,
+// and the frame's dark (0x18811B24) and light (0x18811BC0) lines.
+unsigned short gBarEmpty[16], gBarFull[16], gBarDark, gBarLight, gBarGrey;
+
+void BarShades(unsigned short *shades, int red, int green, int blue, float stepFactor, float r, float g, float b)
+{
+    for (int i = 0; i < 16; ++i) {
+        shades[i] = IGfxEngine::ConvertRgbToHicol(red, green, blue);
+        float factor = (float)i * stepFactor + 1.0f;
+        red = (int)(factor * r);
+        green = (int)(factor * g);
+        blue = (int)(factor * b);
+        if (red > 0xFF)
+            red = 0xFF;
+        if (green > 0xFF)
+            green = 0xFF;
+        if (blue > 0xFF)
+            blue = 0xFF;
+    }
+}
+
+void InitBarShades()
+{
+    BarShades(gBarEmpty, 0x96, 4, 0xC, 0.08f, 150.0f, 4.0f, 12.0f);
+    BarShades(gBarFull, 0xA, 0x96, 3, 0.08f, 10.0f, 150.0f, 3.0f);
+    gBarLight = IGfxEngine::ConvertRgbToHicol(0xC7, 0xB2, 0x6F);
+    gBarDark = IGfxEngine::ConvertRgbToHicol(0x32, 0x29, 0x2D);
+    gBarGrey = IGfxEngine::ConvertRgbToHicol(0x32, 0x32, 0x32);  // 0x18811B78
+}
+
+// 0x188020C0: a column from y0 down to before y1 (at least one pixel).
+void VLine(unsigned short *pixels, unsigned int pitch, int x, int y0, int y1, unsigned short colour)
+{
+    int count = y1 - y0;
+    unsigned char *row = (unsigned char *)pixels + y0 * pitch;
+
+    do {
+        ((unsigned short *)row)[x] = colour;
+        row += pitch;
+    } while (--count > 0);
+}
+
+// 0x18802030: a row from x0 to x1.
+void HLine(unsigned short *pixels, unsigned int pitch, int x0, int y, int x1, unsigned short colour)
+{
+    unsigned short *row = (unsigned short *)((unsigned char *)pixels + y * pitch);
+
+    for (int x = x0; x <= x1; ++x)
+        row[x] = colour;
+}
+
+// 0x188040E0's bar (type 10): from the bottom filled to the position (+0x1E,
+// 0-100) in the full shades, above it the empty ones, the shade growing to
+// the right; a frame dark at the left and top, light at the right and
+// bottom.
+void DrawBar(unsigned short *pixels, unsigned int pitch, unsigned char *control)
+{
+    int x = (int)CtrlField(control, kCtrlX), y = (int)CtrlField(control, kCtrlY);
+    int w = (int)CtrlField(control, kCtrlWidth), h = (int)CtrlField(control, kCtrlHeight);
+    int position = (signed char)control[kCtrlTextY];
+    int bottom = y + h - 1;
+    int top = bottom - (int)((float)(h - 2) * 0.01f * (float)position + 0.5f);
+    float step = 16.0f / (float)(w - 2), shade = 0.0f;
+
+    if (position > 0)
+        for (int column = x + 1; column < x + w - 1; ++column, shade += step)
+            VLine(pixels, pitch, column, top, bottom, gBarFull[(int)shade]);
+    shade = 0.0f;
+    if (position < 100)
+        for (int column = x + 1; column < x + w - 1; ++column, shade += step)
+            VLine(pixels, pitch, column, y + 1, top, gBarEmpty[(int)shade]);
+    VLine(pixels, pitch, x, y, bottom, gBarDark);
+    VLine(pixels, pitch, x + w - 1, y, bottom, gBarLight);
+    HLine(pixels, pitch, x, y, x + w - 1, gBarDark);
+    HLine(pixels, pitch, x, bottom, x + w - 1, gBarLight);
+}
+
 // 0x188040E0: the background under the control, then its image (in its
-// pressed/shaded/disabled form) or a user logo. Sliders (type 10) and the
+// pressed/shaded/disabled form), a bar (type 10) or a user logo. The
 // shaded and disabled image forms follow with the screens that use them.
 bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int height,
                  unsigned char *control)
@@ -361,12 +439,7 @@ bool DrawControl(unsigned short *pixels, unsigned int pitch, int width, int heig
     if (flags & kHidden)
         return true;
     if (type == 0xA) {
-        static bool logged;
-
-        if (!logged) {
-            logged = true;
-            S4Log("unported: GuiEngine2 control type %d (slider)", type);
-        }
+        DrawBar(pixels, pitch, control);
         return true;
     }
     // A user logo (+0x1E = 0xF6, SetUserLogoImage): logo image + 1 of
@@ -1378,8 +1451,7 @@ bool GuiEngine2_EventProc(SEventStruct &event)
     return used;
 }
 
-// 0x188075D0. Not yet: the shade tables (0x188072D0) for sliders and
-// shaded controls.
+// 0x188075D0. Not yet: the shaded controls.
 bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, int dialog,
                       GuiDialogCallback callback, int language)
 {
@@ -1390,6 +1462,7 @@ bool IGuiEngine::Init(IGfxEngine *gfx, CGfxManager *gfxManager, void *guiSet, in
     gGfx = gfx;
     gRightToLeft = 0;
     InitBrightTables();                // a static initialiser in the DLL
+    InitBarShades();
     gHover = gCaptured = NULL;
     // Charsets by language index; the CJK ones also scale the fonts by the
     // screen's DPI (not needed for German and English).
@@ -1557,6 +1630,26 @@ bool IGuiEngine::SetControlVisibility(int dialog, int id, bool visible)
     if (control == NULL)
         return false;
     return SetControlFlag(control, kHidden, !visible);
+}
+
+// 0x188031E0. Not yet: the scroll bars (types 7, 8: the thumb's place
+// from the control before, which must be type 0x10; and not while one is
+// dragged, 0x18811B10).
+bool IGuiEngine::SetSliderPosition(int dialog, int id, int position)
+{
+    unsigned char *control = FindControl(dialog, id);
+
+    if (control == NULL || position < 0 || position > 100)
+        return false;
+    control[kCtrlFlags] &= ~kPressed;
+    if ((signed char)control[kCtrlTextY] == position)
+        return true;
+    control[kCtrlTextY] = (unsigned char)position;
+    gRedraw = true;
+    control[kCtrlRedraw] = 1;
+    if (control[kCtrlType] == 7 || control[kCtrlType] == 8)
+        S4Log("unported: GuiEngine2 scroll bar position (0x188031E0)");
+    return true;
 }
 
 // 0x18802D80: the control's normal and pressed image.

@@ -552,6 +552,112 @@ void CMilitaryBuildingRole::RemoveDoorSettler()
     KillEntity(id);
 }
 
+// 0x00433000. Not yet: the settler living here (+0x184, 0x00432710).
+// 0x00432F80: not while enemies are near (0x00433290: 0x0051CDB0 within
+// 10 tiles, 0x3C; then the local player's message 0x9F7 at the building).
+// Port: the enemy search is not in yet, so none are near.
+bool CMilitaryBuildingRole::MayDemolish(CBuilding *building)
+{
+    static bool reported;
+
+    if (!reported) {
+        reported = true;
+        S4Log("unported: the enemies near building %u before the demolish (0x00433290)", building->m_nId);
+    }
+    return true;
+}
+
+// 0x00434300. The data is cleared first (0x004A95A0). Port: the health
+// is not kept yet (no fights), so every soldier counts as 100 %.
+void CMilitaryBuildingRole::ShowWindow(CBuilding *building, bool refresh)
+{
+    static SMilitaryWindow window;     // 0x00794250
+
+    memset(&window, 0, sizeof(window));
+    window.kind = kMilitaryWindowKind;
+    window.tribe = building->m_nOwner & 0xF;
+    window.type = (unsigned char)building->m_nType;
+    window.working = (building->m_nFlags >> 12) & 1;
+    window.sites = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 0);
+    window.finished = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 1);
+    window.flag = m_bFlag;
+    for (int i = 0; i < m_nGroundWanted && i < kMilitaryWindowSoldiers; ++i)
+        window.ground[i][0] = 0xFE;
+    for (int i = 0; i < m_nTopWanted && i < kMilitaryWindowSoldiers; ++i)
+        window.top[i][0] = 0xFE;
+    int grounds = 0, tops = 0;
+    for (int place = 0; place < m_pInfo->placeCount; ++place) {
+        IEntity *soldier = m_soldiers[place] != 0 ? GetEntity(m_soldiers[place]) : NULL;
+        if (soldier == NULL)
+            continue;
+        bool top = m_pInfo->places[place].top;
+        int &count = top ? tops : grounds;
+        if (count >= kMilitaryWindowSoldiers)
+            continue;
+        unsigned char *entry = top ? window.top[count] : window.ground[count];
+        ++count;
+        entry[0] = (unsigned char)soldier->m_nType;
+        entry[1] = 100;
+    }
+    for (; grounds < m_nGroundCalled + m_nGroundIn && grounds < kMilitaryWindowSoldiers; ++grounds) {
+        window.ground[grounds][0] = 0xFF;
+        window.ground[grounds][1] = 0;
+    }
+    for (; tops < m_nTopCalled + m_nTopIn && tops < kMilitaryWindowSoldiers; ++tops) {
+        window.top[tops][0] = 0xFF;
+        window.top[tops][1] = 0;
+    }
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(refresh ? 0x25C : 0x25A, 0, (unsigned int)&window, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
+void CMilitaryBuildingRole::Release(CBuilding *building)
+{
+    if (m_nInhabitant != 0)
+        S4Log("unported: a military building's inhabitant on its demolish (0x00432710)");
+    RemoveDoorSettler();
+    for (int place = 0; m_pInfo != NULL && place < m_pInfo->placeCount && place < 8; ++place) {
+        if (m_soldiers[place] != 0) {
+            SendOut(building, place);
+            m_soldiers[place] = 0;
+        }
+    }
+}
+
+// Not yet: the AI's event 0x15 (player, soldier, building).
+void CMilitaryBuildingRole::SendOut(CBuilding *building, int place)
+{
+    unsigned int id = m_soldiers[place];
+
+    m_soldiers[place] = 0;
+    if (m_pInfo->places[place].top)
+        --m_nTopIn;
+    else
+        --m_nGroundIn;
+    CSettler *soldier = static_cast<CSettler *>(GetEntity(id));
+    unsigned int settlerClass = (unsigned int)SettlerClass(soldier->m_nType);
+
+    soldier->m_events.clear();
+    UnregisterLogicUpdate(soldier->m_nUpdateSlot, id);
+    soldier->m_nUpdateSlot = -1;
+    soldier->m_nFlags = (soldier->m_nFlags & ~0xFu) | settlerClass | 0x30000;
+    soldier->ReplaceRole(MakeSettlerRole(soldier->m_nOwner & 0xF, soldier->m_nType));
+    PlaceSettlerNear(id, (int)(building->m_nDoorPosition & 0xFFFF), (int)(building->m_nDoorPosition >> 16));
+    BlockListRemove(soldier);
+    BlockListAdd(soldier);
+    soldier->m_nFlags = (soldier->m_nFlags & ~0x8000u) | 0x2100;
+}
+
+// The land is counted again without the building (it is off the map now).
+bool CMilitaryBuildingRole::Demolished(CBuilding *building)
+{
+    UpdateTerritory((int)(building->m_nPosition & 0xFFFF), (int)(building->m_nPosition >> 16));
+    return true;
+}
+
 // 0x00432C00. Not yet: a damaged building (its hit points, vtable +0x28,
 // below info +0x1F4) draws for its repair (0x00432AE0); the window of a
 // selected one (role +0x58).
@@ -683,6 +789,9 @@ bool CMilitaryBuildingRole::Enter(CBuilding *building, int id)
         return false;
     if (!m_bFlag)
         Occupy(this, building);
+    // 0x0042A660 (0x0047A140): it no longer belongs to the building (no
+    // event 9 when the building goes)
+    building->Unlink((unsigned short)id);
     CTowerSoldierRole *role = new CTowerSoldierRole;
     settler->ReplaceRole(role);
     role->SetHome(building->m_nId);
@@ -1873,10 +1982,41 @@ void LevelRecordFree(int player, int slot)
 
 }  // namespace
 
+int BuildingAmount(int player, int type, int which)
+{
+    if (player < 0 || player >= kPlayers || type < 0 || type >= kTypes)
+        return 0;
+    if (which == 0 || which == 1)
+        return gCounts[player][type][which];
+    return which == 2 ? gCounts[player][type][0] + gCounts[player][type][1] : 0;
+}
+
 // 0x004262C0: the mines (tribe 0's table).
 bool IsMine(int type)
 {
     return type >= 0 && type < kTypes && gInfo[0][type].kind == 7;
+}
+
+// 0x00426020. Port: 0 outside the table.
+unsigned int FirstBuilding(int player, int type)
+{
+    if (player < 0 || player >= kPlayers || type < 0 || type >= kTypes)
+        return 0;
+    return gTypeHeads[player][type];
+}
+
+// 0x00483560's loop over the player's list of type.
+bool AllBuildingsInhabited(int player, int type)
+{
+    unsigned int id = FirstBuilding(player, type);
+    if (id == 0)
+        return false;
+    for (; id != 0; id = GetEntity(id)->m_nSectorNext) {
+        CBuilding *building = static_cast<CBuilding *>(GetEntity(id));
+        if (building->m_pRole == NULL || !building->m_pRole->Inhabited())
+            return false;
+    }
+    return true;
 }
 
 namespace {
@@ -1903,6 +2043,49 @@ void CountBuilding(int player, int type, int kind, int delta)
 }
 
 }  // namespace
+
+namespace {
+
+// 0x00426150: out of player's list of type.
+void UnlistBuilding(int player, int type, int id)
+{
+    IEntity *entity = GetEntity((unsigned int)id);
+
+    if (entity->m_nSectorPrev == 0)
+        gTypeHeads[player][type] = entity->m_nSectorNext;
+    else
+        GetEntity(entity->m_nSectorPrev)->m_nSectorNext = entity->m_nSectorNext;
+    if (entity->m_nSectorNext != 0)
+        GetEntity(entity->m_nSectorNext)->m_nSectorPrev = entity->m_nSectorPrev;
+    entity->m_nSectorNext = 0;
+    entity->m_nSectorPrev = 0;
+}
+
+}  // namespace
+
+// Not yet: the fixed layer of a building with flag 0x1000000 (KillEntity
+// has cleared it before), the building at +0x46, the GUI's cursor per
+// type (+0x2320, 0x00426090), the statistic (0x004B9330), the AI's event
+// 4. The event's second word is +0x25 (0 from the constructor).
+void CBuilding::OnKilled()
+{
+    SEntityEvent event;
+
+    event.event = 9;
+    event.type = 0;
+    event.data[0] = m_nId;
+    event.data[1] = 0;
+    event.data[2] = 0;
+    Broadcast(event);
+    UnlinkAll();
+    UnregisterLogicUpdate(m_nUpdateSlot, m_nId);
+    // 0x00424A40; the role's vtable +0x70 (its kind) tells sites (0) from
+    // finished buildings
+    int player = m_nOwner >> 4;
+    UnlistBuilding(player, m_nType, m_nId);
+    CountBuilding(player, m_nType, (m_nFlags & 0x10000) != 0 ? 1 : 0, -1);
+    --gBuildings;
+}
 
 // 0x00424AF0: the role of a building of type (info), a site's when site.
 IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site)
@@ -2799,6 +2982,138 @@ void CBuildingSiteRole::ClearObjects(CBuilding *building)
                 g_pFixedLayer[tile] = 0;
         }
     }
+}
+
+void IBuildingRole::Release(CBuilding *building)
+{
+    S4Log("unported: the demolish of building %u's settlers (0x00429670)", building->m_nId);
+}
+
+// 0x00429800: per good up to 8 on a pile (boards 7, stone 0x20, gold 0xE).
+void IBuildingRole::DropMaterial(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    if (info == NULL)
+        return;
+    int x = (int)(building->m_nPosition & 0xFFFF), y = (int)(building->m_nPosition >> 16);
+    static const unsigned char kGoods[3] = {7, 0x20, 0xE};
+    const int counts[3] = {info->boards / 2, info->stone / 2, info->gold / 2};
+
+    for (int good = 0; good < 3; ++good) {
+        for (int left = counts[good]; left != 0; left -= left < 9 ? left : 8)
+            AddPilesAround(x, y, kGoods[good], left < 9 ? left : 8);
+    }
+}
+
+void IBuildingRole::ShowWindow(CBuilding *building, bool)
+{
+    S4Log("unported: the window of building %u type %u (role vtable +0x58)", building->m_nId, building->m_nType);
+}
+
+bool IBuildingRole::Demolished(CBuilding *building)
+{
+    S4Log("unported: after the demolish of building %u (role vtable +0x2C)", building->m_nId);
+    return true;
+}
+
+namespace {
+
+// 0x0041FE40: the building's lines are free ground again (a pile's tile
+// stays blocked); the tiling unblocks them. Not yet: the water lines
+// (info +0x06; 0x00420250).
+void FreeGround(CBuilding *building, const SBuildingInfo &info)
+{
+    const int edge = g_nMapSize;
+    int x = (int)(building->m_nPosition & 0xFFFF) - info.hotX, y = (int)(building->m_nPosition >> 16) - info.hotY;
+
+    for (unsigned int row = 0; row < info.buildingLines.size(); ++row) {
+        unsigned int line = info.buildingLines[row];
+
+        for (int bit = 31; bit >= 0 && line != 0; --bit) {
+            if ((line & (1u << bit)) == 0)
+                continue;
+            int tx = x - bit + 0x1F, ty = y + (int)row;
+            int tile = ty * edge + tx;
+
+            g_pWalkFlags[tile] = (unsigned char)((g_pWalkFlags[tile] & 2) | 0x52);
+            g_pBlocking[tile] &= 0xC5;
+            unsigned short id = g_pFixedLayer[tile];
+            IEntity *pile = id != 0 ? GetEntity(id) : NULL;
+            if (pile != NULL && pile->m_nKind == 0x10 && static_cast<CPile *>(pile)->m_nCount > 0) {
+                g_pWalkFlags[tile] |= 7;
+                g_pBlocking[tile] |= 2;
+            }
+            g_pTiling->Unblock(tx, ty);
+        }
+    }
+    if (info.water)
+        S4Log("unported: a demolished building's water lines (0x0041FE40)");
+}
+
+}  // namespace
+
+namespace {
+
+// 0x00428250: player has at least count occupied military buildings
+// (types 0x2E, 0x2F, 0x30, 0x32, 0x33, table 0x005C4890, on the map).
+bool HasMilitaryBuildings(int player, int count)
+{
+    static const int kTypes[] = {0x2E, 0x2F, 0x30, 0x32, 0x33};
+
+    if (count < 1)
+        return true;
+    int found = 0;
+    for (size_t i = 0; i < sizeof(kTypes) / sizeof(kTypes[0]); ++i)
+        for (unsigned int id = FirstBuilding(player, kTypes[i]); id != 0; id = GetEntity(id)->m_nSectorNext) {
+            CBuilding *building = static_cast<CBuilding *>(GetEntity(id));
+            if ((building->m_nFlags & 0x2000000) != 0 && building->m_pRole != NULL &&
+                building->m_pRole->Inhabited() && ++found >= count)
+                return true;
+        }
+    return false;
+}
+
+}  // namespace
+
+// 0x0041F960
+void CBuilding::AskDemolish()
+{
+    static SDemolishQuestion question;  // 0x007940E0
+
+    if (m_pRole == NULL || !m_pRole->MayDemolish(this))
+        return;
+    question.kind = kDemolishQuestionKind;
+    question.lastMilitary = 0;
+    if ((m_nType == 0x2E || m_nType == 0x2F || m_nType == 0x30 || m_nType == 0x32 || m_nType == 0x33) &&
+        (m_nFlags & 0x2000000) != 0 && m_pRole->Inhabited() && !HasMilitaryBuildings(m_nOwner >> 4, 2))
+        question.lastMilitary = 1;
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(0x25A, 0, (unsigned int)&question, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
+// Not yet: the dust's effect (the GUI's +0x24 vtable +0x10, 0x3E/3 for a
+// small building, 0x3C/2 else), the eco sector's needs of the building
+// (0x0049C8A0, "CleanUpBuildingNeed"), the AI's event 4.
+void CBuilding::Demolish()
+{
+    unsigned int tile = (m_nPosition >> 16) * (unsigned int)g_nMapSize + (m_nPosition & 0xFFFF);
+    unsigned short at = g_pMovingLayer[tile];
+    IEntity *entity = at != 0 ? GetEntity(at) : NULL;
+    const SBuildingInfo *info = GetBuildingInfo(m_nOwner & 0xF, m_nBuildingType);
+
+    // 0x00402D90
+    if (entity != NULL && entity->m_nKind == 8)
+        g_pMovingLayer[tile] = 0;
+    m_pRole->Release(this);
+    if (info != NULL)
+        FreeGround(this, *info);
+    m_pRole->DropMaterial(this);
+    KillEntity(m_nId);
+    m_pRole->Demolished(this);
 }
 
 // The site is done: its piles go, its builders get event 9 and the building

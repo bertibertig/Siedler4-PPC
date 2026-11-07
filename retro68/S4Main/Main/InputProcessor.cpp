@@ -40,12 +40,15 @@ struct SSendMessage {
 };
 std::vector<SSendMessage> gMessages;
 
-// The entity's player (settlers: the owner +0x20 >> 4), -1 without one.
+// The entity's player (settlers and buildings: the owner +0x20 >> 4), -1
+// without one.
 int Player(const IEntity *entity)
 {
-    if (entity->m_nKind != 1)
-        return -1;
-    return static_cast<const CSettler *>(entity)->m_nOwner >> 4;
+    if (entity->m_nKind == 1)
+        return static_cast<const CSettler *>(entity)->m_nOwner >> 4;
+    if (entity->m_nKind == 8)
+        return static_cast<const CBuilding *>(entity)->m_nOwner >> 4;
+    return -1;
 }
 
 // Own and selectable (flags 0x6000).
@@ -84,8 +87,9 @@ int PickByPicture(const std::vector<unsigned short> &candidates, int x, int y)
 
 // 0x004AED70: the own selectable settler at or near the tile: the
 // candidates of the spiral's first 19 tiles by their pictures, else
-// within 91 tiles the first own selectable settler (only on the first two
-// tiles). Not yet: the buildings (fixed layer, kind 8).
+// within 91 tiles the first own selectable entity or building of the
+// moving layer (a settler only on the first two tiles), or an own building
+// of the fixed layer where the moving layer is empty.
 int PickAt(int x, int y)
 {
     std::vector<unsigned short> candidates;
@@ -106,8 +110,17 @@ int PickAt(int x, int y)
         if ((unsigned int)px >= (unsigned int)g_nMapSize || (unsigned int)py >= (unsigned int)g_nMapSize)
             continue;
         unsigned short found = g_pMovingLayer[py * g_nMapSize + px];
-        if (found != 0 && Selectable(GetEntity(found)))
-            return entry < 2 ? found : 0;
+        if (found == 0) {
+            found = g_pFixedLayer[py * g_nMapSize + px];
+            IEntity *fixed = found != 0 ? GetEntity(found) : NULL;
+            if (fixed != NULL && fixed->m_nKind == 8 && Player(fixed) == g_nLocalPlayer)
+                return found;
+            continue;
+        }
+        IEntity *entity = GetEntity(found);
+        if (entity != NULL && Player(entity) == g_nLocalPlayer &&
+            ((entity->m_nFlags & 0x6000) != 0 || entity->m_nKind == 8))
+            return entity->m_nKind != 1 || entry < 2 ? found : 0;
     }
     return 0;
 }
@@ -129,9 +142,38 @@ int InputSelectionCount()
     return (int)gSelection.size();
 }
 
+unsigned int InputSelectionId(int index)
+{
+    return index >= 0 && index < (int)gSelection.size() ? gSelection[index] : 0;
+}
+
+namespace {
+
+void Send(unsigned int type, unsigned int wParam, unsigned int lParam);
+void Deselect();
+
+// 0x004B0320: the GUI for the selection: the object dialog closes (0x260),
+// then a building's role shows its window (+0x58). Not yet: the settlers'
+// windows (0x00457970, 0x00457BC0, ...) and the refresh callback
+// (0x00A32A28).
+void UpdateSelectionGui()
+{
+    if (gSelection.empty())
+        return;
+    Send(0x260, 0, 0);
+    IEntity *entity = GetEntity(gSelection[0]);
+    if (entity != NULL && entity->m_nKind == 8) {
+        CBuilding *building = static_cast<CBuilding *>(entity);
+        if (building->m_pRole != NULL)
+            building->m_pRole->ShowWindow(building, false);
+    }
+}
+
+}  // namespace
+
 // 0x004AC6D0. Not yet: adding to a selection of the same group
-// (0x004A9790), flag 0x4000 (selected as 0x400), buildings, the GUI's
-// update (0x004B0320, message 0x25B).
+// (0x004A9790), flag 0x4000 (selected as 0x400), the empty click's
+// events (0x191, 0x25B).
 void InputSelectAt(unsigned int tile, bool add)
 {
     int id = PickAt((int)(tile & 0xFFFF), (int)tile >> 16);
@@ -150,8 +192,11 @@ void InputSelectAt(unsigned int tile, bool add)
         if (gSelection.size() < kMaxSelected) {
             gSelection.push_back((unsigned short)id);
             entity->m_nFlags |= 0x200;
+            // A building: its role's +0x30 (0x0041CED0, nothing, for the
+            // military; port: no role has its own yet).
         }
     }
+    UpdateSelectionGui();
 }
 
 // 0x004AC9C0: the rectangle in screen pixels. Port: the own selectable
@@ -195,8 +240,8 @@ void InputSelectBox(int x0, int y0, int x1, int y1, bool add)
     }
 }
 
-// 0x004AE010. Not yet: a selected building (0x004AF560), flag 0x4000,
-// the order's sound (0x004F3640).
+// 0x004AE010: a selected building (or flag 0x4000) is deselected
+// (0x004AF560). Not yet: the order's sound (0x004F3640).
 void InputSendSelection(unsigned int tile, unsigned int eventFlags)
 {
     unsigned int flags = ((((eventFlags >> 1) & 4) | (eventFlags & 0x10)) >> 1 | (eventFlags & 4)) >> 1;
@@ -211,6 +256,11 @@ void InputSendSelection(unsigned int tile, unsigned int eventFlags)
     }
     if (gSelection.empty())
         return;
+    IEntity *first = GetEntity(gSelection[0]);
+    if (first != NULL && (first->m_nKind == 8 || (first->m_nFlags & 0x4000) != 0)) {
+        Deselect();
+        return;
+    }
     SSendMessage message;
     message.target = tile;
     message.flags = flags;
@@ -472,12 +522,18 @@ void HoverMarker()
         g_pGfxEngine->SetGfxObject(&gPreview);
 }
 
-// 0x004AF420: the placement's end: the cursor, the icon layer off, the
-// markers and the engine's object gone. Not yet: a selected building's
-// +0x58 call, the info panel 0x00A32A28 +0x10-+0x18.
+// 0x004AF420: the placement's end: a selected building's window again
+// (role +0x58), the cursor, the icon layer off, the markers and the
+// engine's object gone. Not yet: the info panel 0x00A32A28 +0x10-+0x18.
 void LeavePlacement()
 {
     gState = 0;
+    IEntity *selected = !gSelection.empty() ? GetEntity(gSelection[0]) : NULL;
+    if (selected != NULL && selected->m_nKind == 8) {
+        CBuilding *building = static_cast<CBuilding *>(selected);
+        if (building->m_pRole != NULL)
+            building->m_pRole->ShowWindow(building, false);
+    }
     gMarkerStep = 0;
     ClearMarkers();
     gPreview.visible = false;
@@ -495,6 +551,23 @@ void ToStateNone()
     LeavePlacement();
     Send(0x260, 0, 0);
     Send(0x259, 0, 0);
+}
+
+// 0x004AF560: the placement's end, nothing selected and the GUI's
+// selection window closed (0x25B).
+void Deselect()
+{
+    LeavePlacement();
+    InputClearSelection();
+    Send(0x25B, 0, 0);
+}
+
+// The selected building (the original takes the first selected entity
+// as one), NULL without.
+CBuilding *SelectedBuilding()
+{
+    IEntity *entity = !gSelection.empty() ? GetEntity(gSelection[0]) : NULL;
+    return entity != NULL && entity->m_nKind == 8 ? static_cast<CBuilding *>(entity) : NULL;
 }
 
 }  // namespace
@@ -614,6 +687,32 @@ void InputOnEvent(CEvn_Event &event)
         if (gState == 0 || gState == 1 || gState == 4)
             InputStartPlacement((int)event.m_event.position);
         break;
+    case 0x194:
+        // 0x004ABCA0 (handler 8, state 1): the window's bomb, the question
+        // (0x0041F960). In state 3 handler 1.
+        if (gState == 1) {
+            CBuilding *building = SelectedBuilding();
+            if (building != NULL)
+                building->AskDemolish();
+        } else if (gState == 3) {
+            ToStateNone();
+        }
+        break;
+    case 0x195:
+        // 0x004ABCC0 (handler 9, state 1): the question's answer (wParam);
+        // yes is network message 5002 with the selected building, then
+        // nothing selected and state 0 (0x191); no the window again.
+        if (gState == 1) {
+            if (event.m_event.flags != 0) {
+                if (!gSelection.empty())
+                    InputSendNetMessage(0x138A, gSelection[0], 0);
+                Deselect();
+                ToStateNone();
+            } else {
+                UpdateSelectionGui();
+            }
+        }
+        break;
     case 0x1B6:
         // 0x004AB240 (handler 0xF, states 0, 4): a right click on a build
         // button.
@@ -636,7 +735,19 @@ void InputRunMessages()
 
 namespace {
 
-enum { kNetBuild = 0x13A1 };
+enum { kNetDemolish = 0x138A, kNetBuild = 0x13A1 };
+
+// 0x004B7A90: the building id of player, NULL for another entity, a killed
+// one or another player's.
+CBuilding *BuildingOfPlayer(unsigned int id, unsigned int player)
+{
+    IEntity *entity = GetEntity(id);
+
+    if (entity == NULL || entity->m_nKind != 8 || (entity->m_nFlags & 0x4000000) != 0)
+        return NULL;
+    CBuilding *building = static_cast<CBuilding *>(entity);
+    return (unsigned int)(building->m_nOwner >> 4) == player ? building : NULL;
+}
 
 // 0x00579DE0: the network engine sends the queued messages on the ticks
 // with tick & 0x0066480C (1) clear, before that tick's Logic::Update; each
@@ -653,12 +764,20 @@ struct SNetMessage {
 };
 std::vector<SNetMessage> gNetMessages;
 
-// 0x004B7BB0, so far message 5025: 0x00427610(x, y, player, type, 1).
+// 0x004B7BB0, so far messages 5002 (demolish, 0x0041FA60) and 5025
+// (0x00427610(x, y, player, type, 1)).
 void ProcessNetMessage(const SNetMessage &message)
 {
     S4TRACE("CNetInputProcessor::Process(): msg %u, owner %u, wparam 0x%08x, lparam 0x%08x",
             message.message, message.owner, message.wParam, message.lParam);
     switch (message.message) {
+    case kNetDemolish: {
+        CBuilding *building = BuildingOfPlayer(message.wParam, message.owner);
+
+        if (building != NULL)
+            building->Demolish();
+        break;
+    }
     case kNetBuild:
         PlaceBuilding((int)(message.lParam & 0xFFFF), (int)message.lParam >> 16, (int)message.owner,
                       (int)message.wParam, 1);

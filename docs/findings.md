@@ -2583,3 +2583,97 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   each soldier (429-433, data building 427), the tiling's events 12 for the building's tiles.
   The tower disappears at once; its soldiers stay on the ground beside a stone pile. Next
   text: "Sie können auch mit Pionieren neues Land einnehmen." (pioneers).
+
+## The demolish (2026-11-07)
+
+- Message 5002 (0x138A, 0x004B7BB0): wparam the building's id; 0x004B7A90 takes it only as
+  a building (kind 8) of the sending player that is not removed (flag 0x4000000); then
+  0x0041FA60.
+- 0x0041FA60: the moving layer at the building's place cleared (when it holds a building),
+  the role's vtable +0x64 (settlers out), 0x0041FE40 (ground free), the role's +0x60
+  (material), a dust effect (the GUI's +0x24 vtable +0x10: 0x3E/3 for an area below 0x5A,
+  else 0x3C/2; not ported), for tribes other than 3 the eco sector's needs of the building
+  (0x0049C8A0, "CleanUpBuildingNeed"; nothing in Tutorial 5), Kill, the role's +0x2C.
+- Military +0x64 (0x00433000): the inhabitant (+0x184, 0x00432710), the door settler killed
+  (0x00433DA0), then every soldier place (+0x1AC) through 0x004335C0: the place cleared, top
+  or ground count down, the events cleared (+0x68), its logic update off (0x00470CA0), flags
+  low nibble = class | 0x30000, a new role of its type (0x00455E70) through ReplaceRole, onto
+  the free tile nearest the door (0x00455660: the first 1000 spiral entries, no moving
+  entity and a ground sector; SetJob with the type's job list), the block list again
+  (0x00526010), flags &~0x8000 | 0x2100, AI event 0x15.
+- 0x0041FE40: the buildingLines' tiles get walk flags (w & 2) | 0x52 (low bits 2), blocking &=
+  0xC5; a pile with goods keeps walk 7 and blocking 2; the tiling's +0x14 (unblock). The
+  repealing and block lines stay. The water lines (info +6) are a second part (not ported).
+- +0x60 (0x00429800, most roles): boards (info +3) / 2 as good 7, stone (+2) / 2 as 0x20,
+  gold (+4) / 2 as 0xE, up to 8 per pile (0x0041B6F0). Military +0x2C (0x00432FD0): the
+  territory again (0x00401E30) at the building's place.
+- The building's Kill hook (vtable +0x10, 0x0041F2B0): event 9 (data id, +0x25) to the
+  entities that belong to it, all unlinked, its logic update off, out of the manager
+  (0x00424A40: the GUI's cursor per type +0x2320, the player's list 0x00426150, the counts by
+  the role's +0x70 kind, the statistic), AI event 4. A soldier entering a tower no longer
+  belongs to it (Enter's 0x0042A660 = 0x0047A140), so the soldiers get no event 9.
+- The settler's Kill hook (vtable +0x10, 0x004539D0): off the moving layer at once (vtable
+  +0x38 = 0x004729B0 when flag 0x8000 is clear), the logic update off, the role's +0x40, a
+  death sound for soldiers (and role kind 0x12) on screen that draws from the generator,
+  then 0x00455570 (soldier list or the sector's lists and counts). The port had no settler
+  hook: the killed door settler kept the door tile, so the first soldier went one tile
+  further.
+- Tutorial 5 (`ref-trace-t5-demolish.txt`, order at 5049/5051): host equal for all 13990
+  ticks (`net 5002 0x1ab 0`), PowerBook 5600 ticks equal
+  (`m5-trace-t5-demolish-net.txt`). The tutorial waits for the tower with
+  `Buildings.Amount(player, type, which)` (0x00482F80, 0x004261D0: the counts +0xBC8, which 0
+  sites, 1 finished, 2 both), which the port lacked: its text stayed at the tower's.
+
+## The building window and the demolish through the GUI (2026-11-07)
+
+- A click selects a building as well: 0x004AED70's second spiral loop takes an own entity of
+  the moving layer with flags 0x6000 or kind 8 (a settler only on the first two tiles), or
+  where the moving layer is empty an own building (kind 8) of the fixed layer. 0x004AC6D0
+  sets flag 0x200, calls the role's +0x30 (0x0041CED0, empty, for the military) and the GUI
+  update 0x004B0320: event 0x260, then for a building the role's +0x58(building, 0).
+- Military +0x58 (0x00434300): the data 0x00794250 cleared (0x004A95A0), kind 4, type,
+  tribe, the role's +0x1D, flag 0x1000, the player's sites and finished buildings of the
+  type (0x004261D0), the top and ground soldier lists (per entry settler type and health %
+  from the settler's +0x21 and the values table +2; 0xFE wanted, 0xFF called), then 0x25A
+  (0x25C refresh) to the GUI manager.
+- The GUI manager (0x0055F860): 0x25A closes the object dialog (+0x1C), then 0x00560D90 by
+  kind: 4 runs 0x00560960 (0x1CC, 0x260, the main panel's radio 0x25E reset, +0x1C and the
+  tab dialog +0x28 closed) and opens dialog 0x10 with 0x00529560; 10 opens 0x2B with
+  0x0052F840. 0x25B (0x00560940) selects the main panel's 0x25E (the build tab), whose
+  callback (0x00563590) opens dialog 3 again when +0x28 is not 3. 0x25C refills by kind
+  (0x005618F0, 4: 0x00528AC0).
+- Dialog 0x10 (0x00528AC0 fill, 0x00529560 callback): picture 0x3D0 (0x005706B0 per tribe and
+  type), name 0x3CD (0x00571A90: 0x2E 0x442, 0x2F 0x43E, 0x30 0x3AE), finished 0x3CE "%u",
+  sites 0x3CF "+%u" (shown when > 0), work button 0x3CC (shown with +0x0B, pressed when not
+  working), per soldier a picture button (0x3E9-0x3F2 top, 0x3F3-0x3FC ground) and a bar
+  (0x3D3-0x3DC, 0x3DD-0x3E6); soldier pictures and tooltips 0x005FA000 (per tribe 10 kinds of
+  0x14 bytes). Clicks: 0x3CA next building of the type (0x198, handler 0xC 0x004AAF40), 0x3CB
+  the bomb (0x194, handler 8 0x004ABCA0), 0x3CC work (0x196, handler 0xA: net 0x138B), 999,
+  1000 and the soldiers (0x1BB, 0x1BC).
+- The bomb: 0x0041F960 asks the role's +0x28 (military 0x00432F80: no enemies within 10
+  tiles, 0x00433290/0x0051CDB0, else message 0x9F7), fills 0x007940E0 (kind 10, +8 = 1 for
+  the player's last occupied military building, 0x00428250 with the types of 0x005C4890) and
+  sends 0x25A. Dialog 0x2B: text 0x706 (string 0x7B3, or 0x9F6 for the last one), title 0x704
+  (0x58D); thumb up 0x707 sends 0x195 wParam 1, thumb down 0x708 wParam 0. Handler 9
+  (0x004ABCC0): yes is network message 0x138A with the first selected id, then 0x004AF560
+  (0x004AF420 with the role's +0x58 again, the selection cleared, 0x25B) and 0x191; no runs
+  0x004B0320.
+- GuiEngine2: SetSliderPosition (0x188031E0, +0x1E 0-100); the bar (type 10) in
+  0x188040E0: filled from the bottom, 16 shades per part (0x188072D0 at Init: empty from
+  RGB 150/4/12, full from 10/150/3, 8 % lighter per step across the columns), a frame
+  50/41/45 left and top, 199/178/111 right and bottom.
+- Tutorial 5 after the tower: `Buildings.CheckBuildingInhabitants` (0x00483560: every
+  building of the type has its role's +0x1D), `Buildings.IsSelected(type)` (0x00483440),
+  `Buildings.ExistsBuildingInArea(player, type, x, y, r [, which])` (0x00483070: hex
+  distance, which 1 on the map, 0 not, 2 all), `Tutorial.ClearMarker` (event 0x26E) and
+  `Tutorial.DeleteWorldCursor` (0x004BC8C0).
+- The GUI layers: GuiEngine2 never destroys a dialog's surface (OpenDialog 0x188039F0 only
+  calls CreateGuiSurface, CloseDialog 0x18807860 only hides it). GfxEngine's
+  CreateGuiSurface(layer) (0x18C080B0) with separate surfaces (render configuration +2,
+  0x18C38FCA) refuses a used layer (-1); without them it only moves the layer
+  (SetGuiSurfacePosition) and DestroyGuiSurface only hides. S4_Main sets +2 only without a
+  running game (0x004EC2D4: 0x00A32A04 == 0). Not settled: where the game's layer surfaces
+  come from then. On layer 2 the build menu (dialog 9, 210x350 at y 250) is followed by the
+  military window (dialog 0x10, 210x390 at y 210), which s4ref shows whole at its own place.
+  Port: a used layer of the same size is moved, of another size made new (the old surface
+  was drawn past its end and overwrote the Lua state).

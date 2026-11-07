@@ -799,14 +799,15 @@ S4_Main.exe,0x0041EFB0,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x0041EFF0,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x0041F160,,Building.cpp?,unknown,class=CBuilding vtable
 S4_Main.exe,0x0041F270,,Building.cpp?,unknown,class=CBuilding vtable
+S4_Main.exe,0x0041F2B0,CBuilding::OnKilled,MapObjects/Building/Building.cpp,partial,vtable +0x10; event 9, unlink, update, lists; +0x46 and AI event 4 not yet
 S4_Main.exe,0x0041F3D0,CBuilding::Finish,MapObjects/Building/Building.cpp,partial,"name inferred; no statistics 0x004B92C0/0x004B9420, AI event 6, message 0x1FD"
 S4_Main.exe,0x0041F570,CBuilding::TakeGround,Pathing/Tiling.cpp,reconstructed,trace T1 967 ticks (m5.5)
 S4_Main.exe,0x0041F880,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x0041F8E0,CBuilding::GetGfxInfo,MapObjects/Building/Building.cpp,reconstructed,
-S4_Main.exe,0x0041F960,,Building.cpp?,unknown,class=CBuilding range
-S4_Main.exe,0x0041FA60,,Building.cpp?,unknown,class=CBuilding range
+S4_Main.exe,0x0041F960,CBuilding::AskDemolish,MapObjects/Building/Building.cpp,reconstructed,name inferred
+S4_Main.exe,0x0041FA60,CBuilding::Demolish,MapObjects/Building/Building.cpp,partial,message 5002; no dust effect 0x3C/0x3E, no 0x0049C8A0; T5 demolish equal
 S4_Main.exe,0x0041FBA0,,Building.cpp?,unknown,class=CBuilding range
-S4_Main.exe,0x0041FE40,,Building.cpp?,unknown,class=CBuilding range
+S4_Main.exe,0x0041FE40,FreeGround,MapObjects/Building/Building.cpp,partial,name inferred; buildingLines freed; water lines not yet
 S4_Main.exe,0x00420250,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x00420290,,Building.cpp?,unknown,class=CBuilding range
 S4_Main.exe,0x004202B0,,Building.cpp?,unknown,class=CBuilding range
@@ -862,7 +863,7 @@ S4_Main.exe,0x00424329,,UserLogoChunk.cpp?,unknown,class=CUserLogoChunk callers
 S4_Main.exe,0x00424360,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapException ctor
 S4_Main.exe,0x00424750,CBuildingMgr::AddBuilding,MapObjects/Building/Building.cpp,partial,"class inferred; sites and finished; no Manakopter hall, no statistic 0x004B92C0"
 S4_Main.exe,0x00424940,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
-S4_Main.exe,0x00424A40,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
+S4_Main.exe,0x00424A40,CBuildingMgr::Remove,MapObjects/Building/Building.cpp,partial,name inferred; list and count; cursor 0x2320 and statistic not yet
 S4_Main.exe,0x00424AF0,MakeBuildingRole,MapObjects/Building/Building.cpp,partial,"site, military, castle, work roles; others drawn as eye catchers"
 S4_Main.exe,0x004252A0,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole vtable
 S4_Main.exe,0x004252C0,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
@@ -890,11 +891,11 @@ S4_Main.exe,0x00425A30,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00425A40,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00425D40,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00425D50,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426020,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426020,CBuildingMgr::FirstBuilding,MapObjects/Building/Building.cpp,reconstructed,"name inferred; head of the (player, type) list"
 S4_Main.exe,0x00426040,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426090,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426100,CBuildingMgr::ListBuilding,MapObjects/Building/Building.cpp,reconstructed,"name inferred; per (player, type) list via entity +0x28/+0x2A"
-S4_Main.exe,0x00426150,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426150,UnlistBuilding,MapObjects/Building/Building.cpp,reconstructed,player's list per type
 S4_Main.exe,0x004261D0,CBuildingMgr::BuildingCount,MapObjects/Building/Building.cpp,reconstructed,"name inferred; kind 0 sites, 1 finished, 2 both"
 S4_Main.exe,0x00426250,CBuildingMgr::CountBuilding,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x004262C0,IsMine,MapObjects/Building/Building.cpp,reconstructed,name inferred; tribe 0 kind 7
@@ -918,7 +919,7 @@ S4_Main.exe,0x00426D90,CBuildingMgr::Level,MapObjects/Building/Building.cpp,reco
 S4_Main.exe,0x00427610,CBuildingMgr::PlaceBuilding,MapObjects/Building/Building.cpp,partial,"name inferred; no types 0x1F/0x20 (0x00427DD0), no dark tribe (0x00427E30)",y,player,type,1)); next
 S4_Main.exe,0x00427DD0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00427E30,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00428250,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00428250,HasMilitaryBuildings,MapObjects/Building/Building.cpp,reconstructed,name inferred; types 0x005C4890
 S4_Main.exe,0x004282D0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00428390,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00428440,,BuildingRole.cpp?,unknown,class=IBuildingRole range
@@ -937,7 +938,7 @@ S4_Main.exe,0x00429070,,BuildingRole.cpp?,unknown,class=IBuildingRole vtable
 S4_Main.exe,0x00429520,IBuildingRole::RequestInhabitant,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x004295A0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x004297D0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole callers
-S4_Main.exe,0x00429800,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
+S4_Main.exe,0x00429800,IBuildingRole::DropMaterial,MapObjects/Building/Building.cpp,reconstructed,vtable +0x60; half the material on piles (7, 0x20, 0xE)
 S4_Main.exe,0x00429930,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429A30,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00429E00,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
@@ -945,7 +946,7 @@ S4_Main.exe,0x0042A160,RoleInit,MapObjects/Building/Building.cpp,partial,the mov
 S4_Main.exe,0x0042A210,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A3C0,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x0042A630,,?class:CMilitaryBuildingRole..class:CDarkTempleRole,unknown,gap
-S4_Main.exe,0x0042A660,,DarkTempleRole.cpp?,unknown,class=CDarkTempleRole callers
+S4_Main.exe,0x0042A660,IBuildingRole::Unlink,MapObjects/Building/Building.cpp,reconstructed,0x0047A140 only; in CMilitaryBuildingRole::Enter
 S4_Main.exe,0x0042A690,,?class:CDarkTempleRole..class:CBuildingSiteRole,unknown,gap
 S4_Main.exe,0x0042A790,,?class:CDarkTempleRole..class:CBuildingSiteRole,unknown,gap
 S4_Main.exe,0x0042A7A0,,?class:CDarkTempleRole..class:CBuildingSiteRole,unknown,gap
@@ -1102,14 +1103,16 @@ S4_Main.exe,0x004329F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x00432AE0,,MilitaryBuildingRole.cpp?,unknown,repair draw of a damaged military building (state +0x18C); not ported
 S4_Main.exe,0x00432C00,CMilitaryBuildingRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,"release + call soldiers; not the damage draw, the window +0x58; trace T5 tower to 1851"
 S4_Main.exe,0x00432CA0,CMilitaryBuildingRole::GetGfxInfo,MapObjects/Building/Building.cpp,partial,"no heads, door, vtable+0x10"
-S4_Main.exe,0x00433000,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
+S4_Main.exe,0x00432F80,CMilitaryBuildingRole::MayDemolish,MapObjects/Building/Building.cpp,partial,enemy search 0x00433290 not yet
+S4_Main.exe,0x00432FD0,CMilitaryBuildingRole::Demolished,MapObjects/Building/Building.cpp,reconstructed,vtable +0x2C; UpdateTerritory
+S4_Main.exe,0x00433000,CMilitaryBuildingRole::Release,MapObjects/Building/Building.cpp,partial,vtable +0x64; inhabitant 0x00432710 not yet
 S4_Main.exe,0x00433070,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433120,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
 S4_Main.exe,0x00433180,CMilitaryBuildingRole::AddSoldierPlace,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x00433290,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
 S4_Main.exe,0x004332C0,CMilitaryBuildingRole::ReleaseSoldiers,MapObjects/Building/Building.cpp,partial,stand-in: logs when it would send a soldier out
 S4_Main.exe,0x00433340,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x004335C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole calls
+S4_Main.exe,0x004335C0,CMilitaryBuildingRole::SendOut,MapObjects/Building/Building.cpp,partial,a soldier out at the door; AI event 0x15 not yet
 S4_Main.exe,0x004336F0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004337C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004338D0,CMilitaryBuildingRole::CallSoldiers,MapObjects/Building/Building.cpp,partial,not the message 0x99D
@@ -1123,6 +1126,7 @@ S4_Main.exe,0x00433E60,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x00433E70,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00434140,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x004341C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
+S4_Main.exe,0x00434300,CMilitaryBuildingRole::ShowWindow,MapObjects/Building/Building.cpp,partial,health always 100 %
 S4_Main.exe,0x00434620,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00434680,,MilitaryBuildingRole.cpp?,unknown,"the last place of a kind (top/ground) with a soldier, -1 none (soldier release); not ported"
 S4_Main.exe,0x00434700,,?class:CMilitaryBuildingRole..class:CEntityEvent,unknown,gap
@@ -1713,7 +1717,7 @@ S4_Main.exe,0x00453640,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x004536B0,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x004536F0,,Settler.cpp?,unknown,class=CSettler range
 S4_Main.exe,0x004538D0,,Settler.cpp?,unknown,class=CSettler vtable
-S4_Main.exe,0x004539D0,,Settler.cpp?,unknown,class=CSettler vtable
+S4_Main.exe,0x004539D0,CSettler::OnKilled,MapObjects/Settler/Settler.cpp,partial,vtable +0x10; moving layer, update, manager; sound and role +0x40 not yet
 S4_Main.exe,0x00453AF0,CSettler::ReplaceRole,MapObjects/Settler/Settler.cpp,partial,
 S4_Main.exe,0x00453C50,CSettler::ChangeType,MapObjects/Settler/Settler.cpp,done,m5.4
 S4_Main.exe,0x00453FB0,CSettler::SetJob,MapObjects/Settler/Settler.cpp,reconstructed,
@@ -1750,8 +1754,8 @@ S4_Main.exe,0x004551D0,CSettlerMgr::AddSettler,MapObjects/Settler/SettlerMgr.cpp
 S4_Main.exe,0x00455370,,BigTempleRole.cpp?,unknown,class=CBigTempleRole callers
 S4_Main.exe,0x00455420,CSettlerMgr::AddDoor,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
 S4_Main.exe,0x00455550,,?class:CDoorRole..class:CSettler,unknown,gap
-S4_Main.exe,0x00455570,,Settler.cpp?,unknown,class=CSettler callers
-S4_Main.exe,0x00455660,,Settler.cpp?,unknown,class=CSettler range
+S4_Main.exe,0x00455570,RemoveSettler,MapObjects/Settler/SettlerMgr.cpp,partial,soldier list and count; sector counts not yet
+S4_Main.exe,0x00455660,PlaceSettlerNear,MapObjects/Settler/SettlerMgr.cpp,reconstructed,spiral 1000, free and ground sector; SetJob
 S4_Main.exe,0x00455720,CSettlerMgr::SoldierListHead,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
 S4_Main.exe,0x00455740,CSettlerMgr::ListSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,"per player and type, links +0x28/+0x2A"
 S4_Main.exe,0x004557C0,CSettlerMgr::UnlistSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
@@ -2365,7 +2369,8 @@ S4_Main.exe,0x00472840,,?class:IEntity..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00472850,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x004728D0,,Cart.cpp?,unknown,class=CCart callers
 S4_Main.exe,0x00472930,,?class:CCart..class:CManakopter,unknown,gap
-S4_Main.exe,0x004729F0,,?class:CCart..class:CManakopter,unknown,gap
+S4_Main.exe,0x004729B0,IEntity::RemoveFromMap,MapObjects/Settler/Settler.cpp,reconstructed,vtable +0x38; flag 0x8000, moving layer, block list
+S4_Main.exe,0x004729F0,IEntity::LeaveMap,MapObjects/Settler/Settler.cpp,reconstructed,name inferred; inlined in CSettler::OnKilled
 S4_Main.exe,0x00472A30,,?class:CCart..class:CManakopter,unknown,gap
 S4_Main.exe,0x00472A70,,Manakopter.cpp?,unknown,class=CManakopter callers
 S4_Main.exe,0x00472AA0,,?class:CManakopter..class:CEntityEvent,unknown,gap
@@ -2594,6 +2599,10 @@ S4_Main.exe,0x00481230,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter call
 S4_Main.exe,0x00481250,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
 S4_Main.exe,0x00481270,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
 S4_Main.exe,0x00481CF0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
+S4_Main.exe,0x00482F80,LuaBuildingsAmount,Script/ScriptObjects.cpp,reconstructed,"Buildings.Amount(player, type, which)"
+S4_Main.exe,0x00483070,LuaBuildingsExistsBuildingInArea,Script/ScriptObjects.cpp,reconstructed,"hex distance; which 1 on the map, 0 not, 2 all"
+S4_Main.exe,0x00483440,LuaBuildingsIsSelected,Script/ScriptObjects.cpp,reconstructed,Buildings.IsSelected(type)
+S4_Main.exe,0x00483560,LuaBuildingsCheckBuildingInhabitants,Script/ScriptObjects.cpp,reconstructed,"every building of (player, type) has role +0x1D"
 S4_Main.exe,0x004844A0,LuaGameLocalPlayer,Script/ScriptObjects.cpp,partial,name inferred; 
 S4_Main.exe,0x00484670,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x004849F0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
@@ -2606,11 +2615,12 @@ S4_Main.exe,0x00485750,LuaGoodsAmount,Script/ScriptObjects.cpp,partial,name infe
 S4_Main.exe,0x00486060,LuaMapSetScreenPos,Script/ScriptTutorial.cpp,done,event 0x13 -> 0x004CAA30
 S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x00486D00,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x00486D00,LuaTutorialClearMarker,Script/ScriptTutorial.cpp,partial,event 0x26E not sent (no marker drawn)
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x00486EF0,LuaTutorialPressButton,Script/ScriptTutorial.cpp,done,Tutorial.PressButton(dialog,control) -> SelectControl
 S4_Main.exe,0x00486F80,Tutorial.DisableExcept,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x004871E0,LuaTutorialSetZoom,Script/ScriptTutorial.cpp,done,event 0x12 (CStateGame: zoom stand-in)
+S4_Main.exe,0x00487310,LuaTutorialDeleteWorldCursor,Script/ScriptTutorial.cpp,partial,0x004BC8C0 not ported (no world cursor)
 S4_Main.exe,0x00487440,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x004875F0,RegisterLuaConstants,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
 S4_Main.exe,0x00487750,RegisterLuaTables,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
@@ -3347,6 +3357,8 @@ S4_Main.exe,0x004AB8A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AB950,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004ABA10,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004ABBA0,InputPlaceAt,Main/InputProcessor.cpp,reconstructed,"handler 5 (0x1DD in state 4): 0x00427610 mode 0, message 5025, then 0x191"
+S4_Main.exe,0x004ABCA0,CInputProcessor::OnDemolishButton,Main/InputProcessor.cpp,reconstructed,"handler 8, event 0x194"
+S4_Main.exe,0x004ABCC0,CInputProcessor::OnDemolishAnswer,Main/InputProcessor.cpp,reconstructed,"handler 9, event 0x195; net 0x138A"
 S4_Main.exe,0x004ABDA0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004ABE50,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004ABF00,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
@@ -3357,7 +3369,7 @@ S4_Main.exe,0x004AC3D0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AC490,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AC550,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AC600,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,"handler 0x1C; groups, buildings not yet"
+S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,groups and flag 0x4000 not yet
 S4_Main.exe,0x004AC9C0,CInputProcessor::SelectBox,Main/InputProcessor.cpp,stand-in,settlers' tile points in the screen rectangle
 S4_Main.exe,0x004ACB20,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AD140,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo calls
@@ -3369,14 +3381,14 @@ S4_Main.exe,0x004AE370,,?class:CGoodDistributionInfo..class:CStateGame,unknown,g
 S4_Main.exe,0x004AEA20,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AEA30,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AEBE0,CInputProcessor::PickByPicture,Main/InputProcessor.cpp,reconstructed,
-S4_Main.exe,0x004AED70,CInputProcessor::PickAt,Main/InputProcessor.cpp,partial,buildings not yet
+S4_Main.exe,0x004AED70,CInputProcessor::PickAt,Main/InputProcessor.cpp,reconstructed,buildings of the moving and fixed layer
 S4_Main.exe,0x004AEFD0,,?class:CStateGame..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004AF1B0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x004AF230,,?class:CEntityEvent..class:CStateGame,unknown,gap
 S4_Main.exe,0x004AF300,,Main/InputProcessor.cpp,partial,"handler 0x11 (event 0x192) in InputOnEvent; panel 0x00A32A28 not yet"
 S4_Main.exe,0x004AF340,ToStateNone,Main/InputProcessor.cpp,partial,"handler 1: state 0, events 0x260 and 0x259"
-S4_Main.exe,0x004AF420,LeavePlacement,Main/InputProcessor.cpp,partial,"state 0, cursor 0, markers and icon layer off, object hidden; selected building +0x58, panel not yet"
-S4_Main.exe,0x004AF560,,?class:CEntityEvent..class:CStateGame,unknown,gap
+S4_Main.exe,0x004AF420,CInputProcessor::LeavePlacement,Main/InputProcessor.cpp,partial,info panel 0x00A32A28 not yet
+S4_Main.exe,0x004AF560,CInputProcessor::Deselect,Main/InputProcessor.cpp,reconstructed,
 S4_Main.exe,0x004AF5F0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AF680,InputUpdateMarkers,Main/InputProcessor.cpp,reconstructed,"steps 4/5/6 kept apart from the state in the port"
 S4_Main.exe,0x004AF740,HoverMarker,Main/InputProcessor.cpp,partial,"no types 0x1F/0x20 (0x00427DD0)"
@@ -3385,7 +3397,7 @@ S4_Main.exe,0x004AFE70,Clamp,Main/InputProcessor.cpp,reconstructed,
 S4_Main.exe,0x004AFE90,RefreshMarkers,Main/InputProcessor.cpp,reconstructed,
 S4_Main.exe,0x004B0240,CInputProcessor::ClearSelection,Main/InputProcessor.cpp,partial,
 S4_Main.exe,0x004B02F0,,StateGame.cpp?,unknown,class=CStateGame callers
-S4_Main.exe,0x004B0320,,StateGame.cpp?,unknown,class=CStateGame range
+S4_Main.exe,0x004B0320,CInputProcessor::UpdateSelectionGui,Main/InputProcessor.cpp,partial,buildings only; the settlers windows not yet
 S4_Main.exe,0x004B0560,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004B0670,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004B0730,,StateGame.cpp?,unknown,class=CStateGame range
@@ -3644,7 +3656,7 @@ S4_Main.exe,0x004B79C0,,?class:CDarkTempleRole..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004B79D0,,?class:CDarkTempleRole..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x004B7A00,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7A60,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
-S4_Main.exe,0x004B7A90,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x004B7A90,BuildingOfPlayer,Main/InputProcessor.cpp,reconstructed,the player's building by id (net messages)
 S4_Main.exe,0x004B7AD0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B10,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B40,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
@@ -6133,7 +6145,8 @@ S4_Main.exe,0x00528A50,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x00528A60,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00528A90,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x00528AA0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x00528AC0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x00528AC0,FillMilitaryWindow,Gui/GameGui.cpp,reconstructed,dialog 0x10
+S4_Main.exe,0x00529560,MilitaryWindowCallback,Gui/GameGui.cpp,partial,tooltips and 0x3F8-0x3FC not yet
 S4_Main.exe,0x0052A3E0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052A3F0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052A420,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6191,7 +6204,8 @@ S4_Main.exe,0x0052F750,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x0052F760,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052F790,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052F7A0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x0052F7C0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x0052F7C0,FillDemolishQuestion,Gui/GameGui.cpp,reconstructed,in DemolishQuestionCallback event 0
+S4_Main.exe,0x0052F840,DemolishQuestionCallback,Gui/GameGui.cpp,partial,tooltips not yet
 S4_Main.exe,0x0052FAB0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052FAC0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052FAF0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6631,8 +6645,8 @@ S4_Main.exe,0x0055F7A0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
 S4_Main.exe,0x0055F7F0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler vtable
 S4_Main.exe,0x0055F810,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
 S4_Main.exe,0x00560554,GameGuiOnEvent,Gui/GameGui.cpp,partial,GUI manager 0x0055F7A0 case 0x263 only
-S4_Main.exe,0x00560940,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
-S4_Main.exe,0x00560960,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
+S4_Main.exe,0x00560940,GameGuiOnEvent 0x25B,Gui/GameGui.cpp,reconstructed,selects the build tab
+S4_Main.exe,0x00560960,CloseBuildMenu,Gui/GameGui.cpp,reconstructed,name inferred
 S4_Main.exe,0x00560AA0,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560C70,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560D90,,Gui/GameGui.cpp,partial,"in GameGuiOnEvent 0x25A: build pages (kind 0x1C) -> dialogs 9 0xB 0xA 0xC 0xD; the other kinds not yet"
@@ -6667,7 +6681,7 @@ S4_Main.exe,0x005634B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x005634D0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00563500,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00563580,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00563590,GameMainCallback,Gui/GameGui.cpp,reconstructed,stand-in
+S4_Main.exe,0x00563590,GameMainCallback,Gui/GameGui.cpp,partial,build tab 0x25E only
 S4_Main.exe,0x005642F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00564300,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00564330,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -6792,9 +6806,9 @@ S4_Main.exe,0x00570640,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00570650,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00570680,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00570690,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x005706B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x005706B0,BuildingPicture,Gui/GameGui.cpp,partial,military types only
 S4_Main.exe,0x00571720,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00571A90,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x00571A90,BuildingName,Gui/GameGui.cpp,partial,military types only
 S4_Main.exe,0x00572190,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572360,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00572370,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -12138,7 +12152,7 @@ GfxEngine.dll,0x18C07D90,SetCameraViewPosition,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E00,SetCameraTriangleSize,?start..end,unknown,gap
 GfxEngine.dll,0x18C07E90,GetRenderHeight,?start..end,unknown,gap
 GfxEngine.dll,0x18C07EE0,IGfxEngine::CreateGuiSurface(desc),GfxEngine.cpp,reconstructed,first free layer
-GfxEngine.dll,0x18C080B0,CreateGuiSurface,GfxEngine.cpp,reconstructed,GUI-only mode
+GfxEngine.dll,0x18C080B0,CreateGuiSurface,GfxEngine.cpp,reconstructed,"GUI-only mode; port: a used layer of another size is made new (findings: the GUI layers)"
 GfxEngine.dll,0x18C08270,DestroyGuiSurface,GfxEngine.cpp,partial,
 GfxEngine.dll,0x18C082F0,BeginWriteToSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C083F0,EndWriteToSurface,?start..end,unknown,gap
@@ -12294,7 +12308,7 @@ GuiEngine2.dll,0x18802D80,IGuiEngine::SetImages,GuiEngine2/GuiEngine.cpp,reconst
 GuiEngine2.dll,0x18802E20,LockOwnerImage,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18802FD0,UnlockOwnerImage,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18803070,EraseOwnerImage,GuiEngine.cpp,reconstructed,
-GuiEngine2.dll,0x188031E0,SetSliderPosition,?start..end,unknown,gap
+GuiEngine2.dll,0x188031E0,IGuiEngine::SetSliderPosition,GuiEngine2/GuiEngine.cpp,partial,scroll bars (types 7 8) not yet
 GuiEngine2.dll,0x18803320,GetSliderPosition,?start..end,unknown,gap
 GuiEngine2.dll,0x188033A0,SelectControl,GuiEngine.cpp,reconstructed,edit focus done | gap
 GuiEngine2.dll,0x188034F0,ResetRadioGroup,GuiEngine.cpp,reconstructed,gap
@@ -12310,7 +12324,7 @@ GuiEngine2.dll,0x188039C0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039D0,,?start..end,unknown,gap
 GuiEngine2.dll,0x188039F0,IGuiEngine::OpenDialog,GuiEngine2/GuiEngine.cpp,reconstructed,status callback open | gap
 GuiEngine2.dll,0x18803C70,DrawDialogs,GuiEngine2/GuiEngine.cpp,reconstructed,gap
-GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,sliders/shaded forms open | gap
+GuiEngine2.dll,0x188040E0,DrawControl,GuiEngine2/GuiEngine.cpp,reconstructed,bars (type 10) in; shaded forms open
 GuiEngine2.dll,0x18804820,DrawControlText,GuiEngine2/GuiEngine.cpp,reconstructed,"edit fields, disabled colour open | gap"
 GuiEngine2.dll,0x18804B60,GuiEngine2_EventProc,GuiEngine2/GuiEngine.cpp,reconstructed,"mouse, repeat timer, tooltip timing, edit keys and cursor; sliders, ext tooltip open | gap"
 GuiEngine2.dll,0x18805FF0,HitTest,GuiEngine2/GuiEngine.cpp,reconstructed, | gap
@@ -12335,7 +12349,7 @@ GuiEngine2.dll,0x188071F0,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807200,,?start..end,unknown,gap
 GuiEngine2.dll,0x18807220,IGuiEngine,?start..end,unknown,gap
 GuiEngine2.dll,0x18807270,~IGuiEngine,?start..end,unknown,gap
-GuiEngine2.dll,0x188072D0,InitShadeTables,?start..end,unknown,gap
+GuiEngine2.dll,0x188072D0,InitBarShades,GuiEngine2/GuiEngine.cpp,reconstructed,the bar shades
 GuiEngine2.dll,0x18807450,Resize,GuiEngine.cpp,partial,status re-evaluation only; sizes -1
 GuiEngine2.dll,0x18807460,SetCtrlStatusCallback,GuiEngine.cpp,reconstructed,
 GuiEngine2.dll,0x18807470,ResizeAll,GuiEngine.cpp,partial,name inferred; see Resize

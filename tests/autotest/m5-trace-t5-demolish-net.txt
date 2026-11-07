@@ -1,0 +1,34 @@
+# Phase 5: Tutorial 5, the small tower and the demolish of the big tower,
+# against .s4ref-out/t5-demolish-trace.txt (tests/autotest/ref-trace-t5-
+# demolish.txt, 13995 ticks): the clicks and the tower's order of
+# m5-trace-t5-tower-net.txt (the reference sent it at 629 as well), then the
+# demolish order of the reference's thumb up: message 5002 for building 0x1AB
+# (427, the big tower), sent at 5049 and run at 5051. The GUI's "Weiter!",
+# the selection and the bomb are not in yet (no net messages, no logic).
+# Host: equal to tick 5600 (2026-11-07).
+timeout 1500
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 628
+net 5025 0x2e 0x00bf0080
+tick 5048
+net 5002 0x1ab 0
+tick 5600
+shot m5-trace-t5-demolish-tick5600
+quit

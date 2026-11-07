@@ -8,7 +8,7 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-06, for the next session)
+## Start here: Phase 5 (updated 2026-11-07, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
@@ -48,26 +48,18 @@ Where it stands (last published: m5.12, tag and release m5.12):
   is a torn read in the reference, not the port. The tutorial waits at "Weiter!" (text
   "Jetzt hat Ihr Steinmetz Zugang zu den Felsen") from at least 200 s after the placement to
   the end; nothing left to find with this input.
-- **Next: the demolish mission** (see 1. below). In s4ref after that "Weiter!": the camera
-  goes to the big tower, text "Wenn Türme und Burgen wieder abgerissen werden müssen ...",
-  "Markieren Sie den Turm!". Click (410, 240) selects it: the building window ("Großer
-  Turm", count 1, the building's picture, the bomb at (175, 268), an arrow, two soldier
-  buttons, the soldiers in the lower boxes with green bars); text "Wenn Sie ein Gebäude
-  markieren, erscheint das jeweilige Kontextmenü ...", "Reissen Sie den großen Turm im Bild
-  ab!". The bomb opens "Gebäude abreissen" with "Wollen Sie dieses Gebäude wirklich
-  abreißen?" and thumb up (44, 482) / thumb down. Screenshots `.s4ref-out/ex-*.png`,
-  `ex2-*.png`, `dm-*.png` (git-ignored). Reference script
-  `tests/autotest/ref-trace-t5-demolish.txt` to `.s4ref-out/t5-demolish-trace.txt`
-  (`tools/ref_trace.sh ... 1000`); recorded 2026-11-07: 13995 ticks; the tower order at 629/631 as in the
-  first reference (so the port's placement click at tick 628); the demolish order is
-  **message 5002, wparam 0x1AB (the big tower, entity 427), sent at 5049, run at 5051**. At
-  5051 the original kills 428 (type 1/69, the door settler), posts AI event 21 for the
-  soldiers 429-433 and the tiling's events 12 for the freed tiles. In the shots right after
-  it the tower is gone at once, its five soldiers stand on the bare ground with a stone
-  pile, and the next text is "Sie können auch mit Pionieren neues Land einnehmen." with
-  "Weiter!". The GUI clicks before 5049 ("Weiter!", select, bomb, thumb) have no net
-  messages; their ticks are not in the trace (the Lua step after "Weiter!" may be: look for
-  the script's lines between 3000 and 5049 first).
+- The demolish mission (2026-11-07): reference `.s4ref-out/t5-demolish-trace.txt`
+  (`tests/autotest/ref-trace-t5-demolish.txt`, 13995 ticks, the tower order at 629/631, the
+  demolish order **message 5002 (0x138A), wparam 0x1AB = entity 427, sent 5049, run 5051**),
+  port `m5-trace-t5-demolish.txt`: the tower clicks, "Weiter!", the tower selected with a map
+  click, the building window (dialog 0x10), the bomb, the question (dialog 0x2B), thumb up;
+  host: all 5600 ticks line- and seed-equal, and the shots match `dm-1.png` to `dm-3.png`
+  (the window, the question, the tower gone, the soldiers and the stones, the build menu
+  back, "Sie können auch mit Pionieren neues Land einnehmen."). `m5-trace-t5-demolish-net.txt`
+  sends the order by `net` (the PowerBook's tick-exact check). Findings "The demolish", "The
+  building window and the demolish through the GUI".
+- **Next**: Tutorial 5's next step (the pioneers, "Weiter!" at about 5060), against a longer
+  stretch of the same reference (13995 ticks); see 1. below.
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -103,17 +95,15 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **The demolish mission** (Tutorial 5 equal to 21000 with the tower; the start section
-   has what s4ref shows). Steps, each against `.s4ref-out/t5-demolish-trace.txt`:
-   a) a port script `m5-trace-t5-demolish.txt` = `m5-trace-t5-tower-21k.txt`'s clicks (check
-      the placement tick in this reference first) plus "Weiter!" and the clicks at the
-      reference's ticks (`tools/trace_events.py`, the net messages' ticks); b) the text and
-      camera after "Weiter!" (Lua: the tutorial's next step); c) selecting a building with a
-      click (the GUI's map click on a building, the selection, the building window for a
-      military building: name, picture, bomb, soldiers); d) the bomb's question page and the
-      thumb up sending the demolish order (net message; its number from the reference);
-      e) the demolish in the logic (the soldiers out, the building's end, the territory kept,
-      the materials). Left from the stones: type 0x29 placed with stage 0 (the pool's header, not reproduced), the
+1. **Tutorial 5 after the demolish** (equal to 5600 with the demolish through the GUI; the
+   reference runs to 13995): the pioneers step next. Left from the demolish: the enemy check
+   before it (0x00433290 / 0x0051CDB0, logged "unported"), the window's tooltips, the
+   soldier buttons' events (0x3F8-0x3FC, 0x1BB/0x1BC), the health bars' real values (100 for
+   all now), the windows of the other roles (+0x58, "the window of building ... unported"),
+   the building pictures and names of non-military types (0x005706B0, 0x00571A90), the
+   window's scroll arrows, the flag on the building picture (player flag), the original's
+   GUI layer surfaces in game mode (findings "The building window ...": the port makes a new
+   surface for a dialog of another size). Left from the stones: type 0x29 placed with stage 0 (the pool's header, not reproduced), the
    AI events of the tiling (12-15). Left from the tower's soldier: sending a soldier out (0x004332C0's
    0x00434680, 0x004335C0, 0x004337C0, 0x004336F0, and the enemy check 0x0051CDB0 with its
    count grid 0x00820324), the soldier at the door (0x00455B50, building +0x10), the damage
@@ -138,8 +128,8 @@ Next, in this order:
    refresh after a change (the panel 0x00A32A28's refresh, event 0x25C), the hover
    counters of pages 1-4, the tooltips, the sector button, the player flag 0x007D19DC,
    s4ref's 0 counts on Tutorial 5's page 4 (the port counts the map's buildings),
-   Tutorial.SetMarker/ClearMarker/SetWorldCursor, Buildings.Amount (0x00482F80 ->
-   BuildingCount), the zoom (Tutorial.SetZoom 17).
+   Tutorial.SetMarker/SetWorldCursor (drawn; ClearMarker and DeleteWorldCursor are empty
+   stand-ins), the zoom (Tutorial.SetZoom 17).
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).

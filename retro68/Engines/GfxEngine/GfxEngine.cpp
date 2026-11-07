@@ -251,8 +251,21 @@ int IGfxEngine::CreateGuiSurface(int layer, GFX_ENGINE_GUI_SURFACE_DESCRIPTION *
     if (layer < 0 || layer >= kLayers || gDirectDraw == NULL)
         return -1;
     gui = &gLayer[layer];
-    if (gui->surface != NULL)
-        return -1;
+    if (gui->surface != NULL) {
+        // Port: the original refuses a used layer (-1) with separate GUI
+        // surfaces (render configuration +2, 0x18C38FCA) and only moves it
+        // without (S4_Main clears +2 with a game running, 0x004EC2D4).
+        // In s4ref a bigger dialog on the layer shows whole (the military
+        // window, dialog 0x10, after the build menu on layer 2), so the
+        // port moves a layer of the same size and makes a new surface for
+        // another size (the old one would be drawn past its end).
+        if (gui->rect.right - gui->rect.left == description->right - description->left &&
+            gui->rect.bottom - gui->rect.top == description->bottom - description->top) {
+            SetGuiSurfacePosition(layer, description->left, description->top);
+            return layer;
+        }
+        DestroyGuiSurface(layer);
+    }
     memset(&desc, 0, sizeof(desc));
     desc.dwSize = sizeof(desc);
     desc.dwFlags = DDSD_CAPS | DDSD_WIDTH | DDSD_HEIGHT;

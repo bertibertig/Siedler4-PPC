@@ -70,7 +70,8 @@ const SBuildDialog kBuildDialogs[kBuildPages] = {
     {0xC, kPage3, 0x233, 0x221}, {0xD, kPage4, 0x211, 0x1F9}};
 
 SBuildPage gBuildPage;                 // 0x00793FA8
-int gBuildDialog = -1;                 // the GUI manager's +0x1C: the open build dialog
+int gBuildDialog = -1;                 // the GUI manager's +0x1C: the open build or object dialog
+int gTabDialog = -1;                   // +0x28: the main panel's tab dialog (3 the build pages)
 bool gUpdating;                        // 0x00A1820C (0x00A18218 and the like for the other pages)
 
 void Send(unsigned int type, unsigned int wParam, unsigned int lParam)
@@ -245,6 +246,7 @@ void ShowBasicBuildPage()
     gBuildPage.sector = false;
     SetPageTypes(0);
     gBuildDialog = kBuildMenu;
+    gTabDialog = kPageDialog;
     FillBuildPage(gBuildPage, true, false);
 }
 
@@ -286,8 +288,255 @@ bool BuildPagesCallback(int event, int control, int)
     return true;
 }
 
-bool GameMainCallback(int, int, int)
+namespace {
+
+// The selected military building's window (dialog 0x10) and the
+// demolish question (dialog 0x2B).
+enum { kMilitaryDialog = 0x10, kDemolishDialog = 0x2B, kCtrlBuildTab = 0x25E };
+
+// 0x005FA3E4 / 0x005FA434: per soldier entry its picture button and its
+// health bar, top places and ground places.
+const short kTopSoldierControls[kMilitaryWindowSoldiers][2] = {
+    {0x3E9, 0x3D3}, {0x3EA, 0x3D4}, {0x3EB, 0x3D5}, {0x3EC, 0x3D6}, {0x3ED, 0x3D7},
+    {0x3EE, 0x3D8}, {0x3EF, 0x3D9}, {0x3F0, 0x3DA}, {0x3F1, 0x3DB}, {0x3F2, 0x3DC}};
+const short kGroundSoldierControls[kMilitaryWindowSoldiers][2] = {
+    {0x3F3, 0x3DD}, {0x3F4, 0x3DE}, {0x3F5, 0x3DF}, {0x3F6, 0x3E0}, {0x3F7, 0x3E1},
+    {0x3F8, 0x3E2}, {0x3F9, 0x3E3}, {0x3FA, 0x3E4}, {0x3FB, 0x3E5}, {0x3FC, 0x3E6}};
+
+// 0x005FA000 (200 bytes per tribe, 0x14 per kind): a soldier kind's
+// pictures (normal, pressed) and tooltips. Kinds: settler types 0x1D-0x22
+// (swordsmen and bowmen 1-3), 0x26/0x29, 0x27/0x2A, 0x28/0x2B (the tribes'
+// special soldiers 1-3) and 0x2C.
+struct SSoldierPicture {
+    short image, pressed, tooltip, tooltip2;
+};
+const SSoldierPicture kSoldierPictures[5][10] = {
+    {{0x280, 0x27F, 0x547, 0x548}, {0x27D, 0x28C, 0x549, 0x54A}, {0x27B, 0x27C, 0x54B, 0x54C},
+     {0x284, 0x285, 0x535, 0x536}, {0x283, 0x282, 0x537, 0x538}, {0x287, 0x281, 0x539, 0x53A},
+     {0x27A, 0x288, 0x53D, 0x53E}, {0x28D, 0x27E, 0x53F, 0x540}, {0x28B, 0x28A, 0x541, 0x542},
+     {0x289, 0x286, 0x545, 0x546}},
+    {{0x28D, 0x28E, 0x547, 0x548}, {0x28B, 0x28C, 0x549, 0x54A}, {0x29C, 0x28A, 0x54B, 0x54C},
+     {0x29B, 0x289, 0x535, 0x536}, {0x299, 0x29A, 0x537, 0x538}, {0x297, 0x298, 0x539, 0x53A},
+     {0x293, 0x294, 0x529, 0x52A}, {0x291, 0x292, 0x52B, 0x52C}, {0x28F, 0x290, 0x52D, 0x52E},
+     {0x295, 0x296, 0x545, 0x546}},
+    {{0x28D, 0x28E, 0x547, 0x548}, {0x28B, 0x28C, 0x549, 0x54A}, {0x29C, 0x28A, 0x54B, 0x54C},
+     {0x29B, 0x289, 0x535, 0x536}, {0x299, 0x29A, 0x537, 0x538}, {0x297, 0x298, 0x539, 0x53A},
+     {0x293, 0x294, 0x52F, 0x530}, {0x291, 0x292, 0x531, 0x532}, {0x28F, 0x290, 0x533, 0x534},
+     {0x295, 0x296, 0x545, 0x546}},
+    {},
+    {{0x2E3, 0x2E2, 0x547, 0x548}, {0x2E6, 0x2E5, 0x549, 0x54A}, {0x2E9, 0x2E8, 0x54B, 0x54C},
+     {0x285, 0x284, 0x535, 0x536}, {0x288, 0x287, 0x537, 0x538}, {0x28B, 0x28A, 0x539, 0x53A},
+     {0x2D6, 0x2D5, 0xF4, 0xF5}, {0x2D9, 0x2D8, 0xF6, 0xF7}, {0x2DC, 0x2DB, 0xF8, 0xF9},
+     {0x2B2, 0x2B1, 0x545, 0x546}}};
+
+int SoldierPictureKind(int type)
 {
+    if (type >= 0x1D && type <= 0x22)
+        return type - 0x1D;
+    switch (type) {
+    case 0x26: case 0x29: return 6;
+    case 0x27: case 0x2A: return 7;
+    case 0x28: case 0x2B: return 8;
+    case 0x2C: return 9;
+    }
+    return -1;
+}
+
+// 0x005706B0 (the military types only): a building's picture for the
+// tribe. Port: the other types are not in yet (0).
+int BuildingPicture(int tribe, int type)
+{
+    static const short kPictures[3][4] = {
+        // Romans and the rest, Vikings, Mayas, Trojans
+        {0x37E, 0x368, 0x374, 0x391},  // 0x2E small tower
+        {0x397, 0x38C, 0x393, 0x38F},  // 0x2F big tower
+        {0x398, 0x38D, 0x397, 0x383},  // 0x30 castle
+    };
+    if (type < 0x2E || type > 0x30)
+        return 0;
+    int column = tribe == 1 ? 1 : tribe == 2 ? 2 : tribe == 4 ? 3 : 0;
+    return kPictures[type - 0x2E][column];
+}
+
+// 0x00571A90 (the military types only): a building's name.
+const char *BuildingName(int type)
+{
+    int id = type == 0x2E ? 0x442 : type == 0x2F ? 0x43E : type == 0x30 ? 0x3AE : 0;
+    return id != 0 && g_pStringEngine != NULL ? g_pStringEngine->GetString(id) : "";
+}
+
+const SMilitaryWindow *gMilitaryWindow;
+int gWindowTribe;                      // 0x00A094E0: the local player's tribe
+
+// 0x00528AC0's soldier entry: 0xFE a place wanted (picture 0x9E), 0xFF a
+// soldier called (0x9F), else the soldier's picture and tooltip.
+void ShowSoldierEntry(const short *controls, const unsigned char *entry)
+{
+    int type = entry[0];
+
+    if (type == 0xFE || type == 0xFF) {
+        g_pGuiEngine->SetImages(kMilitaryDialog, controls[0], type == 0xFE ? 0x9E : 0x9F, 0);
+    } else if (type > 0 && type < 0x80) {
+        int kind = SoldierPictureKind(type);
+        if (kind >= 0 && gWindowTribe >= 0 && gWindowTribe < 5) {
+            const SSoldierPicture &picture = kSoldierPictures[gWindowTribe][kind];
+            g_pGuiEngine->SetImages(kMilitaryDialog, controls[0], picture.image, picture.pressed);
+            g_pGuiEngine->SetTooltipID(kMilitaryDialog, controls[0], picture.tooltip, picture.tooltip2);
+        }
+    }
+    g_pGuiEngine->SetSliderPosition(kMilitaryDialog, controls[1], (signed char)entry[1]);
+    g_pGuiEngine->SetControlVisibility(kMilitaryDialog, controls[0], type != 0);
+    g_pGuiEngine->SetControlVisibility(kMilitaryDialog, controls[1], type != 0 && type < 0x80);
+}
+
+// 0x00528AC0: the window from the building's data (0x00794250): the
+// picture, the name, the counts (finished, "+n" sites), the work button
+// (0x3CC, shown with +0x0B, pressed when not working) and the soldiers.
+void FillMilitaryWindow()
+{
+    const SMilitaryWindow *window = gMilitaryWindow;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || window == NULL)
+        return;
+    g_pGuiEngine->SetImages(kMilitaryDialog, 0x3D0, BuildingPicture(gWindowTribe, window->type), 0);
+    g_pGuiEngine->SetText(kMilitaryDialog, 0x3CD, BuildingName(window->type));
+    sprintf(text, "%u", (unsigned int)window->finished);
+    g_pGuiEngine->SetText(kMilitaryDialog, 0x3CE, text);
+    if ((signed char)window->sites > 0) {
+        sprintf(text, "+%u", (unsigned int)window->sites);
+        g_pGuiEngine->SetText(kMilitaryDialog, 0x3CF, text);
+        g_pGuiEngine->SetControlVisibility(kMilitaryDialog, 0x3CF, true);
+    } else {
+        g_pGuiEngine->SetControlVisibility(kMilitaryDialog, 0x3CF, false);
+    }
+    g_pGuiEngine->SelectControl(kMilitaryDialog, 0x3CC, !window->working);
+    g_pGuiEngine->SetControlVisibility(kMilitaryDialog, 0x3CC, window->unknown0B != 0);
+    for (int i = 0; i < kMilitaryWindowSoldiers; ++i) {
+        ShowSoldierEntry(kTopSoldierControls[i], window->top[i]);
+        ShowSoldierEntry(kGroundSoldierControls[i], window->ground[i]);
+    }
+}
+
+// 0x00529560 (dialog 0x10): the next building of the type (0x3CA, event
+// 0x198), the bomb (0x3CB, 0x194), work on/off (0x3CC, 0x196), the
+// soldiers out (999 0x1BB, 1000 0x1BC -1; 0x3E9-0x3F2 top and 0x3F3-
+// 0x3F7 ground ones 0x1BC). Not yet: the tooltips (8, 9).
+bool MilitaryWindowCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gWindowTribe = PlayerTribe(g_nLocalPlayer);
+        FillMilitaryWindow();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+
+        if (id == 0x3CA) {
+            Send(0x198, 0, 0);
+        } else if (id == 0x3CB) {
+            Send(0x194, 0, 0);
+        } else if (id == 0x3CC) {
+            Send(0x196, 0, (control >> 16) & 1 ? 0 : 1);
+        } else if (id == 999) {
+            Send(0x1BB, 0, 0xFFFFFFFF);
+        } else if (id == 1000) {
+            Send(0x1BC, 0, 0xFFFFFFFF);
+        } else if (id >= 0x3E9 && id <= 0x3F2) {
+            Send(0x1BC, 1, (unsigned int)(id - 0x3E9));
+        } else if (id >= 0x3F3 && id <= 0x3F7) {
+            Send(0x1BC, 0, (unsigned int)(id - 0x3F3));
+        } else if (id >= 0x3F8 && id <= 0x3FC) {
+            S4Log("unported: military window control 0x%X (0x00529560)", id);
+        } else {
+            break;
+        }
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+const SDemolishQuestion *gDemolishQuestion;
+
+// 0x0052F840 (dialog 0x2B): the question's text (0x706: 0x7B3, or 0x9F6
+// for the last military building) and title (0x704: 0x58D) at the start
+// (0x0052F7C0); thumb up (0x707) and down (0x708) answer with 0x195.
+// Not yet: the tooltips (8, 9).
+bool DemolishQuestionCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        if (g_pStringEngine != NULL && g_pGuiEngine != NULL) {
+            bool last = gDemolishQuestion != NULL && gDemolishQuestion->lastMilitary == 1;
+            g_pGuiEngine->SetText(kDemolishDialog, 0x706, g_pStringEngine->GetString(last ? 0x9F6 : 0x7B3));
+            g_pGuiEngine->SetText(kDemolishDialog, 0x704, g_pStringEngine->GetString(0x58D));
+        }
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3:
+        if ((control & 0xFFFF) == 0x707)
+            Send(0x195, 1, 0);
+        else if ((control & 0xFFFF) == 0x708)
+            Send(0x195, 0, 0);
+        else
+            break;
+        PlayGuiSound(2);
+        break;
+    }
+    return true;
+}
+
+// 0x00560960: before an object dialog the build menu goes: the input
+// state machine's 0x1CC, 0x260, the build tab let go, the object (+0x1C)
+// and tab (+0x28) dialogs closed.
+void CloseBuildMenu()
+{
+    Send(0x1CC, 0, 0);
+    Send(0x260, 0, 0);
+    g_pGuiEngine->ResetRadioGroup(0, kCtrlBuildTab);
+    if (gBuildDialog != -1) {
+        g_pGuiEngine->CloseDialog(gBuildDialog);
+        gBuildDialog = -1;
+    }
+    if (gTabDialog != -1) {
+        g_pGuiEngine->CloseDialog(gTabDialog);
+        gTabDialog = -1;
+    }
+}
+
+}  // namespace
+
+// 0x00563590 (dialog 0, the main panel), so far the build tab (0x25E):
+// unless open, the selection ends (0x192), 0x1CC and 0x260, the open tab
+// closes (0x005634D0) and the build pages open (dialog 3). Not yet: the
+// other tabs (0x25F-0x261) and buttons, the sounds' hover.
+bool GameMainCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL || g_pGuiEngine == NULL)
+        return false;
+    if (event == 3 && (control & 0xFFFF) == kCtrlBuildTab && gTabDialog != kPageDialog) {
+        PlayGuiSound(1);
+        Send(0x192, 0, 0);
+        Send(0x1CC, 0, 0);
+        Send(0x260, 0, 0);
+        if (gTabDialog != -1) {
+            g_pGuiEngine->CloseDialog(gTabDialog);
+            gTabDialog = -1;
+        }
+        g_pGuiEngine->OpenDialog(kPageDialog, BuildPagesCallback);
+        gTabDialog = kPageDialog;
+    }
     return true;
 }
 
@@ -338,27 +587,59 @@ bool GameGuiOnEvent(CEvn_Event &event)
         }
         break;
     case 0x25A: {
-        // 0x00560D90, a build page (kind 0x1C): its dialog instead of the
-        // open one. Not yet: the other kinds (the object dialogs).
+        // 0x00560D90: the open object dialog (+0x1C) closes, then by the
+        // data's kind: a build page (0x1C) its dialog, a military building
+        // (4) the build menu goes (0x00560960) and dialog 0x10 opens, the
+        // demolish question (10) dialog 0x2B. Not yet: the other kinds.
         const SBuildPage *page = (const SBuildPage *)event.m_event.position;
 
         if (page == NULL || g_pGuiEngine == NULL)
             return true;
-        if (page->kind != kBuildPageKind || page->page < 0 || page->page >= kBuildPages) {
+        if (page->kind != kBuildPageKind && page->kind != kMilitaryWindowKind &&
+            page->kind != kDemolishQuestionKind) {
             S4Log("unported: GUI manager event 0x25A kind %d (0x00560D90)", page->kind);
             return true;
         }
-        if (gBuildDialog != -1)
+        if (page->kind == kBuildPageKind && (page->page < 0 || page->page >= kBuildPages))
+            return true;
+        if (gBuildDialog != -1) {
             g_pGuiEngine->CloseDialog(gBuildDialog);
-        gBuildDialog = kBuildDialogs[page->page].dialog;
-        g_pGuiEngine->OpenDialog(gBuildDialog, BuildDialogCallback(page->page));
+            gBuildDialog = -1;
+        }
+        if (page->kind == kMilitaryWindowKind) {
+            gMilitaryWindow = (const SMilitaryWindow *)event.m_event.position;
+            CloseBuildMenu();
+            gBuildDialog = kMilitaryDialog;
+            g_pGuiEngine->OpenDialog(kMilitaryDialog, MilitaryWindowCallback);
+        } else if (page->kind == kDemolishQuestionKind) {
+            gDemolishQuestion = (const SDemolishQuestion *)event.m_event.position;
+            gBuildDialog = kDemolishDialog;
+            g_pGuiEngine->OpenDialog(kDemolishDialog, DemolishQuestionCallback);
+        } else {
+            gBuildDialog = kBuildDialogs[page->page].dialog;
+            g_pGuiEngine->OpenDialog(gBuildDialog, BuildDialogCallback(page->page));
+        }
         return true;
     }
-    case 0x25C:
-        // 0x005618F0: the open page's numbers again.
-        if (gBuildDialog != -1)
-            UpdatePageLabels(gBuildPage.page);
+    case 0x25B:
+        // 0x00560940: the build tab again (the main panel's 0x25E).
+        if (g_pGuiEngine != NULL)
+            g_pGuiEngine->SelectControl(0, kCtrlBuildTab, true);
         return true;
+    case 0x25C: {
+        // 0x005618F0: the open object dialog's data again, by its kind.
+        const SBuildPage *page = (const SBuildPage *)event.m_event.position;
+
+        if (gBuildDialog == -1 || page == NULL)
+            return true;
+        if (page->kind == kMilitaryWindowKind) {
+            gMilitaryWindow = (const SMilitaryWindow *)event.m_event.position;
+            FillMilitaryWindow();
+        } else {
+            UpdatePageLabels(gBuildPage.page);
+        }
+        return true;
+    }
     case 0x263:
         if (g_pGuiEngine == NULL || g_pStringEngine == NULL)
             return true;

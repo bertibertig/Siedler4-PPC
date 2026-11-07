@@ -11,6 +11,7 @@
 #include "MapObjects/Settler/SoldierRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "MapObjects/Settler/WorkerRoles.h"
+#include "MapObjects/Settler/JobInfo.h"
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
@@ -140,6 +141,37 @@ unsigned int CallSoldier(unsigned short buildingId, int type, unsigned int radiu
 unsigned int CallDoorSoldier(unsigned short, int)
 {
     return 0;
+}
+
+bool PlaceSettlerNear(unsigned int id, int x, int y)
+{
+    int dx, dy;
+
+    for (int entry = 0; entry < 1000 && SpiralOffset(entry, dx, dy); ++entry) {
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        unsigned int position = ty << 16 | tx;
+        if (g_pMovingLayer[ty * (unsigned int)g_nMapSize + tx] != 0 || GroundSectorOf(position) == 0)
+            continue;
+        g_pMovingLayer[ty * (unsigned int)g_nMapSize + tx] = (unsigned short)id;
+        CSettler *settler = SettlerOf(id);
+        settler->m_nPosition = position;
+        settler->SetJob(GetJobList(settler->m_nOwner & 0xF, settler->m_nType), settler->m_nType);
+        return true;
+    }
+    return false;
+}
+
+// Not yet: a settler without a class: its sector's lists and counts
+// (0x0049A7E0, 0x0049A910), the player's counts (0x004558A0), the
+// selected settler (0x00629BC8).
+void RemoveSettler(CSettler *settler)
+{
+    if (settler->m_nType < 0x43 && (settler->m_nFlags & 0xF) != 0)
+        UnlistSoldier(settler);
+    --gSettlers;
 }
 
 // 0x00455E70. It runs before the settler gets its slot: the carrier's

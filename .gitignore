@@ -36,5 +36,8 @@
 /.host-out/
 __pycache__/
 S4TRACE.txt
+# Ad-hoc test run output and comparison shots in the root
+/OUT-*
+/tut-*
 # Host autotest shots without a .bmp path: game screenshots
 /m5-*

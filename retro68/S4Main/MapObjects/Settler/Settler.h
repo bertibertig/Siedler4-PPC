@@ -31,6 +31,9 @@ public:
     ~CSettler();
     SGfxObjectInfo *GetGfxInfo();      // 0x004540A0
     void LogicUpdate();                // 0x00454510
+    // vtable +0x10 (0x004539D0), from KillEntity: off the map and its logic
+    // update, out of the settler manager.
+    void OnKilled();
     void SetEvent(const SEntityEvent &event);  // 0x00471130
     // 0x00470CD0: the queued events to the role; true when the last one
     // was not taken (the role's update is skipped then).
@@ -96,6 +99,12 @@ unsigned int CallDoorSoldier(unsigned short building, int settlerClass);
 // 0x00455E70, the roles reconstructed so far; NULL for the others. It may
 // draw from the random generator (the carrier's constructor).
 ISettlerRole *MakeSettlerRole(int tribe, int type);
+// 0x00455660: settler id onto the free tile nearest (x, y) (the first 1000
+// of the spiral: no moving entity, a ground sector), with its type's job
+// list; false when there is none.
+bool PlaceSettlerNear(unsigned int id, int x, int y);
+// 0x00455570: a killed settler leaves the settler manager.
+void RemoveSettler(CSettler *settler);
 // 0x00455420: a building's door at (x, y); its id or 0.
 int AddDoor(int x, int y, int player);
 // 0x00455370: count settlers on the free tiles nearest (x, y).
