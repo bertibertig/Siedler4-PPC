@@ -10,7 +10,7 @@
 //
 // Not yet: the goods offered by the buildings' output piles and the storages
 // (0x0049D980, 0x0049B360, the storage list +0x1CC), the specialists'
-// requests (0x0049BF80, +0x2A4), the settlers' strike (0x004A1190), the
+// way back to carriers (0x0049BF80's negative requests), the settlers' strike (0x004A1190), the
 // player's changes to the priorities and the distribution, saving and
 // loading (0x00498070).
 #ifndef S4MAIN_ECONOMY_ECOSECTOR_H
@@ -65,6 +65,12 @@ public:
     void RequestStartWorkers();
     // 0x0049C3F0: one worker per type from the requests.
     void UpdateWorkers();
+    // 0x0049BF00: the player's order of specialists (the settler menu,
+    // network message 5039): type's request changes by delta.
+    void ChangeSpecialistRequest(int type, int delta);
+    // 0x0049BF80: the specialists from the requests, as many as carriers
+    // and tools allow.
+    void UpdateSpecialists();
     // 0x004A0F30: other's lists and counts join this sector.
     void TakeOver(CEcoSector &other);
     // 0x0049C6E0: building id asks for one more good (an input pile with
@@ -104,6 +110,7 @@ private:
     unsigned short m_settlerCount[0x43];      // +0x24
     unsigned short m_settlerHead[0x43];       // +0xAA
     unsigned short m_pileHead[0x2B];          // +0x130
+    signed char m_specialistRequest[5];       // +0x2A4: by kSpecialists
     signed char m_workerRequest[2];           // +0x2A9
     unsigned short m_stock[0x2B];             // +0x2AC
     std::deque<unsigned short> m_requests[0x2B];  // +0x18C: per good the buildings that asked
@@ -128,6 +135,8 @@ CEcoSector *EcoSectorAt(unsigned int position);
 // The sector at position when it is player's (the check all the settlers'
 // functions do), NULL otherwise.
 CEcoSector *EcoSectorOfPlayer(unsigned int position, int player);
+// 0x004B7B40: sector number when it is player's, NULL otherwise.
+CEcoSector *EcoSectorNumber(int sector, int player);
 // 0x004A09C0 (0x004A0C80, 0x004A0040): a new sector of player, its number.
 int EcoSectorCreate(int player);
 // 0x004A0C70 (0x004A0D10)

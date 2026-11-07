@@ -301,7 +301,6 @@ void LogicTick()
     // CInputProcessor's update 0x004AAA80
     InputUpdateMarkers();
     InputRunNetMessages(gTick);
-    InputRunMessages();
     MapObjectsLogicUpdate();
     EcoSectorsUpdate();
     UpdateGround();

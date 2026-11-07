@@ -10,6 +10,7 @@
 #include "ExeData.h"
 #include "S4Main.h"
 #include "MapObjects/MapObjectMgr.h"
+#include "Main/InputProcessor.h"
 #include "MapObjects/Animal/AnimalMgr.h"
 #include "MapObjects/Settler/JobInfo.h"
 #include "Pathing/Walking.h"
@@ -271,6 +272,8 @@ void KillEntity(unsigned int id)
     flags = (flags & 0x1000000) == 0 ? flags & ~0x100000u : flags | 0x100000;
     entity->m_nFlags = (flags & 0xFCFFFFFF) | 0x4000000;
     BlockListRemove(entity);
+    if ((entity->m_nFlags & 0x600) != 0)
+        InputDeselectEntity(id);
     entity->OnKilled();
     gKilled[(gUpdateSlot - 1) & 0x1F].push_back((unsigned short)id);
 }

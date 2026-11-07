@@ -58,8 +58,18 @@ Where it stands (last published: m5.12, tag and release m5.12):
   back, "Sie können auch mit Pionieren neues Land einnehmen."). `m5-trace-t5-demolish-net.txt`
   sends the order by `net` (the PowerBook's tick-exact check). Findings "The demolish", "The
   building window and the demolish through the GUI".
-- **Next**: Tutorial 5's next step (the pioneers, "Weiter!" at about 5060), against a longer
-  stretch of the same reference (13995 ticks); see 1. below.
+- The pioneers (2026-11-07): reference `.s4ref-out/t5-pioneers-trace.txt`
+  (`tests/autotest/ref-trace-t5-pioneers.txt`, 13994 ticks: the demolish mission, "Weiter!",
+  the figures tab, the settler production page, 3 x 5 pioneers, the pioneers sent to the world
+  cursor (137, 167)), port `m5-trace-t5-pioneers-net.txt` (the orders by `net`: 5039 three
+  times, 5014 at 6210; the GUI only where the Lua script needs it): host, all 13990 ticks
+  line- and seed-equal (the pioneers claim the land, step 19 adds the swordsman at 12748, the
+  tutorial at step 20 "Bauen Sie einen kleinen Turm"). In: the specialists' requests
+  (0x0049BF00/0x0049BF80), CPioneerRole, the order 5014 through the network delay, a killed
+  entity out of the selection, the player's settler table 0x0072CDD8, `Settlers.Amount`,
+  `Settlers.IsSelected`, `Settlers.AmountInArea`, `Game.IsAreaOwned`; findings "The pioneers".
+- **Next**: Tutorial 5's step 20 (the small tower at (152, 151) in the pioneers' land) against
+  a new reference; the pioneers' GUI (below, 1.).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -95,8 +105,16 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
-1. **Tutorial 5 after the demolish** (equal to 5600 with the demolish through the GUI; the
-   reference runs to 13995): the pioneers step next. Left from the demolish: the enemy check
+1. **Tutorial 5 after the pioneers** (equal to 13990 with the orders by message): the
+   pioneers' GUI: the figures tab 0x25F (dialog 4, callback 0x0056E9E0), 0x2E9 -> event 0x1AF
+   -> FSM handler 0x2E (the page's data 0x00794108, fill 0x00457620) and 0x25A kind 0x1E ->
+   dialog 0x1E (callback 0x00567D90, fill 0x00567CC0/0x00567A40), the 0x25C refresh, the
+   arrows -> 5039, the right click -> 5014, then a GUI port script mirroring
+   `ref-trace-t5-pioneers.txt`; Tutorial.SetWorldCursor (0x004BC880). Left from the
+   pioneers: negative specialist requests (back to carriers), the pioneer events 0x18/0x19,
+   ships (0x00452E80, 0x0046C610), the save game of the role, the statistics of the player's
+   settler counts (0x004B9020/0x004B90B0), the ChangeType parts +0x21 and the role +0x48 ==
+   0x13. Left from the demolish: the enemy check
    before it (0x00433290 / 0x0051CDB0, logged "unported"), the window's tooltips, the
    soldier buttons' events (0x3F8-0x3FC, 0x1BB/0x1BC), the health bars' real values (100 for
    all now), the windows of the other roles (+0x58, "the window of building ... unported"),

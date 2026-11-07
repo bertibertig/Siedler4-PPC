@@ -29,6 +29,7 @@ public:
     void ChangeToWorker(CSettler &settler, bool list);
     void GoBack(CSettler &settler);                // 0x00445DF0
     void SetSlot(int slot, unsigned short id);     // +0x50, 0x004465E0
+    int WorkerType() const { return m_nWorkerType; }  // +0x70, 0x004466B0
     bool SetWorkerType(int type);                  // +0x74, 0x004466A0
 
     unsigned short m_nPile;            // +0x14: the pile it takes from

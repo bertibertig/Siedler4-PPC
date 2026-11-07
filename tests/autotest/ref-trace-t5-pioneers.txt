@@ -1,0 +1,97 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 as in ref-trace-t5-demolish.txt (the
+# small tower, the big tower demolished through its window), then the pioneers: "Weiter!"
+# opens the settler production menu (step 13), the pioneer (133, 405), three times +5
+# (100, 543), ~60 s until 15 pioneers (they come selected), the camera by keys to the world
+# cursor (137, 167) at screen (753, 302), a right click sends them there; they take land
+# ("Die erste Etappe waere geschafft!"). Run with 1000 seconds of trace.
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 130 285
+wait 2
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 1
+click 573 358
+wait 300
+click 232 577
+wait 5
+click 410 240
+wait 5
+shot dm-1.png
+click 175 268
+wait 3
+shot dm-2.png
+click 44 482
+wait 3
+shot dm-2b.png
+wait 5
+click 232 577
+wait 3
+shot px-1.png
+click 133 405
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 60
+shot px-4.png
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+wait 2
+shot px-9.png
+click 753 302 3
+wait 40
+shot px-10.png
+wait 90
+shot px-11.png
+wait 120
+shot px-12.png

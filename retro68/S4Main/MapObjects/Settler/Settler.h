@@ -54,8 +54,7 @@ public:
     // Init (not while the current role is running).
     void ReplaceRole(ISettlerRole *role);
     // 0x00453C50: the settler becomes type: with a new role, its default
-    // list when assign, into its sector's list when list. Not yet: the
-    // player's settler counts (0x004558A0, 0x00455860), +0x21.
+    // list when assign, into its sector's list when list. Not yet: +0x21.
     void ChangeType(int type, bool assign, bool list);
     // 0x00479FF0: the step's progress down by amount (0xFF counts as 256).
     void ProgressDown(unsigned int amount);
@@ -105,6 +104,11 @@ ISettlerRole *MakeSettlerRole(int tribe, int type);
 bool PlaceSettlerNear(unsigned int id, int x, int y);
 // 0x00455570: a killed settler leaves the settler manager.
 void RemoveSettler(CSettler *settler);
+// The player's settlers per type (0x0072CDD8, the manager's +0x988):
+// 0x00455860 one more, 0x004558A0 one less (not below 0).
+void PlayerSettlerAdded(int player, int type);
+void PlayerSettlerRemoved(int player, int type);
+int PlayerSettlers(int player, int type);
 // 0x00455420: a building's door at (x, y); its id or 0.
 int AddDoor(int x, int y, int player);
 // 0x00455370: count settlers on the free tiles nearest (x, y).
@@ -126,5 +130,8 @@ int PlayerColour(int player);
 // original; that table is not identified yet). Port: player 1-8 within
 // the game's slots.
 bool PlayerExists(int player);
+// The player's team (0x008076DC[player], inferred). Port: the game
+// settings' team of the player's slot; the player itself without them.
+int PlayerTeam(int player);
 
 #endif

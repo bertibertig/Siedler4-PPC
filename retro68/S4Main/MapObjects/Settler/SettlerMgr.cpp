@@ -8,6 +8,7 @@
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/CarrierRole.h"
+#include "MapObjects/Settler/PioneerRole.h"
 #include "MapObjects/Settler/SoldierRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "MapObjects/Settler/WorkerRoles.h"
@@ -24,6 +25,7 @@ unsigned int gRoleReported;            // port: the role kinds logged as unporte
 // linked through the entities' +0x28/+0x2A), +0x12F4 their counts
 unsigned short gSoldierHead[9][0x43];
 int gSoldierCount[9][0x43];
+int gPlayerSettlers[9][0x43];          // 0x0072CDD8 (the manager's +0x988)
 
 CSettler *SettlerOf(unsigned int id)
 {
@@ -39,6 +41,7 @@ void SettlerMgrInit()
     gSettlers = 0;
     memset(gSoldierHead, 0, sizeof(gSoldierHead));
     memset(gSoldierCount, 0, sizeof(gSoldierCount));
+    memset(gPlayerSettlers, 0, sizeof(gPlayerSettlers));
 }
 
 // 0x00455740
@@ -165,13 +168,32 @@ bool PlaceSettlerNear(unsigned int id, int x, int y)
 }
 
 // Not yet: a settler without a class: its sector's lists and counts
-// (0x0049A7E0, 0x0049A910), the player's counts (0x004558A0), the
-// selected settler (0x00629BC8).
+// (0x0049A7E0, 0x0049A910), the selected settler (0x00629BC8).
 void RemoveSettler(CSettler *settler)
 {
     if (settler->m_nType < 0x43 && (settler->m_nFlags & 0xF) != 0)
         UnlistSoldier(settler);
+    PlayerSettlerRemoved(settler->m_nOwner >> 4, settler->m_nType);
     --gSettlers;
+}
+
+// 0x004558A0. Not yet: the statistics (0x004B90B0).
+void PlayerSettlerRemoved(int player, int type)
+{
+    if ((unsigned int)player < 9 && (unsigned int)type < 0x43 && gPlayerSettlers[player][type] > 0)
+        --gPlayerSettlers[player][type];
+}
+
+// 0x00455860. Not yet: the statistics (0x004B9020).
+void PlayerSettlerAdded(int player, int type)
+{
+    if ((unsigned int)player < 9 && (unsigned int)type < 0x43)
+        ++gPlayerSettlers[player][type];
+}
+
+int PlayerSettlers(int player, int type)
+{
+    return (unsigned int)player < 9 && (unsigned int)type < 0x43 ? gPlayerSettlers[player][type] : 0;
 }
 
 // 0x00455E70. It runs before the settler gets its slot: the carrier's
@@ -193,6 +215,8 @@ ISettlerRole *MakeSettlerRole(int tribe, int type)
         return new CFreeWorkerRole;
     case kRolePriest:
         return new CPriestRole;
+    case kRolePioneer:
+        return new CPioneerRole;
     case kRoleSoldier:
     case kRoleSquadLeader:
         return new CSoldierRole;
@@ -206,7 +230,7 @@ ISettlerRole *MakeSettlerRole(int tribe, int type)
 }
 
 // 0x004551D0. Not yet: a carrier outside its player's land flees (the role
-// 0x00449C20), the player's settler counts (0x00455860).
+// 0x00449C20).
 int AddSettler(int x, int y, int player, int type)
 {
     if (gSettlers >= 0x7FFF)
@@ -221,6 +245,7 @@ int AddSettler(int x, int y, int player, int type)
     CSettler *settler = new CSettler(x, y, type, player, id, role);
     if (SettlerClass(type) != 0)
         ListSoldier(settler);
+    PlayerSettlerAdded(player, type);
     return id;
 }
 

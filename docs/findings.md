@@ -2677,3 +2677,55 @@ What makes the 249 random numbers before tick 1 of Tutorial 1 (PowerBook = s4ref
   military window (dialog 0x10, 210x390 at y 210), which s4ref shows whole at its own place.
   Port: a used layer of the same size is moved, of another size made new (the old surface
   was drawn past its end and overwrote the Lua state).
+
+## The pioneers (2026-11-07)
+
+- The specialists' request (network message 5039 = 0x13AF: wParam the sector << 16 | type,
+  lParam the change) goes to 0x004B7B40 (the sector of the number for the player) and
+  0x0049BF00 (sector +0x2A4, one signed byte per type in the order 0x30, 0x31, 0x2F, 0x2E,
+  0x32). The sector's update 0x0049BF80 (between the transports and the workers) turns a
+  free carrier (the head of the carrier list, while more than the kept carriers are free)
+  into the type: the nearest tool pile is reserved, the local player's new specialist joins
+  the selection when it is empty or holds only carriers on the way to the same type
+  (0x004AF1B0, the carrier role's +0x70), event 0x15 {type, pile, 0} (0x14 {type} without a
+  tool), the script's event 0x12, the request -1.
+- CPioneerRole (role kind 11, vtable 0x005C7CB0): the order (event 0x11 type 0xD) clears the
+  old mark, takes the place as the search's centre (role +0x30/+0x34; with order flag 4 the
+  old centre stays and the list is 0xC1 instead of 0xC0), destination = the place, and the
+  job list 0xC0: walk there, then goal 0xD searches. 0x00451990 looks at 0x20 entries of the
+  spiral from +0x3C around the settler, the tiles of the same ground sector the pioneer may
+  claim (0x00451BA0 strict: blocking & 0xB9 clear, no moving entity; the owner none, or
+  another team's land with bit 7 of the ground's light byte), up to 0x10 hits, the best by
+  (dy*0x57)^2 + ((dx*2 - dy)*0x32)^2 to the centre plus three times the same to the settler;
+  it marks the tile (blocking bit 5), +0x18 = tile, +0x38 = 0, +0x3C %= 6. No tile: +0x3C +=
+  0x20 and another try (goal 0xD again) up to 0x1C tries, then the type's default list.
+  Goal 0x1F checks the tile under the settler again (not strict; else the mark goes and the
+  goal is skipped), 0x10 digs (action 10), the state 0x10's update gives the tile to the
+  player (the tiling's +0x1C, 0x00522B40) and clears the mark.
+- Order 5014 (0x1396, wParam the target y << 16 | x, lParam the flags, the selected ids
+  with it) goes through the network delay like the others (sent 6211, run 6213).
+- Tutorial 5's steps 16-19: `Settlers.Amount(player, type)` (0x00480010, the player table
+  0x0072CDD8), `Settlers.IsSelected(type, count)` (0x00480750), `Settlers.AmountInArea(player,
+  type, x, y, radius)` (0x00480480, the spiral's ring radius, type 0x446 any) and
+  `Game.IsAreaOwned(player, x, y, radius)` (0x00484380, 0x0051DF30: all land, terrain type >
+  8, of the player). Step 19 (the land at (152, 149) owned) adds a swordsman at (120, 157),
+  tick 12748 in the reference.
+- The tutorial's steps need the GUI too: "Weiter!" at step 8, the tower selected at step 10
+  (`Buildings.IsSelected`), the demolish at step 11, "Weiter!" at step 12; step 14 sets the
+  wanted type and `OnSettlerProduction` (script event 0x12, SETTLER_CHANGE_TYPE) counts the
+  15 new pioneers. A killed entity leaves the selection: KillEntity (0x00476070) calls
+  0x004AF230 for flags 0x600 (the flags cleared, the id out of the list; an emptied selection
+  runs 0x004AF340 and 0x004AF560), so the pioneers join an empty selection after the
+  demolish by message as well.
+- The player's settlers per type (0x0072CDD8, the settler manager's +0x988): +1 in AddSettler
+  (0x004551D0, 0x00455860) and for the new type in ChangeType, -1 (not below 0, 0x004558A0) in
+  RemoveSettler (0x00455570) and for the old type in ChangeType; `Settlers.Amount` and the
+  specialists' clamp read it.
+- The host script's `click X Y` is always the left button; a right click is `down X Y right`,
+  `up X Y right` (the Mac's autotest takes `click X Y right` as well).
+  The Mac's autotest reads lines of at most 95 characters (longer ones are split, the rest
+  read as a command), and a `shot` takes so long there that the ticks after it run in one
+  frame: a `tick N` / `net` right after a shot goes out late (the demolish at 5053 instead of
+  5049); keep shots away from the orders in net scripts.
+- Port: the pioneer's destructor leaves the block list to its callers (ChangeType,
+  KillEntity; at the map's shutdown the list's neighbours are gone).

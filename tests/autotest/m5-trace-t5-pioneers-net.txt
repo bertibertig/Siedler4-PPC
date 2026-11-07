@@ -1,0 +1,55 @@
+# Phase 5: Tutorial 5 to the pioneers, against .s4ref-out/t5-pioneers-trace.txt
+# (tests/autotest/ref-trace-t5-pioneers.txt, 13994 ticks): the orders of
+# m5-trace-t5-demolish-net.txt (the tower 629, the demolish 5049), then the
+# reference's orders: three times 5 pioneers (message 5039, sector 4 << 16 |
+# type 0x2F, sent 5241, 5271, 5301) and the selected pioneers to (137, 167)
+# (message 5014, sent 6211, run 6213). The Lua script's steps need the GUI
+# as well: the placement ended by a right click at 640, "Weiter!" at 4990,
+# the tower selected at 5040 (step 10), "Weiter!" at 5100 (step 12); the
+# script counts the 15 new pioneers, step 19 adds a swordsman when the land
+# at (152, 149) is owned (tick 12748). Host: 13990 ticks equal.
+timeout 3000
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 628
+net 5025 0x2e 0x00bf0080
+tick 640
+down 573 358 right
+up 573 358 right
+tick 4990
+click 232 577
+tick 5040
+click 410 240
+tick 5048
+net 5002 0x1ab 0
+tick 5100
+click 232 577
+tick 5240
+net 5039 0x0004002f 5
+tick 5270
+net 5039 0x0004002f 5
+tick 5300
+net 5039 0x0004002f 5
+tick 6210
+net 5014 0x00a70089 0
+tick 6400
+shot m5-trace-t5-pioneers-tick6400
+tick 13990
+shot m5-trace-t5-pioneers-tick13990
+quit

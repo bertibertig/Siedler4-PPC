@@ -170,6 +170,10 @@ const SFunction kFunctions[] = {
     {"Buildings", "IsSelected", LuaBuildingsIsSelected},
     {"Buildings", "ExistsBuildingInArea", LuaBuildingsExistsBuildingInArea},
     {"Game", "PlayerRace", LuaGamePlayerRace},
+    {"Game", "IsAreaOwned", LuaGameIsAreaOwned},
+    {"Settlers", "Amount", LuaSettlersAmount},
+    {"Settlers", "AmountInArea", LuaSettlersAmountInArea},
+    {"Settlers", "IsSelected", LuaSettlersIsSelected},
 };
 
 }  // namespace

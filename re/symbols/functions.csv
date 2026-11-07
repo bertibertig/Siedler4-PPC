@@ -1124,7 +1124,7 @@ S4_Main.exe,0x00433E00,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildin
 S4_Main.exe,0x00433E40,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433E60,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00433E70,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
-S4_Main.exe,0x00434140,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
+S4_Main.exe,0x00434140,SpiralIterator::Next,Script/ScriptObjects.cpp,reconstructed,inlined
 S4_Main.exe,0x004341C0,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
 S4_Main.exe,0x00434300,CMilitaryBuildingRole::ShowWindow,MapObjects/Building/Building.cpp,partial,health always 100 %
 S4_Main.exe,0x00434620,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole range
@@ -1443,6 +1443,7 @@ S4_Main.exe,0x00445E80,CCarrierRole::Abort,MapObjects/Settler/CarrierRole.cpp,do
 S4_Main.exe,0x00445FE0,CCarrierRole::ConvertEventIntoGoal,MapObjects/Settler/CarrierRole.cpp,done,m5.4
 S4_Main.exe,0x004465E0,CCarrierRole::SetSlot,MapObjects/Settler/CarrierRole.cpp,done,m5.4
 S4_Main.exe,0x004466A0,CCarrierRole::SetWorkerType,MapObjects/Settler/CarrierRole.cpp,done,m5.4
+S4_Main.exe,0x004466B0,CCarrierRole::WorkerType,MapObjects/Settler/CarrierRole.h,reconstructed,vtable +0x70
 S4_Main.exe,0x004466C0,CCarrierRole::ChangeToWorker,MapObjects/Settler/CarrierRole.cpp,reconstructed,
 S4_Main.exe,0x00446730,,?class:CCarrierRole..class:CDarkGardenerRole,unknown,gap
 S4_Main.exe,0x00446770,,?class:CCarrierRole..class:CDarkGardenerRole,unknown,gap
@@ -1653,18 +1654,21 @@ S4_Main.exe,0x00450D30,,?class:CMushroomFarmerRole..class:CPioneerRole,unknown,g
 S4_Main.exe,0x00450D40,,?class:CMushroomFarmerRole..class:CPioneerRole,unknown,gap
 S4_Main.exe,0x00450D70,,?class:CMushroomFarmerRole..class:CPioneerRole,unknown,gap
 S4_Main.exe,0x00450D80,,?class:CMushroomFarmerRole..class:CPioneerRole,unknown,gap
-S4_Main.exe,0x00450DA0,,PioneerRole.cpp?,unknown,class=CPioneerRole ctor
+S4_Main.exe,0x00450DA0,CPioneerRole::CPioneerRole,MapObjects/Settler/PioneerRole.cpp,reconstructed,file name inferred
 S4_Main.exe,0x00450E40,,PioneerRole.cpp?,unknown,class=CPioneerRole vtable
-S4_Main.exe,0x00450E60,,PioneerRole.cpp?,unknown,class=CPioneerRole ctor
+S4_Main.exe,0x00450E60,CPioneerRole::~CPioneerRole,MapObjects/Settler/PioneerRole.cpp,reconstructed,port: no block list removal
 S4_Main.exe,0x00450F80,,PioneerRole.cpp?,unknown,class=CPioneerRole range
 S4_Main.exe,0x00451250,,PioneerRole.cpp?,unknown,class=CPioneerRole vtable
-S4_Main.exe,0x00451310,,PioneerRole.cpp?,unknown,class=CPioneerRole vtable
-S4_Main.exe,0x004513E0,,PioneerRole.cpp?,unknown,class=CPioneerRole vtable
-S4_Main.exe,0x00451650,,PioneerRole.cpp?,unknown,class=CPioneerRole vtable
-S4_Main.exe,0x00451960,,PioneerRole.cpp?,unknown,class=CPioneerRole calls
-S4_Main.exe,0x00451990,,PioneerRole.cpp?,unknown,class=CPioneerRole calls
-S4_Main.exe,0x00451BA0,,PioneerRole.cpp?,unknown,class=CPioneerRole calls
-S4_Main.exe,0x00451CC0,,PioneerRole.cpp?,unknown,class=CPioneerRole calls
+S4_Main.exe,0x004512B0,CPioneerRole::Init,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x2C
+S4_Main.exe,0x004512E0,CPioneerRole::MakeWalking,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x14
+S4_Main.exe,0x00451310,CPioneerRole::Update,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x1C
+S4_Main.exe,0x004513E0,CPioneerRole::StartGoal,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x28
+S4_Main.exe,0x00451600,CPioneerRole::NextGoal,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x24
+S4_Main.exe,0x00451650,CPioneerRole::ConvertEventIntoGoal,MapObjects/Settler/PioneerRole.cpp,reconstructed,vtable +0x38; events 7 9 0x11; not 0x18 0x19
+S4_Main.exe,0x00451960,CPioneerRole::DefaultJob,MapObjects/Settler/PioneerRole.cpp,reconstructed,inlined in StartGoal
+S4_Main.exe,0x00451990,CPioneerRole::FindTile,MapObjects/Settler/PioneerRole.cpp,reconstructed,
+S4_Main.exe,0x00451BA0,PioneerCanClaim,MapObjects/Settler/PioneerRole.cpp,reconstructed,
+S4_Main.exe,0x00451CC0,CPioneerRole::ClaimTile,MapObjects/Settler/PioneerRole.cpp,reconstructed,
 S4_Main.exe,0x00451D20,,?class:CPioneerRole..class:CPriestRole,unknown,gap
 S4_Main.exe,0x00451D30,,?class:CPioneerRole..class:CPriestRole,unknown,gap
 S4_Main.exe,0x00451D60,,?class:CPioneerRole..class:CPriestRole,unknown,gap
@@ -1699,7 +1703,7 @@ S4_Main.exe,0x00452CC0,,SelectableSettlerRole.cpp?,unknown,class=ISelectableSett
 S4_Main.exe,0x00452D30,,SelectableSettlerRole.cpp?,unknown,class=ISelectableSettlerRole vtable
 S4_Main.exe,0x00452DF0,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
 S4_Main.exe,0x00452E80,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
-S4_Main.exe,0x00452F40,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
+S4_Main.exe,0x00452F40,ISelectableSettlerRole::StartWalkGoal,MapObjects/Settler/PioneerRole.cpp,reconstructed,in CPioneerRole for now
 S4_Main.exe,0x00452FF0,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
 S4_Main.exe,0x004530C0,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
 S4_Main.exe,0x004530E0,,?class:ISelectableSettlerRole..class:CSettler,unknown,gap
@@ -1759,8 +1763,8 @@ S4_Main.exe,0x00455660,PlaceSettlerNear,MapObjects/Settler/SettlerMgr.cpp,recons
 S4_Main.exe,0x00455720,CSettlerMgr::SoldierListHead,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
 S4_Main.exe,0x00455740,CSettlerMgr::ListSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,"per player and type, links +0x28/+0x2A"
 S4_Main.exe,0x004557C0,CSettlerMgr::UnlistSoldier,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
-S4_Main.exe,0x00455860,,Settler.cpp?,unknown,class=CSettler range
-S4_Main.exe,0x004558A0,,Settler.cpp?,unknown,class=CSettler callers
+S4_Main.exe,0x00455860,PlayerSettlerAdded,MapObjects/Settler/SettlerMgr.cpp,reconstructed,not the statistics 0x004B9020
+S4_Main.exe,0x004558A0,PlayerSettlerRemoved,MapObjects/Settler/SettlerMgr.cpp,reconstructed,not the statistics 0x004B90B0
 S4_Main.exe,0x004558E0,CSettlerMgr::CallSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,"not the selection 0x004AF230, group bar 0x00472A30"
 S4_Main.exe,0x00455A90,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x00455B50,CSettlerMgr::CallDoorSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,stand-in 0: the building +0x10 it reads is not identified
@@ -1801,6 +1805,7 @@ S4_Main.exe,0x00459630,ISettlerRole::FindFreeTile,MapObjects/Settler/SettlerRole
 S4_Main.exe,0x00459750,ISettlerRole::CheckHome,MapObjects/Settler/SettlerRole.cpp,reconstructed,
 S4_Main.exe,0x00459770,,?class:CCarrierRole..class:CFleeRole,unknown,gap
 S4_Main.exe,0x00459790,,?class:CCarrierRole..class:CFleeRole,unknown,gap
+S4_Main.exe,0x00459870,ISettlerRole::WorkerType,MapObjects/Settler/SettlerRole.h,reconstructed,vtable +0x70
 S4_Main.exe,0x00459880,,FleeRole.cpp?,unknown,class=CFleeRole callers
 S4_Main.exe,0x004598A0,,EntityTask.cpp?,unknown,class=CEntityTask callers
 S4_Main.exe,0x00459900,,?class:CEntityTask..class:CShamanRole,unknown,gap
@@ -2594,6 +2599,9 @@ S4_Main.exe,0x0047FA10,,?class:CGameScriptManager..class:CStdCargoCounter,unknow
 S4_Main.exe,0x0047FA40,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
 S4_Main.exe,0x0047FA50,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
 S4_Main.exe,0x0047FA70,,?class:CGameScriptManager..class:CStdCargoCounter,unknown,gap
+S4_Main.exe,0x00480010,LuaSettlersAmount,Script/ScriptObjects.cpp,reconstructed,Settlers.Amount; port: sector counts
+S4_Main.exe,0x00480480,LuaSettlersAmountInArea,Script/ScriptObjects.cpp,reconstructed,Settlers.AmountInArea
+S4_Main.exe,0x00480750,LuaSettlersIsSelected,Script/ScriptObjects.cpp,reconstructed,Settlers.IsSelected
 S4_Main.exe,0x00481020,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter ctor
 S4_Main.exe,0x00481230,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
 S4_Main.exe,0x00481250,,StdCargoCounter.cpp?,unknown,class=CStdCargoCounter calls
@@ -2603,6 +2611,7 @@ S4_Main.exe,0x00482F80,LuaBuildingsAmount,Script/ScriptObjects.cpp,reconstructed
 S4_Main.exe,0x00483070,LuaBuildingsExistsBuildingInArea,Script/ScriptObjects.cpp,reconstructed,"hex distance; which 1 on the map, 0 not, 2 all"
 S4_Main.exe,0x00483440,LuaBuildingsIsSelected,Script/ScriptObjects.cpp,reconstructed,Buildings.IsSelected(type)
 S4_Main.exe,0x00483560,LuaBuildingsCheckBuildingInhabitants,Script/ScriptObjects.cpp,reconstructed,"every building of (player, type) has role +0x1D"
+S4_Main.exe,0x00484380,LuaGameIsAreaOwned,Script/ScriptObjects.cpp,reconstructed,Game.IsAreaOwned
 S4_Main.exe,0x004844A0,LuaGameLocalPlayer,Script/ScriptObjects.cpp,partial,name inferred; 
 S4_Main.exe,0x00484670,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
 S4_Main.exe,0x004849F0,,?class:CStdCargoCounter..class:CGameScriptManager,unknown,gap
@@ -2880,9 +2889,9 @@ S4_Main.exe,0x0049B8F0,CEcoSector::CallWorker,Economy/EcoSector.cpp,reconstructe
 S4_Main.exe,0x0049B9B0,CEcoSector::RequestWorker,Economy/EcoSector.cpp,reconstructed,messages not yet
 S4_Main.exe,0x0049BCF0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BD40,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049BEB0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049BF00,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049BF80,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0049BEB0,CEcoSector::SpecialistRequest,Economy/EcoSector.cpp,named,
+S4_Main.exe,0x0049BF00,CEcoSector::ChangeSpecialistRequest,Economy/EcoSector.cpp,reconstructed,negative requests not yet
+S4_Main.exe,0x0049BF80,CEcoSector::UpdateSpecialists,Economy/EcoSector.cpp,reconstructed,negative requests not yet
 S4_Main.exe,0x0049C2C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049C310,CEcoSector::ChangeWorkerRequest,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049C370,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -3383,8 +3392,8 @@ S4_Main.exe,0x004AEA30,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AEBE0,CInputProcessor::PickByPicture,Main/InputProcessor.cpp,reconstructed,
 S4_Main.exe,0x004AED70,CInputProcessor::PickAt,Main/InputProcessor.cpp,reconstructed,buildings of the moving and fixed layer
 S4_Main.exe,0x004AEFD0,,?class:CStateGame..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x004AF1B0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x004AF230,,?class:CEntityEvent..class:CStateGame,unknown,gap
+S4_Main.exe,0x004AF1B0,InputSelectAdd,Main/InputProcessor.cpp,reconstructed,
+S4_Main.exe,0x004AF230,InputDeselectEntity,Main/InputProcessor.cpp,reconstructed,from KillEntity 0x00476070
 S4_Main.exe,0x004AF300,,Main/InputProcessor.cpp,partial,"handler 0x11 (event 0x192) in InputOnEvent; panel 0x00A32A28 not yet"
 S4_Main.exe,0x004AF340,ToStateNone,Main/InputProcessor.cpp,partial,"handler 1: state 0, events 0x260 and 0x259"
 S4_Main.exe,0x004AF420,CInputProcessor::LeavePlacement,Main/InputProcessor.cpp,partial,info panel 0x00A32A28 not yet
@@ -3659,7 +3668,7 @@ S4_Main.exe,0x004B7A60,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7A90,BuildingOfPlayer,Main/InputProcessor.cpp,reconstructed,the player's building by id (net messages)
 S4_Main.exe,0x004B7AD0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7B10,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
-S4_Main.exe,0x004B7B40,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x004B7B40,EcoSectorNumber,Economy/EcoSector.cpp,reconstructed,
 S4_Main.exe,0x004B7B70,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x004B7BB0,CNetInputProcessor::Process,Main/InputProcessor.cpp,partial,name from trace; 0x1396 and 5025 (0x00427610)
 S4_Main.exe,0x004B87F0,,?class:CEntityEvent..class:CPlayerGameData,unknown,gap
@@ -5926,7 +5935,7 @@ S4_Main.exe,0x0051D530,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051D740,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051DA40,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051DD10,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
-S4_Main.exe,0x0051DF30,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
+S4_Main.exe,0x0051DF30,IsAreaOwned,Script/ScriptObjects.cpp,reconstructed,inlined in LuaGameIsAreaOwned
 S4_Main.exe,0x0051DFE0,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051E070,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051E100,,FleeRole.cpp?,unknown,class=CFleeRole callers

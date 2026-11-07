@@ -2,7 +2,8 @@
 // name inferred), the job logic of a settler (CSettler +0x64): its goals,
 // its state and its animation. The roles derived from
 // ISelectableSettlerRole take the player's orders (CSoldierRole,
-// SoldierRole.h; the specialists are not reconstructed yet); the workers
+// SoldierRole.h, CPioneerRole, PioneerRole.h; the other specialists are
+// not reconstructed yet); the workers
 // are in CarrierRole.h and WorkerRoles.h, a tower's in TowerRoles.h.
 #ifndef S4MAIN_MAPOBJECTS_SETTLER_SETTLERROLE_H
 #define S4MAIN_MAPOBJECTS_SETTLER_SETTLERROLE_H
@@ -35,7 +36,7 @@ struct SSettlerGoal {
 // 0x00493E00; 0x00455E70 makes the role of the kind).
 enum {
     kRoleCarrier = 1, kRoleDigger = 2, kRoleBuilder = 3, kRoleHouseWorker = 4, kRoleFreeWorker = 5,
-    kRoleSoldier = 7, kRolePriest = 9, kRoleSquadLeader = 0x17,
+    kRoleSoldier = 7, kRolePriest = 9, kRolePioneer = 11, kRoleSquadLeader = 0x17,
 };
 
 class ISettlerRole {
@@ -85,6 +86,8 @@ public:
     bool CheckHome(CSettler &settler);
     // 0x00458FE0: from here to the tile position.
     void SetDestination(CSettler &settler, unsigned int position);
+    // +0x70 (0x00459870): the type a carrier will change to, 0 none.
+    virtual int WorkerType() const { return 0; }
     // +0x74: the type a carrier will change to.
     virtual bool SetWorkerType(int) { return false; }
     // 0x00458CE0: the picture's state up to the current tick (called by

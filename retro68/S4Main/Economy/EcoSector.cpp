@@ -13,6 +13,8 @@
 #include "Pathing/Tiling.h"
 #include "BaseLib/ConfigManager/ConfigManager.h"
 #include "Economy/EcoSector.h"
+#include "Main/InputProcessor.h"
+#include "Script/GameScriptManager.h"
 
 namespace {
 
@@ -27,6 +29,18 @@ bool gMerging;                         // +0
 
 // 0x0064FFE0: {type, request}. The builders come first.
 const int kWorkerTypes[2] = {kSettlerBuilder, kSettlerDigger};
+
+// 0x0064FFB0: the specialists' types by their request (+0x2A4).
+const int kSpecialists[5] = {0x30, 0x31, 0x2F, 0x2E, 0x32};
+
+int SpecialistIndex(int type)
+{
+    for (int i = 0; i < 5; ++i) {
+        if (kSpecialists[i] == type)
+            return i;
+    }
+    return -1;
+}
 
 int WorkerRequestIndex(int type)
 {
@@ -144,6 +158,7 @@ CEcoSector::CEcoSector(int player)
     memset(m_settlerCount, 0, sizeof(m_settlerCount));
     memset(m_settlerHead, 0, sizeof(m_settlerHead));
     memset(m_pileHead, 0, sizeof(m_pileHead));
+    memset(m_specialistRequest, 0, sizeof(m_specialistRequest));
     memset(m_workerRequest, 0, sizeof(m_workerRequest));
     memset(m_stock, 0, sizeof(m_stock));
     memset(m_transports, 0, sizeof(m_transports));
@@ -631,6 +646,85 @@ void CEcoSector::UpdateWorkers()
     }
 }
 
+// 0x0049BF00
+void CEcoSector::ChangeSpecialistRequest(int type, int delta)
+{
+    int index = SpecialistIndex(type);
+
+    if (index >= 0)
+        m_specialistRequest[index] =
+            (signed char)ClampRequest(PlayerSettlers(Player(), type), m_specialistRequest[index], delta);
+}
+
+// 0x0049BF80. The new specialist of the local player joins the selection
+// when it is empty or holds only carriers on the way to the same type
+// (0x004AF1B0). Not yet: negative requests (specialists back to carriers,
+// 0x00455720, 0x00453C50).
+void CEcoSector::UpdateSpecialists()
+{
+    for (int i = 0; i < 5; ++i) {
+        int type = kSpecialists[i];
+
+        if (m_specialistRequest[i] == 0)
+            continue;
+        if (m_specialistRequest[i] < 0) {
+            S4Log("unported: specialists back to carriers, type %d (0x0049BF80)", type);
+            m_specialistRequest[i] = 0;
+            continue;
+        }
+        for (int count = m_specialistRequest[i]; count > 0; --count) {
+            if ((int)m_settlerCount[kSettlerCarrier] - (int)m_nWorkersOnWay <= (int)m_nKeepCarriers)
+                return;
+            unsigned short id = m_settlerHead[kSettlerCarrier];
+            int pile = 0;
+
+            if (id == 0)
+                continue;
+            CSettler *carrier = static_cast<CSettler *>(GetEntity(id));
+            int tool = SettlerTool(carrier->m_nOwner & 0xF, type);
+
+            if (tool != 0) {
+                pile = NearestPile(tool, (int)(carrier->m_nPosition & 0xFFFF), (int)(carrier->m_nPosition >> 16));
+                if (pile == 0)
+                    break;
+                static_cast<CPile *>(GetEntity((unsigned int)pile))->Reserve(id, kRoleSlotPile);
+            }
+            if (m_nPlayer == g_nLocalPlayer) {
+                bool join = true;
+
+                for (int k = 0; k < InputSelectionCount(); ++k) {
+                    IEntity *entity = GetEntity(InputSelectionId(k));
+
+                    if (entity == NULL || entity->m_nKind != 1 || entity->m_nType != kSettlerCarrier ||
+                        static_cast<CSettler *>(entity)->m_pRole->WorkerType() != type) {
+                        join = false;
+                        break;
+                    }
+                }
+                if (join)
+                    InputSelectAdd(id);
+            }
+            StartWorker(id, type);
+            SEntityEvent event;
+            event.type = 0;
+            event.data[0] = type;
+            event.data[1] = 0;
+            event.data[2] = 0;
+            if (type == 0x2E || type == 0x2F || type == 0x31 || type == 0x32) {
+                event.event = 0x15;
+                event.data[1] = pile;
+            } else {
+                event.event = 0x14;
+            }
+            carrier->SetEvent(event);
+            // the script's event 0x12 (a settler trained) with the type
+            if (g_pScriptManager != NULL && g_pScriptManager->Wants(0x12))
+                g_pScriptManager->SendEvent(0x12, type);
+            ChangeSpecialistRequest(type, -1);
+        }
+    }
+}
+
 // 0x004A0F30
 bool CEcoSector::ChooseProduct(int type, const std::vector<unsigned char> &goods, unsigned char &last,
                                unsigned char &good)
@@ -813,6 +907,14 @@ void EcoSectorsInit()
     gMerging = false;
 }
 
+// 0x004B7B40
+CEcoSector *EcoSectorNumber(int sector, int player)
+{
+    if (sector < 1 || sector >= kSectors || gSectors[sector] == NULL || gSectors[sector]->m_nPlayer != player)
+        return NULL;
+    return gSectors[sector];
+}
+
 // 0x004A1F30
 void EcoSectorsStart()
 {
@@ -822,8 +924,8 @@ void EcoSectorsStart()
     }
 }
 
-// 0x004B2860: 0x004A0920 (the transports), 0x004A0940 (the specialists,
-// not yet) and 0x004A0960.
+// 0x004B2860: 0x004A0920 (the transports), 0x004A0940 (the specialists)
+// and 0x004A0960.
 void EcoSectorsUpdate()
 {
     if ((g_gameLogic.tick & 0xF) != 0xF)
@@ -831,6 +933,10 @@ void EcoSectorsUpdate()
     for (int i = 1; i < kSectors; ++i) {
         if (gSectors[i] != NULL)
             gSectors[i]->UpdateTransports();
+    }
+    for (int i = 1; i < kSectors; ++i) {
+        if (gSectors[i] != NULL)
+            gSectors[i]->UpdateSpecialists();
     }
     for (int i = 1; i < kSectors; ++i) {
         if (gSectors[i] != NULL)

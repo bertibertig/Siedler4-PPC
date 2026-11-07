@@ -42,6 +42,13 @@ bool PlayerExists(int player)
     return player >= 1 && player <= 8 && (g_pGameSettings == NULL || player <= g_pGameSettings->m_nPlayerSlots);
 }
 
+int PlayerTeam(int player)
+{
+    if (g_pGameSettings == NULL || player < 1 || player > kSettingsPlayers)
+        return player;
+    return g_pGameSettings->m_nTeam[player - 1];
+}
+
 int PlayerColour(int player)
 {
     if (player < 1 || player > kSettingsPlayers)
@@ -250,6 +257,7 @@ void CSettler::ChangeType(int type, bool assign, bool list)
         AddPilesAround((int)(m_nPosition & 0xFFFF), (int)(m_nPosition >> 16), SettlerTool(m_nOwner & 0xF, m_nType), 1);
     if ((m_nFlags & 0xF) != 0)
         UnlistSoldier(this);
+    PlayerSettlerRemoved(m_nOwner >> 4, m_nType);
     if ((m_nFlags & 0xF) == 0)
         sector->AddSettlerCount(m_nType, -1);
     BlockListRemove(this);
@@ -260,6 +268,7 @@ void CSettler::ChangeType(int type, bool assign, bool list)
     ReplaceRole(role);
     if (assign)
         AssignJob();
+    PlayerSettlerAdded(m_nOwner >> 4, type);
     if ((m_nFlags & 0xF) != 0)
         ListSoldier(this);
     if ((m_nFlags & 0xF) == 0) {

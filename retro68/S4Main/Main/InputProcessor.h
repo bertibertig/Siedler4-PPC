@@ -23,13 +23,19 @@ void InputSelectAt(unsigned int tile, bool add);
 // rectangle; add keeps the selection (bit 31).
 void InputSelectBox(int x0, int y0, int x1, int y1, bool add);
 // Event 0x1E0 in state 1 (handler 0x22, 0x004AE010): the selected settlers
-// to the tile, as the network message 0x1396 for the next tick.
+// to the tile, as the network message 0x1396 (5014).
 void InputSendSelection(unsigned int tile, unsigned int eventFlags);
 // 0x004B0240: nothing selected.
 void InputClearSelection();
 int InputSelectionCount();
 // The id of the index-th selected entity (0x00794C0C).
 unsigned int InputSelectionId(int index);
+// 0x004AF1B0: id joins the selection (up to 100), the state machine's
+// event 0x1E4 (state 0 to 1; handler 3, 0x004AAA70, does nothing).
+void InputSelectAdd(unsigned int id);
+// 0x004AF230: entity id out of the selection (flags 0x600 cleared); an
+// emptied selection ends in state 0 (0x004AF340, 0x004AF560).
+void InputDeselectEntity(unsigned int id);
 
 // The input state machine's state (+0x50): 0 nothing, 1 settlers
 // selected, 4 placing a building.
@@ -53,10 +59,6 @@ void InputCancel();
 class CEvn_Event;
 void InputOnEvent(CEvn_Event &event);
 
-// Port stand-in for the network engine's local messages (0x0057C980,
-// executed by CNetInputProcessor 0x004B7BB0 at the tick): the queued
-// orders, run at the start of a logic tick.
-void InputRunMessages();
 void InputShutdown();
 
 // INetworkEngine::SendNetMessage (0x0057C980) for a local game: the message

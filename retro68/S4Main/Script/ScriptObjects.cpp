@@ -129,6 +129,109 @@ void LuaBuildingsExistsBuildingInArea()
     ScriptReturnNumber(0);
 }
 
+// 0x00480010: Settlers.Amount(player, type): the player's settlers of the
+// type (0x0072CDD8[player * 0x43 + type]).
+void LuaSettlersAmount()
+{
+    int player = ScriptArgInt(1), type = ScriptArgInt(2), amount = 0;
+
+    if (PlayerExists(player))
+        amount = PlayerSettlers(player, type);
+    ScriptReturnNumber(amount);
+}
+
+// 0x00480480: Settlers.AmountInArea(player, type, x, y, radius): the
+// player's settlers of the type (0x446 any) on the map within the spiral's
+// ring radius around (x, y) (0x00434140).
+void LuaSettlersAmountInArea()
+{
+    int player = ScriptArgInt(1), type = ScriptArgInt(2);
+    unsigned int x = (unsigned int)ScriptArgInt(3), y = (unsigned int)ScriptArgInt(4);
+    int radius = ScriptArgInt(5), amount = 0;
+
+    if (x >= (unsigned int)g_nMapSize || y >= (unsigned int)g_nMapSize || !PlayerExists(player)) {
+        ScriptReturnNumber(0);
+        return;
+    }
+    int last = SpiralLimit(radius * 2 - 3);
+
+    for (int entry = 0; entry <= last; ++entry) {
+        int dx, dy;
+
+        if (!SpiralOffset(entry, dx, dy))
+            break;
+        unsigned int tx = x + (unsigned int)dx, ty = y + (unsigned int)dy;
+
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        unsigned short id = g_pMovingLayer[ty * (unsigned int)g_nMapSize + tx];
+        IEntity *entity = id != 0 ? GetEntity(id) : NULL;
+
+        if (entity == NULL || entity->m_nKind != 1)
+            continue;
+        const CSettler *settler = static_cast<const CSettler *>(entity);
+
+        if ((settler->m_nFlags & 0x2000000) != 0 && settler->m_nOwner >> 4 == player &&
+            (type == 0x446 || settler->m_nType == type))
+            ++amount;
+    }
+    ScriptReturnNumber(amount);
+}
+
+// 0x00480750: Settlers.IsSelected(type, count): 1 when count settlers of
+// the type are selected (the count is checked at every selected settler).
+void LuaSettlersIsSelected()
+{
+    int type = ScriptArgInt(1), count = ScriptArgInt(2);
+
+    for (int i = 0; i < InputSelectionCount(); ++i) {
+        IEntity *entity = GetEntity(InputSelectionId(i));
+
+        if (entity == NULL || entity->m_nKind != 1)
+            continue;
+        if (entity->m_nType == type)
+            --count;
+        if (count == 0) {
+            ScriptReturnNumber(1);
+            return;
+        }
+    }
+    ScriptReturnNumber(0);
+}
+
+// 0x00484380: Game.IsAreaOwned(player, x, y, radius 1-0x4A): 1 when the
+// player owns all land (terrain type > 8) within the spiral's ring radius
+// around (x, y) (0x0051DF30).
+void LuaGameIsAreaOwned()
+{
+    int player = ScriptArgInt(1);
+    unsigned int x = (unsigned int)ScriptArgInt(2), y = (unsigned int)ScriptArgInt(3);
+    int radius = ScriptArgInt(4);
+    bool owned = false;
+
+    if ((unsigned int)(player - 1) < 8 && PlayerExists(player) && x < (unsigned int)g_nMapSize &&
+        y < (unsigned int)g_nMapSize && radius > 0 && radius < 0x4B) {
+        int last = SpiralLimit(radius * 2 - 3);
+
+        owned = true;
+        for (int entry = 0; entry <= last && owned; ++entry) {
+            int dx, dy;
+
+            if (!SpiralOffset(entry, dx, dy))
+                break;
+            unsigned int tx = x + (unsigned int)dx, ty = y + (unsigned int)dy;
+
+            if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+                continue;
+            unsigned int tile = ty * (unsigned int)g_nMapSize + tx;
+
+            if (gLandscape[tile].type > 8 && (int)(g_pTileRegions[g_pTileLayer[0][tile]].flags & 0xF) != player)
+                owned = false;
+        }
+    }
+    ScriptReturnNumber(owned ? 1 : 0);
+}
+
 // 0x00484170: Game.PlayerRace(player): the player's tribe (the player
 // table 0x007D19B4, unchecked).
 void LuaGamePlayerRace()

@@ -90,6 +90,10 @@ void LuaBuildingsCheckBuildingInhabitants();  // 0x00483560
 void LuaBuildingsIsSelected();         // 0x00483440
 void LuaBuildingsExistsBuildingInArea();  // 0x00483070
 void LuaGamePlayerRace();              // 0x00484170
+void LuaSettlersAmount();              // 0x00480010
+void LuaSettlersAmountInArea();        // 0x00480480
+void LuaSettlersIsSelected();          // 0x00480750
+void LuaGameIsAreaOwned();             // 0x00484380
 
 // The reconstructed functions of the game's Lua tables, by table and
 // name (ScriptTutorial.cpp, ...); NULL: a logging stand-in.

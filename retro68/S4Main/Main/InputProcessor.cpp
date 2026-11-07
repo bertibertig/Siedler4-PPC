@@ -1,5 +1,6 @@
 // S4_Main.exe: CInputProcessor (InputProcessor.h; file name inferred).
 
+#include <algorithm>
 #include <vector>
 
 #include "win32.h"
@@ -7,6 +8,7 @@
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Settler/Settler.h"
 #include "Main/InputProcessor.h"
+#include "Economy/EcoSector.h"
 #include "GfxManager.h"
 #include "GfxEngine/GfxEngine.h"
 #include "MapObjects/Building/Building.h"
@@ -27,18 +29,12 @@ enum { kMaxSelected = 100 };
 
 std::vector<unsigned short> gSelection;  // 0x00794C0C
 
+enum { kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSpecialists = 0x13AF };
+
 // The state machine's state (+0x50; the transitions 0x004A99F0) and the
 // building type being placed (+0x10).
 int gState;
 int gPlaceType;
-
-// A queued message 0x1396 (target, flags, ids).
-struct SSendMessage {
-    unsigned int target;
-    unsigned int flags;
-    std::vector<unsigned short> ids;
-};
-std::vector<SSendMessage> gMessages;
 
 // The entity's player (settlers and buildings: the owner +0x20 >> 4), -1
 // without one.
@@ -145,6 +141,18 @@ int InputSelectionCount()
 unsigned int InputSelectionId(int index)
 {
     return index >= 0 && index < (int)gSelection.size() ? gSelection[index] : 0;
+}
+
+void InputSelectAdd(unsigned int id)
+{
+    IEntity *entity = (int)id > 0 ? GetEntity(id) : NULL;
+
+    if (entity == NULL || gSelection.size() >= kMaxSelected)
+        return;
+    gSelection.push_back((unsigned short)id);
+    if (gState == 0)
+        gState = 1;
+    entity->m_nFlags |= (entity->m_nFlags & 0x2000) != 0 ? 0x200 : 0x400;
 }
 
 namespace {
@@ -261,13 +269,7 @@ void InputSendSelection(unsigned int tile, unsigned int eventFlags)
         Deselect();
         return;
     }
-    SSendMessage message;
-    message.target = tile;
-    message.flags = flags;
-    message.ids.assign(gSelection.begin(), gSelection.begin() + (gSelection.size() < kMaxSelected
-                                                                    ? gSelection.size()
-                                                                    : (size_t)kMaxSelected));
-    gMessages.push_back(message);
+    InputSendNetMessage(kNetSendSettlers, tile, flags);
 }
 
 namespace {
@@ -577,6 +579,26 @@ int InputState()
     return gState;
 }
 
+// 0x004AF230
+void InputDeselectEntity(unsigned int id)
+{
+    if ((int)id <= 0)
+        return;
+    IEntity *entity = GetEntity(id);
+
+    if (entity != NULL)
+        entity->m_nFlags &= ~0x600u;
+    std::vector<unsigned short>::iterator at = std::find(gSelection.begin(), gSelection.end(), (unsigned short)id);
+
+    if (at == gSelection.end())
+        return;
+    gSelection.erase(at);
+    if (gSelection.empty()) {
+        ToStateNone();
+        Deselect();
+    }
+}
+
 // 0x004AB330 (handler 4, event 0x1B5): placing a building of type: the
 // markers cleared, the icon layer on. Not yet: the player's flag
 // 0x007D19DC (+0x28 of the player table; the port takes it as set).
@@ -721,21 +743,7 @@ void InputOnEvent(CEvn_Event &event)
     }
 }
 
-// CNetInputProcessor 0x004B7BB0, message 0x1396: CMapObjectMgr's
-// SendSettlers (vtable 0x005CC298 +0x28).
-void InputRunMessages()
-{
-    for (size_t i = 0; i < gMessages.size(); ++i) {
-        const SSendMessage &message = gMessages[i];
-        SendSettlers((int)message.ids.size(), &message.ids[0], (int)(message.target & 0xFFFF),
-                     (int)message.target >> 16, message.flags);
-    }
-    gMessages.clear();
-}
-
 namespace {
-
-enum { kNetDemolish = 0x138A, kNetBuild = 0x13A1 };
 
 // 0x004B7A90: the building id of player, NULL for another entity, a killed
 // one or another player's.
@@ -761,21 +769,38 @@ unsigned int NetRunTick(unsigned int sent)
 struct SNetMessage {
     unsigned int message, owner, wParam, lParam;
     unsigned int tick;                 // 0: not sent yet
+    std::vector<unsigned short> ids;   // 0x1396: the selected settlers
 };
 std::vector<SNetMessage> gNetMessages;
 
-// 0x004B7BB0, so far messages 5002 (demolish, 0x0041FA60) and 5025
-// (0x00427610(x, y, player, type, 1)).
+// 0x004B7BB0, so far messages 5002 (demolish, 0x0041FA60), 5014 (the
+// selection's order), 5025
+// (0x00427610(x, y, player, type, 1)) and 5039 (specialists, 0x0049BF00).
 void ProcessNetMessage(const SNetMessage &message)
 {
     S4TRACE("CNetInputProcessor::Process(): msg %u, owner %u, wparam 0x%08x, lparam 0x%08x",
             message.message, message.owner, message.wParam, message.lParam);
     switch (message.message) {
+    case kNetSendSettlers:
+        // wParam: the target y << 16 | x; lParam: the flags. CMapObjectMgr's
+        // SendSettlers (vtable 0x005CC298 +0x28).
+        if (!message.ids.empty())
+            SendSettlers((int)message.ids.size(), &message.ids[0], (int)(message.wParam & 0xFFFF),
+                         (int)message.wParam >> 16, message.lParam);
+        break;
     case kNetDemolish: {
         CBuilding *building = BuildingOfPlayer(message.wParam, message.owner);
 
         if (building != NULL)
             building->Demolish();
+        break;
+    }
+    case kNetSpecialists: {
+        // wParam: the sector << 16 | the type; lParam: the change.
+        CEcoSector *sector = EcoSectorNumber((int)(message.wParam >> 16), (int)message.owner);
+
+        if (sector != NULL)
+            sector->ChangeSpecialistRequest((int)(message.wParam & 0xFFFF), (int)message.lParam);
         break;
     }
     case kNetBuild:
@@ -792,8 +817,18 @@ void ProcessNetMessage(const SNetMessage &message)
 
 void InputSendNetMessage(unsigned int message, unsigned int wParam, unsigned int lParam)
 {
-    SNetMessage entry = {message, (unsigned int)g_nLocalPlayer, wParam, lParam, 0};
+    SNetMessage entry;
 
+    entry.message = message;
+    entry.owner = (unsigned int)g_nLocalPlayer;
+    entry.wParam = wParam;
+    entry.lParam = lParam;
+    entry.tick = 0;
+    // 0x1396 carries the selection (at most 100)
+    if (message == kNetSendSettlers)
+        entry.ids.assign(gSelection.begin(), gSelection.begin() + (gSelection.size() < kMaxSelected
+                                                                       ? gSelection.size()
+                                                                       : (size_t)kMaxSelected));
     gNetMessages.push_back(entry);
 }
 
@@ -824,7 +859,6 @@ void InputShutdown()
 {
     gState = 0;
     gSelection.clear();
-    gMessages.clear();
     gNetMessages.clear();
 }
 
