@@ -29,7 +29,7 @@ extern CGfxManager *g_pGfxManager;
 
 namespace {
 
-enum { kTribes = 5, kTypes = 0x53, kMilitary = 10, kCastle = 15, kEyeCatcher = 0x13 };
+enum { kTribes = 5, kTypes = 0x53, kLookoutTower = 9, kMilitary = 10, kCastle = 15, kEyeCatcher = 0x13 };
 
 SBuildingInfo gInfo[kTribes][kTypes];  // 0x0068CFB0
 int gBuildings;                        // +0x18: at most 4000
@@ -1841,10 +1841,12 @@ bool CWorkBuildingRole::Search(CBuilding *building, int index)
     return false;
 }
 
-// 0x00429520
-bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
+namespace {
+
+// 0x00429520, the roles' common +0x78 on their worker (+0x08)
+bool RequestRoleWorker(CBuilding *building, unsigned short &worker)
 {
-    if (m_nWorker != 0)
+    if (worker != 0)
         return true;
     CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
 
@@ -1852,11 +1854,64 @@ bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
         return false;
     const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
 
-    m_nWorker = (unsigned short)sector->RequestWorker(building, info->inhabitant);
-    if (m_nWorker != 0)
+    worker = (unsigned short)sector->RequestWorker(building, info->inhabitant);
+    if (worker != 0)
         return true;
     building->Schedule(0x1F);
     return false;
+}
+
+}  // namespace
+
+bool CWorkBuildingRole::RequestInhabitant(CBuilding *building)
+{
+    return RequestRoleWorker(building, m_nWorker);
+}
+
+bool CLookoutTowerRole::RequestInhabitant(CBuilding *building)
+{
+    return RequestRoleWorker(building, m_nWorker);
+}
+
+// 0x00430DD0 (0x0042A160 and the building info of +0x1C, 0x00430D90, as
+// the eye catcher takes them)
+void CLookoutTowerRole::Init(CBuilding *building)
+{
+    CEyeCatcherRole::Init(building);
+    m_nState = 1;
+    building->Schedule(2);
+    m_bWarned = false;
+    if ((building->m_nFlags & 0x200) != 0)
+        ShowWindow(building, false);
+}
+
+void CLookoutTowerRole::LogicUpdate(CBuilding *building)
+{
+    if ((building->m_nFlags & 0x200) != 0)
+        ShowWindow(building, true);
+    if (m_nState == 1) {
+        if (RequestInhabitant(building)) {
+            // the inhabitant's Enter schedules the next update
+            m_nState = 3;
+            return;
+        }
+    } else if (m_nState == 3) {
+        // no enemy within 0x20 tiles (0x0051CDB0, not in yet): the next
+        // enemies are reported again
+        if (m_bInhabited)
+            m_bWarned = false;
+    } else {
+        m_nState = 3;
+    }
+    building->Schedule(0x1F);
+}
+
+bool CLookoutTowerRole::Enter(CBuilding *building, int)
+{
+    m_bInhabited = true;
+    m_nState = 3;
+    building->Schedule(0x1F);
+    return true;
 }
 
 int CWorkBuildingRole::InputPile(int good)
@@ -2098,6 +2153,8 @@ IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site)
         return new CMilitaryBuildingRole();
     if (info->kind == kCastle)
         return new CCastleRole();
+    if (info->kind == kLookoutTower)
+        return new CLookoutTowerRole();
     if (HasPiles(info->kind) || HasUpdate(info->kind))
         return new CWorkBuildingRole(info->kind);
     // Port: the roles not reconstructed yet draw as the eye catcher (the

@@ -1,0 +1,144 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 from the start through the two
+# towers in the pioneers' land (steps 20-23), F12 (the minute skip) instead of
+# the long waits of ref-trace-t5-pioneers.txt. Run with 900 seconds of trace.
+# s4ref's trace misses ticks during the skips; the inputs fall outside them.
+# Recorded 2026-11-07 (by hand after the pioneers, the same clicks as here):
+# .s4ref-out/t5-towers-trace.txt. Port: m5-trace-t5-towers.txt.
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 130 285
+wait 2
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 1
+click 573 358
+wait 5
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+click 232 577
+wait 5
+click 410 240
+wait 5
+click 175 268
+wait 3
+click 44 482
+wait 3
+wait 5
+click 232 577
+wait 3
+click 133 405
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 60
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+wait 2
+click 753 302 3
+wait 5
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+click 130 285
+wait 1
+move 500 300
+key Up Up Up Up Right Right Right Right Up Up Up
+key Down Down Down Down Down Down Down Left Left Left Left Right Up
+key Right Right Right Right Right Right Right Right Right Up Right Right Right
+wait 1
+click 521 240
+wait 2
+click 521 240 3
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+click 130 345
+wait 1
+move 500 300
+key Right Right Right Right Right Right Right Down Down
+wait 1
+click 685 320
+wait 2
+click 685 320 3
+wait 2
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 23

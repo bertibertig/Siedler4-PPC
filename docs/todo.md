@@ -19,8 +19,8 @@ published (below). Background: findings "The logic trace", newest "The first bui
 Faster tests (findings "The speed keys and the minute skip"): F12 (840 ticks without
 pictures) and Numpad 1-6 are in the port; the pioneers script with F12
 (`m5-trace-t5-pioneers-f12.txt`) is equal for 13990 ticks on the host (4:46 min) and on the
-PowerBook (356 s of game). Open: use F12 in the long references (s4ref's trace misses the
-skipped ticks, so only where no input falls).
+PowerBook (356 s of game). F12 in references: `ref-trace-t5-towers.txt` (s4ref's trace misses
+the skipped ticks, so only where no input falls; compare with `compare_ticks.py --gaps`).
 
 Where it stands (last published: m5.12, tag and release m5.12):
 
@@ -74,8 +74,17 @@ Where it stands (last published: m5.12, tag and release m5.12):
   (0x0049BF00/0x0049BF80), CPioneerRole, the order 5014 through the network delay, a killed
   entity out of the selection, the player's settler table 0x0072CDD8, `Settlers.Amount`,
   `Settlers.IsSelected`, `Settlers.AmountInArea`, `Game.IsAreaOwned`; findings "The pioneers".
-- **Next**: Tutorial 5's step 20 (the small tower at (152, 151) in the pioneers' land) against
-  a new reference; the pioneers' GUI (below, 1.).
+- The towers in the pioneers' land (2026-11-07): reference `.s4ref-out/t5-towers-trace.txt`
+  (`ref-trace-t5-towers.txt`, 28498 ticks, recorded with F12 in ~15 min; 16478 ticks in the
+  trace, the rest skipped): the pioneers mission, the small tower on (152, 151) at 15001,
+  the lookout tower on (185, 168) at 18212, the tutorial at step 23 ("Sie können nun eine
+  andere Siedlung ..."). Port `m5-trace-t5-towers.txt` (orders by `net`, F12 between them):
+  host, every recorded tick seed- and line-equal (`compare_ticks.py --gaps`, 291 cut ticks
+  left out), 6 min; PowerBook the same (515 s of game). In:
+  CLookoutTowerRole, the carrier's goals 0xA/0x25 and 0x18 (the lookout's inhabitant walks in).
+- **Next**: Tutorial 5's step 23 (the eye catchers and the landscape maker's hut, the menu
+  with the statistics; Lua text TUT_05_018) against a new reference; the pioneers' GUI
+  (below, 1.).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;

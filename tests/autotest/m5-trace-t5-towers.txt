@@ -1,0 +1,111 @@
+# Port counterpart of ref-trace-t5-towers.txt (.s4ref-out/t5-towers-trace.txt, 28498
+# ticks): Tutorial 5 through the pioneers and the two towers in their land (steps
+# 20-23). The orders by "net" one tick before the reference shows them; the GUI only
+# where the Lua script needs it; F12 (840 ticks without pictures) between the inputs.
+timeout 3000
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 629
+net 5025 0x2e 0x00bf0080
+tick 640
+down 573 358 right
+up 573 358 right
+tick 700
+key F12
+tick 1600
+key F12
+tick 2500
+key F12
+tick 3400
+key F12
+tick 4300
+key F12
+tick 5235
+click 232 577
+tick 5285
+click 410 240
+tick 5293
+net 5002 0x1ab 0
+tick 5345
+click 232 577
+tick 5481
+net 5039 0x0004002f 5
+tick 5510
+net 5039 0x0004002f 5
+tick 5540
+net 5039 0x0004002f 5
+tick 6444
+net 5014 0x00a70089 0
+tick 6460
+shot t5tw-6460
+tick 6500
+key F12
+tick 7400
+key F12
+tick 8300
+key F12
+tick 9200
+key F12
+tick 10100
+key F12
+tick 11000
+key F12
+tick 11900
+key F12
+tick 12800
+key F12
+tick 13700
+key F12
+tick 15000
+net 5025 0x2e 0x00970098
+tick 15100
+key F12
+tick 16000
+key F12
+tick 16900
+key F12
+tick 17900
+shot t5tw-17900
+tick 18211
+net 5025 0x2d 0x00a800b9
+tick 18300
+key F12
+tick 19200
+key F12
+tick 20100
+key F12
+tick 21000
+key F12
+tick 21900
+key F12
+tick 22800
+key F12
+tick 23700
+key F12
+tick 24600
+key F12
+tick 25500
+key F12
+tick 26400
+key F12
+tick 27300
+key F12
+tick 28490
+shot t5tw-28490
+quit

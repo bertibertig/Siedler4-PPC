@@ -14,6 +14,10 @@ shows it after three one-tick waits; the next update and the seed stay equal
 "RegisterForLogicUpdate(): id X" that only AI events kept apart (the port has
 no AI events, so it writes the merged line). Also checks the part of Init the reference
 kept: its ring loses the start, and its first lines are a partial tail.
+
+With --gaps the reference's ticks next to a missing one are left out of the line
+comparison: s4ref's trace reader misses ticks during F12 (the minute skip), and the
+ticks at the edges of such a gap are cut.
 """
 import argparse
 import difflib
@@ -58,6 +62,7 @@ def main():
     parser.add_argument("--ticks", type=int, default=2, help="differing ticks to show")
     parser.add_argument("--lines", type=int, default=24, help="lines per tick")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--gaps", action="store_true", help="skip the ticks at the reference's gaps")
     args = parser.parse_args()
     ref_init, ref, ref_seeds = load(args.ref, args.strict)
     port_init, port, port_seeds = load(args.port, args.strict)
@@ -69,6 +74,10 @@ def main():
     seeds = [t for t in both if ref_seeds[t] != port_seeds[t]]
     print("ticks: reference", len(ref), "port", len(port))
     print("first seed difference: tick", seeds[0] if seeds else "none")
+    if args.gaps:
+        cut = [t for t in both if t - 1 not in ref or t + 1 not in ref]
+        both = [t for t in both if t - 1 in ref and t + 1 in ref]
+        print("ticks at the reference's gaps left out:", len(cut))
     print("first tick not equal line by line:", next((t for t in both if ref[t] != port[t]), "none"))
     shown = 0
     for t in both:

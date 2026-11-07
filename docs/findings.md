@@ -2772,3 +2772,40 @@ and CStateGame::Update (0x004C54A0).
   356 s from start to quit (6:48 min with the deploy); each skip takes ~9 s there (840
   ticks at ~11 ms without pictures) instead of ~50 s.
 - Still open: what 0x0057A2E0 writes to the logic object +0x24 each call.
+
+## The towers in the pioneers' land (2026-11-07)
+
+- Reference recorded with F12 (findings "The speed keys and the minute skip"): the pioneers
+  mission of `ref-trace-t5-pioneers.txt` with five F12 instead of `wait 300` and eight after
+  the pioneers' order, then by hand in s4ref the small tower (build page `130 285`, the camera
+  to the world cursor's red arrow, the site on it) and after three F12 the lookout tower
+  (`130 345`, its marker 150 366); 28498 ticks in about 15 minutes. The orders in the trace
+  (`INetworkEngine::SendNetMessage`): 5025 at 630, 5002 at 5294, 5039 at 5482/5511/5541, 5014
+  at 6445, 5025 `0x2e 0x00970098` (the small tower on (152, 151)) at 15001, 5025 `0x2d
+  0x00a800b9` (the lookout tower on (185, 168)) at 18212. The port script sends each one tick
+  before.
+- Lua: step 20 waits for a small tower under construction (and checks its place within 5 of
+  (152, 151)), step 21 for its inhabitant (`Buildings.CheckBuildingInhabitants`), step 22 for
+  the lookout tower under construction, step 23 for it ready; the tutorial then shows
+  TUT_05_018 (eye catchers and the landscape maker's hut).
+- CLookoutTowerRole (RTTI, vtable 0x005C4C20, kind 9 of 0x00424AF0, 0x180 bytes): Init
+  0x00430DD0 (the common start, state +0x04 = 1, Schedule(2), +0x17C = 0); LogicUpdate
+  0x00430E30: the window when selected; state 1 asks the sector for the inhabitant (the
+  common +0x78 0x00429520; given: state 3 and no schedule, the inhabitant's Enter schedules);
+  state 3 when inhabited (+0x1D) looks for enemies within 0x20 tiles (0x0051CDB0 on the
+  military grid 0x00820324; a first find sets the patch 0x10 with 0x0042A3C0 and sends the
+  local player message 0x992, +0x17C = 1; none clears +0x17C); every path ends in
+  Schedule(0x1F). Enter 0x00430E10: +0x1D = 1, state 3, Schedule(0x1F). GetGfxInfo
+  0x00430F30: the eye catcher's picture and the flag of 0x00429930 when inhabited. Port: the
+  enemy search and the flag are not in; both branches schedule 31 ticks, so the trace stays
+  equal while no enemy is near.
+- The inhabitant is a carrier: the sector's CallWorker sends it event 1, it walks to the door
+  with its job list's goal 0xA (0x00445880: the goal's offset added to the destination, flag
+  0x2000 for 0x25, the carried good added to the job) and goal 0x18 takes it in: action 10,
+  flag 0x100 cleared, the home's role Enter (a building, kind 8) or a ship's +0x80 (kind 4),
+  no schedule. The port's carrier had neither and stopped at the door.
+- Check: host 28490 ticks, every tick of the reference seed-equal and every complete one
+  line-equal (`compare_ticks.py --gaps` leaves out the ticks next to a gap of the reference:
+  s4ref's reader cuts them); Tutorial 1 unchanged. PowerBook (2026-11-07): the same, all
+  28490 ticks, 515 s of game (9:51 min with the deploy; without F12 about 28 minutes), the
+  last picture at step 23 with TUT_05_018 and the eye catcher page.

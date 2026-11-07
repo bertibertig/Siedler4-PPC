@@ -864,7 +864,7 @@ S4_Main.exe,0x00424360,,S4InvalidMapException.cpp?,unknown,class=CS4InvalidMapEx
 S4_Main.exe,0x00424750,CBuildingMgr::AddBuilding,MapObjects/Building/Building.cpp,partial,"class inferred; sites and finished; no Manakopter hall, no statistic 0x004B92C0"
 S4_Main.exe,0x00424940,,?class:CS4InvalidMapException..MapObjects/Building/BuildingMgr.cpp,unknown,gap
 S4_Main.exe,0x00424A40,CBuildingMgr::Remove,MapObjects/Building/Building.cpp,partial,name inferred; list and count; cursor 0x2320 and statistic not yet
-S4_Main.exe,0x00424AF0,MakeBuildingRole,MapObjects/Building/Building.cpp,partial,"site, military, castle, work roles; others drawn as eye catchers"
+S4_Main.exe,0x00424AF0,MakeBuildingRole,MapObjects/Building/Building.cpp,partial,"site, military, castle, lookout tower, work roles; others drawn as eye catchers"
 S4_Main.exe,0x004252A0,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole vtable
 S4_Main.exe,0x004252C0,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00425390,,MilitaryBuildingRole.cpp?,unknown,class=CMilitaryBuildingRole vtable
@@ -1064,7 +1064,11 @@ S4_Main.exe,0x00430C70,,?class:CGatherBuildingRole..class:CLookoutTowerRole,unkn
 S4_Main.exe,0x00430C80,,?class:CGatherBuildingRole..class:CLookoutTowerRole,unknown,gap
 S4_Main.exe,0x00430CA0,,?class:CGatherBuildingRole..class:CLookoutTowerRole,unknown,gap
 S4_Main.exe,0x00430D30,,LookoutTowerRole.cpp?,unknown,class=CLookoutTowerRole vtable
-S4_Main.exe,0x00430F30,,LookoutTowerRole.cpp?,unknown,class=CLookoutTowerRole vtable
+S4_Main.exe,0x00430D90,CLookoutTowerRole::SetInfo,MapObjects/Building/Building.cpp,named,vtable +0x1C: the building info into +0x178
+S4_Main.exe,0x00430DD0,CLookoutTowerRole::Init,MapObjects/Building/Building.cpp,reconstructed,state 1; Schedule(2)
+S4_Main.exe,0x00430E10,CLookoutTowerRole::Enter,MapObjects/Building/Building.cpp,reconstructed,inhabited; state 3; Schedule(0x1F)
+S4_Main.exe,0x00430E30,CLookoutTowerRole::LogicUpdate,MapObjects/Building/Building.cpp,partial,the inhabitant; enemy search 0x0051CDB0 and message 0x992 not yet
+S4_Main.exe,0x00430F30,CLookoutTowerRole::GetGfxInfo,MapObjects/Building/Building.cpp,partial,class=CLookoutTowerRole vtable; the eye catcher's picture; flag 0x00429930 not yet
 S4_Main.exe,0x004310B0,,?class:CLookoutTowerRole..class:CAIConfigInt,unknown,gap
 S4_Main.exe,0x004310C0,,?class:CLookoutTowerRole..class:CAIConfigInt,unknown,gap
 S4_Main.exe,0x004310F0,,?class:CLookoutTowerRole..class:CAIConfigInt,unknown,gap
@@ -1436,7 +1440,7 @@ S4_Main.exe,0x00445450,CCarrierRole::Init,MapObjects/Settler/CarrierRole.cpp,par
 S4_Main.exe,0x004454E0,CCarrierRole::MakeWalking,MapObjects/Settler/CarrierRole.cpp,reconstructed,
 S4_Main.exe,0x00445510,CCarrierRole::LogicUpdate,MapObjects/Settler/CarrierRole.cpp,reconstructed,
 S4_Main.exe,0x004455F0,CCarrierRole::Update,MapObjects/Settler/CarrierRole.cpp,partial,transports not yet
-S4_Main.exe,0x00445880,CCarrierRole::StartGoal,MapObjects/Settler/CarrierRole.cpp,partial,transports not yet
+S4_Main.exe,0x00445880,CCarrierRole::StartGoal,MapObjects/Settler/CarrierRole.cpp,partial,"walk 0xA/0x25, into the home 0x18; transports 0x14/0x17/0x26 and a ship home not yet"
 S4_Main.exe,0x00445DC0,CCarrierRole::NextGoal,MapObjects/Settler/CarrierRole.cpp,reconstructed,
 S4_Main.exe,0x00445DF0,CCarrierRole::GoBack,MapObjects/Settler/CarrierRole.cpp,reconstructed,inferred name
 S4_Main.exe,0x00445E80,CCarrierRole::Abort,MapObjects/Settler/CarrierRole.cpp,done,m5.4

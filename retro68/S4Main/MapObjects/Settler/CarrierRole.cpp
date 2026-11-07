@@ -143,12 +143,39 @@ void CCarrierRole::NextGoal(CSettler &settler)
     StartGoal(settler);
 }
 
-// 0x00445880. Not yet: the goals 0x0A, 0x14, 0x17, 0x18, 0x25, 0x26.
+// 0x00445880. Not yet: the goals 0x14, 0x17, 0x26, a ship as the home (0x18).
 void CCarrierRole::StartGoal(CSettler &settler)
 {
     settler.m_nFlags &= 0xFFEFFFFF;
     TakeGoal(settler, settler.CurrentGoal());
     switch (m_nState) {
+    case 0xA:
+    case 0x25:
+        // to the goal's offset from the destination (0x25 with flag 0x2000)
+        if (m_nCarried != 0)
+            settler.m_nJob = (unsigned short)(settler.m_nJob + m_nCarried);
+        settler.m_nFrame = 1;
+        m_nDestination += ((unsigned int)(short)m_nY << 16) + (unsigned int)(short)m_nX;
+        settler.m_pWalking->SetTarget((int)m_nDestination, m_nState == 0x25 ? 0x2000 : 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x18: {
+        // into the home: a building's +0x4C (a ship's +0x80 is not in yet)
+        if (m_nHome == 0)
+            return;
+        settler.m_nAction = 10;
+        settler.m_nFlags &= 0xFFFFFEFF;
+        IEntity *home = GetEntity(m_nHome);
+
+        if (home != NULL && home->m_nKind == 8) {
+            CBuilding *building = static_cast<CBuilding *>(home);
+
+            building->m_pRole->Enter(building, settler.m_nId);
+        }
+        return;
+    }
     case 0x13:
         // to the target with the good's walk
         if (m_nTarget == 0 || GetEntity(m_nTarget) == NULL) {

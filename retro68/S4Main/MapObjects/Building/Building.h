@@ -180,6 +180,27 @@ public:
     unsigned int m_patches[10][2];     // +0x4C: {direction entry, frame}
 };
 
+// CLookoutTowerRole (RTTI, vtable 0x005C4C20; kind 9, the lookout
+// tower 0x2D): asks its sector for the inhabitant, then looks for enemies
+// every 31 ticks. Not yet: the flag (0x00429930) and the enemy search with
+// its warning (0x0051CDB0 within 0x20 tiles, the patch 0x10 by 0x0042A3C0,
+// the local player's message 0x992); the port finds none.
+class CLookoutTowerRole : public CEyeCatcherRole {
+public:
+    CLookoutTowerRole() : m_nState(0), m_bInhabited(false), m_nWorker(0), m_bWarned(false) {}
+    void Init(CBuilding *building);                              // 0x00430DD0
+    void LogicUpdate(CBuilding *building);                       // 0x00430E30
+    bool Enter(CBuilding *building, int id);                     // 0x00430E10
+    bool Inhabited() const { return m_bInhabited; }
+    bool RequestInhabitant(CBuilding *building);                 // 0x00429520
+
+private:
+    unsigned char m_nState;            // +0x04: 1 waits for the inhabitant, 3 looks out
+    bool m_bInhabited;                 // +0x1D
+    unsigned short m_nWorker;          // +0x08: the inhabitant asked for
+    bool m_bWarned;                    // +0x17C: the enemies are reported
+};
+
 // CBuildingSiteRole (vtable 0x005C50E0; name inferred, the role 0x00424AF0
 // gives every building site): the site's levelling, material piles and
 // construction. Port: types 0x31/0x50 (states 6-8) and the water lines are
