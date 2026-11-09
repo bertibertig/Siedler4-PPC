@@ -559,6 +559,9 @@ private:
     bool m_bGuiInput;                  // +0x1F: the GUI takes input (1 from the constructor)
     bool m_bDrawn;                     // +0x85: this Update drew a picture
     bool m_bCheats;                    // +0xDA: the chat line "!incubation2" (not ported)
+    bool m_bGameOver;                  // +0x54: event 0x37, the game is decided
+    int m_nWinner;                     // +0x58: the winning team (event 0x37's wParam)
+    bool m_bLeave;                     // +0xDB: event 0x17, the game ends at the next tick
     unsigned int m_nRenderSlice;       // 0x007B65B0: GFXOPTIONS RenderSlice
 };
 
@@ -631,7 +634,7 @@ CStateGame::CStateGame()
     : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
       m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0),
       m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bSkipMinute(false), m_bStarted(false), m_bTicksStopped(false),
-      m_bGuiInput(true), m_bDrawn(false), m_bCheats(false)
+      m_bGuiInput(true), m_bDrawn(false), m_bCheats(false), m_bGameOver(false), m_nWinner(0), m_bLeave(false)
 {
     g_nGameSpeed = 1;
     // 0x004C48C0: a config value (section, key, default 0x40).
@@ -814,6 +817,16 @@ bool CStateGame::Update()
             return false;
         // the port has no network game (+0x84), which ends the skip at once
         for (int ticks = 1;; ++ticks) {
+            if (m_bLeave) {
+                // 0x004C5B90: the game ends. A tutorial goes back to the
+                // main menu in mode 3 (the tutorials). Port: mode 0; not
+                // yet: the statistics, the network's end (0xFA2), the
+                // campaigns' next missions.
+                m_bLeave = false;
+                S4Log("unported: the game's end (0x004C5B90), main menu mode %d", g_pGameSettings->m_nGameKind == 4 ? 3 : 0);
+                RequestGameState(CreateStateMainMenu, 0);
+                return true;
+            }
             S4_PROF_BEGIN(S4_PROF_LOGIC);
             LogicTick();
             S4_PROF_END(S4_PROF_LOGIC);
@@ -856,6 +869,21 @@ bool CStateGame::OnEvent(CEvn_Event &event)
         // +0x38) from the level; the port has one zoom only.
         if (event.m_event.position != 1)
             S4Log("unported: zoom level %u (0x004C75F0 event 0x12)", event.m_event.position);
+        return true;
+    case 0x17:
+        m_bLeave = true;
+        return true;
+    case 0x37:
+        // The game decided (Tutorial.Won, the victory checks): wParam the
+        // winning team. A tutorial (0x005839F0: kind 4) keeps only that.
+        // Not yet: the end dialog (0x261), the statistics (0x004F5BB0,
+        // 0x0057BC80, 0x004BA860).
+        if (!m_bGameOver) {
+            m_nWinner = (int)event.m_event.flags;
+            m_bGameOver = true;
+            if (g_pGameSettings->m_nGameKind != 4)
+                S4Log("unported: the game's end for team %d (0x004C75F0 event 0x37)", m_nWinner);
+        }
         return true;
     case 0x13:
         // Map.SetScreenPos (0x004CAA30)

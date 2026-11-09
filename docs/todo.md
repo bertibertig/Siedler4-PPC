@@ -8,7 +8,7 @@ The phases and milestones of docs/plan.md stay the roadmap; each open item
 names its phase in brackets. Finished work is kept by phase under "Done"
 at the end.
 
-## Start here: Phase 5 (updated 2026-11-07, for the next session)
+## Start here: Phase 5 (updated 2026-11-09, for the next session)
 
 Phase 4 is closed; the work is the simulation, the block "Playing [5]" below with its
 "Phase 5 work list by the trace". Way of working: read the first differing line of the
@@ -82,9 +82,18 @@ Where it stands (last published: m5.12, tag and release m5.12):
   host, every recorded tick seed- and line-equal (`compare_ticks.py --gaps`, 291 cut ticks
   left out), 6 min; PowerBook the same (515 s of game). In:
   CLookoutTowerRole, the carrier's goals 0xA/0x25 and 0x18 (the lookout's inhabitant walks in).
-- **Next**: Tutorial 5's step 23 (the eye catchers and the landscape maker's hut, the menu
-  with the statistics; Lua text TUT_05_018) against a new reference; the pioneers' GUI
-  (below, 1.).
+- Tutorial 5 to its end (2026-11-09): reference `.s4ref-out/t5-eye-trace.txt`
+  (`ref-trace-t5-eyecatchers.txt`, 30414 ticks; the towers by hand, the eye catcher bar,
+  five eye catchers 0x40-0x44 at 26318-27201, the win at step 28, "Beenden!"), port
+  `m5-trace-t5-eyecatchers.txt` (orders by `net`, the bar through the GUI): host all 30400
+  ticks seed- and line-equal, ~8 min; PowerBook (debug build) the same, all 30403 ticks equal, ~10 min, the win scene shown. In: the eye catcher bar (button
+  0x224, event 0x1CA, handler 0x41, 0x00426990, dialog 0x34, the GUI manager's
+  0x25E/0x25F/0x260), gActiveMenu for 0x1AD-0x1CB, `Tutorial.Won`/`Exit`, the game's end by
+  event 0x17, and the animals' AwayFromEnemy fix; findings "The eye catchers and the end of
+  Tutorial 5". Not yet: the zoom (Tutorial.SetZoom 40), the main menu's mode 3 after a
+  tutorial (the port goes to the main menu), the end dialog of other games (0x261).
+- **Next**: play all tutorials through in order (below, 1., "Tutorials 1-12 through");
+  the pioneers' GUI (below, 1.).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -120,6 +129,14 @@ tools/s4ref.sh bpwatch OUT HEXADDR                 # also rngwatch: who draws, p
 
 Next, in this order:
 
+0. **Tutorials 1-12 through** (owner 2026-11-09): play all the tutorials (Einführung) one
+   after the other in the port, from the tutorial menu to "Beenden!", to test that the
+   functions they use work and that each can be played to its end. For each: read its Lua
+   script (map's script chunk), record an s4ref reference with F12 between the inputs,
+   mirror it as a port script (orders by `net`, the GUI where the Lua waits for it), compare
+   the trace, fix what differs; then on the PowerBook. Done so far: Tutorial 1 (967 ticks
+   of reference only, not to its end), Tutorial 5 (to its end, 2026-11-09). Needs the main
+   menu's mode 3 (back to the tutorial list after "Beenden!") for playing them in a row.
 1. **Tutorial 5 after the pioneers** (equal to 13990 with the orders by message): the
    pioneers' GUI: the figures tab 0x25F (dialog 4, callback 0x0056E9E0), 0x2E9 -> event 0x1AF
    -> FSM handler 0x2E (the page's data 0x00794108, fill 0x00457620) and 0x25A kind 0x1E ->

@@ -704,6 +704,20 @@ void InputOnEvent(CEvn_Event &event)
                 FillBuildPage(*page, false, false);
         }
         break;
+    case 0x1CA:
+        // 0x004ACF00 (handler 0x41, states 0 and 4): the eye catcher bar;
+        // the markers cleared, the bar's numbers. Not yet: the panel
+        // 0x00A32A28 keeps 0x00426990 for its refresh.
+        if (gState == 0 || gState == 4) {
+            SEyeCatcherBar *bar = (SEyeCatcherBar *)event.m_event.position;
+
+            ClearMarkers();
+            gMarkerPass = 0;
+            gMarkerRect[0] = 0;
+            if (bar != NULL)
+                FillEyeCatcherBar(*bar, false);
+        }
+        break;
     case 0x1B5:
         // Handler 4 in states 0, 1, 4.
         if (gState == 0 || gState == 1 || gState == 4)

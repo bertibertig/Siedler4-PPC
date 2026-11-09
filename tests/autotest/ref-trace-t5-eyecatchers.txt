@@ -1,0 +1,187 @@
+# s4ref script for tools/ref_trace.sh: Tutorial 5 from the start to its end, F12
+# between the inputs. Recorded 2026-11-09 as .s4ref-out/t5-eye-trace.txt (30414
+# ticks, 2400 s of trace): ref-trace-t5-towers.txt up to the pioneers' order ran as a
+# script; its tower clicks missed in that run (the camera keys), so the rest was
+# done by hand as below (the same clicks, the camera keys before them). Orders in the
+# trace: 5025 0x2e 0x00970098 at 19948, 5025 0x2d 0x00a800b9 at 23152, the eye
+# catchers 5025 0x40 0x009500a7 at 26318, 0x41 0x009800af 26874, 0x42 0x0091009d
+# 27049, 0x43 0x00a000b0 27124, 0x44 0x009000b0 27201; the win (step 28) after the
+# last F12, "Beenden!" at 30414 (back to the tutorial menu). Port:
+# m5-trace-t5-eyecatchers.txt.
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 232 577
+wait 3
+click 130 285
+wait 2
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+wait 1
+click 573 358
+wait 5
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+click 232 577
+wait 5
+click 410 240
+wait 5
+click 175 268
+wait 3
+click 44 482
+wait 3
+wait 5
+click 232 577
+wait 3
+click 133 405
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 2
+click 100 543
+wait 60
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Up
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+key Right
+wait 2
+click 753 302 3
+wait 5
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key F12
+wait 3
+key Left Left Left Left Left Left Left Up Up
+click 130 285
+wait 1
+move 500 300
+click 521 240
+wait 2
+click 521 240 3
+wait 3
+key F12
+wait 4
+key F12
+wait 4
+key F12
+wait 4
+click 130 345
+wait 1
+move 500 300
+key Right Right Right Right Right Right Right Down Down
+wait 1
+click 685 320
+wait 2
+click 685 320 3
+wait 1
+key F12
+wait 4
+key F12
+wait 4
+key F12
+wait 7
+click 133 452
+wait 2
+click 238 272
+wait 1
+click 480 100
+wait 2
+click 28 190
+wait 1
+click 140 230
+wait 1
+click 133 452
+wait 1
+click 280 272
+wait 1
+click 640 140
+wait 2
+click 133 452
+wait 1
+click 238 318
+wait 1
+click 300 60
+wait 2
+click 133 452
+wait 1
+click 280 318
+wait 1
+click 560 230
+wait 2
+click 133 452
+wait 1
+click 238 366
+wait 1
+click 760 40
+wait 2
+key F12
+wait 4
+key F12
+wait 4
+key F12
+wait 26
+click 240 577
+wait 5

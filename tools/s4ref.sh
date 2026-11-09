@@ -204,7 +204,8 @@ cmd_view() {
 # Runs a tool of tools/s4ref-peek in the prefix, with Proton's wine directly
 # (the Proton wrapper hangs on steam.exe). The first argument is a host path.
 #   trace OUT.txt [SECONDS]: the original's trace ring to a text file
-#   rngwatch OUT.txt [WRITES]: every write to the logic RNG's seed
+#   rngwatch OUT.txt [WRITES [now]]: every write to the logic RNG's seed ("now":
+#     attach to the running game, see s4rngwatch.c)
 #   entities OUT.txt: the entity table now
 #   bpwatch OUT.txt HEXADDRESS [HITS]: every call of a function, with its callers
 # Start them at the menu, before the game starts, in the background: they end

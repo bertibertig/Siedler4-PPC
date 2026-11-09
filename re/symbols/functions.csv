@@ -564,7 +564,7 @@ S4_Main.exe,0x004187B0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x004187D0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00418860,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00418910,CLandAnimal::Init,MapObjects/Animal/Animal.cpp,reconstructed,in the constructor
-S4_Main.exe,0x00418A70,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
+S4_Main.exe,0x00418A70,CLandAnimal::AwayFromEnemy,MapObjects/Animal/Animal.cpp,done,with no free tile the way away (not -1)
 S4_Main.exe,0x00418B90,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00418BA0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00418BD0,CLandAnimal::ChooseDirection,MapObjects/Animal/Animal.cpp,reconstructed,
@@ -911,7 +911,7 @@ S4_Main.exe,0x00426910,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426930,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426950,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426970,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426990,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426990,FillEyeCatcherBar,MapObjects/Building/Building.cpp,done,"12 entries of 0x007943E0, event 0x25F (0x25E refresh)"
 S4_Main.exe,0x00426AB0,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426AD0,CBuildingMgr::LoadBuildings,MapObjects/Building/Building.cpp,reconstructed,
 S4_Main.exe,0x00426C20,CBuildingMgr::AddSoldier,MapObjects/Building/Building.cpp,reconstructed,"room (0x00433180), wanted, Link, Enter"
@@ -2627,6 +2627,8 @@ S4_Main.exe,0x00485460,,GameScriptManager.cpp?,unknown,class=CGameScriptManager 
 S4_Main.exe,0x00485750,LuaGoodsAmount,Script/ScriptObjects.cpp,partial,name inferred; stand-in: sectors stock
 S4_Main.exe,0x00486060,LuaMapSetScreenPos,Script/ScriptTutorial.cpp,done,event 0x13 -> 0x004CAA30
 S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
+S4_Main.exe,0x00486AE0,Tutorial.Won,Script/ScriptTutorial.cpp,done,event 0x37 wParam 1
+S4_Main.exe,0x00486B60,Tutorial.Exit,Script/ScriptTutorial.cpp,done,event 0x17
 S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x00486D00,LuaTutorialClearMarker,Script/ScriptTutorial.cpp,partial,event 0x26E not sent (no marker drawn)
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
@@ -3385,6 +3387,7 @@ S4_Main.exe,0x004AC600,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,groups and flag 0x4000 not yet
 S4_Main.exe,0x004AC9C0,CInputProcessor::SelectBox,Main/InputProcessor.cpp,stand-in,settlers' tile points in the screen rectangle
 S4_Main.exe,0x004ACB20,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004ACF00,CInputProcessor handler 0x41,Main/InputProcessor.cpp,partial,"event 0x1CA: markers cleared, the bar filled; the panel refresh not yet"
 S4_Main.exe,0x004AD140,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo calls
 S4_Main.exe,0x004AD160,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo ctor
 S4_Main.exe,0x004AD3C0,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo calls
@@ -3795,7 +3798,7 @@ S4_Main.exe,0x004BBE30,GuiLockInit,Gui/GameGui.cpp,partial,name inferred; status
 S4_Main.exe,0x004BBF10,ControlStatus,Gui/GameGui.cpp,reconstructed,name inferred; GUI status callback
 S4_Main.exe,0x004BBFD0,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004BC020,GuiLockRefresh,Gui/GameGui.cpp,reconstructed,name inferred
-S4_Main.exe,0x004BC040,CScriptEventsHandle::OnEvent,Gui/GameGui.cpp,partial,"name inferred (object 0x007B3F98 vtable 0x005D7FBC); 0x275/0x276 COMMAND 0x6B0/0x6AF, 0x192/0x25A COMMAND 0, 0x1AC gActiveMenu, 0x1B5 DRAG_BUILDING; the rest not yet"
+S4_Main.exe,0x004BC040,CScriptEventsHandle::OnEvent,Gui/GameGui.cpp,partial,"name inferred (object 0x007B3F98 vtable 0x005D7FBC); 0x275/0x276 COMMAND 0x6B0/0x6AF, 0x192/0x25A COMMAND 0, 0x1AC and 0x1AD-0x1CB gActiveMenu, 0x1B5 DRAG_BUILDING; the rest not yet"
 S4_Main.exe,0x004BC580,,Tutorial.cpp?,unknown,class=CTutorial calls
 S4_Main.exe,0x004BC620,,Tutorial.cpp?,unknown,class=CTutorial calls
 S4_Main.exe,0x004BC6D0,GuiLockReset,Gui/GameGui.cpp,reconstructed,name inferred
@@ -4004,7 +4007,7 @@ S4_Main.exe,0x004C52C0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5300,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C5340,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C54A0,CStateGame::Update,Main/States/StateGame.cpp,partial,one logic tick per call; draws while ahead and sleeps; skips pictures when behind (RenderSlice); F12 minute skip +0x1C (840 ticks without pictures); no net gate/sync checks yet
-S4_Main.exe,0x004C5B90,,StateGame.cpp?,unknown,class=CStateGame calls
+S4_Main.exe,0x004C5B90,CStateGame::EndGame,Main/States/StateGame.cpp,stand-in,name inferred; main menu mode 0 (original 3 after a tutorial); statistics and campaigns not yet
 S4_Main.exe,0x004C60E0,,StateGame.cpp?,unknown,class=CStateGame range
 S4_Main.exe,0x004C6110,CStateGame::RenderPicture,Main/States/StateGame.cpp,reconstructed,RenderFrame timed into +0x08 (name inferred)
 S4_Main.exe,0x004C6150,InitGameGui,Main/States/StateGame.cpp,reconstructed,(GUI set part)
@@ -6504,9 +6507,10 @@ S4_Main.exe,0x0054DF80,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0054DF90,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054DFC0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054DFD0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054DFF0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054E080,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054E140,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0054DFF0,ShowEyeCatcherCounts,Gui/GameGui.cpp,done,dialog 0x34 labels (ShowButtonCounts)
+S4_Main.exe,0x0054E080,UpdateEyeCatcherCounters,Gui/GameGui.cpp,done,dialog 0x34 goods counters 0x2BE-0x2C0
+S4_Main.exe,0x0054E140,UpdateEyeCatcherLabels,Gui/GameGui.cpp,done,
+S4_Main.exe,0x0054E250,EyeCatcherBarCallback,Gui/GameGui.cpp,partial,dialog 0x34; tooltips not yet
 S4_Main.exe,0x0054F3D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054F3E0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054F410,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6596,7 +6600,7 @@ S4_Main.exe,0x0055A400,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0055A420,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055A4B0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055A5C0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0055A680,BuildDialog3Callback,Gui/GameGui.cpp,partial,"dialog 0xC (page 3) via BuildDialogEvent; 0x224 (event 0x1CA) not yet"
+S4_Main.exe,0x0055A680,BuildDialog3Callback,Gui/GameGui.cpp,partial,dialog 0xC (page 3) via BuildDialogEvent; 0x224 the eye catcher bar (event 0x1CA)
 S4_Main.exe,0x0055BDE0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055BDF0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055BE20,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6660,7 +6664,7 @@ S4_Main.exe,0x0055F810,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
 S4_Main.exe,0x00560554,GameGuiOnEvent,Gui/GameGui.cpp,partial,GUI manager 0x0055F7A0 case 0x263 only
 S4_Main.exe,0x00560940,GameGuiOnEvent 0x25B,Gui/GameGui.cpp,reconstructed,selects the build tab
 S4_Main.exe,0x00560960,CloseBuildMenu,Gui/GameGui.cpp,reconstructed,name inferred
-S4_Main.exe,0x00560AA0,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
+S4_Main.exe,0x00560AA0,CGuiEventHandler::OpenSideBar,Gui/GameGui.cpp,partial,event 0x25F; kind 0x1B (dialog 0x34) only
 S4_Main.exe,0x00560C70,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap
 S4_Main.exe,0x00560D90,,Gui/GameGui.cpp,partial,"in GameGuiOnEvent 0x25A: build pages (kind 0x1C) -> dialogs 9 0xB 0xA 0xC 0xD; the other kinds not yet"
 S4_Main.exe,0x00561270,,?class:CGuiEventHandler..Main/States/StateGameII.cpp,unknown,gap

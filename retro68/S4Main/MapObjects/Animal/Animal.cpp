@@ -439,7 +439,8 @@ int CLandAnimal::DirectionToward(unsigned int target) const
     return -1;
 }
 
-// 0x00418A70
+// 0x00418A70: away from the enemy, or a step to its side; with none of
+// the three free the way away all the same.
 int CLandAnimal::AwayFromEnemy()
 {
     int toward = DirectionToward(m_nEnemy);
@@ -455,7 +456,7 @@ int CLandAnimal::AwayFromEnemy()
     if (TileFree(TileOf(m_nPosition + (unsigned int)kDirectionStep[right])))
         list[count++] = right;
     if (count == 0)
-        return -1;
+        return away;
     return list[g_gameLogic.Random() % (unsigned int)count];
 }
 

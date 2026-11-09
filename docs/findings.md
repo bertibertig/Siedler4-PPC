@@ -2809,3 +2809,53 @@ and CStateGame::Update (0x004C54A0).
   s4ref's reader cuts them); Tutorial 1 unchanged. PowerBook (2026-11-07): the same, all
   28490 ticks, 515 s of game (9:51 min with the deploy; without F12 about 28 minutes), the
   last picture at step 23 with TUT_05_018 and the eye catcher page.
+
+## The eye catchers and the end of Tutorial 5 (2026-11-09)
+
+- Lua (Tutorial 5, steps 23-29): step 23 (the lookout tower ready) shows TUT_05_018 and opens
+  the town page; step 25 waits for `gActiveMenu == Menu.EYECATCHER_SIDBAR` (0xE50); step 26
+  counts eye catcher types 0x40-0x4B under construction, one type per tick (an elseif
+  chain), step 27 the same ready; at five: TUT_05_020, step 28 adds the ambassadors
+  (player 3) and our priest and soldiers, `Map.SetScreenPos(142, 222)`,
+  `Tutorial.SetZoom(40)`, `Tutorial.Won()`; "Beenden!" (step 29) is `Tutorial.Exit()`.
+- The eye catcher bar: the town page's (dialog 0xC, 0x0055A680) button 0x224 (Lua
+  `DLG_BUILDTOWN_CMD_LANDSCAPEMAKERHUT`, but it opens the bar) pressed fills 0x007943E0
+  (+4 kind 0x1B, +8 + 0x10 * i: type 0x40 + i, finished, sites, costs) and sends 0x1CA; let
+  go 0x1CC, 0x260, 0x191. The input state machine's handler 0x41 (0x004ACF00, states 0 and
+  4) clears the placement markers (0x00681CEC, +0x20, +0x24), fills the counts and costs
+  (0x00426990, the build page's 0x00426710 without the page byte) and sends 0x25F (0x25E
+  a refresh); the panel 0x00A32A28 keeps 0x00426990 for its refresh. The GUI manager's
+  0x25F (0x00560AA0) opens the bar of the data's kind beside the panel (+0x20; kinds 0xB-0x11,
+  0x19, 0x1A, 0x1B: dialogs 0x2E, 0x2F, 0x36, 0x35, 0x32, 0x30, 0x33, 0x37, 0x38, 0x34),
+  0x25E refreshes it (0x005618F0), 0x260 closes it, 0x259 with the bar 0x34 resets its
+  radio group (0x2A0) and sends 0x1CC and 0x260 (so a placed eye catcher closes the bar).
+  Dialog 0x34's callback 0x0054E250: the build dialogs' pattern (event 3 pressed 0x1B5 with
+  the type, let go 0x191; 7 always 0x1B6), the labels 0x0054E140/0x0054DFF0, the goods
+  counters 0x2BE-0x2C0 of the entry under the pointer (5, 0x0054E080). Controls: 0x2A4
+  0x40, 0x2A0 0x41, 0x2A6 0x42, 0x2B7 0x43, 0x2A2 0x44, 0x2A7 0x45, 0x2A8 0x46, 0x2B2 0x47,
+  0x2BA 0x48, 0x2C1 0x49, 0x2C2 0x4A, 0x2C3 0x4B. Eye catchers cost 2 boards, 2 stone, 2 gold.
+- The script's receiver 0x004BC040: the events 0x1AD-0x1B2 and 0x1C1-0x1CB set
+  gActiveMenu to the event * 8 (Menu.* : 0x1AF the settler production 0xD78, 0x1CA the eye
+  catchers 0xE50) and send script event 0x13 with the event's data when wanted.
+- `Tutorial.Won` (0x00486AE0) sends event 0x37 with wParam 1, `Tutorial.Exit` (0x00486B60)
+  event 0x17. CStateGame::OnEvent: 0x37 once (+0x54) keeps the winning team (+0x58); a
+  tutorial (0x005839F0: +0x3C == 4) does nothing else, other games the end dialog (0x261),
+  the statistics. 0x17 sets +0xDB; Update's tick loop then calls 0x004C5B90 (the game's end:
+  the network's 0xFA2, the campaigns' next missions) and requests the main menu
+  (0x004D4A40) with mode 3 after a tutorial (the tutorial list; s4ref shows it). Port: the
+  main menu in mode 0, logged.
+- The animals' flight (0x00418A70): with none of the three tiles away free, AwayFromEnemy
+  returns the way away all the same, not -1. The port's -1 made ChooseDirection pick a new
+  flight direction at the next thought (one random number more): T5 tick 5696 in the eye
+  catcher reference, where the first pioneers' order went out one tick earlier (5481)
+  than in the towers reference. Found with `tools/s4ref.sh rngwatch OUT N now` (new: attaches
+  to the running game, so the scripted inputs keep their ticks; the full run under the
+  debugger slows the game so much that the clicks land elsewhere) against the port's own
+  list of random calls: the same seeds call by call up to the extra one.
+- Reference `.s4ref-out/t5-eye-trace.txt` (`ref-trace-t5-eyecatchers.txt`, 30414 ticks; the
+  tower clicks by hand), port `m5-trace-t5-eyecatchers.txt`: host all 30400 ticks seed- and
+  line-equal (`compare_ticks.py --gaps`), the bar through the GUI, the win scene as in s4ref
+  (without the zoom 40).
+- PowerBook (2026-11-09, debug build, the same script): all 30403 ticks seed- and
+  line-equal with the reference, ~10 min; the win text and the open eye catcher bar as on
+  the host.

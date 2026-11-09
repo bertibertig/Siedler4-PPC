@@ -2255,6 +2255,32 @@ void FillBuildPage(SBuildPage &page, bool refresh, bool sector)
     }
 }
 
+void FillEyeCatcherBar(SEyeCatcherBar &bar, bool refresh)
+{
+    int player = g_nLocalPlayer, tribe = PlayerTribe(player);
+
+    for (int i = 0; i < kEyeCatcherButtons; ++i) {
+        SBuildButton &button = bar.button[i];
+
+        if (button.type == 0)
+            continue;
+        button.count = (unsigned int)BuildingCount(player, button.type, 1);
+        button.sites = (unsigned int)BuildingCount(player, button.type, 0);
+        const SBuildingInfo *info = GetBuildingInfo(tribe, button.type);
+        if (info != NULL) {
+            button.costs[0] = info->boards;
+            button.costs[1] = info->stone;
+            button.costs[2] = info->gold;
+        }
+    }
+    bar.kind = kEyeCatcherBarKind;
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(refresh ? 0x25E : 0x25F, 0, (unsigned int)&bar, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
 namespace {
 
 // 0x00426C20: a soldier of kind (settler type kind + 0x1D) into the

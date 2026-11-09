@@ -105,6 +105,23 @@ void SetZoom()
     }
 }
 
+// 0x00486AE0: Tutorial.Won(): event 0x37 (the game's end) with wParam 1,
+// the winning team.
+void Won()
+{
+    CEvn_Event event(0x37, 1, 0, 0);
+
+    g_pEventEngine->SendAMessage(event);
+}
+
+// 0x00486B60: Tutorial.Exit(): event 0x17, the game ends at its next tick.
+void Exit()
+{
+    CEvn_Event event(0x17, 0, 0, 0);
+
+    g_pEventEngine->SendAMessage(event);
+}
+
 // 0x00486060: Map.SetScreenPos(x, y): event 0x13, the tile to the middle
 // of the screen.
 void SetScreenPos()
@@ -155,6 +172,8 @@ const SFunction kFunctions[] = {
     {"Tutorial", "RWM", RevealWorldMap},
     {"Tutorial", "PressButton", PressButton},
     {"Tutorial", "SetZoom", SetZoom},
+    {"Tutorial", "Won", Won},
+    {"Tutorial", "Exit", Exit},
     {"Map", "SetScreenPos", SetScreenPos},
     {"Tutorial", "SetMarker", SetMarker},
     {"Tutorial", "SetWorldCursor", SetWorldCursor},

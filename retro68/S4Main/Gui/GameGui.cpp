@@ -70,7 +70,9 @@ const SBuildDialog kBuildDialogs[kBuildPages] = {
     {0xC, kPage3, 0x233, 0x221}, {0xD, kPage4, 0x211, 0x1F9}};
 
 SBuildPage gBuildPage;                 // 0x00793FA8
+SEyeCatcherBar gEyeCatcherBar;         // 0x007943E0
 int gBuildDialog = -1;                 // the GUI manager's +0x1C: the open build or object dialog
+int gSideDialog = -1;                  // +0x20: the open bar beside the panel (0x34 the eye catchers)
 int gTabDialog = -1;                   // +0x28: the main panel's tab dialog (3 the build pages)
 bool gUpdating;                        // 0x00A1820C (0x00A18218 and the like for the other pages)
 
@@ -129,16 +131,37 @@ void UpdateCounters(int type, bool none)
     }
 }
 
+// 0x0055A680's button 0x224 (the town page): pressed, the eye catcher bar
+// with types 0x40-0x4B goes to the input state machine (0x1CA); let go,
+// the selection and the bar end (0x1CC, 0x260, 0x191).
+void EyeCatcherButton(int control)
+{
+    if (((control >> 16) & 1) == 0) {
+        Send(0x1CC, 0, 0);
+        Send(0x260, 0, 0);
+        Send(0x191, 0, 0);
+        return;
+    }
+    gEyeCatcherBar.kind = kEyeCatcherBarKind;
+    for (int i = 0; i < kEyeCatcherButtons; ++i)
+        gEyeCatcherBar.button[i].type = 0x40 + i;
+    Send(0x1CA, 0, (unsigned int)&gEyeCatcherBar);
+}
+
 // The build dialogs' callbacks (0x00554B10 and the others), the parts
 // they share: the labels at the start, the sounds, a building's button
 // pressed (event 0x1B5 with its type: placing it) or let go (0x191), the
 // other click (event 7: 0x1E6 with 0x10001, else 0x1B6). Not yet: the
 // hover counters (event 5) of pages 1-4, the tooltips (8, 9), the sector
-// button (0x18A and the like), dialog 0xC's 0x224 (event 0x1CA).
+// button (0x18A and the like).
 bool BuildDialogEvent(int page, int event, int control, int value)
 {
     if (g_pEventEngine == NULL)
         return false;
+    if (page == 3 && event == 3 && (control & 0xFFFF) == 0x224) {
+        EyeCatcherButton(control);
+        return true;
+    }
     switch (event) {
     case 0:
         UpdatePageLabels(page);
@@ -199,6 +222,93 @@ GuiDialogCallback BuildDialogCallback(int page)
     case 4: return BuildDialog4Callback;
     }
     return BuildMenuCallback;
+}
+
+// The eye catcher bar (dialog 0x34): its buttons with their types and
+// labels (0x0054E250's jump tables, 0x0054E140), and the bar's three
+// goods counters (0x0054E080).
+enum { kEyeCatcherDialog = 0x34, kCtrlEyeCatcherCounter = 0x2BE, kCtrlEyeCatcherGroup = 0x2A0 };
+const SBuildControl kEyeCatcherControls[] = {
+    {0x2A4, 0x40, 0x2A5, 0x2AE}, {0x2A0, 0x41, 0x2A3, 0x2AD}, {0x2A6, 0x42, 0x2A1, 0x2AC},
+    {0x2B7, 0x43, 0x2B5, 0x2B6}, {0x2A2, 0x44, 0x2AB, 0x2B1}, {0x2A7, 0x45, 0x2A9, 0x2AF},
+    {0x2A8, 0x46, 0x2AA, 0x2B0}, {0x2B2, 0x47, 0x2B3, 0x2B4}, {0x2BA, 0x48, 0x2B8, 0x2B9},
+    {0x2C1, 0x49, 0x2C4, 0x2C5}, {0x2C2, 0x4A, 0x2C6, 0x2C7}, {0x2C3, 0x4B, 0x2C8, 0x2C9},
+    {0, 0, 0, 0}};
+
+const SBuildControl *EyeCatcherControl(int control)
+{
+    for (const SBuildControl *button = kEyeCatcherControls; button->control != 0; ++button)
+        if (button->control == control)
+            return button;
+    return NULL;
+}
+
+// 0x0054E080: the counters of the bar's entry index, or 0.
+void UpdateEyeCatcherCounters(int index, bool none)
+{
+    char text[52];
+
+    for (int i = 0; i < 3; ++i) {
+        int count = none || index < 0 || index >= kEyeCatcherButtons ? 0
+                    : (signed char)gEyeCatcherBar.button[index].costs[i];
+
+        sprintf(text, "%u", (unsigned int)count);
+        g_pGuiEngine->SetText(kEyeCatcherDialog, kCtrlEyeCatcherCounter + i, text);
+    }
+}
+
+// 0x0054E140 (0x0054DFF0 per entry)
+void UpdateEyeCatcherLabels()
+{
+    for (int i = 0; i < kEyeCatcherButtons; ++i) {
+        const SBuildButton &entry = gEyeCatcherBar.button[i];
+
+        for (const SBuildControl *button = kEyeCatcherControls; button->control != 0; ++button)
+            if (button->type == entry.type) {
+                ShowButtonCounts(kEyeCatcherDialog, entry.count, entry.sites, button->count, button->sites);
+                break;
+            }
+    }
+}
+
+// 0x0054E250 (dialog 0x34): the labels and counters, the sounds, the
+// counters of the entry under the pointer (5), an eye catcher's button
+// pressed (0x1B5, placing it) or let go (0x191), the other click (7:
+// 0x1B6). Not yet: the tooltips (8, 9).
+bool EyeCatcherBarCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    const SBuildControl *button = EyeCatcherControl(control & 0xFFFF);
+
+    switch (event) {
+    case 0:
+        UpdateEyeCatcherLabels();
+        UpdateEyeCatcherCounters(-1, true);
+        break;
+    case 6:
+        UpdateEyeCatcherCounters(-1, true);
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3:
+        if (button == NULL)
+            break;
+        if ((control >> 16) & 1)
+            Send(0x1B5, 0, (unsigned int)button->type);
+        else
+            Send(0x191, 0, 0);
+        break;
+    case 5:
+        UpdateEyeCatcherCounters(button != NULL ? button->type - 0x40 : -1, button == NULL);
+        break;
+    case 7:
+        if (button != NULL)
+            Send(0x1B6, 0, (unsigned int)button->type);
+        break;
+    }
+    return true;
 }
 
 // 0x0056DB80's page contents: the building types of each page; the
@@ -578,7 +688,13 @@ bool GameGuiOnEvent(CEvn_Event &event)
 {
     switch (event.m_event.type) {
     case 0x259:
-        // The build buttons let go.
+        // The build buttons let go; the eye catcher bar's too, and the bar
+        // ends (0x1CC, 0x260).
+        if (gSideDialog == kEyeCatcherDialog && g_pGuiEngine != NULL) {
+            g_pGuiEngine->ResetRadioGroup(kEyeCatcherDialog, kCtrlEyeCatcherGroup);
+            Send(0x1CC, 0, 0);
+            Send(0x260, 0, 0);
+        }
         if (gBuildDialog >= kBuildMenu && gBuildDialog <= 0xD && g_pGuiEngine != NULL) {
             for (int page = 0; page < kBuildPages; ++page)
                 if (kBuildDialogs[page].dialog == gBuildDialog)
@@ -640,6 +756,38 @@ bool GameGuiOnEvent(CEvn_Event &event)
         }
         return true;
     }
+    case 0x25E:
+        // 0x005618F0 for the open bar: its numbers again.
+        if (gSideDialog == kEyeCatcherDialog && g_pGuiEngine != NULL)
+            UpdateEyeCatcherLabels();
+        return gSideDialog != -1;
+    case 0x25F: {
+        // 0x00560AA0: the bar of the data's kind opens beside the panel
+        // (an open one closes first). Not yet: the other kinds' bars
+        // (0xB-0x11, 0x19, 0x1A: dialogs 0x2E-0x38).
+        const SEyeCatcherBar *bar = (const SEyeCatcherBar *)event.m_event.position;
+
+        if (bar == NULL || g_pGuiEngine == NULL)
+            return true;
+        if (gSideDialog != -1) {
+            g_pGuiEngine->CloseDialog(gSideDialog);
+            gSideDialog = -1;
+        }
+        if (bar->kind != kEyeCatcherBarKind) {
+            S4Log("unported: GUI manager event 0x25F kind %d (0x00560AA0)", bar->kind);
+            return true;
+        }
+        gSideDialog = kEyeCatcherDialog;
+        g_pGuiEngine->OpenDialog(kEyeCatcherDialog, EyeCatcherBarCallback);
+        return true;
+    }
+    case 0x260:
+        // The bar closes.
+        if (gSideDialog == -1 || g_pGuiEngine == NULL)
+            break;
+        g_pGuiEngine->CloseDialog(gSideDialog);
+        gSideDialog = -1;
+        return true;
     case 0x263:
         if (g_pGuiEngine == NULL || g_pStringEngine == NULL)
             return true;
@@ -706,8 +854,8 @@ public:
 CScriptEventsHandle gScriptEvents;
 
 // 0x004BC040, so far the text window's lines (0x275, 0x276) and the
-// build menu (0x192, 0x1AC, 0x1B5, 0x25A). Not yet: the build menu's
-// other events (0x1AD-0x1CB), the selection and command events (9, 0xB,
+// build menu (0x192, 0x1AC, 0x1B5, 0x25A), the menus and bars asked for
+// (0x1AD-0x1CB: gActiveMenu). Not yet: the selection and command events (9, 0xB,
 // 0x14, 0x6A, 0x193-0x1A3, 0x25D, 0x1389, 0x138B) with their script
 // events. Never takes the event.
 bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
@@ -718,6 +866,16 @@ bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
     case 0x1AC:
         // A build page asked for: gActiveMenu 0xD60 + its page.
         g_pScriptManager->SetGlobal("gActiveMenu", 0xD60 + gBuildPage.page);
+        break;
+    case 0x1AD: case 0x1AE: case 0x1AF: case 0x1B0: case 0x1B1: case 0x1B2:
+    case 0x1C1: case 0x1C2: case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6:
+    case 0x1C7: case 0x1C8: case 0x1C9: case 0x1CA: case 0x1CB:
+        // A menu or bar asked for (0x1CA the eye catchers): gActiveMenu
+        // the event * 8 (Menu.*). Not yet: the script event 0x13 with the
+        // event's data (0x0047E050).
+        g_pScriptManager->SetGlobal("gActiveMenu", (int)event.m_event.type * 8);
+        if (g_pScriptManager->Wants(0x13))
+            S4Log("unported: script event 0x13 for GUI event 0x%X (0x0047E050)", event.m_event.type);
         break;
     case 0x192:
     case 0x25A:

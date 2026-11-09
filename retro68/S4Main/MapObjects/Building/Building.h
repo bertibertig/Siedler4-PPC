@@ -435,6 +435,14 @@ struct SBuildPage {
     bool sector;                       // +0x09: the numbers of one sector
     SBuildButton button[kBuildButtons];
 };
+// 0x007943E0: the eye catcher bar (dialog 0x34; the town page's button
+// 0x224, event 0x1CA), the same entries as a build page without its page
+// byte: types 0x40-0x4B.
+enum { kEyeCatcherButtons = 12, kEyeCatcherBarKind = 0x1B };
+struct SEyeCatcherBar {
+    int kind;                          // +0x04: 0x1B
+    SBuildButton button[kEyeCatcherButtons];  // +0x08 + 0x10 * i
+};
 // 0x00794250 for a military building (the role's +0x58, 0x00434300; the
 // GUI manager's event 0x25A kind 4). The soldier lists hold per entry the
 // settler type and the health in percent; 0xFE a place wanted, 0xFF a
@@ -466,6 +474,9 @@ struct SDemolishQuestion {
 bool IsMine(int type);
 // 0x00426710
 void FillBuildPage(SBuildPage &page, bool refresh, bool sector);
+// 0x00426990: the eye catcher bar's numbers, then event 0x25F (0x25E a
+// refresh) to the GUI manager.
+void FillEyeCatcherBar(SEyeCatcherBar &bar, bool refresh);
 // 0x00427610: can a building of type stand at (x, y) for player; mode 1
 // places its site (network message 5025), mode 0 only checks (the GUI's
 // markers), modes 2/3 the same for land without an owner. -1 not possible,

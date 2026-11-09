@@ -1,0 +1,127 @@
+# Port counterpart of ref-trace-t5-eyecatchers.txt (.s4ref-out/t5-eye-trace.txt,
+# 30414 ticks): Tutorial 5 to its end. The pioneers and the two towers in their
+# land (steps 20-23), the eye catcher bar through the GUI (step 25), five eye
+# catchers (steps 26-27) and the win (step 28). The orders by "net" one tick before
+# the reference shows them; F12 (840 ticks without pictures) between the inputs.
+timeout 3600
+trace
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 392
+click 232 577
+tick 434
+click 232 577
+tick 476
+click 232 577
+tick 518
+click 232 577
+tick 560
+click 130 285
+tick 588
+tick 628
+net 5025 0x2e 0x00bf0080
+tick 640
+down 573 358 right
+up 573 358 right
+tick 700
+key F12
+tick 1600
+key F12
+tick 2500
+key F12
+tick 3400
+key F12
+tick 4300
+key F12
+tick 5235
+click 232 577
+tick 5285
+click 410 240
+tick 5293
+net 5002 0x1ab 0
+tick 5345
+click 232 577
+tick 5480
+net 5039 0x0004002f 5
+tick 5510
+net 5039 0x0004002f 5
+tick 5540
+net 5039 0x0004002f 5
+tick 6444
+net 5014 0x00a70089 0
+tick 6460
+shot t5ey-6460
+tick 6500
+key F12
+tick 7400
+key F12
+tick 8300
+key F12
+tick 9200
+key F12
+tick 10100
+key F12
+tick 11000
+key F12
+tick 11900
+key F12
+tick 12800
+key F12
+tick 13700
+key F12
+tick 14600
+key F12
+tick 15500
+key F12
+tick 16400
+key F12
+tick 17300
+key F12
+tick 18200
+key F12
+tick 19100
+key F12
+tick 19947
+net 5025 0x2e 0x00970098
+tick 20000
+key F12
+tick 20900
+key F12
+tick 21800
+key F12
+tick 23151
+net 5025 0x2d 0x00a800b9
+tick 23200
+key F12
+tick 24100
+key F12
+tick 25000
+key F12
+tick 26200
+shot t5ey-26200
+click 133 452
+tick 26240
+shot t5ey-26240
+tick 26317
+net 5025 0x40 0x009500a7
+tick 26873
+net 5025 0x41 0x009800af
+tick 27048
+net 5025 0x42 0x0091009d
+tick 27123
+net 5025 0x43 0x00a000b0
+tick 27200
+net 5025 0x44 0x009000b0
+tick 27250
+key F12
+tick 28150
+key F12
+tick 29050
+key F12
+tick 30400
+shot t5ey-30400
+quit
