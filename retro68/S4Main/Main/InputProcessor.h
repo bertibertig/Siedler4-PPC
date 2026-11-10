@@ -30,6 +30,8 @@ void InputClearSelection();
 int InputSelectionCount();
 // The id of the index-th selected entity (0x00794C0C).
 unsigned int InputSelectionId(int index);
+// 0x004CA970 (StateGame.cpp): the tile in the middle of the camera.
+void CameraTile(int &x, int &y);
 // 0x004AF1B0: id joins the selection (up to 100), the state machine's
 // event 0x1E4 (state 0 to 1; handler 3, 0x004AAA70, does nothing).
 void InputSelectAdd(unsigned int id);

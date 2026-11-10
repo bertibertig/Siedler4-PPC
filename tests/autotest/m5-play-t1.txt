@@ -1,0 +1,146 @@
+# Phase 5: Tutorial 1 played to its end in the port ("Beenden!"), then the
+# tutorial list again (main menu mode 3). The steps of the map's Lua
+# script: Space for "Weiter!", the camera to the snowman (66, 87) with the
+# cursor keys (step 6), the woodcutter, sawmill and stonecutter chosen in
+# the build menu (DRAG_BUILDING) and placed by network message 5025 at the
+# world cursor, F12 while they are built. Not a trace comparison (no s4ref
+# reference of this run yet). The first click after the tutorial list goes
+# to the map (it turns the GUI's input back on, 0x004C75F0 event 8).
+timeout 1800
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 116
+tick 45
+click 500 300
+tick 50
+key Space
+tick 90
+key Space
+tick 130
+key Space
+tick 170
+key Space
+tick 210
+key Space
+tick 250
+key Left
+tick 258
+key Left
+tick 266
+key Left
+tick 274
+key Left
+tick 282
+key Left
+tick 290
+key Left
+tick 298
+key Left
+tick 306
+key Left
+tick 314
+key Left
+tick 322
+key Left
+tick 330
+key Left
+tick 338
+key Left
+tick 346
+key Left
+tick 354
+key Left
+tick 362
+key Left
+tick 370
+key Left
+tick 378
+key Left
+tick 386
+key Left
+tick 394
+key Left
+tick 402
+key Left
+tick 410
+key Left
+tick 418
+key Left
+tick 426
+key Left
+tick 434
+key Left
+tick 442
+key Left
+tick 450
+key Left
+tick 458
+key Left
+tick 466
+key Left
+tick 474
+key Left
+tick 482
+key Left
+tick 490
+tick 520
+key Space
+tick 560
+key Space
+tick 600
+key Space
+tick 640
+click 70 290
+tick 680
+net 5025 0x1 0x005f007c
+tick 700
+down 573 358 right
+up 573 358 right
+tick 720
+key F12
+tick 1620
+key F12
+tick 2520
+key F12
+tick 3420
+key F12
+tick 4320
+key F12
+tick 5220
+key F12
+tick 6120
+key Space
+tick 6160
+key Space
+tick 6200
+click 70 345
+tick 6240
+net 5025 0x3 0x006b007a
+tick 6260
+down 573 358 right
+up 573 358 right
+tick 6300
+click 135 288
+tick 6340
+# the stonecutter on (103, 82): (102, 81) is blocked in the port (todo)
+net 5025 0x4 0x00520067
+tick 6360
+down 573 358 right
+up 573 358 right
+tick 6400
+key F12
+tick 7300
+key Space
+tick 7340
+key F12
+tick 8240
+key Space
+tick 8280
+key F12
+tick 9180
+# step 21: the win (TUT_END "Beenden!"); Space ends the tutorial
+key Space
+wait 4000
+shot m5-play-t1

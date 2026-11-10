@@ -3,7 +3,7 @@
 // a wild animal. It stands, nibbles and walks around at random, stays on its
 // kind of land and flees from the settlers it is afraid of.
 //
-// Not yet: its events (hunted, 0x00470CD0: it dies through state 4 then), the
+// Not yet: its events (0x00470CD0), the
 // sounds (0x00413780; they draw the CRT's rand(), not the logic's), the
 // smoke of an animal that drowns (0x00418570).
 #ifndef S4MAIN_MAPOBJECTS_ANIMAL_ANIMAL_H
@@ -29,6 +29,13 @@ public:
     SGfxObjectInfo *GetGfxInfo();      // 0x00413710
     void LogicUpdate();                // 0x004138E0
     void OnKilled();                   // 0x00413D90
+    // 0x00419220: the hunter's shot; it dies (0x00413CE0: its goal 4,
+    // state 4) unless it is dead already.
+    void WorkDone(int);
+    // 0x00419240: the hunter takes it, it is gone.
+    void TakeResource(int);
+    // 0x00419260: meat.
+    unsigned char ResourceGood() { return 0x18; }
 
 private:
     enum { kStateStand, kStateNibble, kStateWalk, kStateFlee, kStateDie, kStateDead };

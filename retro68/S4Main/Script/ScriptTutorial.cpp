@@ -15,6 +15,7 @@
 #include "StringEngineEx.h"
 #include "Main/GameState.h"
 #include "Pathing/Fogging.h"
+#include "GfxEngine/GfxEngine.h"
 
 namespace {
 
@@ -72,6 +73,26 @@ void DisableExcept()
             GuiLockAllow(control);
     }
     GuiLockRefresh();
+}
+
+// 0x00487110: Tutorial.SelectNextBuilding(type): event 0x198 with the
+// type (1-0x52) to the input machine, which selects the player's next
+// building of it and moves the camera there.
+void SelectNextBuilding()
+{
+    int type = ScriptArgInt(1);
+
+    if (type > 0 && type < 0x53 && g_pEventEngine != NULL) {
+        CEvn_Event event(0x198, 0, (unsigned int)type, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
+// 0x00486F70: Tutorial.EnableAllControls(): nothing locked (0x004BC6D0).
+void EnableAllControls()
+{
+    GuiLockReset();
 }
 
 // 0x00486AA0: Tutorial.RWM(on): 1 the whole map without fog (CFogging
@@ -161,6 +182,15 @@ void SetWorldCursor()
     S4Log("unported: Tutorial.SetWorldCursor %d %d (0x004BC880)", ScriptArgInt(1), ScriptArgInt(2));
 }
 
+// 0x00485FA0: Map.PointIsOnScreen(x, y): 1 when the tile is in the game
+// picture, 0 when not (GfxEngine's GetScreenOffsetsByMapIndices 3).
+void PointIsOnScreen()
+{
+    int x = ScriptArgInt(1), y = ScriptArgInt(2), screenX, screenY;
+
+    ScriptReturnNumber(IGfxEngine::GetScreenOffsetsByMapIndices(x, y, screenX, screenY) == 3 ? 1 : 0);
+}
+
 struct SFunction {
     const char *table, *name;
     ScriptFunction function;
@@ -169,12 +199,17 @@ struct SFunction {
 const SFunction kFunctions[] = {
     {"Tutorial", "ShowText", ShowText},
     {"Tutorial", "DisableExcept", DisableExcept},
+    {"Tutorial", "EnableAllControls", EnableAllControls},
+    {"Tutorial", "SelectNextBuilding", SelectNextBuilding},
     {"Tutorial", "RWM", RevealWorldMap},
     {"Tutorial", "PressButton", PressButton},
     {"Tutorial", "SetZoom", SetZoom},
     {"Tutorial", "Won", Won},
     {"Tutorial", "Exit", Exit},
     {"Map", "SetScreenPos", SetScreenPos},
+    {"Map", "PointIsOnScreen", PointIsOnScreen},
+    {"Buildings", "GetFirstBuilding", LuaBuildingsGetFirstBuilding},
+    {"Buildings", "CrushBuilding", LuaBuildingsCrushBuilding},
     {"Tutorial", "SetMarker", SetMarker},
     {"Tutorial", "SetWorldCursor", SetWorldCursor},
     {"Tutorial", "ClearMarker", ClearMarker},

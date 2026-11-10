@@ -471,7 +471,7 @@ S4_Main.exe,0x00413BC0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00413C10,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00413C60,,LandAnimal.cpp?,unknown,class=CLandAnimal range
 S4_Main.exe,0x00413CA0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
-S4_Main.exe,0x00413CE0,,LandAnimal.cpp?,unknown,class=CLandAnimal range
+S4_Main.exe,0x00413CE0,CLandAnimal::Die,MapObjects/Animal/Animal.cpp,partial,in WorkDone; goal 4 of the port's list
 S4_Main.exe,0x00413D10,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00413D40,,EntityTask.cpp?,unknown,class=CEntityTask callers
 S4_Main.exe,0x00413D90,,?class:CEntityTask..class:CStateGame,unknown,gap
@@ -574,6 +574,9 @@ S4_Main.exe,0x004190A0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x004190D0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x00419110,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
 S4_Main.exe,0x004191C0,,LandAnimal.cpp?,unknown,class=CLandAnimal callers
+S4_Main.exe,0x00419220,CLandAnimal::WorkDone,MapObjects/Animal/Animal.cpp,reconstructed,the shot; dies via 0x00413CE0
+S4_Main.exe,0x00419240,CLandAnimal::TakeResource,MapObjects/Animal/Animal.cpp,reconstructed,
+S4_Main.exe,0x00419260,CLandAnimal::ResourceGood,MapObjects/Animal/Animal.h,reconstructed,meat 0x18
 S4_Main.exe,0x00419270,,?class:CLandAnimal..class:IPileRole,unknown,gap
 S4_Main.exe,0x00419290,,?class:CLandAnimal..class:IPileRole,unknown,gap
 S4_Main.exe,0x004192B0,,?class:CLandAnimal..class:IPileRole,unknown,gap
@@ -893,7 +896,7 @@ S4_Main.exe,0x00425D40,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00425D50,,BuildingRole.cpp?,unknown,class=IBuildingRole range
 S4_Main.exe,0x00426020,CBuildingMgr::FirstBuilding,MapObjects/Building/Building.cpp,reconstructed,"name inferred; head of the (player, type) list"
 S4_Main.exe,0x00426040,,BuildingRole.cpp?,unknown,class=IBuildingRole range
-S4_Main.exe,0x00426090,,BuildingRole.cpp?,unknown,class=IBuildingRole range
+S4_Main.exe,0x00426090,CBuildingMgr::NextBuilding,MapObjects/Building/Building.cpp,reconstructed,name inferred
 S4_Main.exe,0x00426100,CBuildingMgr::ListBuilding,MapObjects/Building/Building.cpp,reconstructed,"name inferred; per (player, type) list via entity +0x28/+0x2A"
 S4_Main.exe,0x00426150,UnlistBuilding,MapObjects/Building/Building.cpp,reconstructed,player's list per type
 S4_Main.exe,0x004261D0,CBuildingMgr::BuildingCount,MapObjects/Building/Building.cpp,reconstructed,"name inferred; kind 0 sites, 1 finished, 2 both"
@@ -1177,8 +1180,9 @@ S4_Main.exe,0x00436860,CEcoSector::ChooseProduct,Economy/EcoSector.cpp,reconstru
 S4_Main.exe,0x00436B40,CWorkBuildingRole::UpdateProduction,MapObjects/Building/Building.cpp,reconstructed,"inputs not empty, inlined"
 S4_Main.exe,0x00436D10,CProductionBuildingRole::InputPile,MapObjects/Building/Building.cpp,reconstructed,role +0x38
 S4_Main.exe,0x00436DC0,,ProductionBuildingRole.cpp?,unknown,class=CProductionBuildingRole vtable
-S4_Main.exe,0x00436E20,,BuildingRole.cpp?,unknown,class=IBuildingRole callers
-S4_Main.exe,0x00436FF0,,BuildingRole.cpp?,unknown,class=IBuildingRole callers
+S4_Main.exe,0x00436E20,CWorkBuildingRole::ShowToolBar,MapObjects/Building/Building.cpp,reconstructed,tool bar data kind 0xC
+S4_Main.exe,0x00436FF0,CWorkBuildingRole::ShowWeaponBar,MapObjects/Building/Building.cpp,reconstructed,weapon bar data kind 0xB
+S4_Main.exe,0x00437120,CWorkBuildingRole::ShowWindow,MapObjects/Building/Building.cpp,partial,production window data kind 3; port: house kind 4 only
 S4_Main.exe,0x004373E0,,?class:IBuildingRole..class:CResidenceBuildingRole,unknown,gap
 S4_Main.exe,0x004373F0,,?class:IBuildingRole..class:CResidenceBuildingRole,unknown,gap
 S4_Main.exe,0x00437420,,?class:IBuildingRole..class:CResidenceBuildingRole,unknown,gap
@@ -1198,6 +1202,7 @@ S4_Main.exe,0x00437EE0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole
 S4_Main.exe,0x00438040,SearchGrainSeedPos,MapObjects/Building/Building.cpp,reconstructed,SEARCH_GRAIN_SEED_POS
 S4_Main.exe,0x004381A0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
 S4_Main.exe,0x00438300,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
+S4_Main.exe,0x004385C0,SearchFish,MapObjects/Building/Building.cpp,reconstructed,SEARCH_FISH in SearchTile
 S4_Main.exe,0x00438860,SearchTable,MapObjects/Building/Building.cpp,reconstructed,search callbacks 0x00629228
 S4_Main.exe,0x00438890,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
 S4_Main.exe,0x004388A0,,?class:CResidenceBuildingRole..class:CSimpleBuildingRole,unknown,gap
@@ -1637,12 +1642,18 @@ S4_Main.exe,0x0044F930,,SettlerRole.cpp?,unknown,class=ISettlerRole ctor
 S4_Main.exe,0x0044F940,,?class:ISettlerRole..class:CHunterRole,unknown,gap
 S4_Main.exe,0x0044F9F0,,HunterRole.cpp?,unknown,class=CHunterRole vtable
 S4_Main.exe,0x0044FA10,,HunterRole.cpp?,unknown,class=CHunterRole vtable
-S4_Main.exe,0x0044FAD0,,HunterRole.cpp?,unknown,class=CHunterRole range
-S4_Main.exe,0x0044FE80,,HunterRole.cpp?,unknown,class=CHunterRole range
-S4_Main.exe,0x0044FF50,,HunterRole.cpp?,unknown,class=CHunterRole range
-S4_Main.exe,0x004502B0,,HunterRole.cpp?,unknown,class=CHunterRole vtable
-S4_Main.exe,0x00450460,,HunterRole.cpp?,unknown,class=CHunterRole vtable
-S4_Main.exe,0x004504B0,,HunterRole.cpp?,unknown,class=CHunterRole calls
+S4_Main.exe,0x0044FA80,CHunterRole::Init,MapObjects/Settler/WorkerRoles.cpp,reconstructed,
+S4_Main.exe,0x0044FAA0,CHunterRole::MakeWalking,MapObjects/Settler/WorkerRoles.cpp,reconstructed,the house workers' (mode 1)
+S4_Main.exe,0x0044FAD0,CHunterRole::Chasing,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred
+S4_Main.exe,0x0044FB30,CHunterRole::Update,MapObjects/Settler/WorkerRoles.cpp,reconstructed,states 6 0xD 0x15 0x1C
+S4_Main.exe,0x0044FE80,CHunterRole::ToPrey,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred; list 0xB5
+S4_Main.exe,0x0044FF50,CHunterRole::GoHome,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred; list 0x4D
+S4_Main.exe,0x0044FFB0,CHunterRole::UpdateJob,MapObjects/Settler/WorkerRoles.cpp,reconstructed,
+S4_Main.exe,0x00450000,CHunterRole::StartGoal,MapObjects/Settler/WorkerRoles.cpp,partial,no arrow effect (case 0x1C)
+S4_Main.exe,0x00450280,CHunterRole::NextGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,the house workers'
+S4_Main.exe,0x004502B0,CHunterRole::ConvertEventIntoGoal,MapObjects/Settler/WorkerRoles.cpp,reconstructed,events 1 5 9
+S4_Main.exe,0x00450460,CHunterRole::Abort,MapObjects/Settler/WorkerRoles.cpp,partial,the common abort is the AssignJob stand-in
+S4_Main.exe,0x004504B0,CHunterRole::AnimalPosition,MapObjects/Settler/WorkerRoles.cpp,reconstructed,name inferred
 S4_Main.exe,0x004504E0,,?class:CHunterRole..class:CMushroomFarmerRole,unknown,gap
 S4_Main.exe,0x004504F0,,?class:CHunterRole..class:CMushroomFarmerRole,unknown,gap
 S4_Main.exe,0x00450520,,?class:CHunterRole..class:CMushroomFarmerRole,unknown,gap
@@ -1779,14 +1790,14 @@ S4_Main.exe,0x00456610,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRol
 S4_Main.exe,0x004571D7,Catch@004571d7,,library,region
 S4_Main.exe,0x00457220,CSettlerMgr::LoadSettlers,MapObjects/Settler/SettlerMgr.cpp,partial,no vehicles
 S4_Main.exe,0x004572E0,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
-S4_Main.exe,0x00457620,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
+S4_Main.exe,0x00457620,ShowSpecialistMenu,Economy/EcoSector.cpp,partial,data kind 0x1E; tools from the stock; file and name inferred
 S4_Main.exe,0x00457800,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457970,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457BC0,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457D50,,DarkTempleRole.cpp?,unknown,class=CDarkTempleRole callers
 S4_Main.exe,0x00457DE0,,DarkTempleRole.cpp?,unknown,class=CDarkTempleRole callers
 S4_Main.exe,0x00457F10,FreeTileInSector,MapObjects/Building/Building.cpp,reconstructed,
-S4_Main.exe,0x00458000,,?class:CDarkTempleRole..class:ISettlerRole,unknown,gap
+S4_Main.exe,0x00458000,EcoSectorNearCamera,Economy/EcoSector.cpp,reconstructed,name inferred; 0x004AD3C0 the same
 S4_Main.exe,0x004580B0,,?class:CDarkTempleRole..class:ISettlerRole,unknown,gap
 S4_Main.exe,0x004580D0,,?class:CDarkTempleRole..class:ISettlerRole,unknown,gap
 S4_Main.exe,0x00458270,,?class:CDarkTempleRole..class:ISettlerRole,unknown,gap
@@ -2557,7 +2568,7 @@ S4_Main.exe,0x0047DCD0,CGameScriptManager::SetGlobal,Script/GameScriptManager.cp
 S4_Main.exe,0x0047DD10,CGameScriptManager::Tick,Script/GameScriptManager.cpp,partial,name inferred; victory callback +0x638 / 0x00485460 open
 S4_Main.exe,0x0047DDF0,CGameScriptManager::SendEvent,Script/GameScriptManager.cpp,reconstructed,name inferred
 S4_Main.exe,0x0047DE90,CGameScriptManager::SendEvent1,Script/GameScriptManager.cpp,reconstructed,name inferred; one number
-S4_Main.exe,0x0047DF60,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
+S4_Main.exe,0x0047DF60,CGameScriptManager::SendEvent,Script/GameScriptManager.cpp,reconstructed,two numbers
 S4_Main.exe,0x0047E050,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047E160,,GameScriptManager.cpp?,unknown,class=CGameScriptManager range
 S4_Main.exe,0x0047E2C0,request_event,Script/GameScriptManager.cpp,reconstructed,Lua
@@ -2634,6 +2645,7 @@ S4_Main.exe,0x00486D00,LuaTutorialClearMarker,Script/ScriptTutorial.cpp,partial,
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x00486EF0,LuaTutorialPressButton,Script/ScriptTutorial.cpp,done,Tutorial.PressButton(dialog,control) -> SelectControl
 S4_Main.exe,0x00486F80,Tutorial.DisableExcept,Script/ScriptTutorial.cpp,reconstructed,Lua
+S4_Main.exe,0x00487110,Lua Tutorial.SelectNextBuilding,Script/ScriptTutorial.cpp,reconstructed,
 S4_Main.exe,0x004871E0,LuaTutorialSetZoom,Script/ScriptTutorial.cpp,done,event 0x12 (CStateGame: zoom stand-in)
 S4_Main.exe,0x00487310,LuaTutorialDeleteWorldCursor,Script/ScriptTutorial.cpp,partial,0x004BC8C0 not ported (no world cursor)
 S4_Main.exe,0x00487440,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
@@ -2918,11 +2930,11 @@ S4_Main.exe,0x0049DAE0,CEcoSector::RequestStartWorkers,Economy/EcoSector.cpp,don
 S4_Main.exe,0x0049DB70,,?class:CStateGame..class:CTiling,unknown,gap
 S4_Main.exe,0x0049DB90,,Tiling.cpp?,unknown,class=CTiling callers
 S4_Main.exe,0x0049DBB0,,?class:CTiling..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x0049DC50,,?class:CTiling..class:CEntityEvent,unknown,gap
+S4_Main.exe,0x0049DC50,CEcoSector::ChangeOrder,Economy/EcoSector.cpp,reconstructed,"weapons (type 0x16), message 5033"
 S4_Main.exe,0x0049DCF0,,?class:CTiling..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0049DD10,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x0049DD60,,?class:CEntityEvent..class:CEcoSector,unknown,gap
-S4_Main.exe,0x0049DD80,,?class:CEntityEvent..class:CEcoSector,unknown,gap
+S4_Main.exe,0x0049DD60,CEcoSector::WeaponPercent,Economy/EcoSector.cpp,reconstructed,
+S4_Main.exe,0x0049DD80,CEcoSector::ChangeOrder,Economy/EcoSector.cpp,reconstructed,"tools (type 0x15), message 5033"
 S4_Main.exe,0x0049DE20,,?class:CEntityEvent..class:CEcoSector,unknown,gap
 S4_Main.exe,0x0049DE90,,?class:CEntityEvent..class:CEcoSector,unknown,gap
 S4_Main.exe,0x0049E100,,?class:CEntityEvent..class:CEcoSector,unknown,gap
@@ -3357,20 +3369,22 @@ S4_Main.exe,0x004AA680,,InputProcessor.cpp?,unknown,class=CInputProcessor vtable
 S4_Main.exe,0x004AAA80,,StateGame.cpp?,unknown,class=CStateGame callers
 S4_Main.exe,0x004AABD0,,S4ChunkObject.cpp?,unknown,class=IS4ChunkObject ctor
 S4_Main.exe,0x004AAD50,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AAF40,InputSelectNextBuilding,Main/InputProcessor.cpp,partial,handler 0xC event 0x198; no 0x004B0240 refresh
 S4_Main.exe,0x004AB2F0,,Main/InputProcessor.cpp,partial,"handler 0x10 (event 0x1AC) in InputOnEvent: FillBuildPage; panel 0x00A32A28 refresh not yet"
 S4_Main.exe,0x004AB330,InputStartPlacement,Main/InputProcessor.cpp,partial,"handler 4 (event 0x1B5): state 4, markers cleared, icon layer on, cursor 3; player flag 0x007D19DC not yet"
 S4_Main.exe,0x004AB460,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB4A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AB4E0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AB4E0,InputOnEvent 0x1AF,Main/InputProcessor.cpp,partial,handler 0x2E: settler menu data; panel refresh not yet
 S4_Main.exe,0x004AB520,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB5A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB630,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB670,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB730,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AB7F0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AB7F0,InputOnEvent 0x1CF,Main/InputProcessor.cpp,unknown,"handler 0x46: message 5034, logged"
 S4_Main.exe,0x004AB8A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AB950,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AB950,InputOnEvent 0x1CE,Main/InputProcessor.cpp,reconstructed,handler 0x45: message 5033
 S4_Main.exe,0x004ABA10,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004ABAD0,InputOnEvent 0x1E1,Main/InputProcessor.cpp,reconstructed,handler 0x4B: message 5039
 S4_Main.exe,0x004ABBA0,InputPlaceAt,Main/InputProcessor.cpp,reconstructed,"handler 5 (0x1DD in state 4): 0x00427610 mode 0, message 5025, then 0x191"
 S4_Main.exe,0x004ABCA0,CInputProcessor::OnDemolishButton,Main/InputProcessor.cpp,reconstructed,"handler 8, event 0x194"
 S4_Main.exe,0x004ABCC0,CInputProcessor::OnDemolishAnswer,Main/InputProcessor.cpp,reconstructed,"handler 9, event 0x195; net 0x138A"
@@ -3387,10 +3401,12 @@ S4_Main.exe,0x004AC600,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,groups and flag 0x4000 not yet
 S4_Main.exe,0x004AC9C0,CInputProcessor::SelectBox,Main/InputProcessor.cpp,stand-in,settlers' tile points in the screen rectangle
 S4_Main.exe,0x004ACB20,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004ACD70,InputOnEvent 0x1C4,Main/InputProcessor.cpp,reconstructed,handler 0x3C: the tool bar
+S4_Main.exe,0x004ACDC0,InputOnEvent 0x1C5,Main/InputProcessor.cpp,reconstructed,handler 0x3D: the weapon bar
 S4_Main.exe,0x004ACF00,CInputProcessor handler 0x41,Main/InputProcessor.cpp,partial,"event 0x1CA: markers cleared, the bar filled; the panel refresh not yet"
 S4_Main.exe,0x004AD140,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo calls
 S4_Main.exe,0x004AD160,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo ctor
-S4_Main.exe,0x004AD3C0,,GoodDistributionInfo.cpp?,unknown,class=CGoodDistributionInfo calls
+S4_Main.exe,0x004AD3C0,EcoSectorNearCamera,Economy/EcoSector.cpp,reconstructed,copy of 0x00458000
 S4_Main.exe,0x004AD540,,?class:CGoodDistributionInfo..class:CStateGame,unknown,gap
 S4_Main.exe,0x004AE010,CInputProcessor::SendSelection,Main/InputProcessor.cpp,partial,handler 0x22; message 0x1396 queued locally
 S4_Main.exe,0x004AE370,,?class:CGoodDistributionInfo..class:CStateGame,unknown,gap
@@ -4034,7 +4050,7 @@ S4_Main.exe,0x004CA690,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA8C0,ApplyCamera,Main/States/StateGame.cpp,reconstructed,
-S4_Main.exe,0x004CA970,,?Main/States/StateGameII.cpp..class:CStateGame,unknown,gap
+S4_Main.exe,0x004CA970,CameraTile,Main/States/StateGame.cpp,reconstructed,name inferred
 S4_Main.exe,0x004CA9B0,CStateGame::EdgeScroll,Main/States/StateGame.cpp,partial,once per Update when BorderScroll and full screen (name inferred)
 S4_Main.exe,0x004CA9F0,,?class:CStateGame..class:CGameStateEventHandle,unknown,gap
 S4_Main.exe,0x004CAA30,CentreCamera,Main/States/StateGame.cpp,reconstructed,
@@ -5930,7 +5946,7 @@ S4_Main.exe,0x0051C890,,?Pathing/TilesAndLinks.cpp..class:CTowerSoldier,unknown,
 S4_Main.exe,0x0051C900,,?Pathing/TilesAndLinks.cpp..class:CTowerSoldier,unknown,gap
 S4_Main.exe,0x0051CA50,,TowerSoldier.cpp?,unknown,class=CTowerSoldier callers
 S4_Main.exe,0x0051CAE0,NearestSettler,MapObjects/Animal/Animal.cpp,reconstructed,
-S4_Main.exe,0x0051CC30,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
+S4_Main.exe,0x0051CC30,NearestAnimal,MapObjects/Building/Building.cpp,partial,port CWorkBuildingRole::FindGame; all blocks of the radius
 S4_Main.exe,0x0051CDB0,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051CF60,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
 S4_Main.exe,0x0051D0F0,,?class:CTowerSoldier..class:CFleeRole,unknown,gap
@@ -6177,7 +6193,8 @@ S4_Main.exe,0x0052B600,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x0052B610,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052B640,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052B650,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x0052B670,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x0052B670,FillResourceWindow,Gui/GameGui.cpp,partial,dialog 0x13; name inferred
+S4_Main.exe,0x0052BAA0,ResourceWindowCallback,Gui/GameGui.cpp,partial,dialog 0x13; name inferred
 S4_Main.exe,0x0052C040,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052C050,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052C080,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6495,7 +6512,8 @@ S4_Main.exe,0x0054CD70,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0054CDA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054CDB0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054CDD0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054CE70,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0054CE70,FillToolBar,Gui/GameGui.cpp,reconstructed,dialog 0x2F; name inferred
+S4_Main.exe,0x0054CF00,ToolBarCallback,Gui/GameGui.cpp,partial,dialog 0x2F; name inferred
 S4_Main.exe,0x0054D500,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054D510,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054D540,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6543,7 +6561,8 @@ S4_Main.exe,0x00552EA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x00552EB0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00552ED0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00552FF0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x005530C0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x005530C0,UpdateWeaponOrders,Gui/GameGui.cpp,reconstructed,dialog 0x2E; name inferred
+S4_Main.exe,0x005532D0,WeaponBarCallback,Gui/GameGui.cpp,partial,dialog 0x2E; mode switch and sliders not yet
 S4_Main.exe,0x00553F30,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00553F40,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x00553F70,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6737,9 +6756,10 @@ S4_Main.exe,0x005678F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00567900,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00567930,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00567940,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00567960,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00567A40,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x00567CC0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x00567960,ShowSpecialistNumbers,Gui/GameGui.cpp,reconstructed,name inferred
+S4_Main.exe,0x00567A40,FillSpecialistMenu,Gui/GameGui.cpp,reconstructed,dialog 0x1E; name inferred
+S4_Main.exe,0x00567CC0,SpecialistMenuCallback init,Gui/GameGui.cpp,partial,event 0; the mode-3 rows not hidden
+S4_Main.exe,0x00567D90,SpecialistMenuCallback,Gui/GameGui.cpp,partial,dialog 0x1E; hover texts not yet
 S4_Main.exe,0x005681F0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00568200,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x00568230,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -6803,6 +6823,7 @@ S4_Main.exe,0x0056E970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E980,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E9B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E9C0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x0056E9E0,FigureTabCallback,Gui/GameGui.cpp,partial,dialog 4; only 0x2E9
 S4_Main.exe,0x0056F160,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056F170,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056F1A0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap

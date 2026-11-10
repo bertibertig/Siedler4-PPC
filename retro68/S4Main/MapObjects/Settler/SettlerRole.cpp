@@ -78,8 +78,8 @@ struct SRoleName {
 };
 const SRoleName kRoleNames[] = {
     {"CARRIER_ROLE", kRoleCarrier}, {"DIGGER_ROLE", kRoleDigger}, {"BUILDER_ROLE", kRoleBuilder},
-    {"HOUSE_WORKER_ROLE", kRoleHouseWorker}, {"FREE_WORKER_ROLE", kRoleFreeWorker}, {"PLANTER_ROLE", 6}, {"SOLDIER_ROLE", kRoleSoldier}, {"HUNTER_ROLE", 8},
-    {"PRIEST_ROLE", 9}, {"SABOTEUR_ROLE", 0xA}, {"PIONEER_ROLE", 0xB}, {"GEOLOGIST_ROLE", 0xC},
+    {"HOUSE_WORKER_ROLE", kRoleHouseWorker}, {"FREE_WORKER_ROLE", kRoleFreeWorker}, {"PLANTER_ROLE", 6}, {"SOLDIER_ROLE", kRoleSoldier}, {"HUNTER_ROLE", kRoleHunter},
+    {"PRIEST_ROLE", 9}, {"SABOTEUR_ROLE", 0xA}, {"PIONEER_ROLE", 0xB}, {"GEOLOGIST_ROLE", kRoleGeologist},
     {"GARDENER_ROLE", 0xD}, {"DARK_GARDENER_ROLE", 0xE}, {"MUSHROOMFARMER_ROLE", 0xF},
     {"SHAMAN_ROLE", 0x10}, {"SLAVE_ROLE", 0x11}, {"FLEE_ROLE", 0x12}, {"THIEF_ROLE", 0x13},
     {"DONKEY_ROLE", 0x14}, {"DOOR_ROLE", 0x15}, {"TOWER_SOLDIER_ROLE", 0x16},
@@ -443,4 +443,31 @@ void ISettlerRole::TakeGoal(CSettler &settler, const SSettlerGoal &goal)
     m_nFrameZero = goal.frameZero;
     if (goal.frameZero == 0)
         settler.m_nFrame = (unsigned char)(m_nFrames - 1);
+}
+
+// 0x00452F40
+bool ISettlerRole::StartWalkGoal(CSettler &settler)
+{
+    const SSettlerGoal &goal = settler.CurrentGoal();
+
+    if (goal.type != 7)
+        return false;
+    unsigned short job = settler.m_nJob;
+    unsigned char frame = settler.m_nFrame;
+
+    TakeGoal(settler, goal);
+    if (job == settler.m_nJob && frame != 0 && frame < m_nFrames)
+        settler.m_nFrame = frame;
+    else
+        settler.m_nFrame = 1;
+    settler.m_pWalking->SetTarget((int)m_nDestination, 0);
+    settler.m_nAction = 5;
+    m_nState = 6;
+    if (!settler.m_events.empty()) {
+        m_nResult = 0x88;
+        settler.Schedule(1);
+        return true;
+    }
+    UpdateWalk(settler);
+    return true;
 }

@@ -15,7 +15,8 @@
 enum {
     kScriptFirstTickOfNewGame = 1, kScriptFirstTickOfNewOrLoadedGame = 2,
     kScriptVictoryConditionCheck = 3, kScriptTick = 4, kScriptFiveTicks = 5,
-    kScriptSpace = 7, kScriptDragBuilding = 8, kScriptCommand = 0x10,
+    kScriptSpace = 7, kScriptDragBuilding = 8, kScriptWarriorSent = 9, kScriptCommand = 0x10,
+    kScriptGoodArrive = 0x11,
     kScriptEvents = 0x17,
 };
 
@@ -39,6 +40,8 @@ public:
     bool Wants(int event) const;       // the event's slot is not empty
     void SendEvent(int event);                     // 0x0047DDF0
     void SendEvent(int event, int value);          // 0x0047DE90
+    void SendEvent(int event, int a, int b);       // 0x0047DF60
+    void SendEvent(int event, int a, int b, int c);  // 0x0047E050
     void SetGlobal(const char *name, int value);   // 0x0047DCD0
 
     // The functions the script registered (0x00487C60, an object of its
@@ -94,6 +97,8 @@ void LuaSettlersAmount();              // 0x00480010
 void LuaSettlersAmountInArea();        // 0x00480480
 void LuaSettlersIsSelected();          // 0x00480750
 void LuaGameIsAreaOwned();             // 0x00484380
+void LuaBuildingsGetFirstBuilding();   // 0x00483720
+void LuaBuildingsCrushBuilding();      // 0x00482E00
 
 // The reconstructed functions of the game's Lua tables, by table and
 // name (ScriptTutorial.cpp, ...); NULL: a logging stand-in.

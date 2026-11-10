@@ -8,6 +8,7 @@
 #include "s4_platform.h"
 #include "GfxManager.h"
 #include "MapObjects/Pile/Pile.h"
+#include "Script/GameScriptManager.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
@@ -173,8 +174,12 @@ void CPile::PutGoods(int count)
     if (m_nPileKind == 1) {
         IEntity *building = GetEntity(m_nBuilding);
 
-        if (building != NULL && building->m_nKind == 8)
+        if (building != NULL && building->m_nKind == 8) {
+            // 0x00420300: the script's GOODARRIVE first
+            if (g_pScriptManager != NULL && g_pScriptManager->Wants(kScriptGoodArrive))
+                g_pScriptManager->SendEvent(kScriptGoodArrive, building->m_nType, m_nGood, 1);
             static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
+        }
     } else {
         UpdateListed();
     }
@@ -199,8 +204,12 @@ int CPile::AddGoods(int count)
     if (m_nPileKind == 1) {
         IEntity *building = GetEntity(m_nBuilding);
 
-        if (building != NULL && building->m_nKind == 8)
+        if (building != NULL && building->m_nKind == 8) {
+            // 0x00420300: the script's GOODARRIVE first
+            if (g_pScriptManager != NULL && g_pScriptManager->Wants(kScriptGoodArrive))
+                g_pScriptManager->SendEvent(kScriptGoodArrive, building->m_nType, m_nGood, 1);
             static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
+        }
     } else {
         UpdateListed();
     }

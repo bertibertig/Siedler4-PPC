@@ -451,6 +451,41 @@ void CGameScriptManager::SendEvent(int event, int value)
     lua_endblock();
 }
 
+// 0x0047DF60: the event with two numbers (PRODUCTION: the good, the
+// amount ordered).
+void CGameScriptManager::SendEvent(int event, int a, int b)
+{
+    const SSlot &slot = m_slot[event];
+
+    lua_state = gState;
+    lua_beginblock();
+    for (int i = 0; i < slot.count; ++i)
+        if (slot.function[i] != 0xFF) {
+            lua_pushnumber((double)a);
+            lua_pushnumber((double)b);
+            lua_callfunction(lua_getref(m_ref[slot.function[i]]));
+        }
+    lua_endblock();
+}
+
+// 0x0047E050: the event with three numbers (GOODARRIVE: the building's
+// type, the good, the count).
+void CGameScriptManager::SendEvent(int event, int a, int b, int c)
+{
+    const SSlot &slot = m_slot[event];
+
+    lua_state = gState;
+    lua_beginblock();
+    for (int i = 0; i < slot.count; ++i)
+        if (slot.function[i] != 0xFF) {
+            lua_pushnumber((double)a);
+            lua_pushnumber((double)b);
+            lua_pushnumber((double)c);
+            lua_callfunction(lua_getref(m_ref[slot.function[i]]));
+        }
+    lua_endblock();
+}
+
 // 0x0047DCD0: a global number of the script (gActiveMenu).
 void CGameScriptManager::SetGlobal(const char *name, int value)
 {

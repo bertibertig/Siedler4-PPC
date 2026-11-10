@@ -1,0 +1,137 @@
+# Phase 5: Tutorial 4 played in the port. Ten geologists from the settler
+# menu (figures tab, specialists page, the double arrow twice; network
+# message 5039), the box-selected group to (161, 204) and (144, 188)
+# (message 5014), the four mines and the two smelters (message 5025), the
+# toolsmith and weaponsmith. The stone mine goes to (168, 228) and the iron
+# smelter to (189, 237), one tile off the script's markers (168, 227),
+# (188, 236), which the port refuses (docs/todo.md). The toolsmith's window
+# (tile click), its round button, the tool bar: 3 pickaxes, 2 saws (single
+# arrow, PRODUCTION events); the weaponsmith the same with 3 swords and 2
+# bows. F12 while they are built and work; the end text, Space back to the
+# tutorial list. Not a trace comparison (no s4ref reference of this run).
+timeout 6000
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 215
+tick 45
+click 500 300
+tick 50
+key Space
+tick 90
+key Space
+tick 130
+key Space
+tick 170
+key Space
+tick 210
+key Space
+tick 250
+key Space
+tick 290
+key Space
+tick 330
+click 100 545
+tick 340
+click 100 545
+tick 345
+tick 2000
+down 215 185
+tick 2002
+move 400 260
+tick 2004
+move 600 340
+tick 2006
+up 600 340
+tick 2010
+net 5014 0x00cc00a1 0
+tick 2610
+key Space
+tick 2650
+net 5014 0x00bc0090 0
+tick 3300
+net 5025 0xf 0x00cb00a0
+tick 3340
+net 5025 0x11 0x00c00096
+tick 3380
+net 5025 0x10 0x00d900aa
+tick 3420
+net 5025 0xe 0x00e400a8
+tick 3460
+key F12
+tick 4360
+key F12
+tick 5260
+key F12
+tick 6160
+key F12
+tick 7060
+key Space
+tick 7100
+net 5025 0x14 0x00ed00bd
+tick 7140
+net 5025 0x13 0x00f900b9
+tick 7180
+key F12
+tick 8080
+key F12
+tick 8980
+key F12
+tick 9880
+net 5025 0x15 0x00e300c2
+tick 9920
+net 5025 0x16 0x00d200be
+tick 9960
+key F12
+tick 10860
+key F12
+tick 11760
+key F12
+tick 12660
+camera 194 227
+tick 12670
+tile 194 227
+tick 12690
+click 177 348
+tick 12720
+click 300 543
+tick 12725
+click 300 543
+tick 12730
+click 300 543
+tick 12740
+click 300 543
+tick 12745
+click 300 543
+tick 12750
+key F12
+tick 13650
+key F12
+tick 14550
+camera 190 210
+tick 14560
+tile 190 210
+tick 14580
+click 177 348
+tick 14600
+click 325 543
+tick 14605
+click 325 543
+tick 14610
+click 325 543
+tick 14620
+click 325 543
+tick 14625
+click 325 543
+tick 14630
+key F12
+tick 15530
+key F12
+tick 16430
+key F12
+tick 17330
+shot m5-play-t4
+key Space
+wait 4000
+shot m5-play-t4-list

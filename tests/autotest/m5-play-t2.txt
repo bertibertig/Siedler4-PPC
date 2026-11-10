@@ -1,0 +1,97 @@
+# Phase 5: Tutorial 2 played to its end in the port ("Beenden!"). The steps
+# of the map's Lua script: the forester (139, 105), the stone mine (91, 89)
+# and the small residence (113, 104) chosen in the build menu and placed by
+# network message 5025, F12 while they are built; the priest and his four
+# swordsmen (step 16) seen (camera 142 159), the stone circle (camera 65
+# 136), the group selected with a frame and sent there with the right
+# button (WARRIOR_SENT, order 5014). Not a trace comparison (no s4ref
+# reference of this run yet).
+timeout 1800
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 149
+tick 45
+click 500 300
+tick 50
+key Space
+tick 90
+click 135 345
+tick 120
+net 5025 0x2 0x0069008b
+tick 140
+down 573 358 right
+up 573 358 right
+key F12
+tick 1040
+key Space
+tick 1080
+key F12
+tick 1980
+key Space
+tick 2020
+key F12
+tick 2920
+key Space
+tick 2960
+key Space
+tick 3000
+click 130 455
+tick 3040
+net 5025 0xe 0x0059005b
+tick 3060
+down 573 358 right
+up 573 358 right
+key F12
+tick 3960
+key F12
+tick 4860
+key F12
+tick 5760
+key F12
+tick 6660
+key F12
+tick 7560
+key Space
+tick 7600
+key Space
+tick 7640
+click 70 400
+tick 7680
+net 5025 0x28 0x00680071
+tick 7700
+down 573 358 right
+up 573 358 right
+key F12
+tick 8600
+key F12
+tick 9500
+key F12
+tick 10400
+key F12
+tick 11300
+key Space
+tick 11340
+camera 142 159
+tick 11360
+camera 65 136
+tick 11380
+camera 139 153
+tick 11400
+down 250 170
+move 400 300
+up 580 440
+tick 11420
+camera 74 134
+tick 11440
+tile 74 134 right
+tick 11460
+key F12
+tick 12360
+key F12
+tick 13260
+shot m5-play-t2
+key Space
+wait 4000
+shot m5-play-t2-list

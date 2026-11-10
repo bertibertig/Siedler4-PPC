@@ -59,6 +59,10 @@ TABLES = [
     ("nearspiral", 0x005F8130, 721 * 4),
     # The campaign progress cipher's key (0x004E98C0), 20 characters.
     ("progresskey", 0x00655598, 20),
+    # The goods' GUI entries (0x005FAE30), 20 bytes per good 0-0x2A: the
+    # picture (0x00572190), two more images, the tooltip and its second
+    # text (the building windows, 0x0052B670).
+    ("goodsgui", 0x005FAE30, 0x2B * 20),
 ]
 
 # Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):

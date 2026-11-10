@@ -12,8 +12,9 @@
  * S4_HOST_SCRIPT   input script, one command per line ('#' comments):
  *                    wait <ms>, move <x> <y>, click <x> <y> (game picture
  *                    coordinates), key <Escape|Return|Space|letter>,
- *                    shot <file.bmp> [pointer]; the window closes at its
- *                    end
+ *                    shot <file.bmp> [pointer], camera <x> <y> (the tile
+ *                    to the screen's middle), tile <x> <y> [right] (a
+ *                    click on the tile); the window closes at its end
  */
 
 #include <stdarg.h>
@@ -142,6 +143,7 @@ static void ScriptStep(void)
         gKeyUp = 0;
     }
     while (gScript != NULL && GetTickCount() >= gScriptWait && g_nS4LogicTick >= gScriptTick && S4MainWindow()) {
+        gScriptTick = 0;               /* reached; the next game counts from 0 again */
         if (!fgets(line, sizeof(line), gScript)) {
             fclose(gScript);
             gScript = NULL;
@@ -158,6 +160,27 @@ static void ScriptStep(void)
             S4DumpEntities(argument);
         } else if (strcmp(command, "view") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
             S4ViewEntity(x, y);
+        } else if (strcmp(command, "camera") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+            S4CameraTo(x, y);
+        } else if (strcmp(command, "tile") == 0 && sscanf(argument, "%d %d", &x, &y) == 2) {
+            int right = strstr(argument, "right") != NULL, sx, sy;
+
+            if (!S4TileOnScreen(x, y, &sx, &sy)) {
+                S4Log("host script: tile %d %d is not on the screen", x, y);
+                continue;
+            }
+            gMouseX = sx;
+            gMouseY = sy;
+            S4PostInput(WM_MOUSEMOVE, 0, MouseLParam());
+            if (right) {
+                S4SetKeyState(VK_RBUTTON, 1);
+                S4PostInput(WM_RBUTTONDOWN, 0, MouseLParam());
+                S4SetKeyState(VK_RBUTTON, 0);
+                S4PostInput(WM_RBUTTONUP, 0, MouseLParam());
+            } else {
+                S4PostInput(WM_LBUTTONDOWN, MK_LBUTTON, MouseLParam());
+                S4PostInput(WM_LBUTTONUP, 0, MouseLParam());
+            }
         } else if (strcmp(command, "net") == 0) {
             char *end;
             unsigned long message = strtoul(argument, &end, 0), wParam = strtoul(end, &end, 0);

@@ -14,6 +14,7 @@
 #include "Economy/EcoSector.h"
 #include "Pathing/TilesAndLinks.h"
 #include "MapObjects/Pile/Pile.h"
+#include "MapObjects/Animal/AnimalMgr.h"
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
@@ -1283,6 +1284,100 @@ void CWorkBuildingRole::UpdateProduction(CBuilding *building)
     MarkInputs(true);
 }
 
+namespace {
+
+// The toolsmith's goods (Goods.*).
+enum {
+    kGoodAxe = 4, kGoodHammer = 0x12, kGoodPickaxe = 0x19, kGoodRod = 0x1B, kGoodSaw = 0x1C, kGoodScythe = 0x1D,
+    kGoodShovel = 0x1F
+};
+
+// The window and bar events: 0x25A/0x25F the first time, 0x25C/0x25E again.
+void SendWindow(unsigned int type, const void *data)
+{
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(type, 0, (unsigned int)data, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
+}
+
+void PileEntries(const std::vector<unsigned short> &piles, unsigned char (*entries)[2])
+{
+    for (size_t i = 0; i < piles.size() && i < kResourceWindowPiles; ++i) {
+        const CPile *pile = static_cast<const CPile *>(GetEntity(piles[i]));
+
+        entries[i][0] = pile->m_nGood;
+        entries[i][1] = pile->m_nCount;
+    }
+}
+
+}  // namespace
+
+// 0x00437120. The data is cleared first (0x004A95A0).
+void CWorkBuildingRole::ShowWindow(CBuilding *building, bool refresh)
+{
+    static SResourceWindow window;     // 0x00794AB8
+
+    if (m_nHouseKind != 4) {
+        IBuildingRole::ShowWindow(building, refresh);
+        return;
+    }
+    memset(&window, 0, sizeof(window));
+    window.kind = kResourceWindowKind;
+    window.tribe = building->m_nOwner & 0xF;
+    window.type = (unsigned char)building->m_nType;
+    window.stop = 1;
+    window.working = (building->m_nFlags >> 12) & 1;
+    window.sites = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 0);
+    window.finished = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 1);
+    window.flag = m_bInhabited;
+    PileEntries(m_inputs, window.inputs);
+    PileEntries(m_outputs, window.outputs);
+    SendWindow(refresh ? 0x25C : 0x25A, &window);
+}
+
+// 0x00436E20: the sector's order of each of the building's goods.
+void CWorkBuildingRole::ShowToolBar(CBuilding *building, bool refresh)
+{
+    static SToolBar bar;               // 0x00794A10
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    bar.kind = kToolBarKind;
+    for (size_t i = 0; sector != NULL && i < m_produce.size(); ++i) {
+        signed char order = (signed char)sector->Order(0x15, i);
+
+        switch (m_produce[i]) {
+        case kGoodAxe: bar.axe = order; break;
+        case kGoodHammer: bar.hammer = order; break;
+        case kGoodPickaxe: bar.pickaxe = order; break;
+        case kGoodRod: bar.rod = order; break;
+        case kGoodScythe: bar.scythe = order; break;
+        case kGoodShovel: bar.shovel = order; break;
+        case kGoodSaw: bar.saw = order; break;
+        }
+    }
+    SendWindow(refresh ? 0x25E : 0x25F, &bar);
+}
+
+// 0x00436FF0: per good of the building its order and percentage.
+void CWorkBuildingRole::ShowWeaponBar(CBuilding *building, bool refresh)
+{
+    static SWeaponBar bar;             // 0x00794828
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    if (sector == NULL)
+        return;
+    for (size_t i = 0; i < m_produce.size() && i < kWeaponBarWeapons; ++i) {
+        bar.weapons[i].good = m_produce[i];
+        bar.weapons[i].order = sector->Order(0x16, i);
+        bar.weapons[i].percent = (unsigned char)sector->WeaponPercent(i);
+    }
+    bar.kind = kWeaponBarKind;
+    bar.percentages = sector->WeaponPercentages();
+    SendWindow(refresh ? 0x25E : 0x25F, &bar);
+}
+
 // 0x004352E0: state 2 waits at least 4 times 14 ticks; state 3 works with
 // room on the output pile. Not yet: the selected flag (+0x58), the message
 // 0x9DE to the local player after 16 updates with an empty history.
@@ -1486,15 +1581,20 @@ void CWorkBuildingRole::UpdateBigTemple(CBuilding *building)
 
 // 0x004307F0's state 3: with room on the output pile the worker gets the
 // next place of the search, event 5 {0, value, place} (6 without a value),
-// and the building waits for him without an update. Not yet: the hunter's
-// animal (0x0051CC30, type 7), the selected flag (+0x58).
+// and the building waits for him without an update; the hunter's hut (type
+// 7) sends him to the nearest huntable animal of its land (0x0051CC30).
+// Not yet: the selected flag (+0x58).
 void CWorkBuildingRole::UpdateGather(CBuilding *building)
 {
     m_nTarget = 0;
     m_nTargetPosition = 0;
     if (m_bInhabited && (building->m_nFlags & 0x1000) != 0 && !m_outputs.empty() &&
-        static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8 && building->m_nBuildingType != 7)
-        Search(building, 0);
+        static_cast<CPile *>(GetEntity(m_outputs[0]))->m_nCount < 8) {
+        if (building->m_nBuildingType == 7)
+            FindGame(building);
+        else
+            Search(building, 0);
+    }
     if (m_nTargetPosition == 0) {
         building->Schedule(0x1F);
         return;
@@ -1654,8 +1754,9 @@ unsigned int TileEcoSector(int tile)
 }
 
 // The functions of the search table 0x00629228 (0x00438860): > 0 a find
-// with its value, < 0 a place, 0 nothing. Not yet: all but the grain, the
-// trees, the stones and the water.
+// with its value, < 0 a place, 0 nothing. Not yet: all but the fish, the
+// grain, the trees, the stones and the water (the hunter's animal is
+// FindGame).
 int SearchTile(int search, int x, int y)
 {
     int tile = y * g_nMapSize + x;
@@ -1739,6 +1840,25 @@ int SearchTile(int search, int x, int y)
         new CStone(*static_cast<CStone *>(stone), id, x, y);
         return id;
     }
+    case 1:  // SEARCH_FISH, 0x004385C0: fish (the tile flags 1-15) on water in the near spiral
+        if ((unsigned int)(y - 2) >= (unsigned int)(g_nMapSize - 4) || (unsigned int)(x - 2) >= (unsigned int)(g_nMapSize - 4))
+            return 0;
+        for (int entry = 0; entry < 19; ++entry) {
+            int dx, dy;
+
+            NearSpiralOffset(entry, dx, dy);
+            int at = tile + dy * g_nMapSize + dx;
+            unsigned char fish = g_pObjectFlags[at], type = gLandscape[at].type & 0xF0;
+
+            if ((unsigned char)(fish - 1) < 0xF && (g_pBlocking[at] & 4) == 0 && (type == 0 || type == 0x60)) {
+                // a draw below 0x547A: no fish this time, the place only
+                if (g_gameLogic.Random() < 0x547A)
+                    return -1;
+                g_pObjectFlags[at] = (unsigned char)(fish - 1);
+                return 1;
+            }
+        }
+        return 0;
     case 17:  // SEARCH_WATER, 0x004386F0
         return (gLandscape[y * g_nMapSize + x].type & 0xF0) == 0x60;
     default:
@@ -1758,6 +1878,50 @@ void SearchOffset(int search, int &dx, int &dy)
     };
     dx = search > 0 && search < 27 ? kOffsets[search][0] : 0;
     dy = search > 0 && search < 27 ? kOffsets[search][1] : 0;
+}
+
+// 0x0051CC30 with 0x0051C3E0 (the blocks within the radius): the nearest
+// living huntable animal around the work centre within the work radius in
+// the flag's eco sector.
+void CWorkBuildingRole::FindGame(CBuilding *building)
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+    int cx = (int)(building->m_nWorkCenter & 0xFFFF), cy = (int)(building->m_nWorkCenter >> 16);
+    int radius = info->workRadius, edge = g_nMapSize >> 4, best = 0x4000;
+    unsigned int sector = TileEcoSector((int)(building->m_nFlagPosition >> 16) * g_nMapSize +
+                                        (int)(building->m_nFlagPosition & 0xFFFF));
+    unsigned int found = 0;
+    int reach = (radius >> 4) + 1;
+
+    for (int by = (cy >> 4) - reach; by <= (cy >> 4) + reach; ++by) {
+        for (int bx = (cx >> 4) - reach; bx <= (cx >> 4) + reach; ++bx) {
+            if (bx < 0 || by < 0 || bx >= edge || by >= edge)
+                continue;
+            for (unsigned int id = BlockListHead(bx, by, kBlockListAnimals); id != 0;) {
+                IEntity *animal = GetEntity(id);
+                unsigned int position = animal->m_nPosition;
+                int tile = (int)(position >> 16) * g_nMapSize + (int)(position & 0xFFFF);
+
+                if (TileEcoSector(tile) == sector && GetAnimalInfo(animal->m_nType).huntable) {
+                    int distance = HexDistance((int)(position & 0xFFFF) - cx, (int)(position >> 16) - cy);
+
+                    if (distance < best) {
+                        best = distance;
+                        found = position;
+                    }
+                }
+                id = animal->m_nBlockNext;
+            }
+        }
+    }
+    if (found == 0 || best > radius)
+        return;
+    IEntity *animal = GetEntity(g_pMovingLayer[(int)(found >> 16) * g_nMapSize + (int)(found & 0xFFFF)]);
+
+    if (animal == NULL || animal->m_nKind != 0x80 || (animal->m_nFlags & 0x3000000) == 0)
+        return;
+    m_nTarget = animal->m_nId;
+    m_nTargetPosition = found;
 }
 
 // 0x00429A50: the tiles of the work area in spiral order, from where the
@@ -2019,6 +2183,7 @@ namespace {
 enum { kPlayers = 9, kLevelRecords = 30, kLevelRecord = 0x401, kGrid = 0x20, kGridEdge = 31 };
 
 unsigned short gTypeHeads[kPlayers][kTypes];  // +0x1C: the players' buildings per type
+unsigned int gTypeCursors[kPlayers][kTypes];  // +0x2320: the last one 0x00426090 gave
 int gCounts[kPlayers][kTypes][2];             // +0xBC8: sites, finished
 // +0x2ECD: per player 30 levelling records (byte 0: 1 in use; then the
 // target heights, 0 none, of the 31x31 tiles around the site, xi * 0x20 +
@@ -2058,6 +2223,20 @@ unsigned int FirstBuilding(int player, int type)
     if (player < 0 || player >= kPlayers || type < 0 || type >= kTypes)
         return 0;
     return gTypeHeads[player][type];
+}
+
+// 0x00426090
+unsigned int NextBuilding(int player, int type)
+{
+    if (player < 0 || player >= kPlayers || type < 0 || type >= kTypes)
+        return 0;
+    unsigned int &cursor = gTypeCursors[player][type];
+    IEntity *entity = cursor != 0 ? GetEntity(cursor) : NULL;
+
+    cursor = entity != NULL && entity->m_nKind == 8 ? entity->m_nSectorNext : 0;
+    if (cursor == 0)
+        cursor = gTypeHeads[player][type];
+    return cursor;
 }
 
 // 0x00483560's loop over the player's list of type.
@@ -2369,6 +2548,7 @@ void LoadBuildings(const unsigned char *chunk, unsigned int size)
     gBuildings = 0;
     gRoleReported = 0;
     memset(gTypeHeads, 0, sizeof(gTypeHeads));
+    memset(gTypeCursors, 0, sizeof(gTypeCursors));
     memset(gCounts, 0, sizeof(gCounts));
     memset(gLevelRecords, 0, sizeof(gLevelRecords));
     gLoading = true;

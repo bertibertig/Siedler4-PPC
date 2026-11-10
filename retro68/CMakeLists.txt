@@ -133,6 +133,7 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Settler/SettlerMgr.cpp
     S4Main/MapObjects/Settler/SettlerRole.cpp
     S4Main/MapObjects/Settler/PioneerRole.cpp
+    S4Main/MapObjects/Settler/GeologistRole.cpp
     S4Main/MapObjects/Settler/SoldierRole.cpp
     S4Main/MapObjects/Settler/CarrierRole.cpp
     S4Main/MapObjects/Settler/WorkerRoles.cpp

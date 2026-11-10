@@ -68,6 +68,11 @@ public:
     // 0x0049BF00: the player's order of specialists (the settler menu,
     // network message 5039): type's request changes by delta.
     void ChangeSpecialistRequest(int type, int delta);
+    // 0x0049BEB0: type's request of specialists (0 for other types).
+    int SpecialistRequest(int type) const;
+    // The settler menu's free carriers (0x00457620): the carriers without
+    // work less the ones the sector keeps (+0x20), at least 0.
+    int FreeCarriers() const;
     // 0x0049BF80: the specialists from the requests, as many as carriers
     // and tools allow.
     void UpdateSpecialists();
@@ -89,6 +94,20 @@ public:
     // weapons by the percentages; false nothing.
     bool ChooseProduct(int type, const std::vector<unsigned char> &goods, unsigned char &last,
                        unsigned char &good);
+    // 0x0049DD80 (type 0x15) / 0x0049DC50 (0x16), network message 5033:
+    // the order of good among the smith's goods changes by amount (0
+    // none, 100 without end, else within 0-100). Port: the goods are the
+    // building's (the original keeps the tribe's in +0x378 / +0x39C,
+    // 0x004975A0, the same list).
+    void ChangeOrder(int type, const std::vector<unsigned char> &goods, int good, int amount);
+    // The order of the smith's good number index (for the bars).
+    int Order(int type, size_t index) const;
+    // 0x0049DD60: the weapon's percentage.
+    int WeaponPercent(size_t index) const
+    {
+        return index < m_weaponPercent.size() ? m_weaponPercent[index] : 0;
+    }
+    bool WeaponPercentages() const { return m_nWeaponMode == 100; }
 
     unsigned char m_nPlayer;                  // +0x12
 
@@ -127,6 +146,31 @@ private:
     std::vector<unsigned char> m_weaponPercent;   // +0x3AC
     unsigned int m_weaponsMade[4];                // +0x3B8
 };
+
+// The settler menu's data (data kind 0x1E, 0x00794108, filled by
+// 0x00457620): per specialist (thief 0x30, gardener 0x32, geologist 0x31,
+// saboteur 0x2E, pioneer 0x2F) the player's count, the sector's request
+// and its tools; the sector's free carriers; whether a sector of the local
+// player is near the camera (the buttons work).
+enum { kSpecialistMenuKind = 0x1E, kSpecialistMenuTypes = 5 };
+struct SSpecialistMenu {
+    int kind;                         // +4
+    struct SEntry {
+        int type;                     // +8
+        int count;                    // +0xC: settlers of the type (0x0072C450)
+        int request;                  // +0x10 (0x0049BEB0)
+        bool tools;                   // +0x14
+        int toolCount;                // +0x18: the tool's goods in the sector's piles (0x0049A960)
+    } entries[kSpecialistMenuTypes];
+    int freeCarriers;                 // +0x98
+    bool enabled;                     // +0x9C
+};
+// 0x00457620: the settler menu's data for the sector near the camera,
+// events 0x25A (refresh: 0x25C).
+void ShowSpecialistMenu(bool refresh);
+// 0x00458000 (0x004AD3C0 the same): the first sector of the local player
+// on the spiral's first 100 tiles around the camera's tile, 0 none.
+int EcoSectorNearCamera();
 
 // The goods of player in all sectors.
 int EcoStockOfPlayer(int player, int good);

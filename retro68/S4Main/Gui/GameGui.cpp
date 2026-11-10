@@ -8,6 +8,7 @@
 #include "win32.h"
 #include "s4_platform.h"
 #include "S4Main.h"
+#include "ExeData.h"
 #include "GfxEngine/GfxEngine.h"
 #include "GuiEngine2/GuiEngine.h"
 #include "Gui/GameGui.h"
@@ -16,6 +17,7 @@
 #include "Main/GameState.h"
 #include "Script/GameScriptManager.h"
 #include "MapObjects/Building/Building.h"
+#include "Economy/EcoSector.h"
 #include "MapObjects/Settler/Settler.h"
 #include "Main/InputProcessor.h"
 
@@ -402,7 +404,7 @@ namespace {
 
 // The selected military building's window (dialog 0x10) and the
 // demolish question (dialog 0x2B).
-enum { kMilitaryDialog = 0x10, kDemolishDialog = 0x2B, kCtrlBuildTab = 0x25E };
+enum { kMilitaryDialog = 0x10, kDemolishDialog = 0x2B, kCtrlBuildTab = 0x25E, kCtrlFigureTab = 0x25F };
 
 // 0x005FA3E4 / 0x005FA434: per soldier entry its picture button and its
 // health bar, top places and ground places.
@@ -452,27 +454,63 @@ int SoldierPictureKind(int type)
     return -1;
 }
 
-// 0x005706B0 (the military types only): a building's picture for the
-// tribe. Port: the other types are not in yet (0).
-int BuildingPicture(int tribe, int type)
+// 0x005706B0 / 0x00571A90 (their switches over the 0x52 types), the types
+// with a window in the port so far: the name's text and the picture per
+// tribe (Romans and the Dark Tribe, Vikings, Mayas, Trojans).
+struct SBuildingPicture {
+    short type, name, pictures[4];
+};
+const SBuildingPicture kBuildingPictures[] = {
+    {0x0F, 0x414, {0x395, 0x38A, 0x395, 0x399}},  // iron mine
+    {0x10, 0x406, {0x37B, 0x370, 0x37A, 0x38D}},  // gold mine
+    {0x11, 0x3B2, {0x380, 0x375, 0x37F, 0x385}},  // coal mine
+    {0x13, 0x408, {0x38D, 0x382, 0x38B, 0x3B4}},  // gold smelter
+    {0x14, 0x416, {0x38C, 0x381, 0x38A, 0x3D3}},  // iron smelter
+    {0x15, 0x43C, {0x389, 0x37E, 0x39A, 0x3C0}},  // toolsmith
+    {0x16, 0x448, {0x384, 0x36A, 0x396, 0x3C8}},  // weaponsmith
+    {0x2E, 0x442, {0x37E, 0x368, 0x374, 0x391}},  // small tower
+    {0x2F, 0x43E, {0x397, 0x38C, 0x393, 0x38F}},  // big tower
+    {0x30, 0x3AE, {0x398, 0x38D, 0x397, 0x383}},  // castle
+    {0, 0, {0, 0, 0, 0}}};
+
+const SBuildingPicture *FindBuildingPicture(int type)
 {
-    static const short kPictures[3][4] = {
-        // Romans and the rest, Vikings, Mayas, Trojans
-        {0x37E, 0x368, 0x374, 0x391},  // 0x2E small tower
-        {0x397, 0x38C, 0x393, 0x38F},  // 0x2F big tower
-        {0x398, 0x38D, 0x397, 0x383},  // 0x30 castle
-    };
-    if (type < 0x2E || type > 0x30)
-        return 0;
-    int column = tribe == 1 ? 1 : tribe == 2 ? 2 : tribe == 4 ? 3 : 0;
-    return kPictures[type - 0x2E][column];
+    for (const SBuildingPicture *entry = kBuildingPictures; entry->type != 0; ++entry)
+        if (entry->type == type)
+            return entry;
+    return NULL;
 }
 
-// 0x00571A90 (the military types only): a building's name.
+// 0x005706B0: a building's picture for the tribe. Port: 0 for the types
+// not in the table yet.
+int BuildingPicture(int tribe, int type)
+{
+    const SBuildingPicture *entry = FindBuildingPicture(type);
+
+    if (entry == NULL)
+        return 0;
+    int column = tribe == 1 ? 1 : tribe == 2 ? 2 : tribe == 4 ? 3 : 0;
+    return entry->pictures[column];
+}
+
+// 0x00571A90: a building's name.
 const char *BuildingName(int type)
 {
-    int id = type == 0x2E ? 0x442 : type == 0x2F ? 0x43E : type == 0x30 ? 0x3AE : 0;
-    return id != 0 && g_pStringEngine != NULL ? g_pStringEngine->GetString(id) : "";
+    const SBuildingPicture *entry = FindBuildingPicture(type);
+
+    return entry != NULL && g_pStringEngine != NULL ? g_pStringEngine->GetString(entry->name) : "";
+}
+
+// The goods' GUI entries (0x005FAE30, S4ExeData "goodsgui"): field 0 the
+// picture (0x00572190), 3 and 4 the tooltip's texts; 0 without the table.
+int GoodGui(int good, int field)
+{
+    unsigned int size;
+    const unsigned char *table = GetExeTable("goodsgui", &size);
+
+    if (table == NULL || good < 0 || (unsigned int)(good * 20 + field * 4 + 4) > size)
+        return 0;
+    return (int)S4ReadLE32(table + good * 20 + field * 4);
 }
 
 const SMilitaryWindow *gMilitaryWindow;
@@ -607,6 +645,418 @@ bool DemolishQuestionCallback(int event, int control, int)
     return true;
 }
 
+// A production building's window (dialog 0x13) and the smiths' bars
+// (dialogs 0x2F tools, 0x2E weapons).
+enum { kResourceDialog = 0x13, kToolDialog = 0x2F, kWeaponDialog = 0x2E };
+const SResourceWindow *gResourceWindow;
+bool gResourceFilling;                 // 0x00A094F0: the window being filled
+// 0x005FB18C / 0x005FB1B4: per pile entry its count text and its picture.
+const short kInputPileControls[kResourceWindowPiles][2] = {
+    {0x468, 0x45D}, {0x469, 0x45E}, {0x46E, 0x46B}, {0x46F, 0x46C}, {0x470, 0x46D}};
+const short kOutputPileControls[kResourceWindowPiles][2] = {
+    {0x45F, 0x454}, {0x460, 0x455}, {0x450, 0x44F}, {0x461, 0x456}, {0x462, 0x457}};
+
+void ShowPileEntries(const unsigned char (*entries)[2], const short (*controls)[2])
+{
+    char text[52];
+
+    for (int i = 0; i < kResourceWindowPiles; ++i) {
+        int good = (signed char)entries[i][0], count = (signed char)entries[i][1];
+        bool shown = good > 0;
+
+        if (shown) {
+            sprintf(text, "%u", (unsigned int)(count < 0 ? -count : count));
+            g_pGuiEngine->SetText(kResourceDialog, controls[i][0], text);
+            g_pGuiEngine->SetImages(kResourceDialog, controls[i][1], GoodGui(good, 0), 0);
+            g_pGuiEngine->SetTooltipID(kResourceDialog, controls[i][1], GoodGui(good, 3), GoodGui(good, 4));
+        }
+        g_pGuiEngine->SetControlVisibility(kResourceDialog, controls[i][0], shown);
+        g_pGuiEngine->SetControlVisibility(kResourceDialog, controls[i][1], shown);
+        if (shown)
+            g_pGuiEngine->SetFontTemplate(kResourceDialog, controls[i][0], count >= 0 ? 1 : 2);
+    }
+}
+
+// 0x0052B670. Not yet: the sidebar button pressed again after a refresh
+// (0x00A094F1).
+void FillResourceWindow()
+{
+    const SResourceWindow *window = gResourceWindow;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || window == NULL)
+        return;
+    gResourceFilling = true;
+    g_pGuiEngine->SetImages(kResourceDialog, 0x452, BuildingPicture(window->tribe, window->type), 0);
+    g_pGuiEngine->SetText(kResourceDialog, 0x44C, BuildingName(window->type));
+    sprintf(text, "%u", (unsigned int)window->finished);
+    g_pGuiEngine->SetText(kResourceDialog, 0x44D, text);
+    if ((signed char)window->sites > 0) {
+        sprintf(text, "+%u", (unsigned int)window->sites);
+        g_pGuiEngine->SetText(kResourceDialog, 0x44E, text);
+    }
+    g_pGuiEngine->SetControlVisibility(kResourceDialog, 0x44E, (signed char)window->sites > 0);
+    g_pGuiEngine->SetControlVisibility(kResourceDialog, 0x453, window->flag);
+    if (window->slider != 0xFF)
+        g_pGuiEngine->SetSliderPosition(kResourceDialog, 0x471, (signed char)window->slider);
+    g_pGuiEngine->SetControlVisibility(kResourceDialog, 0x471, window->slider != 0xFF);
+    g_pGuiEngine->SelectControl(kResourceDialog, 0x44B, !window->working);
+    g_pGuiEngine->SetControlVisibility(kResourceDialog, 0x44B, window->stop != 0);
+    ShowPileEntries(window->inputs, kInputPileControls);
+    ShowPileEntries(window->outputs, kOutputPileControls);
+    g_pGuiEngine->SetControlVisibility(kResourceDialog, 0x472, window->type == 0x15 || window->type == 0x16);
+    gResourceFilling = false;
+}
+
+// 0x0052BAA0 (dialog 0x13): the next building (0x449, event 0x198), the
+// bomb (0x44A, 0x194), work on/off (0x44B, 0x196), the smiths' bar
+// (0x472: 0x1C4 tools, 0x1C5 weapons; let go 0x1CC and 0x260). Not yet:
+// the tooltips (8, 9).
+bool ResourceWindowCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gResourceFilling = false;
+        FillResourceWindow();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+        bool pressed = ((control >> 16) & 1) != 0;
+
+        if (id == 0x449) {
+            Send(0x198, 0, 0);
+        } else if (id == 0x44A) {
+            Send(0x194, 0, 0);
+        } else if (id == 0x44B && !gResourceFilling) {
+            Send(0x196, 0, pressed ? 0 : 1);
+        } else if (id == 0x472 && !gResourceFilling && gResourceWindow != NULL) {
+            if (!pressed) {
+                Send(0x1CC, 0, 0);
+                Send(0x260, 0, 0);
+            } else if (gResourceWindow->type == 0x15) {
+                Send(0x1C4, 0, 0);
+            } else if (gResourceWindow->type == 0x16) {
+                Send(0x1C5, 0, 0);
+            }
+        } else {
+            break;
+        }
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+// 0x0054CDD0 / 0x00552FF0: an order's label in a bar: its number, "E"
+// without end; hidden without an order.
+void ShowOrder(int dialog, int id, int order)
+{
+    char text[52];
+
+    if (order <= 0)
+        strcpy(text, "0");
+    else if (order >= 100)
+        strcpy(text, "E");
+    else
+        sprintf(text, "%u", (unsigned int)order);
+    g_pGuiEngine->SetText(dialog, id, text);
+    g_pGuiEngine->SetControlVisibility(dialog, id, order > 0);
+}
+
+const SToolBar *gToolBar;
+int gSelectedTool;                     // 0x00A17B54: the tool chosen, 0 none
+
+// 0x0054CE70
+void FillToolBar()
+{
+    const SToolBar *bar = gToolBar;
+
+    if (g_pGuiEngine == NULL || bar == NULL)
+        return;
+    ShowOrder(kToolDialog, 0xEA, bar->hammer);
+    ShowOrder(kToolDialog, 0xEB, bar->shovel);
+    ShowOrder(kToolDialog, 0xEC, bar->axe);
+    ShowOrder(kToolDialog, 0xED, bar->saw);
+    ShowOrder(kToolDialog, 0xEE, bar->scythe);
+    ShowOrder(kToolDialog, 0xEF, bar->pickaxe);
+    ShowOrder(kToolDialog, 0xF0, bar->rod);
+}
+
+// 0x0054CF00 (dialog 0x2F): a tool chosen (0xE3-0xE9: axe, hammer,
+// pickaxe, rod, scythe, shovel, saw; let go none), the chosen one's order
+// (event 0x1CE with the good and the amount: 0xDD without end, 0xDE none,
+// 0xDF/0xE0 +-5, 0xE1/0xE2 +-1). Not yet: the tooltips (8, 9).
+bool ToolBarCallback(int event, int control, int)
+{
+    static const int kTools[7] = {4, 0x12, 0x19, 0x1B, 0x1D, 0x1F, 0x1C};
+    static const int kAmounts[6] = {100, 0, 5, -5, 1, -1};
+
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gSelectedTool = 0;
+        FillToolBar();
+        g_pGuiEngine->SelectControl(kToolDialog, 0xE4, true);
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+
+        if (id >= 0xE3 && id <= 0xE9)
+            gSelectedTool = (control >> 16) & 1 ? kTools[id - 0xE3] : 0;
+        else if (id >= 0xDD && id <= 0xE2 && gSelectedTool != 0)
+            Send(0x1CE, (unsigned int)gSelectedTool, (unsigned int)kAmounts[id - 0xDD]);
+        else if (id < 0xDD || id > 0xE2)
+            break;
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+const SWeaponBar *gWeaponBar;
+int gSelectedWeapon;                   // 0x00A1813C
+bool gWeaponFilling;                   // 0x00A18140
+
+// 0x005532D0's entries by good: the order's label, the percentage's
+// slider and text, the selection button.
+struct SWeaponControls {
+    int good;
+    short label, slider, percent, button;
+};
+const SWeaponControls kWeaponControls[] = {
+    {0x22, 0x6ED, 0x6F7, 0x6FF, 0x6EF},  // sword
+    {8, 0x6EE, 0x6F8, 0x700, 0x6F0},     // bow
+    {3, 0x6EC, 0x6F9, 0x701, 0x6F1},     // armor
+    {6, 0x6FD, 0x6FB, 0x702, 0x6FC},     // blowgun
+    {5, 0xB61, 0x6FB, 0x702, 0xB60},     // battle axe
+    {0x26, 0xB49, 0x6FB, 0x702, 0},
+    {0, 0, 0, 0, 0}};
+
+// 0x005532D0's start: the mode, per weapon its order, percentage slider
+// (pictures 0x11F, 0x151) and text; the sword chosen. Not yet: the
+// controls enabled by the mode (0x005530C0).
+void FillWeaponBar()
+{
+    const SWeaponBar *bar = gWeaponBar;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || bar == NULL)
+        return;
+    gWeaponFilling = true;
+    g_pGuiEngine->SelectControl(kWeaponDialog, 0x6F2, !bar->percentages);
+    for (int i = 0; i < kWeaponBarWeapons; ++i) {
+        const SWeaponBar::SWeapon &weapon = bar->weapons[i];
+
+        for (const SWeaponControls *entry = kWeaponControls; entry->good != 0; ++entry) {
+            if (entry->good != weapon.good)
+                continue;
+            ShowOrder(kWeaponDialog, entry->label, weapon.order);
+            g_pGuiEngine->SetImages(kWeaponDialog, entry->slider, 0x11F, 0x151);
+            g_pGuiEngine->SetSliderPosition(kWeaponDialog, entry->slider, weapon.percent);
+            sprintf(text, "%u%%", (unsigned int)weapon.percent);
+            g_pGuiEngine->SetText(kWeaponDialog, entry->percent, text);
+            break;
+        }
+    }
+    gWeaponFilling = false;
+    gSelectedWeapon = 0;
+    g_pGuiEngine->SelectControl(kWeaponDialog, 0x6EF, true);
+}
+
+// 0x005530C0 (the refresh) as far as the port has it: the orders' labels.
+// Not yet: the controls enabled by the mode.
+void UpdateWeaponOrders()
+{
+    const SWeaponBar *bar = gWeaponBar;
+
+    for (int i = 0; bar != NULL && i < kWeaponBarWeapons; ++i)
+        for (const SWeaponControls *entry = kWeaponControls; entry->good != 0; ++entry)
+            if (entry->good == bar->weapons[i].good) {
+                ShowOrder(kWeaponDialog, entry->label, bar->weapons[i].order);
+                break;
+            }
+}
+
+// 0x005532D0 (dialog 0x2E): a weapon chosen (its button; let go none), its
+// order (0x1CE like the tools': 0x6E6 without end, 0x6E7 none, 0x6E8/
+// 0x6E9 +-5, 0x6EA/0x6EB +-1). Not yet: the mode (0x6F2) and the
+// percentages (0x6F7-0x6FB, event 0x1CF), the tooltips (8, 9).
+bool WeaponBarCallback(int event, int control, int)
+{
+    static const int kAmounts[6] = {100, 0, 5, -5, 1, -1};
+
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        FillWeaponBar();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+
+        if (id >= 0x6E6 && id <= 0x6EB) {
+            Send(0x1CE, (unsigned int)gSelectedWeapon, (unsigned int)kAmounts[id - 0x6E6]);
+            PlayGuiSound(2);
+            break;
+        }
+        for (const SWeaponControls *entry = kWeaponControls; entry->good != 0; ++entry) {
+            if (entry->button == id && !gWeaponFilling) {
+                gSelectedWeapon = (control >> 16) & 1 ? entry->good : 0;
+                PlayGuiSound(2);
+                return true;
+            }
+        }
+        if (id == 0x6F2 || (id >= 0x6F7 && id <= 0x6FB))
+            S4Log("unported: weapon bar control 0x%X (0x005532D0)", id);
+        break;
+    }
+    }
+    return true;
+}
+
+// The settler menu: the main panel's figures tab (dialog 4, 0x0056E9E0)
+// and its specialists' page (dialog 0x1E, 0x00567D90) with the data of
+// 0x00457620 (kind 0x1E).
+enum { kFigureDialog = 4, kSpecialistDialog = 0x1E };
+
+const SSpecialistMenu *gSpecialistMenu;
+int gSpecialistType;                   // 0x00A30CB8: the chosen specialist
+
+// 0x00567A40: per type its count, request and tools labels, the tools'
+// picture (with tools, without) beside them.
+struct SSpecialistControls {
+    int type, count, request, tools, toolPicture, withTools, withoutTools;
+};
+const SSpecialistControls kSpecialistControls[] = {
+    {0x2E, 0x4EC, 0x4FD, 0x502, 0x4F2, 0x1B9, 0x1F5}, {0x2F, 0x4EB, 0x4F9, 0x500, 0x4F1, 0x1B5, 0x1F4},
+    {0x30, 0x4EA, 0x4FC, -1, -1, 0, 0},               {0x31, 0x4E9, 0x4FA, 0x4FF, 0x4EF, 0x1BB, 0x1F6},
+    {0x32, 0x4E8, 0x4FB, 0x4FE, 0x4F0, 0x1B5, 0x1F4}};
+
+// 0x00567960: up to three numbers: the first unsigned, the second with
+// its sign ("+0"), the third plain; -1 no control.
+void ShowSpecialistNumbers(int count, unsigned int countValue, int request, int requestValue, int tools,
+                           int toolsValue)
+{
+    char text[52];
+
+    sprintf(text, "%u", countValue);
+    g_pGuiEngine->SetText(kSpecialistDialog, count, text);
+    if (request > -1) {
+        sprintf(text, requestValue < 0 ? "%d" : "+%d", requestValue);
+        g_pGuiEngine->SetText(kSpecialistDialog, request, text);
+    }
+    if (tools > -1) {
+        sprintf(text, "%d", toolsValue);
+        g_pGuiEngine->SetText(kSpecialistDialog, tools, text);
+    }
+}
+
+// 0x00567A40
+void FillSpecialistMenu()
+{
+    static const int kChangeButtons[] = {0x4F4, 0x4F5, 0x4F6, 0x4F7, 0x4F8};
+    const SSpecialistMenu *menu = gSpecialistMenu;
+
+    if (menu == NULL)
+        return;
+    for (size_t i = 0; i < sizeof(kChangeButtons) / sizeof(kChangeButtons[0]); ++i)
+        g_pGuiEngine->EnableControl(kSpecialistDialog, kChangeButtons[i], menu->enabled);
+    ShowSpecialistNumbers(0x4EE, (unsigned int)menu->freeCarriers, -1, 0, -1, 0);
+    for (int i = 0; i < kSpecialistMenuTypes; ++i) {
+        const SSpecialistMenu::SEntry &entry = menu->entries[i];
+
+        for (size_t c = 0; c < sizeof(kSpecialistControls) / sizeof(kSpecialistControls[0]); ++c) {
+            const SSpecialistControls &controls = kSpecialistControls[c];
+
+            if (controls.type != entry.type)
+                continue;
+            ShowSpecialistNumbers(controls.count, (unsigned int)entry.count, controls.request, entry.request,
+                                  controls.tools, entry.toolCount);
+            if (controls.toolPicture != -1)
+                g_pGuiEngine->SetImages(kSpecialistDialog, controls.toolPicture,
+                                        entry.tools ? controls.withTools : controls.withoutTools, 0);
+        }
+    }
+}
+
+// 0x00567D90. Not yet: the hover texts (8, 9); the saboteur's row hidden
+// in the game mode 3 (0x00583A00 on 0x00A326C0).
+bool SpecialistMenuCallback(int event, int control, int)
+{
+    // 0x004E3-0x4E7: the types; 0x4F4-0x4F8: the request's change.
+    static const int kTypes[] = {0x32, 0x31, 0x2E, 0x2F, 0x30};
+    static const int kChanges[] = {0, 5, -5, 1, -1};
+
+    switch (event) {
+    case 0:
+        // 0x00567CC0
+        gSpecialistType = 0;
+        g_pGuiEngine->SetControlVisibility(kSpecialistDialog, 0x4F3, false);
+        g_pGuiEngine->SetControlVisibility(kSpecialistDialog, 0x501, false);
+        g_pGuiEngine->SelectControl(kSpecialistDialog, 0x4E3, true);
+        FillSpecialistMenu();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+
+        if (id >= 0x4E3 && id <= 0x4E7) {
+            gSpecialistType = kTypes[id - 0x4E3];
+        } else if (id >= 0x4F4 && id <= 0x4F8 && gSpecialistMenu != NULL && gSpecialistMenu->enabled) {
+            // the change 0 resets the request
+            Send(0x1E1, (unsigned int)gSpecialistType, (unsigned int)kChanges[id - 0x4F4]);
+        }
+        break;
+    }
+    }
+    return true;
+}
+
+// 0x0056E9E0 (dialog 4, the figures tab). So far its specialists' button
+// (0x2E9: the selection ends, 0x192, and the settler menu's data, 0x1AF).
+// Not yet: the statistics (0x2EB, data kind 0x1D), 0x2EA (0x1AE), 0x2EC
+// (dialog 0x1D, 0x005674E0), the hover texts.
+bool FigureTabCallback(int event, int control, int)
+{
+    switch (event) {
+    case 0:
+        g_pGuiEngine->SelectControl(kFigureDialog, 0x2EB, true);
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3:
+        switch (control & 0xFFFF) {
+        case 0x2E9:
+            PlayGuiSound(2);
+            Send(0x192, 0, 0);
+            Send(0x1AF, 0, 0);
+            break;
+        case 0x2EA: case 0x2EB: case 0x2EC:
+            S4Log("unported: figures tab button 0x%X (0x0056E9E0)", control & 0xFFFF);
+            break;
+        }
+        break;
+    }
+    return true;
+}
+
 // 0x00560960: before an object dialog the build menu goes: the input
 // state machine's 0x1CC, 0x260, the build tab let go, the object (+0x1C)
 // and tab (+0x28) dialogs closed.
@@ -646,6 +1096,18 @@ bool GameMainCallback(int event, int control, int)
         }
         g_pGuiEngine->OpenDialog(kPageDialog, BuildPagesCallback);
         gTabDialog = kPageDialog;
+    } else if (event == 3 && (control & 0xFFFF) == kCtrlFigureTab && gTabDialog != kFigureDialog) {
+        // the figures tab (0x25F) the same with dialog 4
+        PlayGuiSound(1);
+        Send(0x192, 0, 0);
+        Send(0x1CC, 0, 0);
+        Send(0x260, 0, 0);
+        if (gTabDialog != -1) {
+            g_pGuiEngine->CloseDialog(gTabDialog);
+            gTabDialog = -1;
+        }
+        g_pGuiEngine->OpenDialog(kFigureDialog, FigureTabCallback);
+        gTabDialog = kFigureDialog;
     }
     return true;
 }
@@ -705,14 +1167,16 @@ bool GameGuiOnEvent(CEvn_Event &event)
     case 0x25A: {
         // 0x00560D90: the open object dialog (+0x1C) closes, then by the
         // data's kind: a build page (0x1C) its dialog, a military building
-        // (4) the build menu goes (0x00560960) and dialog 0x10 opens, the
-        // demolish question (10) dialog 0x2B. Not yet: the other kinds.
+        // (4) the build menu goes (0x00560960) and dialog 0x10 opens, a
+        // production building (3) the same with dialog 0x13, the demolish
+        // question (10) dialog 0x2B. Not yet: the other kinds.
         const SBuildPage *page = (const SBuildPage *)event.m_event.position;
 
         if (page == NULL || g_pGuiEngine == NULL)
             return true;
         if (page->kind != kBuildPageKind && page->kind != kMilitaryWindowKind &&
-            page->kind != kDemolishQuestionKind) {
+            page->kind != kDemolishQuestionKind && page->kind != kResourceWindowKind &&
+            page->kind != kSpecialistMenuKind) {
             S4Log("unported: GUI manager event 0x25A kind %d (0x00560D90)", page->kind);
             return true;
         }
@@ -727,6 +1191,15 @@ bool GameGuiOnEvent(CEvn_Event &event)
             CloseBuildMenu();
             gBuildDialog = kMilitaryDialog;
             g_pGuiEngine->OpenDialog(kMilitaryDialog, MilitaryWindowCallback);
+        } else if (page->kind == kResourceWindowKind) {
+            gResourceWindow = (const SResourceWindow *)event.m_event.position;
+            CloseBuildMenu();
+            gBuildDialog = kResourceDialog;
+            g_pGuiEngine->OpenDialog(kResourceDialog, ResourceWindowCallback);
+        } else if (page->kind == kSpecialistMenuKind) {
+            gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
+            gBuildDialog = kSpecialistDialog;
+            g_pGuiEngine->OpenDialog(kSpecialistDialog, SpecialistMenuCallback);
         } else if (page->kind == kDemolishQuestionKind) {
             gDemolishQuestion = (const SDemolishQuestion *)event.m_event.position;
             gBuildDialog = kDemolishDialog;
@@ -751,20 +1224,39 @@ bool GameGuiOnEvent(CEvn_Event &event)
         if (page->kind == kMilitaryWindowKind) {
             gMilitaryWindow = (const SMilitaryWindow *)event.m_event.position;
             FillMilitaryWindow();
+        } else if (page->kind == kResourceWindowKind) {
+            gResourceWindow = (const SResourceWindow *)event.m_event.position;
+            FillResourceWindow();
+        } else if (page->kind == kSpecialistMenuKind) {
+            if (gBuildDialog == kSpecialistDialog) {
+                gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
+                FillSpecialistMenu();
+            }
         } else {
             UpdatePageLabels(gBuildPage.page);
         }
         return true;
     }
     case 0x25E:
-        // 0x005618F0 for the open bar: its numbers again.
-        if (gSideDialog == kEyeCatcherDialog && g_pGuiEngine != NULL)
+        // 0x005618F0 for the open bar: its numbers again (the tools'
+        // 0x0054CE70, the weapons' 0x005530C0).
+        if (g_pGuiEngine == NULL)
+            return gSideDialog != -1;
+        if (gSideDialog == kEyeCatcherDialog) {
             UpdateEyeCatcherLabels();
+        } else if (gSideDialog == kToolDialog && event.m_event.position != 0) {
+            gToolBar = (const SToolBar *)event.m_event.position;
+            FillToolBar();
+        } else if (gSideDialog == kWeaponDialog && event.m_event.position != 0) {
+            gWeaponBar = (const SWeaponBar *)event.m_event.position;
+            UpdateWeaponOrders();
+        }
         return gSideDialog != -1;
     case 0x25F: {
         // 0x00560AA0: the bar of the data's kind opens beside the panel
-        // (an open one closes first). Not yet: the other kinds' bars
-        // (0xB-0x11, 0x19, 0x1A: dialogs 0x2E-0x38).
+        // (an open one closes first): the eye catchers (0x1B, dialog 0x34),
+        // the tools (0xC, 0x2F), the weapons (0xB, 0x2E). Not yet: the other
+        // kinds' bars (0xD-0x11, 0x19, 0x1A: dialogs 0x30-0x38).
         const SEyeCatcherBar *bar = (const SEyeCatcherBar *)event.m_event.position;
 
         if (bar == NULL || g_pGuiEngine == NULL)
@@ -772,6 +1264,18 @@ bool GameGuiOnEvent(CEvn_Event &event)
         if (gSideDialog != -1) {
             g_pGuiEngine->CloseDialog(gSideDialog);
             gSideDialog = -1;
+        }
+        if (bar->kind == kToolBarKind) {
+            gToolBar = (const SToolBar *)event.m_event.position;
+            gSideDialog = kToolDialog;
+            g_pGuiEngine->OpenDialog(kToolDialog, ToolBarCallback);
+            return true;
+        }
+        if (bar->kind == kWeaponBarKind) {
+            gWeaponBar = (const SWeaponBar *)event.m_event.position;
+            gSideDialog = kWeaponDialog;
+            g_pGuiEngine->OpenDialog(kWeaponDialog, WeaponBarCallback);
+            return true;
         }
         if (bar->kind != kEyeCatcherBarKind) {
             S4Log("unported: GUI manager event 0x25F kind %d (0x00560AA0)", bar->kind);
@@ -852,17 +1356,44 @@ public:
     bool OnEvent(CEvn_Event &event);
 };
 CScriptEventsHandle gScriptEvents;
+bool gSpaceDown;                       // 0x007B42A8
 
 // 0x004BC040, so far the text window's lines (0x275, 0x276) and the
-// build menu (0x192, 0x1AC, 0x1B5, 0x25A), the menus and bars asked for
-// (0x1AD-0x1CB: gActiveMenu). Not yet: the selection and command events (9, 0xB,
-// 0x14, 0x6A, 0x193-0x1A3, 0x25D, 0x1389, 0x138B) with their script
+// build menu (0x192, 0x1AC, 0x1B5, 0x25A), the smiths' orders (0x1CE), the menus and bars asked for
+// (0x1AD-0x1CB: gActiveMenu), the space bar (0xB, 0x14), the right button (9). Not yet:
+// the selection and command events (0x6A, 0x193-0x1A3, 0x25D, 0x1389, 0x138B) with their script
 // events. Never takes the event.
 bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
 {
     if (g_pScriptManager == NULL)
         return false;
     switch (event.m_event.type) {
+    case kEvnKeyDown:
+        // The space bar: SPACE once per press (0x007B42A8 until let go).
+        if (event.m_event.flags == 0x20 && !gSpaceDown) {
+            gSpaceDown = true;
+            if (g_pScriptManager->Wants(kScriptSpace))
+                g_pScriptManager->SendEvent(kScriptSpace);
+        }
+        break;
+    case kEvnKeyUp:
+        if (event.m_event.flags == 0x20)
+            gSpaceDown = false;
+        break;
+    case kEvnRightDown:
+        // The right button with a settler (kind 1) selected (0x004BC580):
+        // WARRIOR_SENT.
+        if (g_pScriptManager->Wants(kScriptWarriorSent)) {
+            for (int i = 0; i < InputSelectionCount(); ++i) {
+                IEntity *entity = GetEntity(InputSelectionId(i));
+
+                if (entity != NULL && entity->m_nKind == 1) {
+                    g_pScriptManager->SendEvent(kScriptWarriorSent);
+                    break;
+                }
+            }
+        }
+        break;
     case 0x1AC:
         // A build page asked for: gActiveMenu 0xD60 + its page.
         g_pScriptManager->SetGlobal("gActiveMenu", 0xD60 + gBuildPage.page);
@@ -881,6 +1412,12 @@ bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
     case 0x25A:
         if (g_pScriptManager->Wants(kScriptCommand))
             g_pScriptManager->SendEvent(kScriptCommand, 0);
+        break;
+    case 0x1CE:
+        // A smith's order (the tool and weapon bars): PRODUCTION with the
+        // good and the amount.
+        if (g_pScriptManager->Wants(0x15))
+            g_pScriptManager->SendEvent(0x15, (int)event.m_event.flags, (int)event.m_event.position);
         break;
     case 0x1B5:
         // A building chosen for placing: DRAG_BUILDING with its type.

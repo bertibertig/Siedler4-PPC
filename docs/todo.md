@@ -134,9 +134,18 @@ Next, in this order:
    functions they use work and that each can be played to its end. For each: read its Lua
    script (map's script chunk), record an s4ref reference with F12 between the inputs,
    mirror it as a port script (orders by `net`, the GUI where the Lua waits for it), compare
-   the trace, fix what differs; then on the PowerBook. Done so far: Tutorial 1 (967 ticks
-   of reference only, not to its end), Tutorial 5 (to its end, 2026-11-09). Needs the main
-   menu's mode 3 (back to the tutorial list after "Beenden!") for playing them in a row.
+   the trace, fix what differs; then on the PowerBook. Done so far: Tutorial 5 (to its end,
+   trace-equal, 2026-11-09). Played to "Beenden!" in the port on the host (2026-11-09, no
+   s4ref reference of these runs yet, owner: "similar and working first"): Tutorial 1
+   (`m5-play-t1.txt`), Tutorial 2 (`m5-play-t2.txt`); after "Beenden!" the tutorial list
+   comes back (main menu mode 3). The Lua functions the later tutorials call and the port
+   lacks (logging stand-ins): T4-T10 `Tutorial.SelectNextBuilding` (event 0x198 with the
+   type, not handled by the input machine), T5 `AI.DeactivateAllPlayerAIs`, T6
+   `Buildings.GetTarget`, `Vehicles.Amount/AmountInArea/IsSelected`, T7/T9
+   `Buildings.IsWorkingArea`, `Magic.CurrentManaAmount/IncreaseMana`,
+   `Statistic.SpellsCast`, T8 `Buildings.GetInhabitantAmount`, `Settlers.SetHealthInArea`,
+   T10 `Goods.GetAmountInArea`, T11 `AI.SetPlayerVar`, T12 `Game.IsAreaGreen`. Deviations
+   found while playing (for later, block "Tutorial play-through" under 3. Polish).
 1. **Tutorial 5 after the pioneers** (equal to 13990 with the orders by message): the
    pioneers' GUI: the figures tab 0x25F (dialog 4, callback 0x0056E9E0), 0x2E9 -> event 0x1AF
    -> FSM handler 0x2E (the page's data 0x00794108, fill 0x00457620) and 0x25A kind 0x1E ->
@@ -584,6 +593,67 @@ Game:
 - [ ] Phase 0 format leftovers, if anything still needs them: `.gfx`
       index letters, palette `p2x` vs `p4x`, `0.snd`/`0.sil`, the lib
       entry fields 0x0E/0x14, `s4_texts.datN`.
+
+Tutorial play-through (2026-11-09, found while playing T1-T3 in the port; verify each
+against s4ref before changing):
+- [ ] T1 step 19: the stonecutter on the world cursor (102, 81) is refused by the port's
+      placement (`LinesFree`: the 0x40 ring around the stones at (99-100, 76) under the
+      hut's top row y 77); the script plays it on (103, 82). Check whether the original
+      builds there (blocking bit 0x40 around stones).
+- [ ] The first click after the tutorial list only turns the GUI's input back on
+      (CStateTutorial disables it, 0x004C75F0 event 8 enables it): by the code the
+      original does the same; confirm in s4ref.
+- [ ] Esc in a game: the original asks (TUT_01_004 "Bestätigen Sie die
+      Sicherheitsabfrage"); the port leaves to the main menu at once.
+- [ ] `Effects.AddEffect` (0x004838D0: the panel's +0x24 effect object, vtable +0x10) is a
+      logging stand-in: the "gift of the gods" sparkles of T1, T2, T5, T10 are missing.
+- [ ] Tutorial.SetMarker/SetWorldCursor are not drawn, the minimap does not move the
+      camera on a click (the autotests use the new `camera X Y` command), the build
+      page's counters stay 0 (the labels' refresh), Tutorial.SetZoom does nothing.
+- [ ] Priests (CPriestRole): walking and the order to go are in (2026-11-09, T2); not
+      the spells (+0x3C, 0x004B6D30, 0x004B6E50), ships (0x00452E80, goal 0x18), the
+      events 3/7/0x18/0x19.
+- [ ] GOODARRIVE of the pile role kind 2 (0x0041C780 -> 0x0041C7F8) is not sent; the
+      input piles' one (0x00420300) is.
+- [ ] T3 step 12: the bakery on the world cursor (187, 249) is refused by the levelling
+      (`Level` 0x00426D90 returns 0; a stream and a stone are near); the script builds
+      it on (186, 248). With T1's stonecutter the second marker spot the port refuses:
+      compare 0x00427610/0x00426D90 with the oracle on these two spots.
+- [ ] The hunter (CHunterRole, 2026-11-09, T3): hunts, shoots, takes the animal and
+      carries the meat home; not the arrow (0x00450000 case 0x1C, the panel's effect
+      object), the dying animal's own goal list (the port takes goal 4 or 0, the
+      original the list's fifth node, 0x00413CE0), the hunter hut's selected flag (+0x58).
+      `FindGame` looks at all blocks of the radius rounded up to 16, the original at those
+      0x0051C3E0 lists (at most 25); the nearest animal wins either way.
+- [ ] T4 (2026-11-10, played to the end in the port, `m5-play-t4.txt`): the gold mine at
+      (169, 217), the stone mine at (168, 227) and the iron smelter at (188, 236) are refused
+      (stone mine: a neighbour with blocking bit 1 from the map, (166/167, 222/223) are
+      terrain 0x81; the others `LinesFree`). Gold goes to (170, 217), stone to (168, 228),
+      smelter to (189, 237); the Lua script accepts radius 5. With T1/T3 that is five marker
+      spots: check in s4ref whether the original builds exactly there before suspecting
+      0x00427610 (its mine branch reads the same: 0x11/0x2x ground, neighbours bit 1).
+- [ ] Settler menu (figures tab dialog 4 0x0056E9E0, specialists page dialog 0x1E
+      0x00567D90, data 0x00457620, 2026-11-10): ordering works (0x1E1 -> message 5039 for
+      the sector near the camera, 0x00458000). Not yet: the figures tab's other buttons
+      (statistics 0x2EB/data kind 0x1D, 0x2EA/0x1AE, 0x2EC/dialog 0x1D), the hover texts,
+      the saboteur row hidden in game mode 3 (0x00583A00), the panel's periodic refresh
+      (0x00A32A28 keeps 0x00457620; the port refreshes only after the local player's 5039),
+      the tool count is the sector's stock (the original adds up the good's piles,
+      0x0049A960).
+- [ ] Toolsmith/weaponsmith (2026-11-10): the production window (dialog 0x13,
+      0x0052B670) is filled only for role kind 4 (production; workshop kind 5 0x00443BA0,
+      mine 0x00435CA0, workup 0x00444790 fall back to the old window); its lower output row
+      shows bread pictures (controls not hidden/filled); the tool and weapon bars' order
+      labels refresh only after the local player's order (not when a good is made, panel
+      0x00A32A28); the weapon bar's mode switch (0x6F2) and percentage sliders (message
+      5034, 0x0049DD10) are logged, not done; BuildingPicture covers types 0x0F-0x16,
+      0x2E-0x30 only; 0x00A094F1 (the smiths' "last ordered" flag) not reconstructed.
+- [ ] The script's PRODUCTION event (0x15) is sent for the GUI's order event 0x1CE as the
+      original (0x004BC302: the good and the amount, 0x0047DF60), i.e. per order click,
+      not per good made; T4 counts clicks that way.
+- [ ] Tutorial.SelectNextBuilding (event 0x198, handler 0xC 0x004AAF40) selects and shows
+      the building and moves the camera; not 0x004B0240's window refresh of the old
+      selection, the settler windows of 0x004B0320.
 
 ### Optional: multiplayer [10]
 

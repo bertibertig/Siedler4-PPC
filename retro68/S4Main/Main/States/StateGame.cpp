@@ -177,6 +177,32 @@ void CentreCamera(SCamera &camera, int x, int y)
 
 }  // namespace
 
+// 0x004CA970
+void CameraTile(int &x, int &y)
+{
+    int triangle = gCamera.triangle >> 16;
+
+    if (triangle <= 0) {
+        x = y = 0;
+        return;
+    }
+    y = gCamera.y / (gCamera.triangle >> 17);
+    x = gCamera.x / triangle + y / 2;
+}
+
+// Not in the original: the autotests' "camera", the tile to the middle of
+// the screen (what a click on the minimap does), and "tile", a tile's
+// place in the game picture (0 when it is not in it).
+extern "C" void S4CameraTo(int x, int y)
+{
+    CentreCamera(gCamera, x, y);
+}
+
+extern "C" int S4TileOnScreen(int x, int y, int *screenX, int *screenY)
+{
+    return IGfxEngine::GetScreenOffsetsByMapIndices(x, y, *screenX, *screenY) == 3;
+}
+
 // Not in the original: the autotests' "view", the camera on the index-th
 // entity of kind.
 extern "C" void S4ViewEntity(int kind, int index)
@@ -819,12 +845,13 @@ bool CStateGame::Update()
         for (int ticks = 1;; ++ticks) {
             if (m_bLeave) {
                 // 0x004C5B90: the game ends. A tutorial goes back to the
-                // main menu in mode 3 (the tutorials). Port: mode 0; not
-                // yet: the statistics, the network's end (0xFA2), the
-                // campaigns' next missions.
+                // main menu in mode 3 (the tutorial list). Not yet: the
+                // statistics, the network's end (0xFA2), the campaigns'
+                // next missions and the other modes.
                 m_bLeave = false;
-                S4Log("unported: the game's end (0x004C5B90), main menu mode %d", g_pGameSettings->m_nGameKind == 4 ? 3 : 0);
-                RequestGameState(CreateStateMainMenu, 0);
+                if (g_pGameSettings->m_nGameKind != 4)
+                    S4Log("unported: the game's end (0x004C5B90) of game kind %d", g_pGameSettings->m_nGameKind);
+                RequestGameState(CreateStateMainMenu, g_pGameSettings->m_nGameKind == 4 ? 3 : 0);
                 return true;
             }
             S4_PROF_BEGIN(S4_PROF_LOGIC);

@@ -29,7 +29,10 @@ enum { kMaxSelected = 100 };
 
 std::vector<unsigned short> gSelection;  // 0x00794C0C
 
-enum { kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSpecialists = 0x13AF };
+enum {
+    kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSmithOrder = 0x13A9,
+    kNetSpecialists = 0x13AF
+};
 
 // The state machine's state (+0x50; the transitions 0x004A99F0) and the
 // building type being placed (+0x10).
@@ -564,6 +567,35 @@ void Deselect()
     Send(0x25B, 0, 0);
 }
 
+void SelectNextBuilding(unsigned int type)
+{
+    if (type == 0) {
+        IEntity *selected = !gSelection.empty() ? GetEntity(gSelection[0]) : NULL;
+
+        if (selected == NULL) {
+            InputClearSelection();
+            ToStateNone();
+            return;
+        }
+        type = selected->m_nType;
+    }
+    InputClearSelection();
+    unsigned int id = NextBuilding((int)g_nLocalPlayer, (int)type);
+    IEntity *building = id != 0 ? GetEntity(id) : NULL;
+
+    if (building == NULL) {
+        ToStateNone();
+        return;
+    }
+    gSelection.push_back((unsigned short)id);
+    gState = 1;
+    building->m_nFlags |= 0x200;
+    UpdateSelectionGui();
+    CEvn_Event centre(0x13, building->m_nPosition >> 16, building->m_nPosition & 0xFFFF, 0);
+
+    g_pEventEngine->SendAMessage(centre);
+}
+
 // The selected building (the original takes the first selected entity
 // as one), NULL without.
 CBuilding *SelectedBuilding()
@@ -749,6 +781,65 @@ void InputOnEvent(CEvn_Event &event)
             }
         }
         break;
+    case 0x198:
+        // 0x004AAF40 (handler 0xC, states 0 and 1): the next building of the
+        // type (lParam; 0 the selected entity's type) selected, its window
+        // shown and the camera to it (event 0x13).
+        if (gState == 0 || gState == 1)
+            SelectNextBuilding(event.m_event.position);
+        break;
+    case 0x1C4:
+    case 0x1C5:
+        // 0x004ACD70 / 0x004ACDC0 (handlers 0x3C, 0x3D, state 1): the
+        // selected smith's bar (0x004268F0 / 0x00426910); in state 3
+        // handler 1. Not yet: the panel 0x00A32A28 keeps it for its refresh.
+        if (gState == 1) {
+            CBuilding *building = SelectedBuilding();
+
+            if (building != NULL && building->m_pRole != NULL && building->m_pRole->Kind() == 4) {
+                CWorkBuildingRole *role = static_cast<CWorkBuildingRole *>(building->m_pRole);
+
+                if (event.m_event.type == 0x1C4)
+                    role->ShowToolBar(building, false);
+                else
+                    role->ShowWeaponBar(building, false);
+            }
+        } else if (gState == 3) {
+            ToStateNone();
+        }
+        break;
+    case 0x1CE:
+        // 0x004AB950 (handler 0x45, state 1): a smith's order, network
+        // message 5033 with the selected building << 16 | the good
+        // (wParam) and the amount (lParam).
+        if (gState == 1 && !gSelection.empty())
+            InputSendNetMessage(kNetSmithOrder, (unsigned int)gSelection[0] << 16 | (event.m_event.flags & 0xFFFF),
+                                event.m_event.position);
+        break;
+    case 0x1CF:
+        // 0x004AB7F0 (handler 0x46, state 1): the weapons' percentages,
+        // message 5034 (0x0049DD10).
+        if (gState == 1)
+            S4Log("unported: weapon percentages 0x%X (0x004AB7F0, message 5034)", event.m_event.flags);
+        break;
+    case 0x1AF:
+        // 0x004AB4E0 (handler 0x2E, state 0): the settler menu's data
+        // (0x00457620). Not yet: the panel 0x00A32A28 keeps it for its
+        // refresh (port: after the local player's orders, message 5039).
+        if (gState == 0)
+            ShowSpecialistMenu(false);
+        break;
+    case 0x1E1: {
+        // 0x004ABAD0 (handler 0x4B): the settler menu's order, network
+        // message 5039 with the sector near the camera << 16 | the type
+        // (wParam) and the change (lParam).
+        int sector = EcoSectorNearCamera();
+
+        if (sector != 0)
+            InputSendNetMessage(kNetSpecialists, (unsigned int)(sector & 0xFFFF) << 16 | (event.m_event.flags & 0xFFFF),
+                                event.m_event.position);
+        break;
+    }
     case 0x1B6:
         // 0x004AB240 (handler 0xF, states 0, 4): a right click on a build
         // button.
@@ -789,7 +880,8 @@ std::vector<SNetMessage> gNetMessages;
 
 // 0x004B7BB0, so far messages 5002 (demolish, 0x0041FA60), 5014 (the
 // selection's order), 5025
-// (0x00427610(x, y, player, type, 1)) and 5039 (specialists, 0x0049BF00).
+// (0x00427610(x, y, player, type, 1)), 5033 (a smith's order, 0x0049DD80,
+// 0x0049DC50) and 5039 (specialists, 0x0049BF00).
 void ProcessNetMessage(const SNetMessage &message)
 {
     S4TRACE("CNetInputProcessor::Process(): msg %u, owner %u, wparam 0x%08x, lparam 0x%08x",
@@ -813,13 +905,45 @@ void ProcessNetMessage(const SNetMessage &message)
         // wParam: the sector << 16 | the type; lParam: the change.
         CEcoSector *sector = EcoSectorNumber((int)(message.wParam >> 16), (int)message.owner);
 
-        if (sector != NULL)
+        if (sector != NULL) {
             sector->ChangeSpecialistRequest((int)(message.wParam & 0xFFFF), (int)message.lParam);
+            if ((int)message.owner == g_nLocalPlayer)
+                ShowSpecialistMenu(true);
+        }
+        break;
+    }
+    case kNetSmithOrder: {
+        // wParam: the building << 16 | the good; lParam: the amount. A
+        // finished production building (role kind 4) of the owner, the
+        // toolsmith's or weaponsmith's order in its sector.
+        CBuilding *building = BuildingOfPlayer(message.wParam >> 16, message.owner);
+
+        if (building == NULL || (building->m_nFlags & 0x2000000) == 0 || building->m_pRole == NULL ||
+            building->m_pRole->Kind() != 4)
+            break;
+        CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+        if (sector == NULL || (building->m_nType != 0x15 && building->m_nType != 0x16))
+            break;
+        CWorkBuildingRole *role = static_cast<CWorkBuildingRole *>(building->m_pRole);
+
+        sector->ChangeOrder(building->m_nType, role->Produce(), (int)(message.wParam & 0xFFFF), (int)message.lParam);
+        // Port: the bar's numbers again at once (the original's panel
+        // 0x00A32A28 refreshes the open bar itself, not reconstructed yet).
+        if (message.owner == (unsigned int)g_nLocalPlayer && !gSelection.empty() &&
+            gSelection[0] == building->m_nId) {
+            if (building->m_nType == 0x15)
+                role->ShowToolBar(building, true);
+            else
+                role->ShowWeaponBar(building, true);
+        }
         break;
     }
     case kNetBuild:
-        PlaceBuilding((int)(message.lParam & 0xFFFF), (int)message.lParam >> 16, (int)message.owner,
-                      (int)message.wParam, 1);
+        if (PlaceBuilding((int)(message.lParam & 0xFFFF), (int)message.lParam >> 16, (int)message.owner,
+                          (int)message.wParam, 1) < 0)
+            S4Log("network message 5025: type 0x%X at (%u, %u) not placed", message.wParam,
+                  message.lParam & 0xFFFF, message.lParam >> 16);
         break;
     default:
         S4Log("unported: network message %u (0x004B7BB0)", message.message);

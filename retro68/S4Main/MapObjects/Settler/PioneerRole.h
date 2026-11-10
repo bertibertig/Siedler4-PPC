@@ -26,9 +26,6 @@ public:
     void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event); // +0x38, 0x00451650
 
 private:
-    // 0x00452F40 (ISelectableSettlerRole): a walk goal (7) to the
-    // destination; false for the other goals.
-    bool StartWalkGoal(CSettler &settler);
     // 0x00451990: the best free tile of the 0x20 spiral entries from
     // m_nSpiral around the settler (near the centre, nearer the settler)
     // is marked and becomes m_nDestination; false none.

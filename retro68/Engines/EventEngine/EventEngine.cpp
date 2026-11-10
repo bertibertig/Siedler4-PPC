@@ -190,13 +190,15 @@ bool IEventEngine::OnEvent(CEvn_Event &event)
     return false;
 }
 
+// 0x184014E8: the newest handle first (insert at begin()), so it sees the
+// events before the ones registered earlier (the game state's).
 bool IEventEngine::RegisterHandle(IEvn_Handle *handle)
 {
     if (handle == NULL)
         return false;
     if (m_pHandles == NULL)
         m_pHandles = new std::list<IEvn_Handle *>;
-    m_pHandles->push_back(handle);
+    m_pHandles->push_front(handle);
     return true;
 }
 

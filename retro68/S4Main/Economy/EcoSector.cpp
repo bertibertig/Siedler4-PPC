@@ -14,6 +14,8 @@
 #include "BaseLib/ConfigManager/ConfigManager.h"
 #include "Economy/EcoSector.h"
 #include "Main/InputProcessor.h"
+#include "EventEngine/EventEngine.h"
+#include "Main/GameState.h"
 #include "Script/GameScriptManager.h"
 
 namespace {
@@ -601,7 +603,7 @@ void CEcoSector::RequestStartWorkers()
         ChangeWorkerRequest(kSettlerDigger, diggers);
 }
 
-// 0x0049C3F0. Not yet: the script's counter of the request (0x0047DE90).
+// 0x0049C3F0
 void CEcoSector::UpdateWorkers()
 {
     for (int i = 0; i < 2; ++i) {
@@ -642,6 +644,9 @@ void CEcoSector::UpdateWorkers()
         event.data[1] = pile;
         event.data[2] = 0;
         carrier->SetEvent(event);
+        // the script's event 0x12 (a settler trained) with the type
+        if (g_pScriptManager != NULL && g_pScriptManager->Wants(0x12))
+            g_pScriptManager->SendEvent(0x12, type);
         ChangeWorkerRequest(type, -1);
     }
 }
@@ -654,6 +659,21 @@ void CEcoSector::ChangeSpecialistRequest(int type, int delta)
     if (index >= 0)
         m_specialistRequest[index] =
             (signed char)ClampRequest(PlayerSettlers(Player(), type), m_specialistRequest[index], delta);
+}
+
+// 0x0049BEB0
+int CEcoSector::SpecialistRequest(int type) const
+{
+    int index = SpecialistIndex(type);
+
+    return index >= 0 ? m_specialistRequest[index] : 0;
+}
+
+int CEcoSector::FreeCarriers() const
+{
+    int free = SettlerCount(kSettlerCarrier) - m_nKeepCarriers;
+
+    return free > 0 ? free : 0;
 }
 
 // 0x0049BF80. The new specialist of the local player joins the selection
@@ -772,6 +792,36 @@ bool CEcoSector::ChooseProduct(int type, const std::vector<unsigned char> &goods
     return true;
 }
 
+// 0x0049DD80 / 0x0049DC50
+void CEcoSector::ChangeOrder(int type, const std::vector<unsigned char> &goods, int good, int amount)
+{
+    std::vector<unsigned char> &orders = type == 0x16 ? m_weaponOrders : m_toolOrders;
+    size_t index = 0;
+
+    while (index < goods.size() && goods[index] != good)
+        ++index;
+    if (index == goods.size())
+        return;
+    if (orders.size() < goods.size())
+        orders.resize(goods.size(), 0);
+    int order = orders[index];
+
+    if (amount == 0)
+        order = 0;
+    else if (amount == 100 || (amount > 0 && order + amount > 100))
+        order = 100;
+    else
+        order = order + amount < 0 ? 0 : order + amount;
+    orders[index] = (unsigned char)order;
+}
+
+int CEcoSector::Order(int type, size_t index) const
+{
+    const std::vector<unsigned char> &orders = type == 0x16 ? m_weaponOrders : m_toolOrders;
+
+    return index < orders.size() ? orders[index] : 0;
+}
+
 void CEcoSector::TakeOver(CEcoSector &other)
 {
     for (int type = 0; type < kSettlerTypes; ++type) {
@@ -831,6 +881,59 @@ int EcoSectorCreate(int player)
     }
     gSectors[sector] = new CEcoSector(player);
     return sector;
+}
+
+// 0x00458000
+int EcoSectorNearCamera()
+{
+    int x = 0, y = 0;
+
+    CameraTile(x, y);
+    for (int entry = 0; entry < 100; ++entry) {
+        int dx = 0, dy = 0;
+
+        if (!SpiralOffset(entry, dx, dy))
+            break;
+        unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+        if (tx >= (unsigned int)g_nMapSize || ty >= (unsigned int)g_nMapSize)
+            continue;
+        unsigned int sector = RegionEco(g_pTileRegions[g_pTileLayer[0][ty * g_nMapSize + tx]]);
+        if (sector != 0 && gSectors[sector] != NULL && gSectors[sector]->m_nPlayer == g_nLocalPlayer)
+            return (int)sector;
+    }
+    return 0;
+}
+
+// 0x00457620. Port: the tools are the sector's stock of the tool (the
+// original adds up the amounts of the good's piles, 0x0049A960).
+void ShowSpecialistMenu(bool refresh)
+{
+    static const int kTypes[kSpecialistMenuTypes] = {0x30, 0x32, 0x31, 0x2E, 0x2F};
+    static SSpecialistMenu menu;
+    int number = g_pTileRegions != NULL ? EcoSectorNearCamera() : 0;
+    const CEcoSector *sector = number != 0 ? gSectors[number] : NULL;
+
+    memset(&menu, 0, sizeof(menu));
+    menu.kind = kSpecialistMenuKind;
+    if (sector != NULL) {
+        menu.freeCarriers = sector->FreeCarriers();
+        for (int i = 0; i < kSpecialistMenuTypes; ++i) {
+            SSpecialistMenu::SEntry &entry = menu.entries[i];
+            int tool = SettlerTool(PlayerTribe(g_nLocalPlayer), kTypes[i]);
+
+            entry.type = kTypes[i];
+            entry.count = PlayerSettlers(g_nLocalPlayer, kTypes[i]);
+            entry.request = sector->SpecialistRequest(kTypes[i]);
+            entry.toolCount = tool > 0 ? sector->Stock(tool) : 0;
+            entry.tools = entry.toolCount > 0;
+        }
+        menu.enabled = true;
+    }
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(refresh ? 0x25C : 0x25A, 0, (unsigned int)&menu, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
 }
 
 int EcoStockOfPlayer(int player, int good)

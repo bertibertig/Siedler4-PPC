@@ -1,0 +1,154 @@
+# Phase 5: Tutorial 3 played in the port. The hunter (160, 154) and the
+# fisher (185, 169) from the build menu, placed by network message 5025,
+# then the food chain of the Lua script: farm, water works, ranch,
+# slaughterhouse, second farm, mill and bakery. The bakery goes to
+# (186, 248), one tile off the script's marker (187, 249), which the
+# port's levelling refuses (docs/todo.md). F12 while they are built and
+# work; bread reaches the mines (step 20), the win scene ("Beenden!"),
+# Space back to the tutorial list. Not a trace
+# comparison (no s4ref reference of this run yet).
+timeout 2400
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 182
+tick 45
+click 500 300
+tick 50
+key Space
+tick 90
+click 72 457
+tick 120
+net 5025 0x7 0x00a0009a
+tick 140
+down 573 358 right
+up 573 358 right
+tick 160
+click 138 402
+tick 200
+net 5025 0x6 0x00a900b9
+tick 220
+down 573 358 right
+up 573 358 right
+key F12
+tick 1120
+key F12
+tick 2020
+key F12
+tick 2920
+key F12
+tick 3820
+key F12
+tick 4720
+key F12
+tick 5620
+key Space
+tick 5660
+click 80 295
+tick 5680
+net 5025 0xb 0x00c600b6
+tick 5700
+down 573 358 right
+up 573 358 right
+key F12
+tick 6600
+key F12
+tick 7500
+key F12
+tick 8400
+shot m5-play-t3-farm
+click 145 457
+tick 8420
+net 5025 0x5 0x00fd00ca
+tick 8440
+down 573 358 right
+up 573 358 right
+key F12
+tick 9340
+key F12
+tick 10240
+key F12
+tick 11140
+shot m5-play-t3-water
+click 147 293
+tick 11160
+net 5025 0xc 0x00df00c5
+tick 11180
+down 573 358 right
+up 573 358 right
+key F12
+tick 12080
+key F12
+tick 12980
+key F12
+tick 13880
+shot m5-play-t3-ranch
+click 76 400
+tick 13900
+net 5025 0x8 0x00f400cf
+tick 13920
+down 573 358 right
+up 573 358 right
+key F12
+tick 14820
+key F12
+tick 15720
+key F12
+tick 16620
+shot m5-play-t3-slaughter
+click 80 295
+tick 16640
+net 5025 0xb 0x010500e0
+tick 16660
+down 573 358 right
+up 573 358 right
+key F12
+tick 17560
+key F12
+tick 18460
+key F12
+tick 19360
+shot m5-play-t3-farm2
+click 65 345
+tick 19380
+net 5025 0x9 0x00ff00ed
+tick 19400
+down 573 358 right
+up 573 358 right
+key F12
+tick 20300
+key F12
+tick 21200
+key F12
+tick 22100
+shot m5-play-t3-mill
+click 145 346
+tick 22120
+net 5025 0xa 0x00f800ba
+tick 22140
+down 573 358 right
+up 573 358 right
+key F12
+tick 23040
+key F12
+tick 23940
+key F12
+tick 24840
+shot m5-play-t3-bakery
+key F12
+tick 25740
+key F12
+tick 26640
+key F12
+tick 27540
+key F12
+tick 28440
+key F12
+tick 29340
+key F12
+tick 30240
+shot m5-play-t3
+key Space
+wait 4000
+shot m5-play-t3-list

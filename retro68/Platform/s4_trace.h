@@ -28,6 +28,9 @@ extern unsigned int g_nS4LogicTick;
 void S4DumpEntities(const char *path);
 // The camera on the index-th entity of kind (StateGame.cpp).
 void S4ViewEntity(int kind, int index);
+/* Autotest "camera X Y" and "tile X Y [right]" (StateGame.cpp). */
+void S4CameraTo(int x, int y);
+int S4TileOnScreen(int x, int y, int *screenX, int *screenY);
 /* A network message from the local player (InputProcessor.cpp; the
    script's "net MESSAGE WPARAM LPARAM", numbers in C syntax). */
 void S4SendNetMessage(unsigned int message, unsigned int wParam, unsigned int lParam);

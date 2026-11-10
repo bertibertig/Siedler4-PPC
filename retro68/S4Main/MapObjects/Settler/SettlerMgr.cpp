@@ -9,6 +9,7 @@
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/CarrierRole.h"
 #include "MapObjects/Settler/PioneerRole.h"
+#include "MapObjects/Settler/GeologistRole.h"
 #include "MapObjects/Settler/SoldierRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
 #include "MapObjects/Settler/WorkerRoles.h"
@@ -213,10 +214,14 @@ ISettlerRole *MakeSettlerRole(int tribe, int type)
         return new CHouseWorkerRole;
     case kRoleFreeWorker:
         return new CFreeWorkerRole;
+    case kRoleHunter:
+        return new CHunterRole;
     case kRolePriest:
         return new CPriestRole;
     case kRolePioneer:
         return new CPioneerRole;
+    case kRoleGeologist:
+        return new CGeologistRole;
     case kRoleSoldier:
     case kRoleSquadLeader:
         return new CSoldierRole;

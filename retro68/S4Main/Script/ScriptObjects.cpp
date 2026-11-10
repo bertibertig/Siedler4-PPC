@@ -238,3 +238,23 @@ void LuaGamePlayerRace()
 {
     ScriptReturnNumber(PlayerTribe(ScriptArgInt(1)));
 }
+
+// 0x00483720: Buildings.GetFirstBuilding(player, type): the id of the
+// first building in the player's list of type, 0 none.
+void LuaBuildingsGetFirstBuilding()
+{
+    int player = ScriptArgInt(1), type = ScriptArgInt(2);
+
+    ScriptReturnNumber((double)FirstBuilding(player, type));
+}
+
+// 0x00482E00: Buildings.CrushBuilding(id): a building (kind 8, not dying,
+// flag 0x4000000) is demolished (0x0041FA60).
+void LuaBuildingsCrushBuilding()
+{
+    int id = ScriptArgInt(1);
+    IEntity *entity = id > 0 ? GetEntity((unsigned int)id) : NULL;
+
+    if (entity != NULL && entity->m_nKind == 8 && (entity->m_nFlags & 0x4000000) == 0)
+        static_cast<CBuilding *>(entity)->Demolish();
+}

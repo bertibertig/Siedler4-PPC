@@ -244,7 +244,7 @@ bool InitGuiEngine(unsigned char *guiSet)
 }  // namespace
 
 // 0x004D4AA0. Mode 0 is the main menu itself; the others come back from a
-// game or a campaign and go straight on to the state they name (not yet).
+// game or a campaign and go straight on to the state they name (so far 3).
 CStateMainMenu::CStateMainMenu(int mode)
 {
     m_nCheckKeys = 0;
@@ -253,7 +253,11 @@ CStateMainMenu::CStateMainMenu(int mode)
         S4Log("unported: switch GfxEngine to GUI mode (0x004ECC90)");
     Init();
     g_pGfxEngine->SetCursorShape(true, 0);
-    if (mode != 0)
+    // The state the mode names is requested at once (0x004BF960 with
+    // argument 0); so far 3, the tutorial list after a tutorial.
+    if (mode == 3)
+        RequestGameState(CreateStateTutorial, 0);
+    else if (mode != 0)
         S4Log("unported: main menu mode %d (state after a game)", mode);
     // The menu music: a random Snd\Romans*.mp3 through the sound manager.
     StartMenuMusic();

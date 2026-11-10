@@ -203,6 +203,24 @@ void CLandAnimal::OnKilled()
         UnregisterLogicUpdate(m_nUpdateSlot, m_nId);
 }
 
+void CLandAnimal::WorkDone(int)
+{
+    if (m_nState == kStateDead)
+        return;
+    m_nFlags &= ~0x3000000u;
+    // port: its next update is the dying one
+    UnregisterLogicUpdate(m_nUpdateSlot, m_nId);
+    m_pWalking->SetTarget(-1, 0);
+    StartGoal(m_pGoals[4].task != 0 ? 4 : 0, false);
+    m_nState = kStateDie;
+    Schedule(m_nTask == 0x1B && m_nFrames > 1 ? m_nFrames - 1 : 1);
+}
+
+void CLandAnimal::TakeResource(int)
+{
+    AnimalMgrRemove(m_nId);
+}
+
 // 0x00413780
 void CLandAnimal::Animate()
 {
@@ -351,6 +369,10 @@ void CLandAnimal::LogicUpdate()
             return;
         }
         Schedule(15);
+        return;
+    }
+    if (m_nState == kStateDie) {
+        Think();
         return;
     }
     unsigned int result = m_pWalking->Wander(m_nPosition, 0);

@@ -9,7 +9,11 @@
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "MapObjects/Settler/JobInfo.h"
 #include "Pathing/Walking.h"
+#include "Pathing/TilesAndLinks.h"
+#include "Economy/EcoSector.h"
+#include "BB_Support/BBSupport.h"
 #include "S4Main.h"
 
 // 0x00444CC0, 0x004477F0, 0x0044AB80's neighbour: the block's list.
@@ -43,6 +47,12 @@ void CIdleWorkerRole::StartGoal(CSettler &settler)
     }
 }
 
+void CPriestRole::MakeWalking(CSettler &settler)
+{
+    settler.m_pWalking = new CWalkingNormal(0, settler.m_nOwner >> 4);
+    settler.m_pWalking->SetTarget(-1, 0);
+}
+
 // 0x004520D0
 void CPriestRole::Init(CSettler &settler)
 {
@@ -50,13 +60,92 @@ void CPriestRole::Init(CSettler &settler)
     settler.m_nFlags |= 0x32000;
 }
 
-// 0x004521E0. Not yet: the spells' goals.
+// 0x004521E0: walking to the destination (7), by the goal's offset (0xA)
+// or back to the origin (0xE), standing (0x11). Not yet: the spells (+0x3C:
+// the mana checks in 0xA, the cast in 0x10 by 0x004B6E50) and entering a
+// ship (0x18).
 void CPriestRole::StartGoal(CSettler &settler)
 {
+    if (StartWalkGoal(settler))
+        return;
     TakeGoal(settler, settler.CurrentGoal());
-    if (m_nState == 0x11) {
+    switch (m_nState) {
+    case 7:
+        settler.m_nFrame = 1;
+        if ((short)m_nX > 0 || (short)m_nY > 0)
+            SetDestination(settler, (unsigned int)(unsigned short)m_nY << 16 | (unsigned short)m_nX);
+        settler.m_pWalking->SetTarget((int)m_nDestination, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0xA:
+        settler.m_nFrame = 1;
+        m_nDestination = (m_nDestination & 0xFFFF) + (unsigned int)(((short)m_nY + ((int)m_nDestination >> 16)) << 16) +
+                         (unsigned int)(int)(short)m_nX;
+        settler.m_pWalking->SetTarget((int)m_nDestination, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        if (!settler.m_events.empty()) {
+            m_nResult = 0x88;
+            settler.Schedule(1);
+            return;
+        }
+        UpdateWalk(settler);
+        return;
+    case 0xE:
+        settler.m_nFrame = 1;
+        settler.m_pWalking->SetTarget((int)m_nOrigin, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x10:
+        settler.AssignJob();
+        return;
+    case 0x11:
         settler.m_nAction = 0;
         settler.Schedule((int)(g_gameLogic.Random() & 0xF) + 1);
+        return;
+    case 0x18:
+        S4Log("unported: priest goal 0x18, entering a ship (0x004521E0)");
+        return;
+    }
+}
+
+// 0x00452130: walking (state 6); at the walk's end (0x10) the type's own
+// list again. Not yet: a spell's target (+0x3C, the mana check
+// 0x004B6D30/0x0051BCA0).
+void CPriestRole::Update(CSettler &settler)
+{
+    if (m_nState == 6) {
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+    } else if (m_nState == 0x10) {
+        settler.SetJob(GetJobList(settler.m_nOwner & 0xF, settler.m_nType), settler.m_nType);
+    }
+}
+
+// 0x00452510, so far the order to go (event 0x11 type 0xD): to the
+// formation place (data[1]) with job list 0xFC. Not yet: a ferry or ship
+// there (0x00452E80), the spells (3), the work's end (7, the AI event 0x15),
+// entering (0x18) and leaving (0x19) a ship; other events set flag
+// 0x80000000.
+void CPriestRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    switch (event.event) {
+    case 0x11:
+        if (event.type == 0xD) {
+            SetDestination(settler, event.data[1]);
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0xFC), 0xFC);
+        }
+        return;
+    case 3: case 7: case 0x18: case 0x19:
+        S4Log("unported: priest event %u (0x00452510)", event.event);
+        return;
+    default:
+        settler.m_nFlags |= 0x80000000;
+        return;
     }
 }
 
@@ -945,4 +1034,294 @@ void CBuilderRole::Update(CSettler &settler)
         return;
     }
     Abort(settler);
+}
+
+// 0x0044FA80
+void CHunterRole::Init(CSettler &settler)
+{
+    CIdleWorkerRole::Init(settler);
+    m_nCarried = 0;
+}
+
+unsigned int CHunterRole::AnimalPosition() const
+{
+    IEntity *animal = m_nTarget != 0 ? GetEntity(m_nTarget) : NULL;
+
+    return animal != NULL ? animal->m_nPosition : 0;
+}
+
+bool CHunterRole::Chasing(CSettler &settler)
+{
+    if (m_nTarget == 0)
+        return false;
+    IEntity *animal = GetEntity(m_nTarget);
+
+    if (animal == NULL) {
+        BBSupportTracePrintF(3, "No more animal in chasing mode");
+        m_nTarget = 0;
+        GoHome(settler);
+        return false;
+    }
+    return (animal->m_nFlags & 0x3000000) != 0;
+}
+
+void CHunterRole::GoHome(CSettler &settler)
+{
+    if (!CheckHome(settler))
+        return;
+    m_nTarget = 0;
+    SetDestination(settler, static_cast<CBuilding *>(GetEntity(m_nHome))->m_nDoorPosition);
+    settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x4D), 0x4D);
+}
+
+void CHunterRole::ToPrey(CSettler &settler)
+{
+    unsigned int position = AnimalPosition();
+
+    if (position == 0 || OutOfLand(m_nDestination, position)) {
+        GoHome(settler);
+        return;
+    }
+    SetDestination(settler, position);
+    settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0xB5), 0xB5);
+}
+
+// The hi word of the eco sector record of both tiles (0x009040FC).
+bool CHunterRole::OutOfLand(unsigned int a, unsigned int b) const
+{
+    int tileA = (int)(a >> 16) * g_nMapSize + (int)(a & 0xFFFF), tileB = (int)(b >> 16) * g_nMapSize + (int)(b & 0xFFFF);
+
+    return RegionEco(g_pTileRegions[g_pTileLayer[0][tileA]]) != RegionEco(g_pTileRegions[g_pTileLayer[0][tileB]]);
+}
+
+CPile *CHunterRole::HomePile(int good)
+{
+    CBuilding *home = static_cast<CBuilding *>(GetEntity(m_nHome));
+    int id = home != NULL ? home->m_pRole->InputPile(good) : 0;
+
+    return id != 0 ? static_cast<CPile *>(GetEntity((unsigned int)id)) : NULL;
+}
+
+void CHunterRole::Update(CSettler &settler)
+{
+    if (!CheckHome(settler))
+        return;
+    Animate(settler);
+    switch (m_nState) {
+    case 6:
+        // the walk follows the animal while it lives; near enough he shoots
+        if (m_nTarget != 0 && GetEntity(m_nTarget) == NULL) {
+            Chasing(settler);
+            return;
+        }
+        if (Chasing(settler)) {
+            unsigned int position = AnimalPosition();
+
+            if (position == 0 || OutOfLand(position, settler.m_nPosition)) {
+                if (position != 0)
+                    BBSupportTracePrintF(3, "HunterRole: Animal went out of our land");
+                GoHome(settler);
+                return;
+            }
+            int dx = (int)(position & 0xFFFF) - (int)(settler.m_nPosition & 0xFFFF);
+            int dy = (int)(position >> 16) - (int)(settler.m_nPosition >> 16);
+
+            if (HexDistance(dx, dy) < 0xC) {
+                NextGoal(settler);
+                return;
+            }
+            if (m_nDestination != position) {
+                SetDestination(settler, position);
+                settler.m_pWalking->SetTarget((int)position, 0);
+            }
+        }
+        settler.m_nProgress = 0;
+        UpdateWalk(settler);
+        return;
+    case 0xD: {
+        // the meat of the shot animal into the hands
+        unsigned int position = AnimalPosition();
+
+        if (position == 0) {
+            GoHome(settler);
+            return;
+        }
+        settler.m_nDirection = (unsigned char)DirectionTo((int)(position & 0xFFFF) - (int)(settler.m_nPosition & 0xFFFF),
+                                                          (int)(position >> 16) - (int)(settler.m_nPosition >> 16));
+        IEntity *animal = GetEntity(m_nTarget);
+
+        m_nCarried = animal->ResourceGood();
+        if (m_nCarried == 0) {
+            GoHome(settler);
+            return;
+        }
+        animal->TakeResource(1);
+        BBSupportTracePrintF(3, "HunterRole: Hunter %d took animal %d", settler.m_nId, m_nTarget);
+        m_nTarget = 0;
+        break;
+    }
+    case 0x15: {
+        // the meat onto the hut's pile halfway through the picture
+        int half = m_nFrames >> 1;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - half);
+        if (half <= m_nStepTicks) {
+            CPile *pile = HomePile(m_nCarried);
+
+            if (pile != NULL)
+                pile->AddGoods(1);
+            m_nCarried = 0;
+            settler.Schedule(half - 1);
+            return;
+        }
+        break;
+    }
+    case 0x1C: {
+        // the shot
+        if (m_nTarget == 0)
+            return;
+        IEntity *animal = GetEntity(m_nTarget);
+
+        if (animal == NULL) {
+            m_nTarget = 0;
+            GoHome(settler);
+            return;
+        }
+        animal->WorkDone(1);
+        if ((animal->m_nFlags & 0x3000000) == 0) {
+            BBSupportTracePrintF(3, "HunterRole: Hunter %d killed animal %d", settler.m_nId, animal->m_nId);
+            ToPrey(settler);
+            return;
+        }
+        BBSupportTracePrintF(3, "HunterRole: Hunter %d missed animal %d", settler.m_nId, animal->m_nId);
+        m_nTarget = 0;
+        GoHome(settler);
+        return;
+    }
+    default:
+        return;
+    }
+    NextGoal(settler);
+}
+
+void CHunterRole::UpdateJob(CSettler &settler)
+{
+    if (m_nState != 4 && m_nState != 0x15)
+        return;
+    settler.m_nFrame = m_nTicks < settler.m_nFrame ? (unsigned char)(settler.m_nFrame - m_nTicks) : 0;
+}
+
+void CHunterRole::StartGoal(CSettler &settler)
+{
+    settler.m_nAnimTick = g_gameLogic.tick;
+    TakeGoal(settler, settler.CurrentGoal());
+    switch (m_nState) {
+    case 4:
+    case 0x15:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.m_nFrame = (unsigned char)(m_nFrames - 1);
+        settler.Schedule(m_nStepTicks / 2);
+        return;
+    case 7:
+    case 0xA:
+        settler.m_nFrame = 1;
+        settler.m_pWalking->SetTarget((int)m_nDestination, m_nState == 0xA ? 0x1000 : 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0xD:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nAction = 10;
+        settler.Schedule(m_nStepTicks);
+        return;
+    case 0xE:
+        if (!CheckHome(settler))
+            return;
+        settler.m_nFrame = 0;
+        settler.m_pWalking->SetTarget((int)static_cast<CBuilding *>(GetEntity(m_nHome))->m_nDoorPosition, 0);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    case 0x10:
+        return;
+    case 0x11:
+        settler.m_nAction = 0;
+        settler.Schedule(1);
+        return;
+    case 0x13: {
+        if (!CheckHome(settler))
+            return;
+        CPile *pile = HomePile(m_nCarried);
+
+        settler.m_pWalking->SetTarget(pile != NULL ? (int)pile->m_nPosition : -1, 0x1000);
+        m_nState = 6;
+        settler.m_nAction = 5;
+        UpdateWalk(settler);
+        return;
+    }
+    case 0x18:
+        m_nDestination = 0;
+        EnterHome(settler);
+        return;
+    case 0x1C: {
+        settler.m_nAction = 10;
+        unsigned int position = AnimalPosition();
+
+        if (position == 0) {
+            GoHome(settler);
+            return;
+        }
+        settler.m_nDirection = (unsigned char)DirectionTo((int)(position & 0xFFFF) - (int)(settler.m_nPosition & 0xFFFF),
+                                                          (int)(position >> 16) - (int)(settler.m_nPosition >> 16));
+        settler.Schedule(m_nStepTicks);
+        return;
+    }
+    default:
+        BBSupportTracePrintF(3, "HunterJob::TakeJob unknown task %d", m_nState);
+        return;
+    }
+}
+
+void CHunterRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
+{
+    switch (event.event) {
+    case 1:
+        CHomeWorkerRole::ConvertEventIntoGoal(settler, event);
+        return;
+    case 5: {
+        SetDestination(settler, event.data[2]);
+        g_pBlocking[(int)(m_nDestination >> 16) * g_nMapSize + (int)(m_nDestination & 0xFFFF)] &= 0xDF;
+        if (!CheckHome(settler))
+            return;
+        m_nTarget = (unsigned short)event.data[1];
+        int index = SettlerAnimList(settler.m_nOwner & 0xF, settler.m_nType, 1);
+
+        settler.SetJob(GetJobList(settler.m_nOwner & 0xF, index), index);
+        return;
+    }
+    case 9:
+        settler.m_nFlags |= 0x100;
+        Abort(settler);
+        return;
+    default:
+        if (!CheckHome(settler) || (settler.m_nFlags & 0x20000000) != 0)
+            return;
+        BBSupportTracePrintF(3, "ConvertEventIntoGoal HunterRole: unknown event %d", event.event);
+        settler.Schedule(1);
+        return;
+    }
+}
+
+// 0x00450460: the meat he carries goes onto the ground.
+void CHunterRole::Abort(CSettler &settler)
+{
+    if (m_nCarried != 0)
+        AddPilesAround((int)(settler.m_nPosition & 0xFFFF), (int)(settler.m_nPosition >> 16), m_nCarried, 1);
+    m_nCarried = 0;
+    ISettlerRole::Abort(settler);
 }

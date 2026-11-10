@@ -108,33 +108,6 @@ void CPioneerRole::NextGoal(CSettler &settler)
     StartGoal(settler);
 }
 
-// 0x00452F40
-bool CPioneerRole::StartWalkGoal(CSettler &settler)
-{
-    const SSettlerGoal &goal = settler.CurrentGoal();
-
-    if (goal.type != 7)
-        return false;
-    unsigned short job = settler.m_nJob;
-    unsigned char frame = settler.m_nFrame;
-
-    TakeGoal(settler, goal);
-    if (job == settler.m_nJob && frame != 0 && frame < m_nFrames)
-        settler.m_nFrame = frame;
-    else
-        settler.m_nFrame = 1;
-    settler.m_pWalking->SetTarget((int)m_nDestination, 0);
-    settler.m_nAction = 5;
-    m_nState = 6;
-    if (!settler.m_events.empty()) {
-        m_nResult = 0x88;
-        settler.Schedule(1);
-        return true;
-    }
-    UpdateWalk(settler);
-    return true;
-}
-
 void CPioneerRole::StartGoal(CSettler &settler)
 {
     unsigned int flags = settler.m_nFlags;

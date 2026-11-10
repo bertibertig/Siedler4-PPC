@@ -10,7 +10,7 @@
 // Not yet: the roles of the other kinds (+0x58: who may take it), offering
 // the goods of the output piles to the transports (0x0041AA00, 0x0049D980),
 // events to the carriers when a pile goes (0x0041BB60, 0x0041A790), the
-// script's event for a delivery (0x0047E050).
+// script's GOODARRIVE of the pile role kind 2 (0x0041C780 -> 0x0041C7F8).
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 

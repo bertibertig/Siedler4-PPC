@@ -103,6 +103,9 @@ public:
     // the military's flag, a work building's worker in (port: false for the
     // other roles).
     virtual bool Inhabited() const { return FlagShown(); }
+    // vtable +0x70: the role's kind (the building info's +0x1DD; port: the
+    // work buildings' only, -1 the others).
+    virtual int Kind() const { return -1; }
     // vtable +0x28 (0x0041F960's question): may the building be
     // demolished now (most roles: yes).
     virtual bool MayDemolish(CBuilding *) { return true; }
@@ -301,6 +304,17 @@ public:
     void GoodsArrived(CBuilding *building, int good);
     // +0x17C of a production building: the good being made
     unsigned char Product() const { return m_nProduct; }
+    int Kind() const { return m_nHouseKind; }
+    // +0x1A4 (production): the goods it can make.
+    const std::vector<unsigned char> &Produce() const { return m_produce; }
+    // vtable +0x58: production 0x00437120 (kind 4, SResourceWindow). Not
+    // yet: the other kinds' windows (0x00444790 workup, 0x00435CA0 mine,
+    // 0x00430AA0 and the others).
+    void ShowWindow(CBuilding *building, bool refresh);
+    // 0x00436E20 / 0x00436FF0 (production): the smiths' bars of the
+    // building's sector (event 0x25F, refresh 0x25E).
+    void ShowToolBar(CBuilding *building, bool refresh);
+    void ShowWeaponBar(CBuilding *building, bool refresh);
 
 private:
     void UpdateResidence(CBuilding *building);
@@ -313,6 +327,8 @@ private:
     // worker uses them.
     void MarkInputs(bool on);
     bool Search(CBuilding *building, int index);
+    // 0x0051CC30: the hunter's animal into m_nTarget, m_nTargetPosition.
+    void FindGame(CBuilding *building);
     void UpdateFarm(CBuilding *building);
     void UpdateProduction(CBuilding *building);
     void UpdateForester(CBuilding *building);
@@ -399,6 +415,9 @@ bool AllBuildingsInhabited(int player, int type);
 // 0x00426020: the head of player's list of type (entity +0x2A the next),
 // 0 none.
 unsigned int FirstBuilding(int player, int type);
+// 0x00426090: the building after the one it gave last time in player's
+// list of type, from the head again at its end; 0 none.
+unsigned int NextBuilding(int player, int type);
 // The building information of tribe and type, or NULL.
 const SBuildingInfo *GetBuildingInfo(int tribe, int type);
 // Port of the XML part of the building information's loader: the tribes'
@@ -468,6 +487,48 @@ enum { kDemolishQuestionKind = 10 };
 struct SDemolishQuestion {
     int kind;                          // +0x04: 10
     int lastMilitary;                  // +0x08: 1 the player's last occupied military building
+};
+
+// 0x00794AB8 for a production building (the role's +0x58, 0x00437120 for
+// role kind 4; the GUI manager's event 0x25A kind 3, dialog 0x13). The
+// piles hold per entry the good and its count.
+enum { kResourceWindowKind = 3, kResourceWindowPiles = 5 };
+struct SResourceWindow {
+    int kind;                          // +0x04: 3
+    unsigned char type;                // +0x08: the building type
+    unsigned char tribe;               // +0x09
+    bool flag;                         // +0x0A: the role's +0x1D (inhabited)
+    unsigned char stop;                // +0x0B: 1, the work switch shown
+    bool working;                      // +0x0C: flag 0x1000
+    unsigned char unknown0D;           // +0x0D: 0
+    unsigned char slider;              // +0x0E: 0 (0xFF hides control 0x471)
+    unsigned char sites;               // +0x0F: the player's sites of the type
+    unsigned char finished;            // +0x10: and finished ones
+    unsigned char inputs[kResourceWindowPiles][2];   // +0x14: good, count
+    unsigned char outputs[kResourceWindowPiles][2];  // +0x1E
+};
+
+// 0x00794A10: the toolsmith's bar (the input state machine's 0x1C4,
+// 0x004ACD70 -> 0x00436E20; the GUI manager's 0x25F kind 0xC, dialog
+// 0x2F): the sector's orders per tool (100 without end).
+enum { kToolBarKind = 0xC };
+struct SToolBar {
+    int kind;                          // +0x04: 0xC
+    signed char axe, hammer, pickaxe, rod, scythe, shovel, saw;  // +0x08-+0x0E
+};
+
+// 0x00794828: the weaponsmith's bar (0x1C5, 0x004ACDC0 -> 0x00436FF0;
+// 0x25F kind 0xB, dialog 0x2E): by percentages, and per weapon its good,
+// order and its percentage.
+enum { kWeaponBarKind = 0xB, kWeaponBarWeapons = 4 };
+struct SWeaponBar {
+    int kind;                          // +0x04: 0xB
+    bool percentages;                  // +0x08: the sector's mode is 100
+    struct SWeapon {                   // +0x0C + 0xC * i
+        unsigned char good;
+        int order;                     // +0x04
+        unsigned char percent;         // +0x08: the sector's +0x3AC (0x0049DD60)
+    } weapons[kWeaponBarWeapons];
 };
 
 // 0x004262C0: a mine (tribe 0's table).

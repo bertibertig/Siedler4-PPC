@@ -86,11 +86,48 @@ private:
 };
 
 // The priests (role kind 9, vtable 0x005C7E0C, constructor 0x00452C70; file
-// name inferred) as far as the port has them: they wait around their temple.
+// name inferred) as far as the port has them: they wait around their temple
+// and walk where they are sent.
 class CPriestRole : public CIdleWorkerRole {       // 0x004521E0, 0x004520D0
 public:
+    void MakeWalking(CSettler &settler);           // 0x00452100: mode 0, not only on own land
     void StartGoal(CSettler &settler);
     void Init(CSettler &settler);
+    void Update(CSettler &settler);                // 0x00452130
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x00452510
+};
+
+// The hunter (role kind 8, vtable 0x005C79F8; file name inferred): sent by
+// his hut to an animal (event 5 {0, animal, place}, his second job list) he
+// follows it, shoots (goal 0x1C), walks to the dead animal (list 0xB5),
+// takes its meat (0xD) and puts it onto the hut's pile (0x15). When the
+// animal is gone or leaves the hut's land he goes home (list 0x4D). Not
+// yet: the arrow's effect (0x00450000 case 0x1C, DAT_00A32A28 +0x24).
+// MakeWalking (0x0044FAA0) and NextGoal (0x00450280) are the house
+// workers'.
+class CHunterRole : public CHomeWorkerRole {     // 0x0044FA80 (Init), 0x00450460 (Abort)
+public:
+    CHunterRole() : m_nCarried(0) {}
+    void Init(CSettler &settler);
+    void Update(CSettler &settler);                // 0x0044FB30
+    void UpdateJob(CSettler &settler);             // 0x0044FFB0
+    void StartGoal(CSettler &settler);             // 0x00450000
+    void ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event);  // 0x004502B0
+    void Abort(CSettler &settler);
+
+private:
+    // 0x004504B0: the animal's tile, 0 none.
+    unsigned int AnimalPosition() const;
+    // 0x0044FAD0: the animal is still alive; without one any more he goes home.
+    bool Chasing(CSettler &settler);
+    // 0x0044FF50: home through the door (list 0x4D).
+    void GoHome(CSettler &settler);
+    // 0x0044FE80: to the shot animal (list 0xB5).
+    void ToPrey(CSettler &settler);
+    // The animal's and the settler's tiles are in different eco sectors.
+    bool OutOfLand(unsigned int a, unsigned int b) const;
+    CPile *HomePile(int good);
+    unsigned char m_nCarried;          // +0x2C: the meat
 };
 
 // The house workers (role kind 4, vtable 0x005C7890, constructor 0x004586C0, file name
