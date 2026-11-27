@@ -50,6 +50,8 @@ public:
     void AddStock(int good, int delta);
     // 0x0041B630: the nearest pile of good with something not reserved.
     int NearestPile(int good, int x, int y) const;
+    // 0x0049A960: the amounts of good's piles in the sector.
+    int PileAmount(int good) const;
     // 0x0049B870: the nearest of type's list on the map (flag 0x1000).
     int NearestSettler(int type, int x, int y) const;
     // 0x0049A900: type's settlers without work in the sector.

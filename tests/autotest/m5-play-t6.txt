@@ -39,5 +39,42 @@ key F12
 tick 3840
 key F12
 tick 4740
+key Space
+tick 4760
+key Space
+tick 4780
+key Space
+tick 4800
+net 5025 0x17 0x012b009d
+tick 4820
+key F12
+tick 5720
+key F12
+tick 6620
+key F12
+tick 7520
+key F12
+tick 8420
+camera 157 299
+tick 8430
+click 395 270
+tick 8450
+click 175 352
+tick 8470
+click 300 542
+tick 8480
+shot m5-play-t6-bar
+tick 8490
+key F12
+tick 9340
+key F12
+tick 10240
+key F12
+tick 11140
+click 480 360
+tick 11160
+shot m5-play-t6-cart
+click 35 572
+tick 11180
 shot m5-play-t6
 quit

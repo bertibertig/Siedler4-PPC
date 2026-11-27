@@ -35,6 +35,7 @@
 #include "MapObjects/DecoObject.h"
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "MapObjects/Pile/Pile.h"
 #include "Pathing/Fogging.h"
 #include "Pathing/Tiling.h"
@@ -644,6 +645,7 @@ void LoadMapObjects(const std::string &path)
     LoadBuildingInfo();
     LoadSettlerValues();
     SettlerMgrInit();
+    VehicleMgrInit();
     EcoSectorsInit();
     for (unsigned int i = 0; i < sizeof(kChunks) / sizeof(kChunks[0]); ++i) {
         unsigned int size;

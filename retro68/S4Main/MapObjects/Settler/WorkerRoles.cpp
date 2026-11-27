@@ -15,6 +15,7 @@
 #include "Economy/EcoSector.h"
 #include "BB_Support/BBSupport.h"
 #include "S4Main.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 
 // 0x00444CC0, 0x004477F0, 0x0044AB80's neighbour: the block's list.
 void CIdleWorkerRole::Init(CSettler &settler)
@@ -482,8 +483,7 @@ CPile *CHouseWorkerRole::HomePile(int good)
     return id != 0 ? static_cast<CPile *>(GetEntity((unsigned int)id)) : NULL;
 }
 
-// 0x0044F070. Not yet: state 1's settler type 0x14 (its target's +0x18),
-// state 3 (the produced good, 0x00469AC0).
+// 0x0044F070. Not yet: state 1's settler type 0x14 (its target's +0x18).
 void CHouseWorkerRole::Update(CSettler &settler)
 {
     if (!CheckHome(settler))
@@ -514,6 +514,27 @@ void CHouseWorkerRole::Update(CSettler &settler)
             return;
         }
         break;
+    case 3: {
+        // PRODUCE_VIRTUAL: the good built into the target vehicle at the end
+        // (the vehicle maker). The original takes the next step's frames from
+        // the current goal's +0x10; port: the goal's frames.
+        int ticks = m_nStepTicks <= (int)m_nFrames ? m_nStepTicks : m_nFrames;
+
+        m_nStepTicks = (signed char)(m_nStepTicks - ticks);
+        if (m_nStepTicks > 0) {
+            m_nFrames = settler.CurrentGoal().frames;
+            settler.Schedule(ticks);
+            return;
+        }
+        if (m_nTarget <= (unsigned int)HighestEntityId()) {
+            IEntity *target = GetEntity(m_nTarget);
+
+            if (target != NULL && (target->m_nKind == 4 || target->m_nKind == 2))
+                static_cast<CVehicle *>(target)->AddGood(m_nGood);
+        }
+        m_nGood = 0;
+        break;
+    }
     case 4:
     case 5: {
         // the good onto or from the home's pile halfway through the picture

@@ -265,6 +265,16 @@ void CEcoSector::ListPile(int good, int id)
     entity->m_nFlags |= 0x40;
 }
 
+// 0x0049A960
+int CEcoSector::PileAmount(int good) const
+{
+    int amount = 0;
+
+    for (unsigned short id = m_pileHead[good]; id != 0; id = GetEntity(id)->m_nSectorNext)
+        amount += static_cast<const CPile *>(GetEntity(id))->m_nCount;
+    return amount;
+}
+
 // 0x0049AA20
 void CEcoSector::UnlistPile(int good, int id)
 {

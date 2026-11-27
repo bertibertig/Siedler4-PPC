@@ -31,6 +31,7 @@ struct SBuildingInfo {
     unsigned char kind;                // +0x1DD: the role (10 military)
     signed char flagX, flagY;          // +0x26, +0x27: the flag's tile from the building's
     signed char doorX, doorY;          // +0x28, +0x29: the door's tile
+    signed char workingX, workingY;    // +0x2A, +0x2B: <workingpos> (the workshop's vehicle)
     int miniflagX, miniflagY;          // +0x2C, +0x30: the flag on the picture
     int placeCount;                    // +0xDC
     struct SPlace {                    // +0xE0 + i * 0xC
@@ -316,7 +317,7 @@ public:
     void ShowToolBar(CBuilding *building, bool refresh);
     void ShowWeaponBar(CBuilding *building, bool refresh);
 
-private:
+protected:
     void UpdateResidence(CBuilding *building);
     void UpdateBigTemple(CBuilding *building);
     void UpdateGather(CBuilding *building);
@@ -362,9 +363,51 @@ private:
     std::vector<unsigned short> m_food;     // +0x19C (mine): the food piles in the order it eats
     std::vector<unsigned short> m_inputs;   // the piles of type 1 (workup +0x184, production +0x194, ...)
     std::vector<unsigned short> m_outputs;  // type 0 (workup and mine +0x17E, production +0x184)
-
-protected:
     std::vector<unsigned short> m_tradePiles;  // type 4 (storage and trade +0x1B0)
+};
+
+// S4_Main.exe: CWorkshopBuildingRole (RTTI, vtable 0x005C64F4, constructor
+// 0x004428D0; HOUSE_KIND_WORKSHOP, the vehicle hall 0x17 and the
+// shipyards): the player's orders per vehicle type (network message
+// 5040), one vehicle at a time built at the building's <workingpos>, the
+// worker building in the goods of its input piles.
+//
+// Not yet: the vehicle under construction destroyed (5030, 0x004439C0), the
+// AI's event when nothing is ordered (0x004435D0), the save game.
+class CWorkshopRole : public CWorkBuildingRole {
+public:
+    CWorkshopRole() : CWorkBuildingRole(5), m_nVehicleType(0), m_nSlot(0), m_nVehicle(0)
+    {
+        memset(m_orders, 0, sizeof(m_orders));
+    }
+    // 0x00443110
+    void LogicUpdate(CBuilding *building);
+    // 0x00442F40: the worker is back; a finished vehicle is not his any
+    // more, the input piles are free again.
+    bool Enter(CBuilding *building, int id);
+    // 0x00443370 (network message 5040): the order of vehicle type 1-5
+    // changes by amount (0 none, 100 endless; else kept within 0-99).
+    void SetOrder(int type, int amount);
+    int Order(int type) const { return type >= 1 && type <= 5 ? m_orders[type - 1] : 0; }
+    unsigned short Vehicle() const { return m_nVehicle; }
+    // +0x58, 0x00443BA0: the window (kind 9).
+    void ShowWindow(CBuilding *building, bool refresh);
+    // 0x00443A40: the vehicle bar (event 0x25F, refresh 0x25E).
+    void ShowBar(CBuilding *building, bool refresh);
+
+private:
+    // 0x00443400: the next ordered type after the last one (round robin
+    // over the five types) into m_nVehicleType; false none.
+    bool NextOrder();
+    // 0x004434B0: the vehicle's place (the building's <workingpos>).
+    void VehiclePlace(CBuilding *building, int &x, int &y) const;
+    // 0x004434F0: the new vehicle's direction by building type.
+    static int VehicleDirection(int type);
+
+    unsigned char m_nVehicleType;      // +0x17C
+    unsigned char m_nSlot;             // +0x17D: the order slot to look at next
+    unsigned short m_nVehicle;         // +0x17E: the vehicle under construction
+    unsigned char m_orders[5];         // +0x194: per type - 1, 100 endless
 };
 
 // S4_Main.exe: CStorageBuildingRole (RTTI, vtable 0x005C6244, constructor
@@ -578,6 +621,37 @@ enum { kStorageBarKind = 0xF };
 struct SStorageBar {
     int kind;                          // +0x04: 0xF
     unsigned char goods[0x2B][2];      // +0x08: good, stored
+};
+
+// 0x00794698: a workshop's window (0x00443BA0; the GUI manager's event
+// 0x25A kind 9, dialog 0x18): its input piles, the vehicle under
+// construction and its progress.
+enum { kWorkshopWindowKind = 9, kWorkshopWindowPiles = 5 };
+struct SWorkshopWindow {
+    int kind;                          // +0x04: 9
+    unsigned char type;                // +0x08
+    unsigned char tribe;               // +0x09
+    bool inhabited;                    // +0x0A
+    unsigned char stop;                // +0x0B: 1
+    bool working;                      // +0x0C: flag 0x1000
+    unsigned char unknown0D;           // +0x0D: 0
+    unsigned char sites;               // +0x0F
+    unsigned char finished;            // +0x10
+    signed char inhabitant;            // +0x11: the worker's settler type when inhabited
+    unsigned char piles[kWorkshopWindowPiles][2];  // +0x14: good, count
+    int progress;                      // +0x20: 0-100 (0x0046A990), 0 none
+    int vehicle;                       // +0x24: the vehicle type being built, 0 none
+};
+
+// 0x007945C0: a workshop's vehicle bar (0x00443A40; the input state
+// machine's 0x1CB, 0x004AD000; the GUI manager's 0x25F kind 0x11, dialog
+// 0x33): per type it builds the order and the costs for the local player.
+enum { kVehicleBarKind = 0x11 };
+struct SVehicleBar {
+    int kind;                          // +0x04: 0x11
+    struct {
+        unsigned char type, order, boards, ironbars;
+    } entries[3];                      // +0x08
 };
 
 // 0x00794A10: the toolsmith's bar (the input state machine's 0x1C4,

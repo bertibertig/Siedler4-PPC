@@ -96,6 +96,9 @@ void LuaGamePlayerRace();              // 0x00484170
 void LuaSettlersAmount();              // 0x00480010
 void LuaSettlersAmountInArea();        // 0x00480480
 void LuaSettlersIsSelected();          // 0x00480750
+void LuaVehiclesAmount();              // 0x00480BB0
+void LuaVehiclesAmountInArea();        // 0x00480CD0
+void LuaVehiclesIsSelected();          // 0x004814D0
 void LuaGameIsAreaOwned();             // 0x00484380
 void LuaBuildingsGetFirstBuilding();   // 0x00483720
 void LuaBuildingsCrushBuilding();      // 0x00482E00

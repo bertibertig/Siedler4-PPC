@@ -164,15 +164,16 @@ Next, in this order:
    `Statistic.SpellsCast`, T8 `Buildings.GetInhabitantAmount`, `Settlers.SetHealthInArea`,
    T10 `Goods.GetAmountInArea`, T11 `AI.SetPlayerVar`, T12 `Game.IsAreaGreen`. Deviations
    found while playing (for later, block "Tutorial play-through" under 3. Polish).
-   **Tutorial 6** (2026-11-27, `m5-play-t6.txt`, host): steps 1-7 play: the storage area
-   (CStorageBuildingRole, the trade piles, the sector's storage lists, message 5044, the
-   window dialog 0x17 and the side bar dialog 0x32; findings "The storage area"). Next, in
-   the script's order: the vehicle hall (type 0x17, a workshop) making a cart (the
-   ADDVEHICLEBAR side bar, `Vehicles.Amount`), the vehicles themselves (CVehicle/CCart,
-   45 CCart functions in functions.csv; the map's vehicle at (153, 139) is skipped,
-   0x0046BD00), the cart turned into a foundation cart (MORPH2FOUNDATIONCART, event
-   CREATE_FOUNDATION_CART 20), driven to (153, 173) and unloaded (VILLAGE: pioneers, then
-   the land), `Vehicles.AmountInArea/IsSelected`, the free carriers' menu (diggers and
+   **Tutorial 6** (2026-11-27, `m5-play-t6.txt`, host): steps 1-15 play: the storage area
+   (findings "The storage area"), the vehicle hall making a cart through its window and
+   side bar, the cart's window and the foundation cart (findings "The vehicle hall, the
+   cart and the foundation cart"). Next, in the script's order: the foundation cart's
+   loading (8 pioneers and 2 carriers in, event 0x18; carriers bring 4 boards, 8 stones,
+   2 hammers, event 0xB to an entity; 0x00461BE0, 0x004623A0), driving it to (153, 173)
+   (CWalkingCatapult, CAStar64Catapult, the tasks), VILLAGE (0x00461180: pioneers out,
+   event 0x19, the land, the goods as piles), the donkey for a finished cart (CDonkeyRole;
+   the port finishes it at once), the map's catapult at (153, 139) (skipped,
+   0x0046BD00), the free carriers' menu (diggers and
    builders, SETTLER_CHANGE_TYPE 18), the second marketplace (HOUSE_KIND_TRADE: its target
    PORTCONTEXT_CMD_TARGET, `Buildings.GetTarget`, the goods out bar, the donkeys, the trade
    piles' states 1/3/4), five small towers. The extracted Lua scripts of T6-T12 lie in the

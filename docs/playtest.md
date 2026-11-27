@@ -190,6 +190,7 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Tutorial 5 (Militär: Türme, Soldat zieht ein, Abriss, Pioniere, Aussichtsturm, Augenschmaus) bis zum Sieg (`36aff39`, `b5956a9`)
 - [ ] Im Tutorial: der rote Pfeil wippt über dem Bauplatz, der gelbe Pfeil zeigt im Menü auf den nächsten Knopf und verschwindet nach dem Schritt (`04ca51c`)
 - [ ] Tutorial 6: Lager bauen und auswählen, im Lagerfenster die Seitenleiste öffnen, „Kohle“ anklicken: Träger bringen Kohle ins Lager, der Text springt zu „Nun sollen Sie eine Kolonie gründen“ (a30f168; PowerBook geprüft 2026-11-27)
+- [ ] Tutorial 6: Fahrzeugmanufaktur anklicken: Fenster mit Name, Bild, Brettern und Eisen; runder Knopf öffnet die Fahrzeugleiste (Katapult, Karren mit Zähler und Kosten); „+1“ beim Karren: der Wagenbauer baut einen Karren neben der Halle, der Zähler geht wieder auf 0; Karren anklicken: Fenster „Wagen“; Knopf unten links: Text springt zu „Schicken Sie den Karren zur markierten Stelle“ (noch nicht committet)
 - [ ] Im Tutorial: Tiere laufen, fliehen vor Soldaten; Holzfäller fällt, Förster pflanzt, Bauern säen/ernten (m5.3, m5.10)
 
 ### Playtest-Werkzeuge

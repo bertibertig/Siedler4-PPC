@@ -2973,3 +2973,44 @@ and CStateGame::Update (0x004C54A0).
   button 0xC4) by message 5044: the carriers bring the coal mine's coal, GOODARRIVE at type
   34, the tutorial at step 7. Not yet: the lists after a change of the land (0x0043A8D0),
   a pile leaving (0x0043B040), the work switch (0x0043A310), the marketplace's states.
+
+## The vehicle hall, the cart and the foundation cart (Tutorial 6, 2026-11-27)
+
+- The vehicle hall (type 0x17) is HOUSE_KIND_WORKSHOP (5): CWorkshopBuildingRole (vtable
+  0x005C64F4). +0x17C the vehicle type in work, +0x17D the round-robin slot, +0x17E the
+  vehicle's id, +0x194 the orders per slot (0-99, 100 without end; types 1-5 -> slots
+  0-4). LogicUpdate 0x00443110 in state 3 (inhabited, work on): without a vehicle the next
+  order (0x00443400) whose place is free (0x0046C1F0) becomes a vehicle under construction
+  at the building + `<workingpos>` (+0x2A/+0x2B), direction by building type (hall 2), the
+  order one less; with one, per input pile whose good it still needs and that has goods
+  not promised, the worker gets event 4 {0, the pile's job, vehicle}; his state 3
+  (PRODUCE_VIRTUAL) builds the good in (0x00469AC0). Selected (0x200) it sends its window
+  every update.
+- Vehicles: CVehicle (0x5C info per type and tribe at 0x007320C8 from the exe's records
+  and VehicleInfo.xml), CWheeler on seven tiles of the moving layer (its id in the middle,
+  the spare entities 1-6 around), CCart. The manager (0x00731EF8) counts per player, type
+  and {under construction, ready} and keeps a list per player and type through IEntity
+  +0x28/+0x2A (`Vehicles.Amount`, `AmountInArea`). A finished cart waits for a donkey
+  (0x004629D0, settler type 60); the port finishes it at once.
+- The hall's window: 0x00443BA0, data 0x00794698 kind 9 (type, tribe, inhabited, work,
+  sites, finished, inhabitant, 5 piles, progress 0x0046A990, the vehicle in work) -> GUI
+  manager dialog 0x18 (fill 0x0052C0B0, callback 0x0052C460; 0x565 the side bar: 0x1CB,
+  input handler 0x42 0x004AD000). The side bar 0x00443A40: data 0x007945C0 kind 0x11, the
+  hall's types {4, 5, 0} (shipyards {1, 2, 3}), per type order and costs for the local
+  player's tribe -> dialog 0x33 (callback 0x0054D7A0): 0xFD/0xFE choose the type (the
+  tutorial presses VEHICLE2 itself), 0xF4-0xF9 send 0x1D5 (type, 100/0/+5/-5/+1/-1) ->
+  handler 0x49 -> network message 5040 (building << 16 | type, amount). The costs under the
+  pointer come from the entry the button stands for (0x00A17B5C); in the hall both buttons
+  point at entry 0 (the war machine), as in the original.
+- The cart's window: 0x00460EE0, data 0x00794290 kind 0x15 (15 goods entries, loaded,
+  foundation, can morph, passengers) -> dialog 0x29 (fill 0x0052E850, callback 0x0052ECC0):
+  0x6D6 the foundation cart (images 0x110/0x111, without the goods 0x112/0x113) sends
+  0x1A3: the script's CREATE_FOUNDATION_CART (20, on the click, 0x004BC1FB) and handler
+  0x4C -> message 5012 -> CCart 0x00461350: on own land with the sector's piles holding 4
+  boards, 8 stones and 2 hammers ("FoundationCart" config defaults; else texts 0x9A2,
+  0x9A3, 0x9A0) it becomes a foundation cart (+0xD4), wants 8 pioneers, 2 carriers and the
+  14 goods, deselected, state 0x1B (loading). 0x6D7 VILLAGE sends 0x1A5 -> message 5011.
+- Port (host, T6 `m5-play-t6.txt`): the hall at (157, 299) through its window and side bar
+  makes a cart, the cart's window, the morph: the tutorial at step 15 (TUT_06_011). Not
+  yet: the loading (0x00461BE0, 0x004623A0), driving (CWalkingCatapult), VILLAGE
+  (0x00461180), the donkey, the catapult at (153, 139), ships.

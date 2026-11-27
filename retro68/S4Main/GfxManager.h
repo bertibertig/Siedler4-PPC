@@ -89,6 +89,15 @@ public:
     // (< 0x16F, else 0), frame (0 past the end), direction (0-based).
     void GetSettlerImage(SGfxGuiImage *out, int tribe, unsigned int job, unsigned int frame,
                          int direction);
+    // 0x00586600: vehicle image of the tribe's file (0x1E + tribe): job
+    // (0 past the file's jobs), direction (0-based), frame (0 past the
+    // job's frames), and the job's palette. The original's second part
+    // (job2, frame2 into +0x0C/+0x10) is GetVehicleImage again.
+    void GetVehicleImage(SGfxGuiImage *out, int tribe, unsigned int job, int direction, unsigned int frame);
+    // 0x00586070: the first job of vehicle type in the tribe's file.
+    int GetVehicleFirstJob(int tribe, int type);
+    // 0x00586100: the frames of the job (direction 2).
+    unsigned int GetVehicleFrameCount(int tribe, unsigned int job);
     // 0x00585F20: the same without the frame check (the settlers in a
     // building, 0x004544B0).
     void GetSettlerFrame(SGfxGuiImage *out, int tribe, unsigned int job, unsigned int frame,

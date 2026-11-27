@@ -8,6 +8,7 @@
 #include "s4_platform.h"
 #include "s4_trace.h"
 #include "ExeData.h"
+#include "X87.h"
 #include "GfxManager.h"
 #include "S4Main.h"
 #include "MapObjects/Building/Building.h"
@@ -19,6 +20,7 @@
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
 #include "MapObjects/Settler/TowerRoles.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Pathing/Tiling.h"
 #include "BaseLib/FileEx.h"
 #include "BB_Support/BBSupport.h"
@@ -187,6 +189,10 @@ void ParseBuilding(SBuildingInfo &info, const char *from, const char *to)
     TagOffset(from, to, "door", &x, &y);
     info.doorX = (signed char)x;
     info.doorY = (signed char)y;
+    x = y = 0;
+    TagOffset(from, to, "workingpos", &x, &y);
+    info.workingX = (signed char)x;
+    info.workingY = (signed char)y;
     TagOffset(from, to, "miniflag", &info.miniflagX, &info.miniflagY);
     info.pileCount = TagInt(from, to, "pileNumber", 0);
     int piles = 0;
@@ -2338,6 +2344,8 @@ IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site)
         return new CLookoutTowerRole();
     if (info->kind == 0xC)
         return new CStorageRole();
+    if (info->kind == 5)
+        return new CWorkshopRole();
     if (HasPiles(info->kind) || HasUpdate(info->kind))
         return new CWorkBuildingRole(info->kind);
     // Port: the roles not reconstructed yet draw as the eye catcher (the
@@ -3628,4 +3636,225 @@ void CStorageRole::ShowWindow(CBuilding *building, bool refresh)
         window.piles[i][1] = pile != NULL ? pile->m_nCount : 0;
     }
     SendWindow(refresh ? 0x25C : 0x25A, &window);
+}
+
+// 0x00443370
+void CWorkshopRole::SetOrder(int type, int amount)
+{
+    // the slots of the types (0x00629408 {type, slot}, until type 0)
+    if (type < 1 || type > 5)
+        return;
+    unsigned char &order = m_orders[type - 1];
+
+    if (amount == 0) {
+        order = 0;
+        return;
+    }
+    if (amount == 100 || order > 99) {
+        order = 100;
+        return;
+    }
+    amount += order;
+    if (amount < 0)
+        order = 0;
+    else if (amount > 99)
+        order = 99;
+    else
+        order = (unsigned char)amount;
+}
+
+// 0x00443400
+bool CWorkshopRole::NextOrder()
+{
+    unsigned int slot = m_nSlot % 5;
+
+    for (int i = 0; i < 5; ++i) {
+        if (m_orders[slot] != 0) {
+            // 0x00629460: the slots' types
+            m_nVehicleType = (unsigned char)(slot + 1);
+            m_nSlot = (unsigned char)((slot + 1) % 5);
+            return true;
+        }
+        if (++slot > 4)
+            slot = 0;
+    }
+    m_nVehicleType = 0;
+    return false;
+}
+
+// 0x004434B0
+void CWorkshopRole::VehiclePlace(CBuilding *building, int &x, int &y) const
+{
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    x = info->workingX + (int)(building->m_nPosition & 0xFFFF);
+    y = info->workingY + (int)(building->m_nPosition >> 16);
+}
+
+// 0x004434F0
+int CWorkshopRole::VehicleDirection(int type)
+{
+    switch (type) {
+    case 0x3A:
+        return 4;
+    case 0x3B:
+    case 0x3E:
+        return -1;
+    case 0x3C:
+        return 5;
+    case 0x3D:
+        return 1;
+    case 0x4C:
+        return 0;
+    case 0x4D:
+        return 3;
+    default:
+        return 2;
+    }
+}
+
+// 0x00443110
+void CWorkshopRole::LogicUpdate(CBuilding *building)
+{
+    if ((building->m_nFlags & 0x200) != 0)
+        ShowWindow(building, true);
+    if (m_nState != 3) {
+        CWorkBuildingRole::LogicUpdate(building);
+        return;
+    }
+    if (m_bInhabited && (building->m_nFlags & 0x1000) != 0) {
+        if (m_nVehicle == 0) {
+            int x, y;
+
+            VehiclePlace(building, x, y);
+            // 0x00443460: the type is 1-5 and the place is free
+            if (NextOrder() && CanPlaceVehicle(x, y, m_nVehicleType)) {
+                m_nVehicle = (unsigned short)AddVehicle(x, y, building->m_nOwner >> 4, m_nVehicleType,
+                                                       VehicleDirection(building->m_nBuildingType), true);
+                if (m_nVehicle != 0) {
+                    SetOrder(m_nVehicleType, -1);
+                    // Port: the open bar's numbers again (the original's
+                    // panel 0x00A32A28 refreshes it itself).
+                    if ((building->m_nFlags & 0x200) != 0)
+                        ShowBar(building, true);
+                }
+            }
+        } else {
+            const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+            CVehicle *vehicle = static_cast<CVehicle *>(GetEntity(m_nVehicle));
+
+            for (int i = 0; i < info->pileCount && i < 10; ++i) {
+                int good = info->piles[i].good;
+
+                if (!vehicle->NeedsGood(good))
+                    continue;
+                CPile *pile = static_cast<CPile *>(GetEntity((unsigned int)InputPile(good)));
+
+                if (pile == NULL || pile->m_nReserved >= pile->m_nCount)
+                    continue;
+                SEntityEvent event;
+
+                event.event = 4;
+                event.type = 0;
+                event.data[0] = 0;
+                event.data[1] = i < (int)info->jobs.size() ? info->jobs[i] : 0;
+                event.data[2] = m_nVehicle;
+                GetEntity(m_nWorker)->SetEvent(event);
+                MarkInputs(true);
+                return;
+            }
+            if (!vehicle->UnderConstruction())
+                m_nVehicle = 0;
+        }
+    }
+    building->Schedule(0x1F);
+}
+
+// 0x00442F40. Not yet: the AI's event 7 without orders (0x004435D0).
+bool CWorkshopRole::Enter(CBuilding *building, int id)
+{
+    IEntity *vehicle = m_nVehicle != 0 ? GetEntity(m_nVehicle) : NULL;
+
+    if (vehicle != NULL && (vehicle->m_nKind == 4 || vehicle->m_nKind == 2) && (vehicle->m_nFlags & 0x1000000) == 0) {
+        m_nVehicle = 0;
+        m_nVehicleType = 0;
+    }
+    bool result = CWorkBuildingRole::Enter(building, id);
+    MarkInputs(false);
+    return result;
+}
+
+namespace {
+
+// 0x0046A990: a vehicle's construction in percent, 0-100 (x87: the float
+// (built + total) / 100, 1 when 0; 100 - (total - built) / it, truncated).
+int VehicleProgress(const CVehicle *vehicle)
+{
+    float scale = (float)((int)vehicle->m_nBuilt + (int)vehicle->m_nTotal) * 0.00999999978f;
+
+    if (scale == 0.0f)
+        scale = 1.0f;
+    double left = (double)((int)vehicle->m_nTotal - (int)vehicle->m_nBuilt) / (double)scale;
+    int progress = (int)X87Chop(100.0 - left);
+
+    return progress > 100 ? 100 : progress < 0 ? 0 : progress;
+}
+
+}  // namespace
+
+// 0x00443BA0
+void CWorkshopRole::ShowWindow(CBuilding *building, bool refresh)
+{
+    static SWorkshopWindow window;     // 0x00794698
+    const SBuildingInfo *info = GetBuildingInfo(building->m_nOwner & 0xF, building->m_nBuildingType);
+
+    memset(&window, 0, sizeof(window));
+    window.kind = kWorkshopWindowKind;
+    window.tribe = building->m_nOwner & 0xF;
+    window.type = (unsigned char)building->m_nType;
+    window.stop = 1;
+    window.working = (building->m_nFlags >> 12) & 1;
+    window.sites = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 0);
+    window.finished = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 1);
+    window.inhabited = m_bInhabited;
+    if (m_bInhabited)
+        window.inhabitant = info->inhabitant;
+    for (size_t i = 0; i < m_inputs.size() && i < kWorkshopWindowPiles; ++i) {
+        const CPile *pile = static_cast<const CPile *>(GetEntity(m_inputs[i]));
+
+        window.piles[i][1] = pile != NULL ? pile->m_nCount : 0;
+        window.piles[i][0] = pile != NULL ? pile->m_nGood : 0;
+    }
+    if (m_nVehicle != 0 && m_nVehicle <= HighestEntityId()) {
+        const IEntity *vehicle = GetEntity(m_nVehicle);
+
+        if (vehicle != NULL && (vehicle->m_nKind == 4 || vehicle->m_nKind == 2))
+            window.progress = VehicleProgress(static_cast<const CVehicle *>(vehicle));
+        window.vehicle = m_nVehicleType;
+    }
+    SendWindow(refresh ? 0x25C : 0x25A, &window);
+}
+
+// 0x00443A40: the types of the vehicle hall (0x0062944C: war machine,
+// cart) or of a shipyard (0x00629438: war ship, ferry, transport ship).
+void CWorkshopRole::ShowBar(CBuilding *building, bool refresh)
+{
+    static SVehicleBar bar;            // 0x007945C0
+    static const unsigned char kHall[3] = {kVehicleWarMachine, kVehicleCart, 0};
+    static const unsigned char kShipyard[3] = {kVehicleWarShip, kVehicleFerry, kVehicleTransportShip};
+    const unsigned char *types = building->m_nType == 0x17 ? kHall : kShipyard;
+    int tribe = PlayerTribe(g_nLocalPlayer);
+
+    for (int i = 0; i < 3; ++i) {
+        int type = types[i];
+
+        bar.entries[i].type = (unsigned char)type;
+        bar.entries[i].order = type != 0 ? m_orders[type - 1] : 0;
+        const SVehicleInfo *info = GetVehicleInfo(tribe, type);
+
+        bar.entries[i].boards = info != NULL ? (unsigned char)info->boards : 0;
+        bar.entries[i].ironbars = info != NULL ? (unsigned char)info->ironbars : 0;
+    }
+    bar.kind = kVehicleBarKind;
+    SendWindow(refresh ? 0x25E : 0x25F, &bar);
 }

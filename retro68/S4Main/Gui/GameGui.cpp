@@ -19,6 +19,7 @@
 #include "MapObjects/Building/Building.h"
 #include "Economy/EcoSector.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Main/InputProcessor.h"
 
 namespace {
@@ -471,6 +472,7 @@ const SBuildingPicture kBuildingPictures[] = {
     {0x14, 0x416, {0x38C, 0x381, 0x38A, 0x3D3}},  // iron smelter
     {0x15, 0x43C, {0x389, 0x37E, 0x39A, 0x3C0}},  // toolsmith
     {0x16, 0x448, {0x384, 0x36A, 0x396, 0x3C8}},  // weaponsmith
+    {0x17, 0x444, {0x387, 0x36F, 0x399, 0x3C4}},  // vehicle hall
     {0x2E, 0x442, {0x37E, 0x368, 0x374, 0x391}},  // small tower
     {0x2F, 0x43E, {0x397, 0x38C, 0x393, 0x38F}},  // big tower
     {0x30, 0x3AE, {0x398, 0x38D, 0x397, 0x383}},  // castle
@@ -1089,6 +1091,357 @@ bool WeaponBarCallback(int event, int control, int)
     return true;
 }
 
+// The vehicles' GUI entries (S4ExeData "vehiclegui" 0x005FB2D8, "vehiclebar"
+// 0x005FFF04, 0x14 bytes per tribe * 7 + type): the u32 at offset; 0
+// without the table.
+int VehicleGui(const char *table, int offset)
+{
+    unsigned int size;
+    const unsigned char *data = GetExeTable(table, &size);
+
+    if (data == NULL || offset < 0 || (unsigned int)(offset + 4) > size)
+        return 0;
+    return (int)S4ReadLE32(data + offset);
+}
+
+// The vehicle bar's button: image, pressed image, tooltip and its second
+// text at the entry's +0, +4, +8, +0xC.
+void ShowVehicleButton(int id, int tribe, int entry)
+{
+    int at = tribe * 0x8C + entry * 0x14;
+
+    g_pGuiEngine->SetImages(0x33, id, VehicleGui("vehiclebar", at), VehicleGui("vehiclebar", at + 4));
+    g_pGuiEngine->SetTooltipID(0x33, id, VehicleGui("vehiclebar", at + 8), VehicleGui("vehiclebar", at + 0xC));
+}
+
+// A workshop's window (dialog 0x18, 0x0052C0B0 / 0x0052C460).
+enum { kWorkshopDialog = 0x18, kVehicleBarDialog = 0x33 };
+const SWorkshopWindow *gWorkshopWindow;
+bool gWorkshopFilling;                 // 0x00A094F4
+// 0x005FB8F0: per pile entry its count text and its picture.
+const short kWorkshopPileControls[kWorkshopWindowPiles][2] = {
+    {0x561, 0x55D}, {0x562, 0x55E}, {0x55A, 0x559}, {0x563, 0x55F}, {0x564, 0x560}};
+
+// 0x0052C0B0. Not yet: the side bar button pressed again (0x00A094F1).
+void FillWorkshopWindow()
+{
+    const SWorkshopWindow *window = gWorkshopWindow;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || window == NULL)
+        return;
+    gWorkshopFilling = true;
+    g_pGuiEngine->SetImages(kWorkshopDialog, 0x55C, BuildingPicture(window->tribe, window->type), 0);
+    g_pGuiEngine->SetText(kWorkshopDialog, 0x556, BuildingName(window->type));
+    sprintf(text, "%u", (unsigned int)window->finished);
+    g_pGuiEngine->SetText(kWorkshopDialog, 0x557, text);
+    if ((signed char)window->sites > 0) {
+        sprintf(text, "+%u", (unsigned int)window->sites);
+        g_pGuiEngine->SetText(kWorkshopDialog, 0x558, text);
+    }
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x558, (signed char)window->sites > 0);
+    g_pGuiEngine->SelectControl(kWorkshopDialog, 0x555, !window->working);
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x555, window->stop != 0);
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x56A, window->inhabited);
+    ShowPileEntries(window->piles, kWorkshopPileControls, kWorkshopWindowPiles, kWorkshopDialog);
+    bool building = window->vehicle > 0;
+    if (building) {
+        int at = (window->tribe * 7 + window->vehicle) * 0x14;
+
+        g_pGuiEngine->SetImages(kWorkshopDialog, 0x569, VehicleGui("vehiclegui", at), 0);
+        g_pGuiEngine->SetTooltipID(kWorkshopDialog, 0x569, VehicleGui("vehiclegui", at + 0xC),
+                                   VehicleGui("vehiclegui", at + 0x10));
+    }
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x569, building);
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x567, building);
+    if (window->progress > 0)
+        g_pGuiEngine->SetSliderPosition(kWorkshopDialog, 0x568, window->progress);
+    g_pGuiEngine->SetControlVisibility(kWorkshopDialog, 0x568, window->progress > 0);
+    gWorkshopFilling = false;
+}
+
+// 0x0052C460: the next building (0x553, event 0x198), the bomb (0x554,
+// 0x194), work on/off (0x555, 0x196), the vehicle bar (0x565: 0x1CB; let
+// go 0x1CC and 0x260), the vehicle being built destroyed (0x567, 0x1BF).
+// Not yet: the tooltips (8, 9).
+bool WorkshopWindowCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gWorkshopFilling = false;
+        FillWorkshopWindow();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+        bool pressed = ((control >> 16) & 1) != 0;
+
+        if (id == 0x553) {
+            Send(0x198, 0, 0);
+        } else if (id == 0x554) {
+            Send(0x194, 0, 0);
+        } else if (id == 0x555) {
+            if (gWorkshopFilling)
+                return true;
+            Send(0x196, 0, pressed ? 0 : 1);
+        } else if (id == 0x565) {
+            if (pressed) {
+                Send(0x1CB, 0, 0);
+            } else {
+                Send(0x1CC, 0, 0);
+                Send(0x260, 0, 0);
+            }
+        } else if (id == 0x567) {
+            Send(0x1BF, 0, 0);
+        } else {
+            break;
+        }
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+// A cart's window (dialog 0x29, 0x0052E850 / 0x0052ECC0). Not yet: the
+// ferries' (kind 0x16) and the other vehicles' (0x18) forms.
+enum { kCartDialog = 0x29 };
+const SCartWindow *gCartWindow;
+
+// 0x0052E850 for kind 0x15
+void FillCartWindow()
+{
+    const SCartWindow *window = gCartWindow;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || window == NULL)
+        return;
+    int tribe = PlayerTribe(g_nLocalPlayer);
+
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6B5, window->unload);
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6D6, true);
+    if (window->canMorph)
+        g_pGuiEngine->SetImages(kCartDialog, 0x6D6, 0x110, 0x111);
+    else
+        g_pGuiEngine->SetImages(kCartDialog, 0x6D6, 0x112, 0x113);
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6D7, window->loaded);
+    g_pGuiEngine->SetImages(kCartDialog, 0x6B4, VehicleGui("vehiclewindow", tribe * 0x8C + 0x50), 0);
+    if (g_pStringEngine != NULL)
+        g_pGuiEngine->SetText(kCartDialog, 0x6B2, g_pStringEngine->GetString(window->foundation ? 0x373 : 0x8B6));
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6D8, true);
+    // 0x005FCAA4: per goods entry its text and picture
+    for (int i = 0; i < kCartWindowGoods; ++i) {
+        int good = window->goods[i][0], label = 0x6B6 + i, picture = 0x6C6 + i;
+
+        if (good < 1) {
+            g_pGuiEngine->SetControlVisibility(kCartDialog, label, false);
+            g_pGuiEngine->SetControlVisibility(kCartDialog, picture, false);
+            continue;
+        }
+        if (!window->foundation)
+            sprintf(text, "%u", (unsigned int)window->goods[i][1]);
+        else
+            sprintf(text, "%u/%u", (unsigned int)window->goods[i][1], (unsigned int)window->goods[i][2]);
+        g_pGuiEngine->SetText(kCartDialog, label, text);
+        g_pGuiEngine->SetImages(kCartDialog, picture, GoodGui(good, 0), 0);
+        g_pGuiEngine->SetTooltipID(kCartDialog, picture, GoodGui(good, 3), GoodGui(good, 4));
+        g_pGuiEngine->SetControlVisibility(kCartDialog, label, true);
+        g_pGuiEngine->SetControlVisibility(kCartDialog, picture, true);
+    }
+    if (!window->foundation)
+        sprintf(text, "%u", (unsigned int)window->passengers);
+    else
+        sprintf(text, "%u/%u", (unsigned int)window->passengers, (unsigned int)window->wanted);
+    g_pGuiEngine->SetText(kCartDialog, 0x6C5, text);
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6C5, true);
+    g_pGuiEngine->SetControlVisibility(kCartDialog, 0x6D5, true);
+}
+
+// 0x0052ECC0: the next vehicle (0x6B1, event 0x1AB), unload (0x6B5,
+// 0x1A1), the foundation cart (0x6D6, 0x1A3), VILLAGE (0x6D7, 0x1A5),
+// 0x6D8 (0x1C0). Not yet: the tooltips (8, 9).
+bool CartWindowCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        FillCartWindow();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        static const short kEvents[][2] = {
+            {0x6B1, 0x1AB}, {0x6B5, 0x1A1}, {0x6D6, 0x1A3}, {0x6D7, 0x1A5}, {0x6D8, 0x1C0}};
+        int id = control & 0xFFFF;
+        size_t i = 0;
+
+        while (i < sizeof(kEvents) / sizeof(kEvents[0]) && kEvents[i][0] != id)
+            ++i;
+        if (i == sizeof(kEvents) / sizeof(kEvents[0]))
+            break;
+        Send((unsigned int)kEvents[i][1], 0, 0);
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+// The vehicle bar (dialog 0x33, 0x0054D7A0).
+const SVehicleBar *gVehicleBar;
+int gVehicleBarType;                   // 0x00A17B6C: the type chosen, 0 none
+bool gVehicleBarShips;                 // 0x00A17B70
+int gVehicleBarEntry[3];               // 0x00A17B5C: per button its bar entry
+
+// 0x0054D600: an order's label in the vehicle bar ("0", the number, "E").
+void ShowVehicleOrder(int id, int order)
+{
+    char text[52];
+
+    if (order < 1)
+        strcpy(text, "0");
+    else if (order < 100)
+        sprintf(text, "%u", (unsigned int)order);
+    else
+        strcpy(text, "E");
+    g_pGuiEngine->SetText(kVehicleBarDialog, id, text);
+    g_pGuiEngine->SetControlVisibility(kVehicleBarDialog, id, true);
+}
+
+// 0x0054D6A0: the orders' labels, and which entry each button stands for
+// (the hall's buttons 0 and 1 both the war machine's, as in the original).
+void FillVehicleOrders()
+{
+    const SVehicleBar *bar = gVehicleBar;
+
+    if (g_pGuiEngine == NULL || bar == NULL)
+        return;
+    if (!gVehicleBarShips) {
+        gVehicleBarEntry[1] = 0;
+        for (int i = 0; i < 3; ++i) {
+            if (bar->entries[i].type == kVehicleWarMachine) {
+                ShowVehicleOrder(0xF3, bar->entries[i].order);
+                gVehicleBarEntry[1] = i;
+            } else if (bar->entries[i].type == kVehicleCart) {
+                ShowVehicleOrder(0xFB, bar->entries[i].order);
+                gVehicleBarEntry[2] = i;
+            } else {
+                ShowVehicleOrder(0xFC, 0);
+            }
+        }
+        return;
+    }
+    for (int i = 0; i < 3; ++i) {
+        if (bar->entries[i].type == kVehicleWarShip) {
+            ShowVehicleOrder(0xF3, bar->entries[i].order);
+            gVehicleBarEntry[0] = i;
+        } else if (bar->entries[i].type == kVehicleFerry) {
+            ShowVehicleOrder(0xFC, bar->entries[i].order);
+            gVehicleBarEntry[2] = i;
+        } else if (bar->entries[i].type == kVehicleTransportShip) {
+            ShowVehicleOrder(0xFB, bar->entries[i].order);
+            gVehicleBarEntry[1] = i;
+        }
+    }
+}
+
+// 0x0054D570: the costs of the button's entry, cleared without one.
+void ShowVehicleCosts(int button, bool clear)
+{
+    char text[52];
+    int boards = 0, ironbars = 0;
+
+    if (g_pGuiEngine == NULL)
+        return;
+    if (!clear && gVehicleBar != NULL && button >= 0 && button < 3) {
+        int entry = gVehicleBarEntry[button];
+
+        boards = (signed char)gVehicleBar->entries[entry].boards;
+        ironbars = (signed char)gVehicleBar->entries[entry].ironbars;
+    }
+    sprintf(text, "%d", boards);
+    g_pGuiEngine->SetText(kVehicleBarDialog, 0x102, text);
+    sprintf(text, "%d", ironbars);
+    g_pGuiEngine->SetText(kVehicleBarDialog, 0x103, text);
+}
+
+// 0x0054D7A0: the types' buttons (the hall's 0xFD war machine, 0xFE cart;
+// a shipyard's 0xFD war ship, 0xFE transport ship, 0xFF ferry), the
+// chosen type's order (event 0x1D5 with the type and the amount: 0xF4
+// without end, 0xF5 none, 0xF6/0xF7 +-5, 0xF8/0xF9 +-1), the costs of
+// the button under the pointer (5, 6). Not yet: the tooltips (8, 9).
+bool VehicleBarCallback(int event, int control, int)
+{
+    static const int kAmounts[6] = {100, 0, 5, -5, 1, -1};
+
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0: {
+        gVehicleBarType = 0;
+        int tribe = PlayerTribe(g_nLocalPlayer);
+        int first = gVehicleBar != NULL ? gVehicleBar->entries[0].type : 0;
+
+        gVehicleBarShips = first != kVehicleWarMachine && first != kVehicleCart;
+        g_pGuiEngine->SetControlVisibility(kVehicleBarDialog, 0xFF, gVehicleBarShips);
+        if (!gVehicleBarShips) {
+            ShowVehicleButton(0xFD, tribe, 3);
+            ShowVehicleButton(0xFE, tribe, 4);
+        } else {
+            ShowVehicleButton(0xFD, tribe, 0);
+            ShowVehicleButton(0xFE, tribe, 2);
+            ShowVehicleButton(0xFF, tribe, 1);
+        }
+        g_pGuiEngine->SelectControl(kVehicleBarDialog, 0xFD, true);
+        FillVehicleOrders();
+        ShowVehicleCosts(-1, true);
+        break;
+    }
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+        bool pressed = ((control >> 16) & 1) != 0;
+
+        if (id >= 0xF4 && id <= 0xF9) {
+            if (gVehicleBarType != 0)
+                Send(0x1D5, (unsigned int)gVehicleBarType, (unsigned int)kAmounts[id - 0xF4]);
+        } else if (id == 0xFD) {
+            gVehicleBarType = !pressed ? 0 : gVehicleBarShips ? kVehicleWarShip : kVehicleWarMachine;
+        } else if (id == 0xFE) {
+            gVehicleBarType = !pressed ? 0 : gVehicleBarShips ? kVehicleTransportShip : kVehicleCart;
+        } else if (id == 0xFF) {
+            gVehicleBarType = !pressed ? 0 : gVehicleBarShips ? kVehicleFerry : 0;
+        } else {
+            break;
+        }
+        PlayGuiSound(2);
+        break;
+    }
+    case 5: {
+        int id = control & 0xFFFF;
+
+        if (id >= 0xFD && id <= 0xFF) {
+            ShowVehicleCosts(id - 0xFD, false);
+            break;
+        }
+        ShowVehicleCosts(-1, true);
+        break;
+    }
+    case 6:
+        ShowVehicleCosts(-1, true);
+        break;
+    }
+    return true;
+}
+
 // The settler menu: the main panel's figures tab (dialog 4, 0x0056E9E0)
 // and its specialists' page (dialog 0x1E, 0x00567D90) with the data of
 // 0x00457620 (kind 0x1E).
@@ -1389,7 +1742,8 @@ bool GameGuiOnEvent(CEvn_Event &event)
             return true;
         if (page->kind != kBuildPageKind && page->kind != kMilitaryWindowKind &&
             page->kind != kDemolishQuestionKind && page->kind != kResourceWindowKind &&
-            page->kind != kSpecialistMenuKind && page->kind != kStorageWindowKind) {
+            page->kind != kSpecialistMenuKind && page->kind != kStorageWindowKind &&
+            page->kind != kWorkshopWindowKind && page->kind != kCartWindowKind) {
             S4Log("unported: GUI manager event 0x25A kind %d (0x00560D90)", page->kind);
             return true;
         }
@@ -1414,6 +1768,16 @@ bool GameGuiOnEvent(CEvn_Event &event)
             CloseBuildMenu();
             gBuildDialog = kStorageDialog;
             g_pGuiEngine->OpenDialog(kStorageDialog, StorageWindowCallback);
+        } else if (page->kind == kCartWindowKind) {
+            gCartWindow = (const SCartWindow *)event.m_event.position;
+            CloseBuildMenu();
+            gBuildDialog = kCartDialog;
+            g_pGuiEngine->OpenDialog(kCartDialog, CartWindowCallback);
+        } else if (page->kind == kWorkshopWindowKind) {
+            gWorkshopWindow = (const SWorkshopWindow *)event.m_event.position;
+            CloseBuildMenu();
+            gBuildDialog = kWorkshopDialog;
+            g_pGuiEngine->OpenDialog(kWorkshopDialog, WorkshopWindowCallback);
         } else if (page->kind == kSpecialistMenuKind) {
             gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
             gBuildDialog = kSpecialistDialog;
@@ -1448,6 +1812,14 @@ bool GameGuiOnEvent(CEvn_Event &event)
         } else if (page->kind == kStorageWindowKind) {
             gStorageWindow = (const SStorageWindow *)event.m_event.position;
             FillStorageWindow();
+        } else if (page->kind == kWorkshopWindowKind) {
+            gWorkshopWindow = (const SWorkshopWindow *)event.m_event.position;
+            FillWorkshopWindow();
+        } else if (page->kind == kCartWindowKind) {
+            if (gBuildDialog == kCartDialog) {
+                gCartWindow = (const SCartWindow *)event.m_event.position;
+                FillCartWindow();
+            }
         } else if (page->kind == kSpecialistMenuKind) {
             if (gBuildDialog == kSpecialistDialog) {
                 gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
@@ -1474,6 +1846,9 @@ bool GameGuiOnEvent(CEvn_Event &event)
         } else if (gSideDialog == kStorageBarDialog && event.m_event.position != 0) {
             gStorageBar = (const SStorageBar *)event.m_event.position;
             FillStorageBar();
+        } else if (gSideDialog == kVehicleBarDialog && event.m_event.position != 0) {
+            gVehicleBar = (const SVehicleBar *)event.m_event.position;
+            FillVehicleOrders();
         }
         return gSideDialog != -1;
     case 0x25F: {
@@ -1499,6 +1874,12 @@ bool GameGuiOnEvent(CEvn_Event &event)
             gStorageBar = (const SStorageBar *)event.m_event.position;
             gSideDialog = kStorageBarDialog;
             g_pGuiEngine->OpenDialog(kStorageBarDialog, StorageBarCallback);
+            return true;
+        }
+        if (bar->kind == kVehicleBarKind) {
+            gVehicleBar = (const SVehicleBar *)event.m_event.position;
+            gSideDialog = kVehicleBarDialog;
+            g_pGuiEngine->OpenDialog(kVehicleBarDialog, VehicleBarCallback);
             return true;
         }
         if (bar->kind == kWeaponBarKind) {
@@ -1591,7 +1972,7 @@ bool gSpaceDown;                       // 0x007B42A8
 // 0x004BC040, so far the text window's lines (0x275, 0x276) and the
 // build menu (0x192, 0x1AC, 0x1B5, 0x25A), the smiths' orders (0x1CE), the menus and bars asked for
 // (0x1AD-0x1CB: gActiveMenu), the space bar (0xB, 0x14), the right button (9). Not yet:
-// the selection and command events (0x6A, 0x193-0x1A3, 0x25D, 0x1389, 0x138B) with their script
+// the selection and command events (0x6A, 0x193-0x1A2, 0x25D, 0x1389, 0x138B) with their script
 // events. Never takes the event.
 bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
 {
@@ -1637,6 +2018,12 @@ bool CScriptEventsHandle::OnEvent(CEvn_Event &event)
         g_pScriptManager->SetGlobal("gActiveMenu", (int)event.m_event.type * 8);
         if (g_pScriptManager->Wants(0x13))
             S4Log("unported: script event 0x13 for GUI event 0x%X (0x0047E050)", event.m_event.type);
+        break;
+    case 0x1A3:
+        // The cart's morph button (0x004BC1FB): CREATE_FOUNDATION_CART,
+        // whether the morph is possible or not.
+        if (g_pScriptManager->Wants(0x14))
+            g_pScriptManager->SendEvent(0x14);
         break;
     case 0x192:
     case 0x25A:

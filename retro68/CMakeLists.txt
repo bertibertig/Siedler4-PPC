@@ -132,6 +132,8 @@ set(S4_GAME_SOURCES
     S4Main/MapObjects/Building/Building.cpp
     S4Main/MapObjects/Settler/Settler.cpp
     S4Main/MapObjects/Settler/SettlerMgr.cpp
+    S4Main/MapObjects/Vehicle/Vehicle.cpp
+    S4Main/MapObjects/Vehicle/VehicleMgr.cpp
     S4Main/MapObjects/Settler/SettlerRole.cpp
     S4Main/MapObjects/Settler/PioneerRole.cpp
     S4Main/MapObjects/Settler/GeologistRole.cpp

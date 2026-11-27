@@ -7,6 +7,7 @@
 #include "s4_platform.h"
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Main/InputProcessor.h"
 #include "Economy/EcoSector.h"
 #include "GfxManager.h"
@@ -31,7 +32,8 @@ std::vector<unsigned short> gSelection;  // 0x00794C0C
 
 enum {
     kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSmithOrder = 0x13A9, kNetStore = 0x13B4,
-    kNetSpecialists = 0x13AF
+    kNetSpecialists = 0x13AF, kNetVehicleOrder = 0x13B0,
+    kNetFoundVillage = 0x1393, kNetMorphCart = 0x1394
 };
 
 // The state machine's state (+0x50; the transitions 0x004A99F0) and the
@@ -39,12 +41,14 @@ enum {
 int gState;
 int gPlaceType;
 
-// The entity's player (settlers and buildings: the owner +0x20 >> 4), -1
-// without one.
+// The entity's player (settlers, vehicles and buildings: the owner +0x20
+// >> 4), -1 without one.
 int Player(const IEntity *entity)
 {
     if (entity->m_nKind == 1)
         return static_cast<const CSettler *>(entity)->m_nOwner >> 4;
+    if (entity->m_nKind == 2 || entity->m_nKind == 4)
+        return static_cast<const CVehicle *>(entity)->m_nOwner >> 4;
     if (entity->m_nKind == 8)
         return static_cast<const CBuilding *>(entity)->m_nOwner >> 4;
     return -1;
@@ -164,9 +168,10 @@ void Send(unsigned int type, unsigned int wParam, unsigned int lParam);
 void Deselect();
 
 // 0x004B0320: the GUI for the selection: the object dialog closes (0x260),
-// then a building's role shows its window (+0x58). Not yet: the settlers'
-// windows (0x00457970, 0x00457BC0, ...) and the refresh callback
-// (0x00A32A28).
+// then a building's role shows its window (+0x58), a cart its own (+0x94).
+// Not yet: the settlers' windows (0x00457970, 0x00457BC0, ...), the
+// catapults' and war ships' group window (0x0046C500), the ships', and the
+// refresh callback (0x00A32A28).
 void UpdateSelectionGui()
 {
     if (gSelection.empty())
@@ -177,6 +182,8 @@ void UpdateSelectionGui()
         CBuilding *building = static_cast<CBuilding *>(entity);
         if (building->m_pRole != NULL)
             building->m_pRole->ShowWindow(building, false);
+    } else if (entity != NULL && entity->m_nKind == 4 && entity->m_nType == kVehicleCart) {
+        static_cast<CCart *>(entity)->ShowWindow(false);
     }
 }
 
@@ -821,6 +828,33 @@ void InputOnEvent(CEvn_Event &event)
             ToStateNone();
         }
         break;
+    case 0x1A3:
+        // 0x004AE540 (handler 0x4C, state 1): the selected cart becomes a
+        // foundation cart, network message 5012 with its id.
+        if (gState == 1 && !gSelection.empty())
+            InputSendNetMessage(kNetMorphCart, gSelection[0], 0);
+        break;
+    case 0x1A5:
+        // 0x004AE710 (handler 0x4D, state 1): the selected foundation cart
+        // founds a village, network message 5011, then deselected.
+        if (gState == 1 && !gSelection.empty()) {
+            InputSendNetMessage(kNetFoundVillage, gSelection[0], 0);
+            Deselect();
+        }
+        break;
+    case 0x1CB:
+        // 0x004AD000 (handler 0x42, state 1): the selected workshop's vehicle
+        // bar (0x00443A40); in state 3 handler 1. Not yet: the panel
+        // 0x00A32A28 keeps it for its refresh.
+        if (gState == 1) {
+            CBuilding *building = SelectedBuilding();
+
+            if (building != NULL && building->m_pRole != NULL && building->m_pRole->Kind() == 5)
+                static_cast<CWorkshopRole *>(building->m_pRole)->ShowBar(building, false);
+        } else if (gState == 3) {
+            ToStateNone();
+        }
+        break;
     case 0x1CE:
         // 0x004AB950 (handler 0x45, state 1): a smith's order, network
         // message 5033 with the selected building << 16 | the good
@@ -848,6 +882,14 @@ void InputOnEvent(CEvn_Event &event)
         // and on/off (lParam).
         if (!gSelection.empty())
             InputSendNetMessage(kNetStore, (unsigned int)gSelection[0] << 16 | (event.m_event.flags & 0xFFFF),
+                                event.m_event.position);
+        break;
+    case 0x1D5:
+        // 0x004AB670 (handler 0x49): the vehicle bar's order, network
+        // message 5040 with the selected workshop << 16 | the vehicle type
+        // (wParam) and the change (lParam: 100 endless, 0 none, else +-).
+        if (!gSelection.empty())
+            InputSendNetMessage(kNetVehicleOrder, (unsigned int)gSelection[0] << 16 | (event.m_event.flags & 0xFFFF),
                                 event.m_event.position);
         break;
     case 0x1E1: {
@@ -941,6 +983,38 @@ void ProcessNetMessage(const SNetMessage &message)
         if (building != NULL && building->m_pRole != NULL && building->m_pRole->Kind() == 0xC)
             static_cast<CStorageRole *>(building->m_pRole)
                 ->SetStore(building, (int)(message.wParam & 0xFFFF), message.lParam != 0);
+        break;
+    }
+    case kNetMorphCart:
+    case kNetFoundVillage: {
+        // 0x004B7AD0 / 0x004B7B10: a vehicle (kind 4 or 2) on the map
+        // (flag 0x2000000), a cart: 5012 0x00461350, 5011 0x00461180.
+        IEntity *entity = message.wParam != 0 && message.wParam <= (unsigned int)HighestEntityId()
+                              ? GetEntity(message.wParam)
+                              : NULL;
+
+        if (entity == NULL || (entity->m_nKind != 4 && entity->m_nKind != 2) ||
+            (entity->m_nFlags & 0x2000000) == 0 || entity->m_nType != kVehicleCart)
+            break;
+        if (message.message == kNetMorphCart)
+            static_cast<CCart *>(entity)->Morph();
+        else
+            S4Log("unported: VILLAGE (0x00461180)");
+        break;
+    }
+    case kNetVehicleOrder: {
+        // wParam: the building << 16 | the vehicle type; lParam: the change.
+        // A workshop of the owner (CWorkshopBuildingRole, 0x00443370).
+        CBuilding *building = BuildingOfPlayer(message.wParam >> 16, message.owner);
+
+        if (building == NULL || building->m_pRole == NULL || building->m_pRole->Kind() != 5)
+            break;
+        CWorkshopRole *role = static_cast<CWorkshopRole *>(building->m_pRole);
+
+        role->SetOrder((int)(message.wParam & 0xFFFF), (int)message.lParam);
+        // Port: the bar's numbers again at once (as the smiths' orders).
+        if (message.owner == (unsigned int)g_nLocalPlayer && !gSelection.empty() && gSelection[0] == building->m_nId)
+            role->ShowBar(building, true);
         break;
     }
     case kNetSmithOrder: {

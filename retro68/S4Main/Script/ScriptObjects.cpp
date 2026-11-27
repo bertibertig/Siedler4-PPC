@@ -12,6 +12,7 @@
 #include "MapObjects/Building/Building.h"
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Pathing/TilesAndLinks.h"
 
 // 0x00485670: Goods.AddPileEx(x, y, good, count): good 1-0x2A, count 1-8.
@@ -257,4 +258,63 @@ void LuaBuildingsCrushBuilding()
 
     if (entity != NULL && entity->m_nKind == 8 && (entity->m_nFlags & 0x4000000) == 0)
         static_cast<CBuilding *>(entity)->Demolish();
+}
+
+// 0x00480BB0: Vehicles.Amount(player, type[, which]): which 0 (the
+// default) those under construction and the ready ones, 1 or 2 those
+// alone; 0 for a player not in the game or a type outside 1-5.
+void LuaVehiclesAmount()
+{
+    int player = ScriptArgInt(1), type = ScriptArgInt(2), which = ScriptArgInt(3), amount = 0;
+
+    if (which >= 0 && which <= 2 && PlayerExists(player) && type >= 1 && type <= 5)
+        amount = which == 0 ? VehicleCount(player, type, 1) + VehicleCount(player, type, 2)
+                            : VehicleCount(player, type, which);
+    ScriptReturnNumber(amount);
+}
+
+// 0x00480CD0: Vehicles.AmountInArea(player, type, x, y, radius): the
+// player's vehicles of the type (those under construction too) within
+// the hex distance radius (0-50) of (x, y).
+void LuaVehiclesAmountInArea()
+{
+    int player = ScriptArgInt(1), type = ScriptArgInt(2), x = ScriptArgInt(3), y = ScriptArgInt(4);
+    int radius = ScriptArgInt(5), amount = 0;
+
+    if (!PlayerExists(player) || type < 1 || type > 5 || (unsigned int)x >= (unsigned int)g_nMapSize ||
+        (unsigned int)y >= (unsigned int)g_nMapSize || radius < 0 || radius > 50) {
+        ScriptReturnNumber(0);
+        return;
+    }
+    for (unsigned int id = VehicleListHead(player, type); id != 0;) {
+        IEntity *vehicle = GetEntity(id);
+
+        if (vehicle == NULL || (vehicle->m_nKind != 4 && vehicle->m_nKind != 2))
+            break;
+        if (HexDistance((int)(vehicle->m_nPosition & 0xFFFF) - x, (int)(vehicle->m_nPosition >> 16) - y) <= radius)
+            ++amount;
+        id = vehicle->m_nSectorNext;
+    }
+    ScriptReturnNumber(amount);
+}
+
+// 0x004814D0: Vehicles.IsSelected(type, count): 1 when count vehicles of
+// the type are selected.
+void LuaVehiclesIsSelected()
+{
+    int type = ScriptArgInt(1), count = ScriptArgInt(2);
+
+    for (int i = 0; i < InputSelectionCount(); ++i) {
+        IEntity *entity = GetEntity(InputSelectionId(i));
+
+        if (entity == NULL || (entity->m_nKind != 4 && entity->m_nKind != 2))
+            continue;
+        if (entity->m_nType == type)
+            --count;
+        if (count == 0) {
+            ScriptReturnNumber(1);
+            return;
+        }
+    }
+    ScriptReturnNumber(0);
 }

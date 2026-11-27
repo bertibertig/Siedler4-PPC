@@ -491,6 +491,40 @@ void CGfxManager::GetSettlerFrame(SGfxGuiImage *out, int tribe, unsigned int job
     out->palette = JobPalette(file, job);
 }
 
+// 0x00586600 (its first part)
+void CGfxManager::GetVehicleImage(SGfxGuiImage *out, int tribe, unsigned int job, int direction, unsigned int frame)
+{
+    int file = tribe + 0x1E;
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (!Ready(file))
+        return;
+    // +0x6E0 + file * 8: the file's jobs
+    if (m_jobIndex[file] == NULL || job >= (m_jobIndexSize[file] - 0x14) / 4)
+        job = 0;
+    if (frame >= GetVehicleFrameCount(tribe, job))
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)direction), frame);
+    out->palette = JobPalette(file, job);
+}
+
+// 0x00586070
+int CGfxManager::GetVehicleFirstJob(int tribe, int type)
+{
+    int file = tribe + 0x1E;
+
+    if (!Ready(file) || m_typeIndex[file] == NULL)
+        return 0;
+    return (int)((Entry(m_typeIndex[file], m_typeIndexSize[file], 0x14 + type * 4) - 0x14) >> 2);
+}
+
+// 0x00586100
+unsigned int CGfxManager::GetVehicleFrameCount(int tribe, unsigned int job)
+{
+    return GetJobFrameCount(tribe + 0x1E, job, 2);
+}
+
 // 0x00586370
 void CGfxManager::GetBuildingImage(SGfxObjectInfo *info, int tribe, unsigned int type, unsigned int parts,
                                    unsigned int *patches)

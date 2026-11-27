@@ -12,8 +12,8 @@
 // placement markers).
 //
 // Not yet: building sites (0x18C17350's other half), the settlers' icons and second
-// images, moving objects of kind 2/4 (carried goods, the per-column
-// queue), animals (0x18C1291D), the waves on water (terrain types 1-7),
+// images, the vehicles' (kind 2/4) per-column queue (the original draws
+// them after the row's later tiles; port: at once) and second part, animals (0x18C1291D), the waves on water (terrain types 1-7),
 // the particle list (0x18C7676C) and
 // the hardware renderer's drawers. The effects (IGfxEffects): only
 // their place at a tile, not the world position of a moving effect.
@@ -81,7 +81,6 @@ unsigned short gSettler[256];          // 0x18C74A40
 unsigned short *gTarget;
 int gPitch, gWidth, gHeight;           // pitch in pixels
 bool g555;
-bool gReported;
 bool gBuildingSiteReported;
 
 // Port: the lit palettes of this frame (the same tree or settler is lit
@@ -430,6 +429,22 @@ void DrawSettler(int light, int x, int y, SGfxObjectInfo *info)
     DrawSettlerImage(image, x, y, SettlerPalette(info->palette, info->colour, light));
 }
 
+// 0x18C1EF70 (the renderer's 0x18C76744): a vehicle, an image of the
+// objects' format with the settlers' palette of the player's colours
+// (0x18C22F30 lights it). Not yet: its second part (+0x0C, a cart under
+// construction: the build mask +0x5C).
+void DrawVehicle(int light, int x, int y, SGfxObjectInfo *info)
+{
+    const unsigned char *image = info->image;
+
+    if (info->palette == NULL)
+        return;
+    info->image = NULL;
+    if (image == NULL)
+        return;
+    DrawImage(image, x, y, SettlerPalette(info->palette, info->colour, light));
+}
+
 // A part at its offset from (x, y): the offset minus the image's own
 // (the engine's zoom factor 0x18C39060 is 1).
 inline int PartX(int x, int offset)
@@ -689,6 +704,8 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                 continue;
             switch (info->kind) {
             case 1:
+            case 2:
+            case 4:
             case 0x80: {
                 // on the way from the neighbour tile in its direction
                 int px = x, py = top;
@@ -707,20 +724,14 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                 }
                 if (info->kind == 1)
                     DrawSettler(light, px, py, info);
-                else
+                else if (info->kind == 0x80)
                     DrawObject(light, px, py, info);
+                else
+                    DrawVehicle(light, px, py, info);
                 break;
             }
             case 8:
                 DrawBuilding(light, x, top, info);
-                break;
-            case 2:
-            case 4:
-                if (!gReported) {
-                    gReported = true;
-                    S4Log("unported: GfxEngine object kind %d (0x18C11BB0)", info->kind);
-                }
-                info->image = NULL;
                 break;
             default:
                 DrawObject(light, x, top, info);

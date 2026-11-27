@@ -63,6 +63,22 @@ TABLES = [
     # picture (0x00572190), two more images, the tooltip and its second
     # text (the building windows, 0x0052B670).
     ("goodsgui", 0x005FAE30, 0x2B * 20),
+    # The vehicles' static records (0x005CAC38-0x005CB057, 0x60 bytes
+    # apart, 0x58 used) and the list {type, tribe, record address} that
+    # CVehicleInfoMgr's Init (0x0046C790) copies them by, until type 0.
+    ("vehiclerecords", 0x005CAC38, 0x005CB058 - 0x005CAC38),
+    ("vehiclelist", 0x005CB058, 21 * 12),
+    # The vehicles' turning (0x0046A0E0, 0x00460D70): per direction 0-5 its
+    # step of 16 (0x005CA84C), then per step {turn job, direction, frame,
+    # ...} (0x005CA870, 0x14 bytes, 16 steps).
+    ("vehicleturns", 0x005CA84C, 0x24 + 16 * 0x14),
+    # The vehicles' GUI entries per tribe and vehicle type (tribe * 7 +
+    # type, 0x14 bytes: image, two more, tooltip, second tooltip): the
+    # workshop window's (0x0052C0B0), the vehicle windows' (0x0052E850)
+    # and the vehicle bar's (0x0054D7A0, from type -1).
+    ("vehiclegui", 0x005FB2D8, 5 * 7 * 0x14),
+    ("vehiclewindow", 0x005FC4A0, 5 * 7 * 0x14),
+    ("vehiclebar", 0x005FFF04, 5 * 7 * 0x14),
 ]
 
 # Tables of GfxEngine.dll's software landscape renderer (0x18C230F0):

@@ -14,6 +14,7 @@
 #include "MapObjects/Settler/TowerRoles.h"
 #include "MapObjects/Settler/WorkerRoles.h"
 #include "MapObjects/Settler/JobInfo.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
@@ -302,7 +303,7 @@ void LoadSettlers(const unsigned char *chunk, unsigned int size)
         if (x >= g_nMapSize || y >= g_nMapSize)
             continue;
         if (type >= 200)
-            S4Log("unported: vehicle %d of player %d at (%d, %d) (0x0046BD00)", type - 200, player, x, y);
+            AddVehicle(x, y, player, type - 200, -1, false);
         else if (type < 0x43)
             AddSettler(x, y, player, type);
     }

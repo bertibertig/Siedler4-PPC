@@ -256,6 +256,9 @@ const SFunction kFunctions[] = {
     {"Settlers", "Amount", LuaSettlersAmount},
     {"Settlers", "AmountInArea", LuaSettlersAmountInArea},
     {"Settlers", "IsSelected", LuaSettlersIsSelected},
+    {"Vehicles", "Amount", LuaVehiclesAmount},
+    {"Vehicles", "AmountInArea", LuaVehiclesAmountInArea},
+    {"Vehicles", "IsSelected", LuaVehiclesIsSelected},
 };
 
 }  // namespace
