@@ -3064,3 +3064,30 @@ and CStateGame::Update (0x004C54A0).
   the flag button (142, 570), the pioneers take the land: TUT_06_013 (step 20). Not yet:
   ferries (0x0046C610, 0x00466840), the queued and attack tasks, CCart OnKilled
   (0x00462970), trade, the donkey.
+
+## Pioneers into carriers and the free carriers menu (Tutorial 6, 2026-11-28)
+
+- Settler production menu, a negative request (UpdateSpecialists 0x0049BF80): the
+  player's settlers of the type (the class list, 0x00455720, through +0x2A) whose tile's
+  eco sector (`0x009040FC[layer0[tile]] >> 16`) is this sector and without flag 0x8000
+  become carriers (ChangeType 0x00453C50 (1, true, false)) until the request is met; then
+  it is 0. A pioneer at work stands on the tile it claims, which is nobody's until the
+  claim ends, so only pioneers walking inside the own land turn: TUT_06_013 asks to send
+  them all into the middle first. A pioneer's order (event 0x11/0xD, job 0xC0) walks to
+  the target and then searches claimable tiles around its position (FindTile, up to 0x1C
+  tries of 32 spiral entries), so they go back to the border within some 300 ticks.
+- Free carriers menu: the figures tab's button 0x2EA sends GUI events 0x192 and 0x1AE;
+  0x1AE (0x004AB4A0, state 0) fills the data of kind 0x1F (0x00457800, buffer
+  0x00793F70: carriers, kept carriers, free ones, diggers/builders with their requests and
+  the shovels/hammers on piles) to dialog 0x20 (fill 0x0055CE70, callback 0x0055D200).
+  The type buttons 0x2F8 builder (3), 0x2F9 digger (2), 0x2FD reservation (1); the
+  changes 0x2F4 +5, 0x2F5 -5, 0x2F6 +1, 0x2F7/0x2F3 -1 send GUI event 0x1BA (flags the
+  type, position the change); 0x004AD470 makes it net 5027 (sector << 16 | type) ->
+  ChangeWorkers 0x0049C370: type 1 the kept carriers clamped to 5..999 and to the
+  carriers, types 2/3 the sector's worker request (0x0049C2C0 reads it).
+- Port (host, `m5-play-t6.txt`): three box selections around the colony, a right click
+  on (153, 173), 8DOWN twice 100 ticks later: all 8 pioneers turn (their 8 shovels on
+  piles, 10 carriers); DIGGER 1UP twice, BUILDER 1UP twice: TUT_06_014 (the marketplace).
+  Not yet: the specialist menu's refresh after the conversions (the panel 0x00A32A28).
+  Script note: the host runner's mouse input is taken at the next frame, so a camera
+  move right after a click needs a tick in between.

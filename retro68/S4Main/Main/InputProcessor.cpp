@@ -32,7 +32,7 @@ std::vector<unsigned short> gSelection;  // 0x00794C0C
 
 enum {
     kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSmithOrder = 0x13A9, kNetStore = 0x13B4,
-    kNetSpecialists = 0x13AF, kNetVehicleOrder = 0x13B0,
+    kNetSpecialists = 0x13AF, kNetVehicleOrder = 0x13B0, kNetWorkers = 0x13A3,
     kNetFoundVillage = 0x1393, kNetMorphCart = 0x1394
 };
 
@@ -881,6 +881,24 @@ void InputOnEvent(CEvn_Event &event)
         if (gState == 0)
             ShowSpecialistMenu(false);
         break;
+    case 0x1AE:
+        // 0x004AB4A0 (handler 0x2D, state 0): the free carriers' menu
+        // (0x00457800). Not yet: the panel 0x00A32A28 keeps it for its
+        // refresh (port: after the local player's orders, message 5027).
+        if (gState == 0)
+            ShowWorkerMenu(false);
+        break;
+    case 0x1BA: {
+        // 0x004AD470 (handler 0x31): the free carriers' menu's order,
+        // network message 5027 with the sector near the camera << 16 | the
+        // type (wParam) and the change (lParam).
+        int sector = EcoSectorNearCamera();
+
+        if (sector != 0)
+            InputSendNetMessage(kNetWorkers, (unsigned int)(sector & 0xFFFF) << 16 | (event.m_event.flags & 0xFFFF),
+                                event.m_event.position);
+        break;
+    }
     case 0x1D4:
         // 0x004AB730 (handler 0x48): the storage's side bar, network
         // message 5044 with the selected building << 16 | the good (wParam)
@@ -977,6 +995,17 @@ void ProcessNetMessage(const SNetMessage &message)
             sector->ChangeSpecialistRequest((int)(message.wParam & 0xFFFF), (int)message.lParam);
             if ((int)message.owner == g_nLocalPlayer)
                 ShowSpecialistMenu(true);
+        }
+        break;
+    }
+    case kNetWorkers: {
+        // 0x0049C370 on the owner's sector (wParam: sector << 16 | type).
+        CEcoSector *sector = EcoSectorNumber((int)(message.wParam >> 16), (int)message.owner);
+
+        if (sector != NULL) {
+            sector->ChangeWorkers((int)(message.wParam & 0xFFFF), (int)message.lParam);
+            if ((int)message.owner == g_nLocalPlayer)
+                ShowWorkerMenu(true);
         }
         break;
     }

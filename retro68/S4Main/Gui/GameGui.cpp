@@ -1542,10 +1542,81 @@ bool SpecialistMenuCallback(int event, int control, int)
     return true;
 }
 
-// 0x0056E9E0 (dialog 4, the figures tab). So far its specialists' button
-// (0x2E9: the selection ends, 0x192, and the settler menu's data, 0x1AF).
-// Not yet: the statistics (0x2EB, data kind 0x1D), 0x2EA (0x1AE), 0x2EC
-// (dialog 0x1D, 0x005674E0), the hover texts.
+// The free carriers' menu (dialog 0x20, 0x0055D200) with the data of
+// 0x00457800 (kind 0x1F).
+enum { kWorkerDialog = 0x20 };
+
+const SWorkerMenu *gWorkerMenu;
+int gWorkerType;                       // 0x00A18234: 1 carriers kept, 2 diggers, 3 builders
+
+// 0x0055CE70
+void FillWorkerMenu()
+{
+    const SWorkerMenu *menu = gWorkerMenu;
+    char text[52];
+
+    if (menu == NULL)
+        return;
+    for (int control = 0x2F3; control <= 0x2F7; ++control)
+        g_pGuiEngine->EnableControl(kWorkerDialog, control, menu->enabled);
+    sprintf(text, "%u", (unsigned int)menu->freeCarriers);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x2F0, text);
+    g_pGuiEngine->SetControlVisibility(kWorkerDialog, 0x2F0, menu->freeCarriers >= 1);
+    sprintf(text, "%u", (unsigned int)menu->diggers);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x2FA, text);
+    sprintf(text, menu->diggerRequest < 0 ? "%d" : "+%d", menu->diggerRequest);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x304, text);
+    sprintf(text, "%d", menu->shovelCount);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x307, text);
+    sprintf(text, "%u", (unsigned int)menu->builders);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x2FB, text);
+    sprintf(text, menu->builderRequest < 0 ? "%d" : "+%d", menu->builderRequest);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x305, text);
+    sprintf(text, "%d", menu->hammerCount);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x306, text);
+    sprintf(text, "%u", (unsigned int)menu->carriers);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x2FE, text);
+    g_pGuiEngine->SetControlVisibility(kWorkerDialog, 0x2FE, menu->carriers >= 1);
+    sprintf(text, "%u", (unsigned int)menu->reservation);
+    g_pGuiEngine->SetText(kWorkerDialog, 0x2FF, text);
+    g_pGuiEngine->SetControlVisibility(kWorkerDialog, 0x2FF, menu->reservation >= 1);
+    g_pGuiEngine->SetImages(kWorkerDialog, 0x2F1, menu->hammers ? 0x1BB : 0x1F6, 0);
+    g_pGuiEngine->SetImages(kWorkerDialog, 0x2F2, menu->shovels ? 0x1B5 : 0x1F4, 0);
+}
+
+// 0x0055D200. Not yet: the hover texts (8, 9).
+bool WorkerMenuCallback(int event, int control, int)
+{
+    switch (event) {
+    case 0:
+        gWorkerType = 0;
+        g_pGuiEngine->SetControlVisibility(kWorkerDialog, 0x2F3, false);
+        g_pGuiEngine->SelectControl(kWorkerDialog, 0x2FD, true);
+        FillWorkerMenu();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3:
+        switch (control & 0xFFFF) {
+        case 0x2F8: gWorkerType = 3; break;
+        case 0x2F9: gWorkerType = 2; break;
+        case 0x2FD: gWorkerType = 1; break;
+        case 0x2F3: case 0x2F7: Send(0x1BA, (unsigned int)gWorkerType, (unsigned int)-1); PlayGuiSound(2); break;
+        case 0x2F4: Send(0x1BA, (unsigned int)gWorkerType, 5); PlayGuiSound(2); break;
+        case 0x2F5: Send(0x1BA, (unsigned int)gWorkerType, (unsigned int)-5); PlayGuiSound(2); break;
+        case 0x2F6: Send(0x1BA, (unsigned int)gWorkerType, 1); PlayGuiSound(2); break;
+        }
+        break;
+    }
+    return true;
+}
+
+// 0x0056E9E0 (dialog 4, the figures tab): the specialists' button (0x2E9:
+// the selection ends, 0x192, and the settler menu's data, 0x1AF), the free
+// carriers' button (0x2EA: 0x192 and 0x1AE). Not yet: the statistics
+// (0x2EB, data kind 0x1D), 0x2EC (dialog 0x1D, 0x005674E0), the hover
+// texts.
 bool FigureTabCallback(int event, int control, int)
 {
     switch (event) {
@@ -1562,7 +1633,12 @@ bool FigureTabCallback(int event, int control, int)
             Send(0x192, 0, 0);
             Send(0x1AF, 0, 0);
             break;
-        case 0x2EA: case 0x2EB: case 0x2EC:
+        case 0x2EA:
+            PlayGuiSound(2);
+            Send(0x192, 0, 0);
+            Send(0x1AE, 0, 0);
+            break;
+        case 0x2EB: case 0x2EC:
             S4Log("unported: figures tab button 0x%X (0x0056E9E0)", control & 0xFFFF);
             break;
         }
@@ -1743,7 +1819,7 @@ bool GameGuiOnEvent(CEvn_Event &event)
         if (page->kind != kBuildPageKind && page->kind != kMilitaryWindowKind &&
             page->kind != kDemolishQuestionKind && page->kind != kResourceWindowKind &&
             page->kind != kSpecialistMenuKind && page->kind != kStorageWindowKind &&
-            page->kind != kWorkshopWindowKind && page->kind != kCartWindowKind) {
+            page->kind != kWorkshopWindowKind && page->kind != kCartWindowKind && page->kind != kWorkerMenuKind) {
             S4Log("unported: GUI manager event 0x25A kind %d (0x00560D90)", page->kind);
             return true;
         }
@@ -1782,6 +1858,10 @@ bool GameGuiOnEvent(CEvn_Event &event)
             gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
             gBuildDialog = kSpecialistDialog;
             g_pGuiEngine->OpenDialog(kSpecialistDialog, SpecialistMenuCallback);
+        } else if (page->kind == kWorkerMenuKind) {
+            gWorkerMenu = (const SWorkerMenu *)event.m_event.position;
+            gBuildDialog = kWorkerDialog;
+            g_pGuiEngine->OpenDialog(kWorkerDialog, WorkerMenuCallback);
         } else if (page->kind == kDemolishQuestionKind) {
             gDemolishQuestion = (const SDemolishQuestion *)event.m_event.position;
             gBuildDialog = kDemolishDialog;
@@ -1824,6 +1904,11 @@ bool GameGuiOnEvent(CEvn_Event &event)
             if (gBuildDialog == kSpecialistDialog) {
                 gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
                 FillSpecialistMenu();
+            }
+        } else if (page->kind == kWorkerMenuKind) {
+            if (gBuildDialog == kWorkerDialog) {
+                gWorkerMenu = (const SWorkerMenu *)event.m_event.position;
+                FillWorkerMenu();
             }
         } else {
             UpdatePageLabels(gBuildPage.page);

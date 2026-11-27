@@ -1791,7 +1791,7 @@ S4_Main.exe,0x004571D7,Catch@004571d7,,library,region
 S4_Main.exe,0x00457220,CSettlerMgr::LoadSettlers,MapObjects/Settler/SettlerMgr.cpp,partial,no vehicles
 S4_Main.exe,0x004572E0,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457620,ShowSpecialistMenu,Economy/EcoSector.cpp,partial,data kind 0x1E; tools from the stock; file and name inferred
-S4_Main.exe,0x00457800,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
+S4_Main.exe,0x00457800,ShowWorkerMenu,Economy/EcoSector.cpp,reconstructed,inferred name; the free carriers menu data (kind 0x1F) to the GUI (0x25A/0x25C)
 S4_Main.exe,0x00457970,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457BC0,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
 S4_Main.exe,0x00457D50,,DarkTempleRole.cpp?,unknown,class=CDarkTempleRole callers
@@ -2908,11 +2908,11 @@ S4_Main.exe,0x0049B9B0,CEcoSector::RequestWorker,Economy/EcoSector.cpp,reconstru
 S4_Main.exe,0x0049BCF0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BD40,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049BEB0,CEcoSector::SpecialistRequest,Economy/EcoSector.cpp,named,
-S4_Main.exe,0x0049BF00,CEcoSector::ChangeSpecialistRequest,Economy/EcoSector.cpp,reconstructed,negative requests not yet
-S4_Main.exe,0x0049BF80,CEcoSector::UpdateSpecialists,Economy/EcoSector.cpp,reconstructed,negative requests not yet
-S4_Main.exe,0x0049C2C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049BF00,CEcoSector::ChangeSpecialistRequest,Economy/EcoSector.cpp,reconstructed,
+S4_Main.exe,0x0049BF80,CEcoSector::UpdateSpecialists,Economy/EcoSector.cpp,reconstructed,negative: the type list from 0x00455720 in this sector and alive back to carriers
+S4_Main.exe,0x0049C2C0,CEcoSector::WorkerRequest,Economy/EcoSector.cpp,reconstructed,inferred name
 S4_Main.exe,0x0049C310,CEcoSector::ChangeWorkerRequest,Economy/EcoSector.cpp,done,m5.4
-S4_Main.exe,0x0049C370,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049C370,CEcoSector::ChangeWorkers,Economy/EcoSector.cpp,reconstructed,inferred name; net 5027: type 1 reservation 5..999 and carriers, 2/3 diggers/builders
 S4_Main.exe,0x0049C3F0,CEcoSector::UpdateWorkers,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049C5D0,CEcoSector::TransportToEntity,Economy/EcoSector.cpp,reconstructed,
 S4_Main.exe,0x0049C6E0,CEcoSector::RequestGood,Economy/EcoSector.cpp,reconstructed,a building id onto the good's request deque (+0x18C)
@@ -3375,7 +3375,7 @@ S4_Main.exe,0x004AAF40,InputSelectNextBuilding,Main/InputProcessor.cpp,partial,h
 S4_Main.exe,0x004AB2F0,,Main/InputProcessor.cpp,partial,"handler 0x10 (event 0x1AC) in InputOnEvent: FillBuildPage; panel 0x00A32A28 refresh not yet"
 S4_Main.exe,0x004AB330,InputStartPlacement,Main/InputProcessor.cpp,partial,"handler 4 (event 0x1B5): state 4, markers cleared, icon layer on, cursor 3; player flag 0x007D19DC not yet"
 S4_Main.exe,0x004AB460,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AB4A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AB4A0,CInputProcessor::OnWorkerMenu,Main/InputProcessor.cpp,reconstructed,inferred name; GUI event 0x1AE
 S4_Main.exe,0x004AB4E0,InputOnEvent 0x1AF,Main/InputProcessor.cpp,partial,handler 0x2E: settler menu data; panel refresh not yet
 S4_Main.exe,0x004AB520,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB5A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
@@ -6643,7 +6643,7 @@ S4_Main.exe,0x0055CE00,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0055CE10,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055CE40,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055CE50,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0055CE70,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0055CE70,FillWorkerMenu,Gui/GameGui.cpp,reconstructed,inferred name; dialog 0x20 controls
 S4_Main.exe,0x0055D690,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055D6A0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0055D6D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -6827,7 +6827,7 @@ S4_Main.exe,0x0056E970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E980,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E9B0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056E9C0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056E9E0,FigureTabCallback,Gui/GameGui.cpp,partial,dialog 4; only 0x2E9
+S4_Main.exe,0x0056E9E0,FigureTabCallback,Gui/GameGui.cpp,partial,dialog 4; 0x2E9 and 0x2EA
 S4_Main.exe,0x0056F160,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056F170,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056F1A0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -14723,3 +14723,5 @@ S4_Main.exe,0x004624E0,CCart::GoodArrived,MapObjects/Vehicle/Vehicle.cpp,reconst
 S4_Main.exe,0x00462560,CCart::GoodCancelled,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x00462010,CCart::PassengerCancelled,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x00461DF0,CCart::PassengerArrived,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x0055D200,WorkerMenuCallback,Gui/GameGui.cpp,reconstructed,inferred name; dialog 0x20: type buttons and changes to GUI event 0x1BA
+S4_Main.exe,0x004AD470,CInputProcessor::OnWorkerChange,Main/InputProcessor.cpp,reconstructed,inferred name; GUI event 0x1BA to net 5027

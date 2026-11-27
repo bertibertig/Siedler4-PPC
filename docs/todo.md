@@ -165,16 +165,15 @@ Next, in this order:
    T10 `Goods.GetAmountInArea`, T11 `AI.SetPlayerVar`, T12 `Game.IsAreaGreen`. Deviations
    found while playing (for later, block "Tutorial play-through" under 3. Polish).
    **Tutorial 6** (2026-11-27, `m5-play-t6.txt`, host, regression case `play-t6`): steps
-   1-20 play: the storage area (findings "The storage area"), the vehicle hall making a
+   1-22 play: the storage area (findings "The storage area"), the vehicle hall making a
    cart, the cart's window and the foundation cart (findings "The vehicle hall, the cart
    and the foundation cart"), its loading, the drive to (153, 173) and VILLAGE (findings
-   "The foundation cart's loading, driving and VILLAGE"): the text TUT_06_013. Next, in the
-   script's order: the settler production menu (pioneers made carriers, step 20: "figures
-   tab button 0x2EB (0x0056E9E0)" is unported; the script presses PIONEER every tick and
-   logs it), the donkey for a finished cart (CDonkeyRole; the port finishes it at once),
+   "The foundation cart's loading, driving and VILLAGE"), the pioneers made carriers and two
+   diggers and builders from the free carriers menu (findings "Pioneers into carriers and
+   the free carriers menu"): the text TUT_06_014 (step 23). Next, in the script's order:
+   the donkey for a finished cart (CDonkeyRole; the port finishes it at once),
    CCart's OnKilled (0x00462970), the ferries and the vehicles' queued/attack tasks, the map's catapult at (153, 139) (skipped,
-   0x0046BD00), the free carriers' menu (diggers and
-   builders, SETTLER_CHANGE_TYPE 18), the second marketplace (HOUSE_KIND_TRADE: its target
+   0x0046BD00), the second marketplace (HOUSE_KIND_TRADE: its target
    PORTCONTEXT_CMD_TARGET, `Buildings.GetTarget`, the goods out bar, the donkeys, the trade
    piles' states 1/3/4), five small towers. The extracted Lua scripts of T6-T12 lie in the
    scratchpad only (never in the repository); `tools/x86oracle/unpack.py` unpacks map chunk

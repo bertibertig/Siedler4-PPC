@@ -1,13 +1,14 @@
-# Phase 5: Tutorial 6 played in the port (work in progress, up to step 20,
-# TUT_06_013): the storage area placed on the marked spot (127, 256) by
+# Phase 5: Tutorial 6 played in the port (work in progress, up to step 23,
+# TUT_06_014): the storage area placed on the marked spot (127, 256) by
 # message 5025, selected with a map click, "Kohle" stored (message 5044);
 # the vehicle hall (5040 orders a cart), the cart made a foundation cart
 # (5012) and loaded (8 pioneers, 2 carriers, 4 boards, 8 stones, 2 hammers),
 # selected (as 0x400 while flag 0x4000) and sent to (153, 173) by a right
 # click (5014, CWalkingCatapult on tile layer 1), VILLAGE (5011, the flag
 # button 142 570): the land around it, the pioneers out, the goods on piles,
-# the cart as 5 boards; the pioneers take the land (step 19). Next: the
-# pioneers made carriers (the settler production menu), the second
+# the cart as 5 boards; the pioneers take the land (step 19), are sent to
+# the middle and made carriers (5039, -5 twice), two diggers and two
+# builders from the free carriers menu (5027). Next: the second
 # marketplace and the donkeys' trade, five small towers. Not a trace
 # comparison.
 timeout 6000
@@ -115,19 +116,60 @@ key F12
 tick 20240
 key F12
 tick 21140
+# TUT_06_013: the pioneers into the middle of the new land (three boxes
+# around the colony, a tick between each input and the next camera move:
+# the input is taken at the next frame), then 8DOWN in the settler
+# production menu turns those on own land into carriers.
+camera 153 173
+tick 21160
+down 280 90
+move 795 495
+up 795 495
+tick 21165
+tile 153 173 right
+tick 21170
+camera 153 190
+tick 21180
+down 280 90
+move 795 495
+up 795 495
+tick 21185
+camera 153 173
+tick 21195
+tile 153 173 right
+tick 21200
+camera 140 168
+tick 21210
+down 280 90
+move 795 495
+up 795 495
+tick 21215
+camera 153 173
+tick 21225
+tile 153 173 right
+tick 21330
+click 100 572
+tick 21340
+click 100 572
+tick 21350
 key F12
-tick 22040
+tick 22250
+shot m5-play-t6-carriers
+# TUT_06_021: the free carriers menu (digger selected): 1UP twice, the
+# builder, 1UP twice.
+click 170 543
+tick 22260
+click 170 543
+tick 22270
+click 145 470
+tick 22280
+click 170 543
+tick 22290
+click 170 543
+tick 22300
 key F12
-tick 22940
+tick 23200
 key F12
-tick 23840
-key F12
-tick 24740
-key F12
-tick 25640
-key F12
-tick 26540
-key F12
-tick 27440
+tick 24100
 shot m5-play-t6
 quit

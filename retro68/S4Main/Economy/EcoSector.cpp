@@ -740,6 +740,32 @@ void CEcoSector::ChangeWorkerRequest(int type, int delta)
         m_workerRequest[index] = (signed char)ClampRequest(m_settlerCount[type], m_workerRequest[index], delta);
 }
 
+// 0x0049C2C0
+int CEcoSector::WorkerRequest(int type) const
+{
+    int index = WorkerRequestIndex(type);
+
+    return index >= 0 ? m_workerRequest[index] : 0;
+}
+
+// 0x0049C370
+void CEcoSector::ChangeWorkers(int type, int change)
+{
+    if (type == kSettlerCarrier) {
+        int kept = (int)m_nKeepCarriers + change;
+
+        if (kept < 6)
+            kept = 5;
+        else if (kept > 998)
+            kept = 999;
+        else if (kept > (int)m_settlerCount[kSettlerCarrier])
+            kept = m_settlerCount[kSettlerCarrier];
+        m_nKeepCarriers = (unsigned short)kept;
+    } else if (type == kSettlerDigger || type == kSettlerBuilder) {
+        ChangeWorkerRequest(type, change);
+    }
+}
+
 // 0x0049DAE0
 void CEcoSector::RequestStartWorkers()
 {
@@ -835,8 +861,9 @@ int CEcoSector::FreeCarriers() const
 
 // 0x0049BF80. The new specialist of the local player joins the selection
 // when it is empty or holds only carriers on the way to the same type
-// (0x004AF1B0). Not yet: negative requests (specialists back to carriers,
-// 0x00455720, 0x00453C50).
+// (0x004AF1B0). A negative request: the player's specialists of the type
+// (0x00455720) in this sector and alive become carriers (0x00453C50) until
+// it is met; then it is 0.
 void CEcoSector::UpdateSpecialists()
 {
     for (int i = 0; i < 5; ++i) {
@@ -845,7 +872,17 @@ void CEcoSector::UpdateSpecialists()
         if (m_specialistRequest[i] == 0)
             continue;
         if (m_specialistRequest[i] < 0) {
-            S4Log("unported: specialists back to carriers, type %d (0x0049BF80)", type);
+            unsigned int id = SoldierListHead(m_nPlayer, type);
+
+            while (id != 0 && m_specialistRequest[i] < 0) {
+                CSettler *settler = static_cast<CSettler *>(GetEntity(id));
+
+                id = settler->m_nSectorNext;
+                if (EcoSectorAt(settler->m_nPosition) == this && (settler->m_nFlags & 0x8000) == 0) {
+                    settler->ChangeType(kSettlerCarrier, true, false);
+                    ++m_specialistRequest[i];
+                }
+            }
             m_specialistRequest[i] = 0;
             continue;
         }
@@ -1059,6 +1096,36 @@ int EcoSectorNearCamera()
             return (int)sector;
     }
     return 0;
+}
+
+// 0x00457800
+void ShowWorkerMenu(bool refresh)
+{
+    static SWorkerMenu menu;
+    int number = g_pTileRegions != NULL ? EcoSectorNearCamera() : 0;
+    const CEcoSector *sector = number != 0 ? gSectors[number] : NULL;
+
+    memset(&menu, 0, sizeof(menu));
+    menu.kind = kWorkerMenuKind;
+    if (sector != NULL) {
+        menu.carriers = sector->SettlerCount(kSettlerCarrier);
+        menu.reservation = sector->KeepCarriers();
+        menu.freeCarriers = menu.carriers - menu.reservation;
+        menu.diggers = sector->SettlerCount(kSettlerDigger);
+        menu.diggerRequest = sector->WorkerRequest(kSettlerDigger);
+        menu.shovelCount = sector->PileAmount(kGoodShovel);
+        menu.shovels = menu.shovelCount > 0;
+        menu.builders = sector->SettlerCount(kSettlerBuilder);
+        menu.builderRequest = sector->WorkerRequest(kSettlerBuilder);
+        menu.hammerCount = sector->PileAmount(kGoodHammer);
+        menu.hammers = menu.hammerCount > 0;
+        menu.enabled = true;
+    }
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(refresh ? 0x25C : 0x25A, 0, (unsigned int)&menu, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
 }
 
 // 0x00457620. Port: the tools are the sector's stock of the tool (the

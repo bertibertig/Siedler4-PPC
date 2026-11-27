@@ -64,6 +64,7 @@ public:
     int KeepDiggers() const { return m_nKeepDiggers; }
     // +0x1A (0 from the constructor, the same): the builders it leaves free.
     int KeepBuilders() const { return m_nKeepBuilders; }
+    int KeepCarriers() const { return m_nKeepCarriers; }
     // 0x0049B8F0: the nearest free settler of type goes to building (event
     // 1); its id or 0.
     int CallWorker(class CBuilding *building, int type);
@@ -72,6 +73,11 @@ public:
     int RequestWorker(class CBuilding *building, int type);
     // 0x0049C310: type's (digger, builder) request changes by delta.
     void ChangeWorkerRequest(int type, int delta);
+    // 0x0049C2C0
+    int WorkerRequest(int type) const;
+    // 0x0049C370 (network message 5027): type 1 the carriers kept (5-999,
+    // at most the carriers there), 2 diggers, 3 builders (the request).
+    void ChangeWorkers(int type, int change);
     // 0x0049DAE0: at the game's start up to 5 of each as far as tools lie.
     void RequestStartWorkers();
     // 0x0049C3F0: one worker per type from the requests.
@@ -200,6 +206,26 @@ struct SSpecialistMenu {
 // 0x00457620: the settler menu's data for the sector near the camera,
 // events 0x25A (refresh: 0x25C).
 void ShowSpecialistMenu(bool refresh);
+// 0x00793F70 (0x00457800): the free carriers' menu for the sector near
+// the camera (dialog 0x20).
+enum { kWorkerMenuKind = 0x1F };
+struct SWorkerMenu {
+    int kind;                         // +0x04
+    int carriers;                     // +0x08
+    int reservation;                  // +0x0C: the carriers kept (+0x20)
+    int freeCarriers;                 // +0x10: carriers - kept, may be negative
+    int diggers;                      // +0x14
+    int diggerRequest;                // +0x18
+    bool shovels;                     // +0x1C
+    int shovelCount;                  // +0x20: the shovels in the sector's piles
+    int builders;                     // +0x24
+    int builderRequest;               // +0x28
+    bool hammers;                     // +0x2C
+    int hammerCount;                  // +0x30
+    bool enabled;                     // +0x34
+};
+// 0x00457800: its data, events 0x25A (refresh: 0x25C).
+void ShowWorkerMenu(bool refresh);
 // 0x00458000 (0x004AD3C0 the same): the first sector of the local player
 // on the spiral's first 100 tiles around the camera's tile, 0 none.
 int EcoSectorNearCamera();
