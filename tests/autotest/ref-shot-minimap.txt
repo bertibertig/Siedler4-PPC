@@ -1,0 +1,14 @@
+# s4ref script (tools/s4ref.sh run) for m5-shot-minimap.txt: Tutorial 5,
+# "Weiter!" once, two left clicks on the minimap, a shot after each.
+click 630 149
+wait 2
+click 630 248
+wait 25
+click 232 577
+wait 3
+click 95 60
+wait 2
+shot mm-1.png
+click 85 110
+wait 2
+shot mm-2.png

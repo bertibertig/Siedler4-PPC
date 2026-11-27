@@ -101,6 +101,10 @@ public:
     void GetBuildingImage(SGfxObjectInfo *info, int tribe, unsigned int type, unsigned int parts,
                           unsigned int *patches);
 
+    // 0x00587400: the landscape objects to GfxEngine (file 5): the waves'
+    // first ids (SetIndexWave1-16, not drawn yet) and the 8 border stones
+    // (job 0x215, SetIndexBorderstone and PutLandscapeObject).
+    void LoadLandscapeObjects();
     // 0x00587BE0, GfxEngine's reload callback: request 1 loads the
     // landscape textures (Gfx file 2, as type 10) and returns them after
     // their 0x14-byte header, 0 releases them.

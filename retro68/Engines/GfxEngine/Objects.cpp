@@ -13,11 +13,12 @@
 //
 // Not yet: building sites (0x18C17350's other half), the settlers' icons and second
 // images, moving objects of kind 2/4 (carried goods, the per-column
-// queue), animals (0x18C1291D), the waves on water and the border stones
-// (terrain types 1-7 and light bit 7), the particle list (0x18C7676C) and
+// queue), animals (0x18C1291D), the waves on water (terrain types 1-7),
+// the particle list (0x18C7676C) and
 // the hardware renderer's drawers. The effects (IGfxEffects): only
 // their place at a tile, not the world position of a moving effect.
 
+#include <math.h>
 #include <string.h>
 
 #include "win32.h"
@@ -27,6 +28,8 @@
 #include "GfxEngine/Landscape.h"
 #include "X87.h"
 #include "BB_Support/BBSupport.h"
+
+extern GfxOwnerIdCallback gOwnerCallback;  // 0x18C76768 (MiniMap.cpp)
 
 namespace {
 
@@ -62,6 +65,16 @@ int gLateCount;
 
 unsigned short gPlayer[kPlayers][32];  // 0x18C737E0: per player a ramp to its colour
 int gPlayerMode = -1;
+
+// The border stones (PutLandscapeObject): the images by owner 1-8
+// (0x18C66470; owner 0 takes the last one put, 0x18C6646C), their
+// palette (0x18C66540), the ids (SetIndexBorderstone: 0x18C665A4 the
+// first, 0x18C665A0 the count).
+enum { kBorderStones = 8 };
+const unsigned char *gBorderStone[kBorderStones + 1];
+const unsigned char *gBorderPalette;
+int gBorderFirst = -1, gBorderCount;
+float gZoom;                           // 0x18C39060: the triangle size * 0x18C33458
 unsigned short gShaded[256];           // 0x18C7591C
 unsigned short gSettler[256];          // 0x18C74A40
 
@@ -556,6 +569,46 @@ void IGfxEngine::SetObjectLayerAccess(GfxObjectCallback callback, const unsigned
     gObject = callback;
 }
 
+// 0x18C07080
+void IGfxEngine::SetIndexBorderstone(int first, int count)
+{
+    gBorderFirst = first;
+    gBorderCount = count < kBorderStones ? count : kBorderStones;
+}
+
+// 0x18C070A0, the border stones' part (the waves' ids are not kept yet).
+bool IGfxEngine::PutLandscapeObject(int id, const void *image, const void *palette)
+{
+    if (gBorderFirst >= 0 && id >= gBorderFirst && id < gBorderFirst + gBorderCount) {
+        gBorderStone[id - gBorderFirst + 1] = (const unsigned char *)image;
+        gBorderStone[0] = (const unsigned char *)image;
+        gBorderPalette = (const unsigned char *)palette;
+    }
+    return true;
+}
+
+// 0x18C11FAC: a tile with light bit 7 (a border) has its owner's stone,
+// through 0x18C7674C (0x18C1E790 in software: the image at its offset,
+// lit). Its offset is rounded from the image's times the zoom factor and
+// taken from the 16.16 place as it is, so a stone sits on its tile's point;
+// the scaled drawer starts one row up (its first row is y - 1). The
+// header's flags are not looked at.
+static inline void DrawBorderStone(int index, int light, int x, int top)
+{
+    if (light <= 0x3B || gOwnerCallback == NULL || gBorderPalette == NULL)
+        return;
+    unsigned int owner = (unsigned int)gOwnerCallback(index);
+    if (owner > kBorderStones || gBorderStone[owner] == NULL)
+        return;
+    const unsigned char *image = gBorderStone[owner];
+    int width = S4ReadLE16(image), height = S4ReadLE16(image + 2);
+    int left = (x - (int)nearbyintf((float)S4ReadLE16(image + 4) * gZoom)) >> 16;
+    int top2 = ((top - (int)nearbyintf((float)S4ReadLE16(image + 6) * gZoom)) >> 16) - 1;
+    if (left > gWidth || top2 > gHeight || left + width < 0 || top2 + height < 0)
+        return;
+    DrawRuns(image + 12, width, height, left, top2, ShadeFile(gBorderPalette, light), false);
+}
+
 bool ObjectsOn()
 {
     return gObject != NULL && gMoving != NULL && gFixed != NULL;
@@ -576,6 +629,7 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
     g555 = rgb555;
     BuildPlayers(rgb555);
     BuildTileHeights(v.triangleF);
+    gZoom = (float)v.triangle * 6.35782896551973e-07f;
     for (int i = 0; i < kPaletteCache; ++i)
         gPaletteCache[i].light = -1;
 
@@ -604,6 +658,9 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                 continue;
             int index = r * size + tx;
             const T_GFX_MAP_ELEMENT &tile = v.map[index];
+            if ((tile.light & 0x80) != 0)
+                DrawBorderStone(index, (int)LandscapeObjectLight(fog, tile.light), x,
+                                y - gTileHeight[tile.height]);
             if (gFixed[index] == 0 && gMoving[index] == 0)
                 continue;
             int light = (int)LandscapeObjectLight(fog, tile.light);

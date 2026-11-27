@@ -1,0 +1,18 @@
+# Phase 5: the minimap click (0x004C6690): Tutorial 5, "Weiter!" once (the GUI's
+# input on), then a left click on two minimap points moves the camera there;
+# the shots compare with s4ref's ref-shot-minimap.txt (mm-1.png, mm-2.png).
+timeout 300
+wait 3000
+click 630 149
+wait 2000
+click 630 248
+tick 350
+click 232 577
+tick 400
+click 95 60
+tick 430
+shot m5-minimap-1.bmp
+click 85 110
+tick 460
+shot m5-minimap-2.bmp
+quit

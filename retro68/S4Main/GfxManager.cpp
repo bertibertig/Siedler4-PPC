@@ -534,6 +534,31 @@ void CGfxManager::GetBuildingImage(SGfxObjectInfo *info, int tribe, unsigned int
 extern CGfxManager *g_pGfxManager;
 
 // The add-on's own textures (+0xCA6, file 0x29) are not used yet.
+// 0x00587400. The waves' jobs in the order of SetIndexWave1-16 (0x208
+// twice, as the original).
+void CGfxManager::LoadLandscapeObjects()
+{
+    static const unsigned int kWaves[16] = {0x20D, 0x20C, 0x211, 0x210, 0x20F, 0x20E, 0x212, 0x213,
+                                            0x214, 0x205, 0x206, 0x207, 0x208, 0x208, 0x20A, 0x20B};
+    const int file = 5;
+    int first = 0x1000;
+
+    if (g_pGfxEngine == NULL || !Ready(file))
+        return;
+
+    for (int i = 0; i < 16; ++i)
+        first += (int)GetJobFrameCount(file, kWaves[i], 0);
+    int count = (int)GetJobFrameCount(file, 0x215, 0);
+    if (count != 8)
+        BBSupportTracePrintF(2, "GfxManager.cpp: Number of boundary stones != 8 !!!!");
+    g_pGfxEngine->SetIndexBorderstone(first, count);
+    for (int i = 0; i < count; ++i) {
+        SGfxGuiImage image;
+        GetObjectImage(&image, 0x215, (unsigned int)i, 1);
+        g_pGfxEngine->PutLandscapeObject(first + i, image.image, image.palette);
+    }
+}
+
 void *CGfxManager::ReloadLandscape(int request, bool high, bool rgb555)
 {
     CGfxManager *manager = g_pGfxManager;
@@ -542,6 +567,8 @@ void *CGfxManager::ReloadLandscape(int request, bool high, bool rgb555)
         return NULL;
     manager->m_b565 = !rgb555;
     manager->m_bHighTextures = high;
+    if (manager->Ready(5))
+        manager->LoadLandscapeObjects();
     if (request == 1) {
         if (!manager->EnableGfxFile(2, 10, true))
             BBSupportTracePrintF(3, "GfxManager.cpp: landscape textures (Gfx file 2) not loaded");

@@ -2885,3 +2885,45 @@ and CStateGame::Update (0x004C54A0).
   every third event (counter 0x0066197C, flag 0x00A30E2E).
 - The 13 frames of effect 0x39 are all 35x87 with offset (19, 68); the arrow bobs inside
   the picture, so a shot differs from s4ref by up to ~25 px vertically with the frame.
+
+## The minimap click and the border stones (2026-11-27)
+
+- 0x004C6690: a screen point is on the minimap when row = y - 8 is 0-160 and column =
+  (x - 15) - (160 - row) / 2 is 0-160 (the rhombus leans right upwards).
+- Left button down on it (0x004C75F0 event 7, 0x004C7D64): +0xAC set, the camera
+  x = tri * column * width / 160 and y = tri * row * width / 160 (unsigned, tri the
+  triangle size's integer part, width +0x28), then x -= y / 2, y /= 2, 0x004CA8C0; the map
+  takes no click (+0xA8 cleared). Moving with the button held only tests the point again.
+- Right button down on it (event 9, 0x004C84B6): the tile (column * width * tri / 160 /
+  tri, the same for the row; both 0 unless both are above 0) as event 0x1E0 through
+  0x004C65C0, as a right click on the map.
+- Border stones: GfxManager 0x00587400 gives GfxEngine the landscape objects of file 5:
+  the waves' first ids (SetIndexWave1-16, jobs 0x20D, 0x20C, 0x211, 0x210, 0x20F, 0x20E,
+  0x212-0x214, 0x205-0x208, 0x208 again, 0x20A, 0x20B, from id 0x1000) and the eight
+  border stones (job 0x215, "Number of boundary stones != 8" otherwise) after them;
+  SetIndexBorderstone (0x18C07080) keeps the first id and the count, PutLandscapeObject
+  (0x18C070A0) the images (0x18C66470, by owner 1-8; owner 0 the last one put) and the
+  palette (0x18C66540). The original does it in the reload callback 0x00587BE0 when file 5
+  is loaded; the port's game files come later (EnableGameFiles), so the port calls it
+  after LoadMapObjects as well.
+- The object pass (0x18C11FAC): a tile with light bit 7 and a light above 0x3B gets the
+  stone of the owner callback's value (0x18C76768, the minimap's) through 0x18C7674C
+  (software 0x18C1E790; a flag 0x40 of 0x18C38FCC would skip tiles of type 8 and less, S4_Main
+  never sets it). The drawer subtracts round(offset * zoom) from the 16.16 place without
+  shifting it, so the image's offset (6, 8) is lost: the stone sits on the tile's point,
+  its first row at y - 1. Host and s4ref: the stones on the same tiles and pixels relative
+  to the picture.
+- The port's landscape and objects are one pixel right of s4ref's in both the minimap shot
+  and the key-scrolled T5 marker shot (polish).
+
+## The zoom (2026-11-27)
+
+- Tutorial.SetZoom sends event 0x12; CStateGame (0x004C7C0E): the new triangle size
+  0xE0000 - ftol(level * -38010.88) (level 17 = 0x17DC28, the port's size; 15 = 22.7 px,
+  40 = 43.7 px), the camera's +0x34/+0x38 scaled by new / old, then 0x004CA8C0.
+- GfxEngine SetTriangleSize (0x18C05160) sets the zoom factor 0x18C39060 = size *
+  6.3578e-7 and 0x18C3A028 = size / 24; the software object drawers (0x18C160BC,
+  0x18C1D082, 0x18C17B41, 0x18C198FA-0x18C2256B, ...) scale each sprite by it (s4ref's T5
+  win scene at 40 shows every sprite enlarged, pixel by pixel). The port draws sprites
+  1:1 only, so zooming the landscape alone would look worse than not zooming: deferred
+  to the polish phase. The tutorials call 17 (no change) except T3 (15) and T5's end (40).

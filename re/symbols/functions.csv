@@ -4033,7 +4033,7 @@ S4_Main.exe,0x004C6430,,?class:CStateGame..Main/States/StateGameII.cpp,unknown,g
 S4_Main.exe,0x004C64B0,SetupGfxLayers,Main/States/StateGame.cpp,reconstructed,(in CStateGame) partial
 S4_Main.exe,0x004C6530,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C65C0,,Main/States/StateGameII.cpp,unknown,callers
-S4_Main.exe,0x004C6690,,Main/States/StateGameII.cpp,unknown,callers
+S4_Main.exe,0x004C6690,MiniMapPoint,Main/States/StateGame.cpp,reconstructed,name inferred
 S4_Main.exe,0x004C66F0,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C6CE0,,Main/States/StateGameII.cpp,unknown,callers
 S4_Main.exe,0x004C6F10,InitGameGui,Main/States/StateGame.cpp,reconstructed,(GUI engine part)
@@ -4047,7 +4047,7 @@ S4_Main.exe,0x004C7580,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C7590,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75C0,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004C75D0,,Main/States/StateGameII.cpp,unknown,range
-S4_Main.exe,0x004C75F0,CStateGame::OnEvent,Main/States/StateGame.cpp,partial,camera; selection; GUI input +0x1F (events 7-10); 0x12 zoom stand-in; 0x13 SetScreenPos; F12 (0x004C91BF); Numpad 1-6 speed 0x00652250 (0x004C940E); cheats +0xDA not ported
+S4_Main.exe,0x004C75F0,CStateGame::OnEvent,Main/States/StateGame.cpp,partial,camera; selection; minimap clicks; GUI input +0x1F (events 7-10); 0x12 zoom stand-in; 0x13 SetScreenPos; F12 (0x004C91BF); Numpad 1-6 speed 0x00652250 (0x004C940E); cheats +0xDA not ported
 S4_Main.exe,0x004CA690,,Main/States/StateGameII.cpp,unknown,range
 S4_Main.exe,0x004CA6C0,,Main/States/StateGameII.cpp,unknown,calls
 S4_Main.exe,0x004CA7C0,,Main/States/StateGameII.cpp,unknown,calls
@@ -7244,7 +7244,7 @@ S4_Main.exe,0x00586FA0,CGfxManager::MapFile,GfxManager.cpp,reconstructed,path
 S4_Main.exe,0x00587362,Catch@00587362,,library,region
 S4_Main.exe,0x0058737A,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005873B0,CGfxManager::PutIcons,GfxManager.cpp,reconstructed,name inferred
-S4_Main.exe,0x00587400,,GfxManager.cpp,unknown,trace
+S4_Main.exe,0x00587400,CGfxManager::LoadLandscapeObjects,GfxManager.cpp,partial,name inferred; border stones only (waves: ids counted, not put)
 S4_Main.exe,0x00587BE0,CGfxManager::ReloadLandscape,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00587D60,,GfxManager.cpp,unknown,calls
 S4_Main.exe,0x00587EA0,CGfxManager::DisableGfxFile (thunk),GfxManager.cpp,reconstructed,calls 0x00585C80
@@ -12169,8 +12169,8 @@ GfxEngine.dll,0x18C07000,SetIndexWave15,?start..end,unknown,gap
 GfxEngine.dll,0x18C07020,SetIndexWave16,?start..end,unknown,gap
 GfxEngine.dll,0x18C07040,SetIndexWave17,?start..end,unknown,gap
 GfxEngine.dll,0x18C07060,SetIndexWave18,?start..end,unknown,gap
-GfxEngine.dll,0x18C07080,SetIndexBorderstone,?start..end,unknown,gap
-GfxEngine.dll,0x18C070A0,PutLandscapeObject,?start..end,unknown,gap
+GfxEngine.dll,0x18C07080,SetIndexBorderstone,Engines/GfxEngine/Objects.cpp,reconstructed,
+GfxEngine.dll,0x18C070A0,PutLandscapeObject,Engines/GfxEngine/Objects.cpp,partial,border stones only
 GfxEngine.dll,0x18C07380,EnableVideoMode,?start..end,unknown,gap
 GfxEngine.dll,0x18C07500,BeginWriteToVideoSurface,?start..end,unknown,gap
 GfxEngine.dll,0x18C07520,EndWriteToVideoSurface,?start..end,unknown,gap
@@ -12270,7 +12270,7 @@ GfxEngine.dll,0x18C160A0,DrawSettler,Engines/GfxEngine/Objects.cpp,partial,no ic
 GfxEngine.dll,0x18C16B70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C17350,DrawBuilding,Engines/GfxEngine/Objects.cpp,partial,"finished buildings; no sites, no later list"
 GfxEngine.dll,0x18C1D060,DrawObject,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
-GfxEngine.dll,0x18C1E790,,?start..end,unknown,gap
+GfxEngine.dll,0x18C1E790,DrawBorderStone,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred; software, zoom 1
 GfxEngine.dll,0x18C1EF70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22550,,Objects.cpp,reconstructed,"icon drawer (port: DrawImage, unlit palette)"
 GfxEngine.dll,0x18C22D10,BuildPlayerColours,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred

@@ -141,8 +141,8 @@ Stand 2026-11-27, Details in `docs/todo.md` (Block „Tutorial play-through“):
 
 - Nur Einzelspieler. Die Tutorials 1–5 sind spielbar, T6–T12, Kampagnen und freie Spiele
   sind unvollständig (fehlende Lua-Funktionen, KI-Gegner fehlen, Kampf nur teilweise).
-- Der Zoom des Tutorials (Tutorial.SetZoom) fehlt noch (kommt als Nächstes). Ein Klick auf
-  die Minimap bewegt die Kamera nicht.
+- Der Zoom fehlt (Tutorial 3 zoomt leicht heraus, die Siegszene von Tutorial 5 heran);
+  kommt in der Polish-Phase.
 - Bei einigen Tutorial-Markierungen lehnt der Port den Bauplatz ab (T1 Steinmetz, T3
   Bäckerei, T4 Gold-/Steinmine und Eisenschmelze): ein Feld daneben bauen.
 - Esc im Spiel fragt nicht nach, sondern geht gleich ins Hauptmenü.
@@ -173,6 +173,8 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Landschaft scrollen (Maus am Rand / Pfeiltasten), Musik des Volkes (m4.1, m4.3)
 - [ ] Nebel des Krieges, Gebiete/Grenzen (m4.3, m4.4)
 - [ ] F12 überspringt eine Minute, Numpad 1–6 ändern das Tempo (`e13c3dd`)
+- [ ] Minimap: Linksklick setzt die Kamera dorthin, Rechtsklick schickt die ausgewählten Siedler/Soldaten dorthin (noch nicht committet)
+- [ ] Grenzsteine in Spielerfarbe an der Gebietsgrenze, wandern mit, wenn ein Turm Land einnimmt (noch nicht committet)
 - [ ] Baumenü: Seiten, Gebäude wählen, Bauplatzmarkierungen, Platzieren, Rechtsklick bricht ab (`691af60`, `6b2bc7a`)
 - [ ] Baustelle: Planierer, Träger bringen Bretter/Steine, Bauarbeiter bauen (m5.12 `5055555`)
 - [ ] Gebäudefenster eines Turms, Abriss mit Bombe und Rückfrage (`db44e5f`)

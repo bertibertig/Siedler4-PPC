@@ -102,8 +102,15 @@ Where it stands (last published: m5.12, tag and release m5.12):
   host and QEMU equal to s4ref's `t5-mark1.png` (`m5-shot-t5-markers.txt`); findings
   "The effects and the tutorial's arrows". PowerBook (software renderer): the same
   script result=pass, both arrows drawn.
-- **Next**: the zoom (Tutorial.SetZoom) and the minimap click. After that the rest of "Tutorials 1-12
-  through" (below, 0.).
+- The minimap click and the border stones (2026-11-27): left click on the minimap moves the
+  camera (0x004C7D64), right click sends the selection there (0x004C84B6, event 0x1E0);
+  the border stones (light bit 7, the owner's stone of file 5 job 0x215 through
+  SetIndexBorderstone/PutLandscapeObject, drawn in the object pass 0x18C11FAC). Host equal
+  to s4ref (`m5-shot-minimap.txt` / `ref-shot-minimap.txt`: the same camera, the stones on
+  the same tiles); findings "The minimap click and the border stones".
+- The zoom (Tutorial.SetZoom) is deferred to the polish phase (findings "The zoom"): the
+  tutorials use 17 (the port's view) except T3 (15) and T5's win scene (40).
+- **Next**: the rest of "Tutorials 1-12 through" (below, 0.).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -197,7 +204,7 @@ Next, in this order:
    refresh after a change (the panel 0x00A32A28's refresh, event 0x25C), the hover
    counters of pages 1-4, the tooltips, the sector button, the player flag 0x007D19DC,
    s4ref's 0 counts on Tutorial 5's page 4 (the port counts the map's buildings),
-   the marker dialog's tooltips (0x0056DA60), the zoom (Tutorial.SetZoom 17).
+   the marker dialog's tooltips (0x0056DA60).
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).
@@ -375,8 +382,7 @@ takes (menus -> game start -> playing -> saving).
       eco sectors (0x00520270-0x00520B30, AStarTiling), a building that
       loses its ground (0x00425D50), a building taken by an enemy
       (0x00432430's other branch), the building's own tiles
-      (0x0041F570), the border stones in the landscape (GfxEngine
-      objects, light bit 7). s4ref's free game shows no border on the
+      (0x0041F570). The border stones are drawn (2026-11-27). s4ref's free game shows no border on the
       right edge of player 1's land (x 75), the port does [polish].
 - [ ] Building roles other than military, castle and eye catcher
       (0x00424AF0 kinds 1-9, 0xB-0xE, 0x10-0x12, 0x14, 0x15) draw as eye
@@ -635,8 +641,7 @@ against s4ref before changing):
       not the other kinds (0x00650070's handlers, kind 0xB following another effect),
       their sounds (0x004F35F0), the save game chunk (0x004A33B0/0x004A34A0), the world
       position of moving effects (the port draws an effect at its tile).
-- [ ] The minimap does not move the
-      camera on a click (the autotests use the new `camera X Y` command), the build
+- [ ] The build
       page's counters stay 0 (the labels' refresh), Tutorial.SetZoom does nothing.
 - [ ] Priests (CPriestRole): walking and the order to go are in (2026-11-09, T2); not
       the spells (+0x3C, 0x004B6D30, 0x004B6E50), ships (0x00452E80, goal 0x18), the

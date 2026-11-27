@@ -210,6 +210,11 @@ public:
     // palette of all), asked per tile through the callbacks while on.
     void SetIconCallbacks(GfxIconRowCallback row, GfxIconCallback icon);  // 0x18C06D00
     void SetEffectSystemInterfacePtr(IGfxEffects *effects);               // 0x18C22F20
+    // The landscape objects (Objects.cpp): the border stones are the ids
+    // first..first+count-1 (one per player, 8), put image by image with
+    // PutLandscapeObject; the waves' ids (SetIndexWave1-16) not yet.
+    void SetIndexBorderstone(int first, int count);                  // 0x18C07080
+    bool PutLandscapeObject(int id, const void *image, const void *palette);  // 0x18C070A0
     void EnableIconLayer(bool on);                                   // 0x18C06D20
     bool PutAccessoryIcon(int index, const void *image, const void *palette);  // 0x18C06DE0
     // 0x18C076E0: the object is copied (NULL: none).

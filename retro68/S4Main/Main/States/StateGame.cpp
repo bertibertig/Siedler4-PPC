@@ -178,6 +178,23 @@ void CentreCamera(SCamera &camera, int x, int y)
 
 }  // namespace
 
+// 0x004C6690: the screen point (x, y) on the minimap, a rhombus of
+// 160x160 at (15, 8) whose rows lean right by half a pixel per row
+// upwards; (mx, my) the point in its square.
+bool MiniMapPoint(int x, int y, int &mx, int &my)
+{
+    int row = y - 8;
+
+    if (row > 0xA0)
+        return false;
+    int column = (x - 0xF) - (0xA0 - row) / 2;
+    if (column > 0xA0 || column < 0 || row < 0)
+        return false;
+    mx = column;
+    my = row;
+    return true;
+}
+
 // 0x004CA970
 void CameraTile(int &x, int &y)
 {
@@ -573,6 +590,7 @@ private:
     bool m_bLeftDown;                  // +0xA8
     bool m_bRightDown;                 // +0xA9
     bool m_bDragging;                  // +0xAA: the right button scrolls
+    bool m_bMiniMap;                   // +0xAC: the left button went down on the minimap
     int m_nRightX, m_nRightY;          // +0x98, +0x9C: where the right button went down
     int m_nLeftX, m_nLeftY;            // where the left button went down
     int m_nCentreX, m_nCentreY;        // +0xA0, +0xA4: the pointer's place while scrolling
@@ -664,7 +682,7 @@ void LoadMapObjects(const std::string &path)
 }
 
 CStateGame::CStateGame()
-    : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_nRightX(0),
+    : m_bRunning(false), m_bLeftDown(false), m_bRightDown(false), m_bDragging(false), m_bMiniMap(false), m_nRightX(0),
       m_nRightY(0), m_nLeftX(0), m_nLeftY(0), m_nCentreX(0), m_nCentreY(0), m_nEdgeX(0), m_nEdgeY(0),
       m_nNextTick(0), m_nRenderTime(0), m_nRendered(0), m_bSkipMinute(false), m_bStarted(false), m_bTicksStopped(false),
       m_bGuiInput(true), m_bDrawn(false), m_bCheats(false), m_bGameOver(false), m_nWinner(0), m_bLeave(false)
@@ -701,6 +719,10 @@ CStateGame::CStateGame()
         g_pGfxManager->PutIcons();
     g_pGfxEngine->SetIconCallbacks(InputIconRow, InputIcon);
     LoadMapObjects(g_pGameSettings->m_mapPath);
+    // Port: the border stones (0x00587400); the original hands them over
+    // in the reload callback, the port's game Gfx files (EnableGameFiles in
+    // LoadMapObjects) are only there from now on.
+    g_pGfxManager->LoadLandscapeObjects();
     // 0x00522500 (the tiling's start): the fog on the landscape.
     g_pFogging = new CFogging;
     g_pFogging->Init(gLandscape, gLandscapeSize);
@@ -1041,6 +1063,23 @@ void CStateGame::EnableGuiInput(bool enable)
 
 void CStateGame::OnLeftDown(int x, int y)
 {
+    int mx, my;
+
+    // 0x004C7D64: on the minimap the camera goes to the point (the
+    // middle of the screen on that place), the map takes no click.
+    if (!m_bTicksStopped && !m_bRightDown && MiniMapPoint(x, y, mx, my)) {
+        int triangle = gCamera.triangle >> 16;
+
+        EnableGuiInput(false);
+        m_bMiniMap = true;
+        gCamera.x = (int)((unsigned int)(triangle * mx * gCamera.mapWidth) / 0xA0);
+        gCamera.y = (int)((unsigned int)(triangle * my * gCamera.mapWidth) / 0xA0);
+        gCamera.x -= gCamera.y / 2;
+        gCamera.y /= 2;
+        ApplyCamera(gCamera);
+        m_bLeftDown = false;
+        return;
+    }
     // The GUI takes no input while a button is held on the map; a menu
     // that left it off (the tutorials' list) is undone by the first click
     // on the map, which the GUI does not see.
@@ -1059,6 +1098,7 @@ void CStateGame::OnLeftUp(int x, int y)
 {
     if (!m_bTicksStopped)
         EnableGuiInput(true);
+    m_bMiniMap = false;
     if (!m_bLeftDown)
         return;
     m_bLeftDown = false;
@@ -1078,9 +1118,26 @@ void CStateGame::OnLeftUp(int x, int y)
     InputSelectBox(m_nLeftX, m_nLeftY, x, y, false);
 }
 
-// Event 9. Not yet: the minimap (0x004C6690), both buttons (zoom).
+// Event 9: on the minimap (0x004C84B6) the selection goes to that tile
+// (event 0x1E0, as a right click on the map). Not yet: both buttons (zoom).
 void CStateGame::OnRightDown(int x, int y)
 {
+    int mx, my;
+
+    if (!m_bTicksStopped && MiniMapPoint(x, y, mx, my)) {
+        int triangle = gCamera.triangle >> 16, width = triangle * gCamera.mapWidth;
+        int tileX = (int)((unsigned int)(mx * width) / 0xA0) / triangle;
+        int tileY = (int)((unsigned int)(my * width) / 0xA0) / triangle;
+
+        if (tileX <= 0 || tileY <= 0)
+            tileX = tileY = 0;
+        // State 4: event 0x1E0 ends the placement (handler 1).
+        if (InputState() == 4)
+            InputCancel();
+        else
+            InputSendSelection((unsigned int)tileY << 16 | (unsigned int)tileX, 0);
+        return;
+    }
     if (!m_bTicksStopped)
         EnableGuiInput(false);
     m_bRightDown = true;

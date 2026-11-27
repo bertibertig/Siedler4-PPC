@@ -22,6 +22,9 @@
 #include "GfxEngine/Landscape.h"
 #include "X87.h"
 
+// 0x18C76768, also read by the object pass's border stones (Objects.cpp).
+GfxOwnerIdCallback gOwnerCallback;
+
 namespace {
 
 enum { kSide = 160, kWidth = 240, kHeight = 160 };
@@ -45,7 +48,6 @@ float gSampleStep;                     // 0x18C39F98: samples per map tile
 int gFrameWidth, gFrameHeight;         // 0x18C39FA4 / 0x18C39FA8
 int gPhaseX, gPhaseY;                  // 0x18C737D4 / 0x18C737D8: 0..7
 GfxMiniMapColorCallback gColourCallback;  // 0x18C737DC
-GfxOwnerIdCallback gOwnerCallback;     // 0x18C76768
 // Per sample [column * 162 + row]: the visits its colour still holds
 // (0xFF: drawn by the full pass) and the tiles it covers.
 unsigned char gHold[162 * 162];        // 0x18C6D150
