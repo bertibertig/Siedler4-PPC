@@ -6,7 +6,7 @@
         "--with",
         "mcp<2",
         "--from",
-        "git+https://github.com/matthewdeaves/classic-mac-hardware-mcp",
+        "${HOME}/.local/share/classic-mac-hardware-mcp",
         "classic-mac-hardware-mcp"
       ],
       "env": {

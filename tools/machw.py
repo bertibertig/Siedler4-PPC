@@ -27,9 +27,13 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MCP_COMMAND = ["uvx", "--with", "mcp<2", "--from",
-               "git+https://github.com/matthewdeaves/classic-mac-hardware-mcp",
-               "classic-mac-hardware-mcp"]
+# The upstream repository (github.com/matthewdeaves/classic-mac-hardware-mcp) is gone
+# (2026-11-27); a copy of its last version (4a5c9a2) lives in MACHW_MCP_FROM.
+MCP_SOURCE = os.environ.get("MACHW_MCP_FROM", os.path.expanduser(
+    "~/.local/share/classic-mac-hardware-mcp"))
+if not os.path.isdir(MCP_SOURCE):
+    MCP_SOURCE = "git+https://github.com/matthewdeaves/classic-mac-hardware-mcp"
+MCP_COMMAND = ["uvx", "--with", "mcp<2", "--from", MCP_SOURCE, "classic-mac-hardware-mcp"]
 REMOTE_OUTPUTS = ["/S4PPC-Debug.log", "/S4AUTOTEST.log", "/S4PROF.csv", "/S4TRACE.txt"]
 
 

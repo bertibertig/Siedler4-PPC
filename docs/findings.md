@@ -2913,6 +2913,9 @@ and CStateGame::Update (0x004C54A0).
   shifting it, so the image's offset (6, 8) is lost: the stone sits on the tile's point,
   its first row at y - 1. Host and s4ref: the stones on the same tiles and pixels relative
   to the picture.
+- `tools/machw.py` and `.mcp.json` start the classic-mac-hardware MCP from a local copy
+  (`~/.local/share/classic-mac-hardware-mcp`, its last version 4a5c9a2, or `MACHW_MCP_FROM`):
+  the upstream GitHub repository is gone (2026-11-27, "Repository not found").
 - The port's landscape and objects are one pixel right of s4ref's in both the minimap shot
   and the key-scrolled T5 marker shot (polish).
 

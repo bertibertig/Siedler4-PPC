@@ -107,7 +107,8 @@ Where it stands (last published: m5.12, tag and release m5.12):
   the border stones (light bit 7, the owner's stone of file 5 job 0x215 through
   SetIndexBorderstone/PutLandscapeObject, drawn in the object pass 0x18C11FAC). Host equal
   to s4ref (`m5-shot-minimap.txt` / `ref-shot-minimap.txt`: the same camera, the stones on
-  the same tiles); findings "The minimap click and the border stones".
+  the same tiles); findings "The minimap click and the border stones". PowerBook (software,
+  2026-11-27): the same script result=pass, 99.98 %/97.7 % equal to the host; milestone m5.14.
 - The zoom (Tutorial.SetZoom) is deferred to the polish phase (findings "The zoom"): the
   tutorials use 17 (the port's view) except T3 (15) and T5's win scene (40).
 - **Next**: the rest of "Tutorials 1-12 through" (below, 0.).
