@@ -186,7 +186,7 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Tutorial 3 (Nahrung: Jäger, Bauernhof, Mühle, Bäckerei, Schlachter, Wasser) bis zum Ende (`dc82020`)
 - [ ] Tutorial 4 (Geologen, Minen, Schmelzen, Schmiede) bis zum Ende (`dc82020`)
 - [ ] Tutorial 5 (Militär: Türme, Soldat zieht ein, Abriss, Pioniere, Aussichtsturm, Augenschmaus) bis zum Sieg (`36aff39`, `b5956a9`)
-- [ ] Im Tutorial: der rote Pfeil wippt über dem Bauplatz, der gelbe Pfeil zeigt im Menü auf den nächsten Knopf und verschwindet nach dem Schritt (noch nicht committet)
+- [ ] Im Tutorial: der rote Pfeil wippt über dem Bauplatz, der gelbe Pfeil zeigt im Menü auf den nächsten Knopf und verschwindet nach dem Schritt (`04ca51c`)
 - [ ] Im Tutorial: Tiere laufen, fliehen vor Soldaten; Holzfäller fällt, Förster pflanzt, Bauern säen/ernten (m5.3, m5.10)
 
 ### Playtest-Werkzeuge
