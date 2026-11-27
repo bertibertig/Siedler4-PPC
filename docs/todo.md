@@ -100,7 +100,8 @@ Where it stands (last published: m5.12, tag and release m5.12):
   `IGfxEffects` in the object pass) and the yellow GUI marker `Tutorial.SetMarker`
   (dialog 0x39, event 0x26E, bobbing on timer 0x15) with ClearMarker/DeleteWorldCursor;
   host and QEMU equal to s4ref's `t5-mark1.png` (`m5-shot-t5-markers.txt`); findings
-  "The effects and the tutorial's arrows". Not on the PowerBook yet.
+  "The effects and the tutorial's arrows". PowerBook (software renderer): the same
+  script result=pass, both arrows drawn.
 - **Next**: the zoom (Tutorial.SetZoom) and the minimap click. After that the rest of "Tutorials 1-12
   through" (below, 0.).
 
