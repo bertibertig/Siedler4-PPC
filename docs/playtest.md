@@ -190,7 +190,7 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 
 ### Playtest-Werkzeuge
 
-- [ ] `tools/playtest.sh` baut, bootet die VM, das Spiel startet von selbst; nach „Ausschalten“ liegt die Session mit Log, `S4INPUT.txt` und Saves in `.playtest/` (noch nicht committet)
-- [ ] `tools/playtest.sh shot <name>` während des Spiels legt ein PNG in `shots/` (noch nicht committet)
-- [ ] `tools/playtest.sh report --dry-run` zeigt die ausgefüllte Vorlage (noch nicht committet)
-- [ ] Ein Spielstand aus einem Playtest ist beim nächsten Playtest noch da (noch nicht committet)
+- [ ] `tools/playtest.sh` baut, bootet die VM, das Spiel startet von selbst; nach „Ausschalten“ liegt die Session mit Log, `S4INPUT.txt` und Saves in `.playtest/` (`48a21ce`)
+- [ ] `tools/playtest.sh shot <name>` während des Spiels legt ein PNG in `shots/` (`48a21ce`)
+- [ ] `tools/playtest.sh report --dry-run` zeigt die ausgefüllte Vorlage (`48a21ce`)
+- [ ] Ein Spielstand aus einem Playtest ist beim nächsten Playtest noch da (`48a21ce`)
