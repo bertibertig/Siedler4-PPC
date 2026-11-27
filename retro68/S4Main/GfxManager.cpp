@@ -326,6 +326,31 @@ void CGfxManager::GetAnimalImage(SGfxGuiImage *out, unsigned int job, int direct
     out->palette = JobPalette(file, job);
 }
 
+// 0x00586810. Port: no 4444 palettes (IGfxEngine::Use4444Palettes is
+// false for the 16-bit software renderer).
+unsigned int CGfxManager::GetEffectFrameCount(unsigned int type)
+{
+    return type < 100 ? GetJobFrameCount(6, type, 0) : GetJobFrameCount(0x25, type - 100, 0);
+}
+
+// 0x00586770: the frame count is taken for types below 0x56 (file 6) or
+// 0x74 (file 0x25), else for type 0.
+void CGfxManager::GetEffectImage(SGfxGuiImage *out, unsigned int type, int direction, unsigned int frame)
+{
+    int file = type < 100 ? 6 : 0x25;
+    unsigned int job = type < 100 ? type : type - 100;
+    unsigned int count = GetEffectFrameCount(type < (type < 100 ? 0x56u : 0x74u) ? type : 0);
+
+    out->image = NULL;
+    out->palette = NULL;
+    if (!Ready(file))
+        return;
+    if (frame >= count)
+        frame = 0;
+    out->image = Image(file, DirectionEntry(file, job, (unsigned int)direction), frame);
+    out->palette = JobPalette(file, job);
+}
+
 unsigned int CGfxManager::GetJobFrameCount(int file, unsigned int job, unsigned int direction)
 {
     if (file == m_nGuiFile || file < 0 || file >= kFiles)

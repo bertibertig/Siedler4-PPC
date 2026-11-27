@@ -14,8 +14,13 @@
 #include "Script/GameScriptManager.h"
 #include "StringEngineEx.h"
 #include "Main/GameState.h"
+#include "Effects.h"
+#include "MapObjects/MapObjectMgr.h"
 #include "Pathing/Fogging.h"
 #include "GfxEngine/GfxEngine.h"
+
+// The world cursor's effect (the object 0x004BC880 works on, its +8).
+unsigned int g_nWorldCursor;
 
 namespace {
 
@@ -156,30 +161,53 @@ void SetScreenPos()
     }
 }
 
-// 0x00486C10: Tutorial.SetMarker(x, y): an event to the GUI (the marker on
-// the map). Port: logged only, no marker drawn yet.
+// 0x00486C10: Tutorial.SetMarker(x, y): the yellow arrow at screen
+// position (x, y), event 0x26E (wParam x << 16 | y, lParam 1) to the GUI
+// manager (GameGuiOnEvent).
 void SetMarker()
 {
-    S4Log("unported: Tutorial.SetMarker %d %d not drawn (0x00486C10)", ScriptArgInt(1), ScriptArgInt(2));
+    unsigned int x = (unsigned int)ScriptArgInt(1) & 0xFFFF, y = (unsigned int)ScriptArgInt(2) & 0xFFFF;
+
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(0x26E, x << 16 | y, 1, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
 }
 
-// 0x00486D00: Tutorial.ClearMarker(): event 0x26E (0x10001) to the GUI.
-// Port: no marker is drawn yet.
+// 0x00486D00: Tutorial.ClearMarker(): event 0x26E (wParam 0x10001,
+// lParam 0): the arrow away.
 void ClearMarker()
 {
+    if (g_pEventEngine != NULL) {
+        CEvn_Event event(0x26E, 0x10001, 0, 0);
+
+        g_pEventEngine->SendAMessage(event);
+    }
 }
 
-// 0x00487310: Tutorial.DeleteWorldCursor(): 0x004BC8C0. Port: no world
-// cursor yet (SetWorldCursor).
+// 0x00487310: Tutorial.DeleteWorldCursor(): 0x004BC8C0, the cursor's
+// effect away.
 void DeleteWorldCursor()
 {
+    if (g_nWorldCursor != 0 && g_pEffects != NULL)
+        g_pEffects->Remove(g_nWorldCursor);
+    g_nWorldCursor = 0;
 }
 
-// 0x00487290: Tutorial.SetWorldCursor(x, y), inside the map: 0x004BC880.
-// Port: logged only.
+// 0x00487290: Tutorial.SetWorldCursor(x, y), inside the map: 0x004BC880,
+// the red arrow over the tile (the effect objects' type 0x39, Gfx file
+// 6), the last one away first.
 void SetWorldCursor()
 {
-    S4Log("unported: Tutorial.SetWorldCursor %d %d (0x004BC880)", ScriptArgInt(1), ScriptArgInt(2));
+    int x = ScriptArgInt(1), y = ScriptArgInt(2);
+
+    if ((unsigned int)x >= (unsigned int)g_nMapSize || (unsigned int)y >= (unsigned int)g_nMapSize ||
+        g_pEffects == NULL)
+        return;
+    if (g_nWorldCursor != 0)
+        g_pEffects->Remove(g_nWorldCursor);
+    g_nWorldCursor = g_pEffects->AddObjectEffect(0x39, x, y);
 }
 
 // 0x00485FA0: Map.PointIsOnScreen(x, y): 1 when the tile is in the game

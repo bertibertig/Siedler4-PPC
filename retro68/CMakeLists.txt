@@ -90,6 +90,7 @@ set(S4_GAME_SOURCES
     S4Main/Main/GameSettings.cpp
     S4Main/Main/GameStateEventHandle.cpp
     S4Main/GfxManager.cpp
+    S4Main/Effects.cpp
     S4Main/StringEngineEx.cpp
     S4Main/ExtraCD.cpp
     S4Main/Main/States/StateMainMenu.cpp

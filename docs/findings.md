@@ -2859,3 +2859,29 @@ and CStateGame::Update (0x004C54A0).
 - PowerBook (2026-11-09, debug build, the same script): all 30403 ticks seed- and
   line-equal with the reference, ~10 min; the win text and the open eye catcher bar as on
   the host.
+
+## The effects and the tutorial's arrows (2026-11-27)
+
+- `Tutorial.SetWorldCursor` (0x00487290) calls 0x004BC880: the old effect away (CEffects
+  vtable +0x24, 0x004A39E0), then `AddObjectEffect(0x39, x, y)` (+0x28, 0x004A3A50) and
+  the id kept at the tutorial's +8. `DeleteWorldCursor` (0x00487310 -> 0x004BC8C0) removes
+  it. The effect object is the panel 0x00A32A28's +0x24 (CEffects, RTTI IEffects,
+  IGfxEffects, IS4ChunkObject).
+- CEffects: 0x1000 slots of 0x3C bytes at +0x41B0, slot 1 the free list's sentinel (its
+  next at +0x4226 the free head), slot 0 "none"; 64x64 block lists of 16x16 tiles at
+  +0x20B0; a per-type count at +0x441B8. Each kind has a handler in the table 0x00650070;
+  kind 8 (object effect, 0x004A2A90) gives frame (firstFrame + age) % frames of the type's
+  sequence, picture kind 0x80 and mode 0xC0. The pictures are Gfx file 6 (type < 100) or
+  0x25 (type >= 100) through 0x00586770/0x00586810.
+- GfxEngine keeps the IGfxEffects pointer (`SetEffectSystemInterfacePtr` 0x18C22F20, at
+  0x18C7676C). The object pass 0x18C11BB0 calls +0 Begin (the area in tiles), and per row
+  +4 FirstInRow / +8 Next; each effect comes back in the one 0x2D0-byte object info at
+  0x00789968 (+0x2B8/+0x2BC world X/Y as floats, +0x2C0/+0x2C4 the tile, +0x2C8 the kind,
+  +0x2C9 the mode: >= 0xC0 is drawn after all objects, +0x2CA visible).
+- `Tutorial.SetMarker` (0x00486C10) sends event 0x26E with wParam x<<16|y and lParam 1,
+  `ClearMarker` (0x00486D00) wParam 0x10001, lParam 0. The GUI manager's dispatcher
+  0x0055F860 opens dialog 0x39 (callback 0x0056DA60, a yellow arrow) at that place or
+  closes it; on the 100 ms timer event 0x15, 0x0056D9A0 moves it 10 px up-left and back
+  every third event (counter 0x0066197C, flag 0x00A30E2E).
+- The 13 frames of effect 0x39 are all 35x87 with offset (19, 68); the arrow bobs inside
+  the picture, so a shot differs from s4ref by up to ~25 px vertically with the frame.

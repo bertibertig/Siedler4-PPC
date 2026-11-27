@@ -52,11 +52,29 @@ struct SGfxObjectInfo {
     SGfxObjectPart heads[6];           // +0x68
     SGfxObjectPart settlers[0x15];     // +0xC8: settler images (byte header), player colours
     SGfxObjectPart extras[10];         // +0x218
-    unsigned char kind;                // +0x2C8: 1 settler, 8 building, 0x10/0x20 objects
+    // the effects (IGfxEffects, S4_Main.exe's 0x00789968)
+    float effectX, effectY;            // +0x2B8, +0x2BC: the world position (pixels)
+    int effectTileX, effectTileY;      // +0x2C0, +0x2C4: the tile
+    unsigned char kind;                // +0x2C8: 1 settler, 8 building, 0x10/0x20 objects, 0x80 effect
+    unsigned char effectMode;          // +0x2C9: effects >= 0xC0 are drawn after all objects
     unsigned char visible;             // +0x2CA
     unsigned char colour;              // +0x2CB: the player colour
     unsigned char progress;            // +0x2CC: the way to the next tile, 0-255
     unsigned char direction;           // +0x2CD: 0-5 (the tile it comes from), 0xFF none
+};
+
+// The game's effect system as the object pass sees it (IGfxEffects,
+// S4_Main.exe's CEffects at its vtable 0x005D6F74, set by
+// SetEffectSystemInterfacePtr 0x18C22F20). The engine calls Begin once per
+// picture with the visible area, FirstInRow for each map row and Next until
+// it returns NULL; each effect comes as a filled object picture.
+class IGfxEffects {
+public:
+    virtual void Begin(int left, int top, int right, int bottom, int extra) = 0;  // +0x00
+    virtual SGfxObjectInfo *FirstInRow(int row) = 0;                              // +0x04
+    virtual SGfxObjectInfo *Next() = 0;                                           // +0x08
+protected:
+    ~IGfxEffects() {}
 };
 
 // SetObjectLayerAccess's function (__fastcall in the original): an entity
@@ -191,6 +209,7 @@ public:
     // of the objects' format; the palette of the last icon put is the
     // palette of all), asked per tile through the callbacks while on.
     void SetIconCallbacks(GfxIconRowCallback row, GfxIconCallback icon);  // 0x18C06D00
+    void SetEffectSystemInterfacePtr(IGfxEffects *effects);               // 0x18C22F20
     void EnableIconLayer(bool on);                                   // 0x18C06D20
     bool PutAccessoryIcon(int index, const void *image, const void *palette);  // 0x18C06DE0
     // 0x18C076E0: the object is copied (NULL: none).

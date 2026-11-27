@@ -69,6 +69,12 @@ public:
     // 0x005866B0: image frame (0 past the end) of job, direction direction
     // (0-based) of the animals (file 8) and the job's palette.
     void GetAnimalImage(SGfxGuiImage *out, unsigned int job, int direction, unsigned int frame);
+    // 0x00586810: the number of images of effect type (< 100: Gfx file 6,
+    // else type - 100 of file 0x25; 4 and 0x24 with 4444 palettes).
+    unsigned int GetEffectFrameCount(unsigned int type);
+    // 0x00586770: image frame (0 past the end) of effect type, direction
+    // direction, and the type's palette.
+    void GetEffectImage(SGfxGuiImage *out, unsigned int type, int direction, unsigned int frame);
     // 0x00586160: the number of images of job (direction direction) of
     // file; 1 for an empty job.
     unsigned int GetJobFrameCount(int file, unsigned int job, unsigned int direction);

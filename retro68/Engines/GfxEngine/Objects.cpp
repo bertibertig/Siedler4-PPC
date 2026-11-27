@@ -15,7 +15,8 @@
 // images, moving objects of kind 2/4 (carried goods, the per-column
 // queue), animals (0x18C1291D), the waves on water and the border stones
 // (terrain types 1-7 and light bit 7), the particle list (0x18C7676C) and
-// the hardware renderer's drawers.
+// the hardware renderer's drawers. The effects (IGfxEffects): only
+// their place at a tile, not the world position of a moving effect.
 
 #include <string.h>
 
@@ -47,6 +48,17 @@ const unsigned char *gIconPalette;     // 0x18C76758
 SGfxObject gGfxObject = {-1};         // 0x18C3A038
 const unsigned short *gMoving;         // 0x18C39054
 const unsigned short *gFixed;          // 0x18C39058
+IGfxEffects *gEffects;                 // 0x18C7676C
+
+// The effects drawn after all objects (FUN_18C11BB0's local list, at
+// most 0x200): picture, place, light.
+struct SLateEffect {
+    const unsigned char *image, *palette;
+    int x, y, light;
+};
+enum { kLateEffects = 0x200 };
+SLateEffect gLate[kLateEffects];
+int gLateCount;
 
 unsigned short gPlayer[kPlayers][32];  // 0x18C737E0: per player a ramp to its colour
 int gPlayerMode = -1;
@@ -501,6 +513,41 @@ void BuildTileHeights(float triangle)
 
 }  // namespace
 
+// GfxEngine.dll 0x18C22F20
+void IGfxEngine::SetEffectSystemInterfacePtr(IGfxEffects *effects)
+{
+    gEffects = effects;
+}
+
+// FUN_18C11BB0's effects of one row (after its tiles): drawn at once, or
+// kept for the end (effectMode >= 0xC0). Port: the place is the effect's
+// tile on the screen.
+static void RowEffects(const SLandscapeView &v, int r, int fog)
+{
+    for (SGfxObjectInfo *info = gEffects->FirstInRow(r); info != NULL; info = gEffects->Next()) {
+        int tx = info->effectTileX, sx, sy;
+
+        if (tx < 0 || tx >= v.size || info->effectTileY != r)
+            continue;
+        int light = (int)LandscapeObjectLight(fog, v.map[r * v.size + tx].light);
+        if (light <= 0x3B)
+            continue;
+        IGfxEngine::GetScreenOffsetsByMapIndices(tx, r, sx, sy);
+        if (info->kind == 1) {
+            DrawSettler(light, sx << 16, sy << 16, info);
+        } else if (info->effectMode < 0xC0) {
+            DrawObject(light, sx << 16, sy << 16, info);
+        } else if (gLateCount < kLateEffects) {
+            SLateEffect &late = gLate[gLateCount++];
+            late.image = info->image;
+            late.palette = info->palette;
+            late.x = sx << 16;
+            late.y = sy << 16;
+            late.light = light;
+        }
+    }
+}
+
 void IGfxEngine::SetObjectLayerAccess(GfxObjectCallback callback, const unsigned short *moving,
                                       const unsigned short *fixed)
 {
@@ -541,6 +588,9 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
     int xBase = ((v.guiWidth - (tri * 0x1E >> 16)) - (tri >> 16) - v.fracX) << 16;
     int y = -8 * row - (v.fracY << 16);
 
+    gLateCount = 0;
+    if (gEffects != NULL)
+        gEffects->Begin(v.scrollX - 0x1E, v.scrollY - 7, v.scrollX + columns + size / 2 + 9, rowEnd, 0);
     for (int r = v.scrollY - 7; r < rowEnd; ++r, y += row) {
         if (r < 0 || r >= size)
             continue;
@@ -620,6 +670,8 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
                 break;
             }
         }
+        if (gEffects != NULL)
+            RowEffects(v, r, fog);
     }
 
     // The object of SetGfxObject, unlit. Port: drawn from a copy, as the
@@ -634,6 +686,14 @@ void ObjectsRender(unsigned short *pixels, int pitch, int width, int height, boo
         IGfxEngine::GetScreenOffsetsByMapIndices(gGfxObject.x, gGfxObject.y, sx, sy);
         info = gGfxObject.info;
         DrawBuilding(0xFF, sx << 16, sy << 16, &info);
+    }
+    // The effects kept for the end, over everything.
+    for (int i = 0; i < gLateCount; ++i) {
+        SGfxObjectInfo info;
+
+        info.image = gLate[i].image;
+        info.palette = gLate[i].palette;
+        DrawObject(gLate[i].light, gLate[i].x, gLate[i].y, &info);
     }
 
     // The icon layer (FUN_18C11BB0's end, the drawer 0x18C22550): per row
@@ -719,3 +779,4 @@ bool IGfxEngine::GetPlayerColor(int player, SGfxColor &colour)
     colour.blue = (int)S4ReadLE32(colours + player * 12 + 8);
     return true;
 }
+

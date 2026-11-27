@@ -95,10 +95,13 @@ Where it stands (last published: m5.12, tag and release m5.12):
 - Tutorials 1-4 on the PowerBook (2026-11-27, m5.13): `m5-play-t1..t4.txt` all to `TUT_END`,
   result=pass (153/157/298/410 s with F12). Playtests and the regression suite:
   docs/playtest.md, `tools/playtest.sh`, `tools/regress.sh`.
-- **Next** (owner's playtest 2026-11-27, the tutorials are not playable by hand without
-  it): the red arrow `Tutorial.SetWorldCursor` (0x004BC880) and the GUI marker
-  `Tutorial.SetMarker` (0x00486C10) with ClearMarker/DeleteWorldCursor; then the zoom
-  (Tutorial.SetZoom) and the minimap click. After that the rest of "Tutorials 1-12
+- The tutorial's arrows (2026-11-27, owner's playtest): the red world cursor
+  `Tutorial.SetWorldCursor` (CEffects object effect 0x39, `Effects.cpp`, drawn through
+  `IGfxEffects` in the object pass) and the yellow GUI marker `Tutorial.SetMarker`
+  (dialog 0x39, event 0x26E, bobbing on timer 0x15) with ClearMarker/DeleteWorldCursor;
+  host and QEMU equal to s4ref's `t5-mark1.png` (`m5-shot-t5-markers.txt`); findings
+  "The effects and the tutorial's arrows". Not on the PowerBook yet.
+- **Next**: the zoom (Tutorial.SetZoom) and the minimap click. After that the rest of "Tutorials 1-12
   through" (below, 0.).
 
 ```bash
@@ -193,8 +196,7 @@ Next, in this order:
    refresh after a change (the panel 0x00A32A28's refresh, event 0x25C), the hover
    counters of pages 1-4, the tooltips, the sector button, the player flag 0x007D19DC,
    s4ref's 0 counts on Tutorial 5's page 4 (the port counts the map's buildings),
-   Tutorial.SetMarker/SetWorldCursor (drawn; ClearMarker and DeleteWorldCursor are empty
-   stand-ins), the zoom (Tutorial.SetZoom 17).
+   the marker dialog's tooltips (0x0056DA60), the zoom (Tutorial.SetZoom 17).
    Stand-ins left from the after-m5.10 work: the ranch's +0x9C/+0x9E (picture only), the
    resource map's 3x3 sums (0x0050E430) and incremental update (PostAIEvent type 2,
    0x0050E9A0), the AI's update besides the sweep (0x0050AFC0).
@@ -628,7 +630,11 @@ against s4ref before changing):
       Sicherheitsabfrage"); the port leaves to the main menu at once.
 - [ ] `Effects.AddEffect` (0x004838D0: the panel's +0x24 effect object, vtable +0x10) is a
       logging stand-in: the "gift of the gods" sparkles of T1, T2, T5, T10 are missing.
-- [ ] Tutorial.SetMarker/SetWorldCursor are not drawn, the minimap does not move the
+      CEffects (`Effects.cpp`) has the slots, lists and the object effect (kind 8) only:
+      not the other kinds (0x00650070's handlers, kind 0xB following another effect),
+      their sounds (0x004F35F0), the save game chunk (0x004A33B0/0x004A34A0), the world
+      position of moving effects (the port draws an effect at its tile).
+- [ ] The minimap does not move the
       camera on a click (the autotests use the new `camera X Y` command), the build
       page's counters stay 0 (the labels' refresh), Tutorial.SetZoom does nothing.
 - [ ] Priests (CPriestRole): walking and the order to go are in (2026-11-09, T2); not

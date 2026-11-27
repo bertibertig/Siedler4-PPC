@@ -76,6 +76,9 @@ SEyeCatcherBar gEyeCatcherBar;         // 0x007943E0
 int gBuildDialog = -1;                 // the GUI manager's +0x1C: the open build or object dialog
 int gSideDialog = -1;                  // +0x20: the open bar beside the panel (0x34 the eye catchers)
 int gTabDialog = -1;                   // +0x28: the main panel's tab dialog (3 the build pages)
+int gMarkerDialog = -1;                // +0x48: the tutorial's yellow arrow (dialog 0x39)
+bool gMarkerOut;                       // 0x00A30E2E: the arrow moved out (up and left)
+int gMarkerWait = 3;                   // 0x0066197C: timer events to its next step
 bool gUpdating;                        // 0x00A1820C (0x00A18218 and the like for the other pages)
 
 void Send(unsigned int type, unsigned int wParam, unsigned int lParam)
@@ -1075,6 +1078,32 @@ void CloseBuildMenu()
     }
 }
 
+enum { kMarkerDialog = 0x39 };
+
+// 0x0056DA60, the marker's dialog. Not yet: the tooltips (8, 9).
+bool MarkerCallback(int event, int, int)
+{
+    if (event == 0)
+        gMarkerOut = false;
+    return true;
+}
+
+// 0x0056D9A0 (the GUI manager's timer event 0x15): every third timer
+// event (300 ms) the arrow moves 10 pixels up and left, then back.
+void MarkerStep()
+{
+    SGuiRect rect;
+
+    if (!g_pGuiEngine->GetDialogRect(kMarkerDialog, rect))
+        return;
+    if (--gMarkerWait > 0)
+        return;
+    int step = gMarkerOut ? 10 : -10;
+    g_pGuiEngine->MoveDialog(kMarkerDialog, rect.left + step, rect.top + step);
+    gMarkerOut = !gMarkerOut;
+    gMarkerWait = 3;
+}
+
 }  // namespace
 
 // 0x00563590 (dialog 0, the main panel), so far the build tab (0x25E):
@@ -1149,6 +1178,32 @@ bool TextWindowCallback(int event, int control, int)
 bool GameGuiOnEvent(CEvn_Event &event)
 {
     switch (event.m_event.type) {
+    case 0x15:
+        // 0x0055F860's timer part, so far the marker.
+        if (gMarkerDialog == kMarkerDialog && g_pGuiEngine != NULL)
+            MarkerStep();
+        break;
+    case 0x26E:
+        // Tutorial.SetMarker (lParam 1, wParam the screen position x << 16
+        // | y) and ClearMarker: the yellow arrow (dialog 0x39). Not yet:
+        // the manager's +0x50 (taken as set in a game).
+        if (g_pGuiEngine == NULL)
+            break;
+        if (event.m_event.position == 1) {
+            if (gMarkerDialog == -1) {
+                g_pGuiEngine->OpenDialog(kMarkerDialog, MarkerCallback);
+                gMarkerDialog = kMarkerDialog;
+            }
+            g_pGuiEngine->MoveDialog(kMarkerDialog, (int)(event.m_event.flags >> 16),
+                                     (int)(event.m_event.flags & 0xFFFF));
+            return true;
+        }
+        if (gMarkerDialog == kMarkerDialog) {
+            g_pGuiEngine->CloseDialog(kMarkerDialog);
+            gMarkerDialog = -1;
+            return true;
+        }
+        break;
     case 0x259:
         // The build buttons let go; the eye catcher bar's too, and the bar
         // ends (0x1CC, 0x260).

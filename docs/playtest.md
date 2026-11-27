@@ -141,8 +141,8 @@ Stand 2026-11-27, Details in `docs/todo.md` (Block „Tutorial play-through“):
 
 - Nur Einzelspieler. Die Tutorials 1–5 sind spielbar, T6–T12, Kampagnen und freie Spiele
   sind unvollständig (fehlende Lua-Funktionen, KI-Gegner fehlen, Kampf nur teilweise).
-- Der rote Pfeil, der im Tutorial den Bauplatz zeigt, und die GUI-Markierungen (SetWorldCursor/SetMarker) fehlen noch, ebenso der Zoom (kommt als Nächstes). Ein Klick auf die
-  Minimap bewegt die Kamera nicht.
+- Der Zoom des Tutorials (Tutorial.SetZoom) fehlt noch (kommt als Nächstes). Ein Klick auf
+  die Minimap bewegt die Kamera nicht.
 - Bei einigen Tutorial-Markierungen lehnt der Port den Bauplatz ab (T1 Steinmetz, T3
   Bäckerei, T4 Gold-/Steinmine und Eisenschmelze): ein Feld daneben bauen.
 - Esc im Spiel fragt nicht nach, sondern geht gleich ins Hauptmenü.
@@ -186,6 +186,7 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Tutorial 3 (Nahrung: Jäger, Bauernhof, Mühle, Bäckerei, Schlachter, Wasser) bis zum Ende (`dc82020`)
 - [ ] Tutorial 4 (Geologen, Minen, Schmelzen, Schmiede) bis zum Ende (`dc82020`)
 - [ ] Tutorial 5 (Militär: Türme, Soldat zieht ein, Abriss, Pioniere, Aussichtsturm, Augenschmaus) bis zum Sieg (`36aff39`, `b5956a9`)
+- [ ] Im Tutorial: der rote Pfeil wippt über dem Bauplatz, der gelbe Pfeil zeigt im Menü auf den nächsten Knopf und verschwindet nach dem Schritt (noch nicht committet)
 - [ ] Im Tutorial: Tiere laufen, fliehen vor Soldaten; Holzfäller fällt, Förster pflanzt, Bauern säen/ernten (m5.3, m5.10)
 
 ### Playtest-Werkzeuge

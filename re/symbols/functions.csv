@@ -2640,14 +2640,14 @@ S4_Main.exe,0x00486060,LuaMapSetScreenPos,Script/ScriptTutorial.cpp,done,event 0
 S4_Main.exe,0x00486AA0,Tutorial.RWM,Script/ScriptTutorial.cpp,done,CFogging::SetNoFog
 S4_Main.exe,0x00486AE0,Tutorial.Won,Script/ScriptTutorial.cpp,done,event 0x37 wParam 1
 S4_Main.exe,0x00486B60,Tutorial.Exit,Script/ScriptTutorial.cpp,done,event 0x17
-S4_Main.exe,0x00486C10,,?class:CGameScriptManager..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x00486D00,LuaTutorialClearMarker,Script/ScriptTutorial.cpp,partial,event 0x26E not sent (no marker drawn)
+S4_Main.exe,0x00486C10,LuaTutorialSetMarker,Script/ScriptTutorial.cpp,reconstructed,event 0x26E wParam x<<16|y lParam 1
+S4_Main.exe,0x00486D00,LuaTutorialClearMarker,Script/ScriptTutorial.cpp,reconstructed,event 0x26E wParam 0x10001 lParam 0
 S4_Main.exe,0x00486D80,Tutorial.ShowText,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x00486EF0,LuaTutorialPressButton,Script/ScriptTutorial.cpp,done,Tutorial.PressButton(dialog,control) -> SelectControl
 S4_Main.exe,0x00486F80,Tutorial.DisableExcept,Script/ScriptTutorial.cpp,reconstructed,Lua
 S4_Main.exe,0x00487110,Lua Tutorial.SelectNextBuilding,Script/ScriptTutorial.cpp,reconstructed,
 S4_Main.exe,0x004871E0,LuaTutorialSetZoom,Script/ScriptTutorial.cpp,done,event 0x12 (CStateGame: zoom stand-in)
-S4_Main.exe,0x00487310,LuaTutorialDeleteWorldCursor,Script/ScriptTutorial.cpp,partial,0x004BC8C0 not ported (no world cursor)
+S4_Main.exe,0x00487310,LuaTutorialDeleteWorldCursor,Script/ScriptTutorial.cpp,reconstructed,0x004BC8C0
 S4_Main.exe,0x00487440,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x004875F0,RegisterLuaConstants,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
 S4_Main.exe,0x00487750,RegisterLuaTables,Script/GameScriptManager.cpp,reconstructed,name inferred; tools/lua_tables.py
@@ -3032,10 +3032,10 @@ S4_Main.exe,0x004A2210,,Effects.cpp?,unknown,class=CEffects callers
 S4_Main.exe,0x004A22C0,,Effects.cpp?,unknown,class=CEffects callers
 S4_Main.exe,0x004A24D0,,Effects.cpp?,unknown,class=CEffects range
 S4_Main.exe,0x004A2650,,Effects.cpp?,unknown,class=CEffects callers
-S4_Main.exe,0x004A26D0,,Effects.cpp?,unknown,class=CEffects callers
+S4_Main.exe,0x004A26D0,CEffect::InitObject,Effects.cpp,reconstructed,kind 8 set-up; port keeps no world position
 S4_Main.exe,0x004A27A0,,Effects.cpp?,unknown,class=CEffects callers
 S4_Main.exe,0x004A2960,,Effects.cpp?,unknown,class=CEffects callers
-S4_Main.exe,0x004A2A90,,Effects.cpp?,unknown,class=CEffects range
+S4_Main.exe,0x004A2A90,CEffects::DrawObjectEffect,Effects.cpp,reconstructed,kind 8 handler (0x00650090)
 S4_Main.exe,0x004A2C70,,Effects.cpp?,unknown,class=CEffects range
 S4_Main.exe,0x004A2DB0,,Effects.cpp?,unknown,class=CEffects callers
 S4_Main.exe,0x004A2DF0,,Effects.cpp?,unknown,class=CEffects callers
@@ -3044,16 +3044,18 @@ S4_Main.exe,0x004A2EE0,,Logic.cpp?,unknown,class=CLogic callers
 S4_Main.exe,0x004A3000,,BBObject.cpp?,unknown,class=CBBObject ctor
 S4_Main.exe,0x004A3030,,Effects.cpp?,unknown,class=CEffects vtable
 S4_Main.exe,0x004A3060,,Effects.cpp?,unknown,class=CEffects range
-S4_Main.exe,0x004A30D0,,Effects.cpp?,unknown,class=CEffects vtable
-S4_Main.exe,0x004A32D0,,Effects.cpp?,unknown,class=CEffects vtable
+S4_Main.exe,0x004A30D0,CEffects::Begin,Effects.cpp,reconstructed,IGfxEffects +0
+S4_Main.exe,0x004A3180,CEffects::FirstInRow,Effects.cpp,reconstructed,IGfxEffects +4; sound 0x004F35F0 not yet
+S4_Main.exe,0x004A32D0,CEffects::Next,Effects.cpp,partial,IGfxEffects +8; kind 0xB not yet
 S4_Main.exe,0x004A33B0,,Effects.cpp?,unknown,class=CEffects vtable
-S4_Main.exe,0x004A3540,,Effects.cpp?,unknown,class=CEffects range
-S4_Main.exe,0x004A3590,,Effects.cpp?,unknown,class=CEffects range
-S4_Main.exe,0x004A3600,,Effects.cpp?,unknown,class=CEffects range
+S4_Main.exe,0x004A3540,CEffects::Free,Effects.cpp,reconstructed,
+S4_Main.exe,0x004A3590,CEffects::Link,Effects.cpp,reconstructed,
+S4_Main.exe,0x004A3600,CEffects::Unlink,Effects.cpp,reconstructed,
 S4_Main.exe,0x004A3800,,Effects.cpp?,unknown,class=CEffects vtable
 S4_Main.exe,0x004A38F0,,Effects.cpp?,unknown,class=CEffects vtable
 S4_Main.exe,0x004A3960,,Effects.cpp?,unknown,class=CEffects vtable
-S4_Main.exe,0x004A3A50,,Effects.cpp?,unknown,class=CEffects vtable
+S4_Main.exe,0x004A39E0,CEffects::Remove,Effects.cpp,reconstructed,vtable +0x24
+S4_Main.exe,0x004A3A50,CEffects::AddObjectEffect,Effects.cpp,reconstructed,vtable +0x28
 S4_Main.exe,0x004A3C60,,Effects.cpp?,unknown,class=CEffects vtable
 S4_Main.exe,0x004A3D60,,Effects.cpp?,unknown,class=CEffects vtable
 S4_Main.exe,0x004A3E20,,Effects.cpp?,unknown,class=CEffects vtable
@@ -3822,8 +3824,8 @@ S4_Main.exe,0x004BC700,GuiLockExcept,Gui/GameGui.cpp,reconstructed,name inferred
 S4_Main.exe,0x004BC7D0,GuiLockAllowType,Gui/GameGui.cpp,reconstructed,name inferred; inline in GuiLockExcept
 S4_Main.exe,0x004BC800,GuiLockAllow,Gui/GameGui.cpp,reconstructed,name inferred
 S4_Main.exe,0x004BC840,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
-S4_Main.exe,0x004BC880,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
-S4_Main.exe,0x004BC8C0,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
+S4_Main.exe,0x004BC880,CTutorial::SetWorldCursor,Script/ScriptTutorial.cpp,reconstructed,name inferred; effect 0x39 via CEffects +0x28, id at +8
+S4_Main.exe,0x004BC8C0,CTutorial::DeleteWorldCursor,Script/ScriptTutorial.cpp,reconstructed,name inferred; CEffects +0x24
 S4_Main.exe,0x004BC900,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC910,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
 S4_Main.exe,0x004BC940,,?class:CTutorial..class:CStateAOBriefing,unknown,gap
@@ -6680,6 +6682,7 @@ S4_Main.exe,0x0055F780,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0055F7A0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
 S4_Main.exe,0x0055F7F0,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler vtable
 S4_Main.exe,0x0055F810,,GuiEventHandler.cpp?,unknown,class=CGuiEventHandler ctor
+S4_Main.exe,0x0055F860,CGuiManager::OnEvent,Gui/GameGui.cpp,partial,name inferred; cases 0x15 (marker), 0x26E, 0x263, 0x259-0x25F in GameGuiOnEvent
 S4_Main.exe,0x00560554,GameGuiOnEvent,Gui/GameGui.cpp,partial,GUI manager 0x0055F7A0 case 0x263 only
 S4_Main.exe,0x00560940,GameGuiOnEvent 0x25B,Gui/GameGui.cpp,reconstructed,selects the build tab
 S4_Main.exe,0x00560960,CloseBuildMenu,Gui/GameGui.cpp,reconstructed,name inferred
@@ -6813,7 +6816,8 @@ S4_Main.exe,0x0056D930,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D940,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D970,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056D980,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
-S4_Main.exe,0x0056D9A0,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
+S4_Main.exe,0x0056D9A0,GuiMarkerStep,Gui/GameGui.cpp,reconstructed,name inferred; timer 0x15, +-10 px every 3rd
+S4_Main.exe,0x0056DA60,GuiMarkerCallback,Gui/GameGui.cpp,partial,name inferred; tooltips not yet
 S4_Main.exe,0x0056DB10,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056DB20,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
 S4_Main.exe,0x0056DB50,,?Main/States/StateGameII.cpp..class:CClient,unknown,gap
@@ -7228,8 +7232,8 @@ S4_Main.exe,0x005865A0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586600,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005866B0,CGfxManager::GetAnimalImage,GfxManager.cpp,reconstructed,
 S4_Main.exe,0x00586730,CGfxManager::GetJobImage,GfxManager.cpp,reconstructed,file 7 has no .pi2: first palette
-S4_Main.exe,0x00586770,,GfxManager.cpp,unknown,range
-S4_Main.exe,0x00586810,,GfxManager.cpp,unknown,range
+S4_Main.exe,0x00586770,CGfxManager::GetEffectImage,GfxManager.cpp,reconstructed,no 4444 palettes
+S4_Main.exe,0x00586810,CGfxManager::GetEffectFrameCount,GfxManager.cpp,reconstructed,no 4444 palettes
 S4_Main.exe,0x00586860,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x005869E0,,GfxManager.cpp,unknown,range
 S4_Main.exe,0x00586B10,CGfxManager::LoadFile,GfxManager.cpp,reconstructed,path
@@ -12270,7 +12274,7 @@ GfxEngine.dll,0x18C1E790,,?start..end,unknown,gap
 GfxEngine.dll,0x18C1EF70,,?start..end,unknown,gap
 GfxEngine.dll,0x18C22550,,Objects.cpp,reconstructed,"icon drawer (port: DrawImage, unlit palette)"
 GfxEngine.dll,0x18C22D10,BuildPlayerColours,Engines/GfxEngine/Objects.cpp,reconstructed,name inferred
-GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,?start..end,unknown,gap
+GfxEngine.dll,0x18C22F20,SetEffectSystemInterfacePtr,Objects.cpp,reconstructed,pointer at 0x18C7676C; the object pass draws through it
 GfxEngine.dll,0x18C22F30,,?start..end,unknown,gap
 GfxEngine.dll,0x18C230F0,RenderLandscape,Landscape.cpp,reconstructed,software and hardware (RAVE) paths; delta scroll by clipping
 GfxEngine.dll,0x18C25610,,?start..end,unknown,gap

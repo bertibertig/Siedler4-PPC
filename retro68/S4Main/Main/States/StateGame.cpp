@@ -16,6 +16,7 @@
 #include "s4_platform.h"
 #include "s4_prof.h"
 #include "S4Main.h"
+#include "Effects.h"
 #include "CGameType.h"
 #include "GfxManager.h"
 #include "MapFile.h"
@@ -653,6 +654,12 @@ void LoadMapObjects(const std::string &path)
     EcoSectorsStart();
     AnimalMgrInit();
     g_pGfxEngine->SetObjectLayerAccess(GetEntityGfxInfo, g_pMovingLayer, g_pFixedLayer);
+    // The effects (the panel 0x00A32A28's +0x24, IGfxEffects for the engine).
+    if (g_pEffects == NULL)
+        g_pEffects = new CEffects;
+    g_pEffects->Clear();
+    g_nWorldCursor = 0;
+    g_pGfxEngine->SetEffectSystemInterfacePtr(g_pEffects);
     BBSupportTracePrintF(1, "game: map objects loaded (%lu ms)", (unsigned long)(timeGetTime() - start));
 }
 
@@ -730,6 +737,10 @@ CStateGame::~CStateGame()
     g_pGfxEngine->SetMiniMapColorCallback(NULL);
     g_pGfxEngine->SetOwnerIDCallback(NULL);
     g_pGfxEngine->SetObjectLayerAccess(NULL, NULL, NULL);
+    g_pGfxEngine->SetEffectSystemInterfacePtr(NULL);
+    g_nWorldCursor = 0;
+    if (g_pEffects != NULL)
+        g_pEffects->Clear();
     g_pGfxEngine->EnableIconLayer(false);
     g_pGfxEngine->SetIconCallbacks(NULL, NULL);
     g_pGfxEngine->SetGfxObject(NULL);
