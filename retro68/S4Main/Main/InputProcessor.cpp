@@ -189,9 +189,9 @@ void UpdateSelectionGui()
 
 }  // namespace
 
-// 0x004AC6D0. Not yet: adding to a selection of the same group
-// (0x004A9790), flag 0x4000 (selected as 0x400), the empty click's
-// events (0x191, 0x25B).
+// 0x004AC6D0: one with flag 0x4000 (a vehicle that may not be sent) is
+// selected as 0x400. Not yet: adding to a selection of the same group
+// (0x004A9790), the empty click's events (0x191, 0x25B).
 void InputSelectAt(unsigned int tile, bool add)
 {
     int id = PickAt((int)(tile & 0xFFFF), (int)tile >> 16);
@@ -209,6 +209,11 @@ void InputSelectAt(unsigned int tile, bool add)
             InputClearSelection();
         if (gSelection.size() < kMaxSelected) {
             gSelection.push_back((unsigned short)id);
+            if ((entity->m_nFlags & 0x4000) != 0) {
+                entity->m_nFlags |= 0x400;
+                UpdateSelectionGui();
+                return;
+            }
             entity->m_nFlags |= 0x200;
             // A building: its role's +0x30 (0x0041CED0, nothing, for the
             // military; port: no role has its own yet).
@@ -999,7 +1004,7 @@ void ProcessNetMessage(const SNetMessage &message)
         if (message.message == kNetMorphCart)
             static_cast<CCart *>(entity)->Morph();
         else
-            S4Log("unported: VILLAGE (0x00461180)");
+            static_cast<CCart *>(entity)->FoundVillage();
         break;
     }
     case kNetVehicleOrder: {

@@ -158,6 +158,25 @@ def launch(machine, binary, max_wait, attempts=30, pause=30):
     return "LaunchAPPL refused every attempt"
 
 
+# The port's own data files in the bundle, built from the user's game files;
+# a new table in make_exedata.py changes them, and the Mac must get them.
+PORT_FILES = ["S4ExeData.dat", "S4Fonts.dat", "S4Cursors.dat"]
+
+
+def sync_port_files(mcp, machine, bundle):
+    """Uploads each port data file whose size differs from the Mac's copy."""
+    listing = mcp.call("list_directory", check=False, machine=machine, path="/")
+    for name in PORT_FILES:
+        local = os.path.join(bundle, name)
+        if not os.path.isfile(local):
+            continue
+        size = str(os.path.getsize(local))
+        if any(line.split()[-1:] == [name] and size in line.split() for line in listing.splitlines()):
+            continue
+        print(f"uploading {name} ({size} bytes)")
+        mcp.call("upload_file", machine=machine, local_path=local, remote_path="/" + name)
+
+
 def run_autotest(args):
     build_dir = os.path.abspath(args.build)
     binary = os.path.join(build_dir, "S4PPC.bin")
@@ -191,6 +210,7 @@ def run_autotest(args):
         print(mcp.call("test_connection", machine=machine).splitlines()[0])
         for remote in REMOTE_OUTPUTS + ["/" + name for name in remote_shots(mcp, machine)]:
             mcp.call("delete_files", check=False, machine=machine, path=remote)
+        sync_port_files(mcp, machine, os.path.join(build_dir, "S4PPC Bundle"))
         mcp.call("upload_file", machine=machine, local_path=options_path, remote_path="/options.cfg")
         mcp.call("upload_file", machine=machine, local_path=script_path,
                  remote_path="/" + script_name)

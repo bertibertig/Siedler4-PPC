@@ -7,6 +7,8 @@
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
 #include "Pathing/Walking.h"
+#include "Main/InputProcessor.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 
 namespace {
 
@@ -149,10 +151,17 @@ void CPioneerRole::StartGoal(CSettler &settler)
     case 0x11:
         settler.m_nAction = 0;
         break;
-    case 0x18:
-        if (m_nHome != 0)
-            BBSupportTracePrintF(1, "unported: pioneer into entity %u (0x004513E0)", m_nHome);
+    case 0x18: {
+        // CHECKIN: aboard the vehicle (its +0x80)
+        if (m_nHome == 0)
+            return;
+        settler.m_nAction = 10;
+        IEntity *home = GetEntity(m_nHome);
+
+        if (home != NULL)
+            static_cast<CVehicle *>(home)->PassengerArrived(settler.m_nId);
         return;
+    }
     case 0x1F:
         if (!PioneerCanClaim((int)(settler.m_nPosition & 0xFFFF), (int)(settler.m_nPosition >> 16), settler, false)) {
             ClearMark();
@@ -209,8 +218,26 @@ void CPioneerRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &e
         return;
     }
     case 0x18:
+        // into the vehicle data[0]. Not yet: out of the hotkey groups
+        // (0x00474900), the AI's event 0x12. As in the original, a tile's
+        // claim mark (m_nDestination) is not cleared.
+        if (!IntoVehicle(settler, event.data[0])) {
+            settler.m_nFlags |= 0x2000;
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, settler.m_nType), settler.m_nType);
+            return;
+        }
+        if (settler.m_nOwner >> 4 == g_nLocalPlayer)
+            InputDeselectEntity(settler.m_nId);
+        static_cast<CVehicle *>(GetEntity(event.data[0]))->Link(settler.m_nId);
+        settler.m_nFlags &= ~0x2200u;
+        return;
     case 0x19:
-        BBSupportTracePrintF(1, "unported: pioneer event %u (0x00451650)", event.event);
+        // out of the vehicle onto the tile data[1]. Not yet: the AI's
+        // event 0x15.
+        PlaceSettlerNear(settler.m_nId, (int)(event.data[1] & 0xFFFF), (int)event.data[1] >> 16);
+        BlockListAdd(&settler);
+        settler.m_nFlags = (settler.m_nFlags & 0xFFFF7FFF) | 0x2100;
+        settler.AssignJob();
         return;
     default:
         if ((settler.m_nFlags & 0x20000000) == 0)

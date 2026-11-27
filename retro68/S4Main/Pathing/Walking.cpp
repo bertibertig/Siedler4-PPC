@@ -6,6 +6,7 @@
 #include "s4_platform.h"
 #include "MapObjects/MapObjectMgr.h"
 #include "MapObjects/Settler/Settler.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
 #include "Pathing/Walking.h"
@@ -19,6 +20,31 @@ inline int TileOf(int position)
     return (position >> 16) * g_nMapSize + (position & 0xFFFF);
 }
 
+// +0x44 (0x00523A00, 0x00524EE0, 0x00525090): kind 3 takes its own markers
+// 1-6 around the start out of the search and puts them back.
+bool WalkLocalPath(int kind, int start, int target, SLocalWay &way)
+{
+    if (kind != 3)
+        return LocalPath(kind, start, target, way);
+    int here = TileOf(start);
+    bool cleared[6];
+
+    for (int i = 0; i < 6; ++i) {
+        int tile = here + DirectionIndexStep(i);
+
+        cleared[i] = g_pMovingLayer[tile] == i + 1;
+        if (cleared[i])
+            g_pMovingLayer[tile] = 0;
+    }
+    bool found = LocalPath(kind, start, target, way);
+
+    for (int i = 0; i < 6; ++i) {
+        if (cleared[i])
+            g_pMovingLayer[here + DirectionIndexStep(i)] = (unsigned short)(i + 1);
+    }
+    return found;
+}
+
 }  // namespace
 
 int TileDistance(unsigned int from, unsigned int to)
@@ -26,11 +52,12 @@ int TileDistance(unsigned int from, unsigned int to)
     return HexDistance((int)(to & 0xFFFF) - (int)(from & 0xFFFF), (int)(to >> 16) - (int)(from >> 16));
 }
 
-// 0x00524D90, 0x00524E00
+// 0x00524D90, 0x00524E00, 0x00524F00 (kind 3: the flags 0x200 select tile
+// layer 1 in FindPath)
 CWalkingNormal::CWalkingNormal(int kind, int player)
     : m_nKind(kind), m_nPlayer(player), m_nState(1), m_nLast(0), m_nTarget(0), m_nGoal(0), m_nFirstTarget(0),
       m_nOffTarget(0), m_nTargetTile(0), m_nWaited(0), m_nNext(0), m_nWaypoint(0), m_nFlags(0),
-      m_nBaseFlags((unsigned int)player | (kind == 1 ? 0x10u : 0u))
+      m_nBaseFlags(kind == 3 ? 0x200u : (unsigned int)player | (kind == 1 ? 0x10u : 0u))
 {
     m_way.end = 0;
     m_way.cost = 0;
@@ -61,37 +88,140 @@ void CWalkingNormal::SetTarget(int target, unsigned int flags)
         m_nFirstTarget = m_nTarget;
 }
 
-// 0x00523940, 0x00524E80
+// 0x00523940, 0x00524E80, 0x00524F80 (kind 3: a layer-1 region, two tiles
+// off anything blocked)
 bool CWalkingNormal::Allowed(int tile) const
 {
     if (tile < 0 || tile >= g_nMapSize * g_nMapSize)
         return false;
     if (m_nKind == 0)
         return (g_pBlocking[tile] & 1) == 0;
+    if (m_nKind == 3)
+        return (unsigned int)g_pTileLayer[1][tile] - 1 < 0xBFFFu;
     unsigned int id = g_pTileLayer[0][tile];
 
     return id > 9 && (g_pTileRegions[id].flags & 0xF) == (unsigned int)m_nPlayer;
 }
 
-// 0x00523960
+// 0x00523960, 0x00524FA0
 bool CWalkingNormal::Free(int tile) const
 {
     if (tile < 0 || tile >= g_nMapSize * g_nMapSize)
         return false;
+    if (m_nKind == 3) {
+        for (int i = -1; i < 6; ++i) {
+            int at = i < 0 ? tile : tile + DirectionIndexStep(i);
+
+            if ((g_pBlocking[at] & 1) == 0 && g_pMovingLayer[at] != 0)
+                return false;
+        }
+        return true;
+    }
     return (g_pBlocking[tile] & 1) != 0 || g_pMovingLayer[tile] == 0;
 }
 
-// 0x005239A0, 0x00524EC0
+// 0x005239D0, 0x00525070
+unsigned int CWalkingNormal::RegionId(int tile) const
+{
+    if (m_nKind != 3)
+        return g_pTileLayer[0][tile];
+    unsigned int id = g_pTileLayer[1][tile];
+
+    return id > 0x7FFF ? 0 : id;
+}
+
+// 0x005239A0, 0x00524EC0, 0x00525040
 int CWalkingNormal::Sector(int tile) const
 {
-    const STileRegion &region = g_pTileRegions[g_pTileLayer[0][tile]];
+    const STileRegion &region = g_pTileRegions[RegionId(tile)];
 
     return (int)(m_nKind == 1 ? RegionEco(region) : RegionGround(region));
+}
+
+// 0x00525170: a wheeler on or next to a building's ground (walk flags 7
+// with blocking bit 3) goes to the nearest tile of its sector with no
+// building ground within two tiles; elsewhere it stands.
+unsigned int CWalkingNormal::WanderCatapult(unsigned int position)
+{
+    const int edge = g_nMapSize;
+    int x = (int)(position & 0xFFFF), y = (int)position >> 16;
+
+    if ((unsigned int)(y - 1) >= (unsigned int)(edge - 2) || (unsigned int)(x - 1) >= (unsigned int)(edge - 2))
+        return 8;
+    int here = y * edge + x;
+
+    if ((g_pWalkFlags[here] & 7) < 7) {
+        bool near = false;
+
+        for (int direction = 0; direction < 6 && !near; ++direction) {
+            int tile = here + DirectionIndexStep(direction);
+
+            near = (g_pBlocking[tile] & 8) != 0 && (g_pWalkFlags[tile] & 7) >= 7;
+        }
+        if (!near) {
+            m_nOffTarget = -1;
+            return 8;
+        }
+    }
+    int sector = Sector(here);
+
+    if ((m_nFlags & 0x20000) == 0)
+        m_nOffTarget = -1;
+    m_nFlags &= ~0x20000u;
+    unsigned int off = (unsigned int)m_nOffTarget;
+
+    if ((off & 0xFFFF) >= (unsigned int)edge || (unsigned int)((int)off >> 16) >= (unsigned int)edge) {
+        m_nOffTarget = -1;
+    } else {
+        int tile = ((int)off >> 16) * edge + (int)(off & 0xFFFF);
+        int its = Sector(tile);
+
+        if ((g_pWalkFlags[tile] & 7) == 7 || its < 1 || its != sector)
+            m_nOffTarget = -1;
+    }
+    if (m_nOffTarget < 0) {
+        // the near spiral 0x005F8130, all 721 entries
+        int dx, dy;
+
+        for (int entry = 0;; ++entry) {
+            if (!NearSpiralOffset(entry, dx, dy))
+                return 8;
+            unsigned int tx = (unsigned int)(x + dx), ty = (unsigned int)(y + dy);
+
+            if (ty >= (unsigned int)edge || tx >= (unsigned int)edge)
+                continue;
+            int tile = (int)ty * edge + (int)tx;
+
+            if (Sector(tile) != sector || (g_pWalkFlags[tile] & 7) >= 7 || !Free(tile))
+                continue;
+            bool building = false;
+
+            // its entries 1-18 (0x00681E58)
+            for (int ring = 1; ring <= 18 && !building; ++ring) {
+                int rx = 0, ry = 0;
+
+                NearSpiralOffset(ring, rx, ry);
+                int at = tile + ry * edge + rx;
+                building = (g_pBlocking[at] & 8) != 0 && (g_pWalkFlags[at] & 7) >= 7;
+            }
+            if (building)
+                continue;
+            m_nOffTarget = (int)(ty << 16 | tx);
+            break;
+        }
+    }
+    int direction = DirectionTo((m_nOffTarget & 0xFFFF) - x, (m_nOffTarget >> 16) - y);
+
+    if (!Allowed(TileOf((int)position + kPositionStep[direction])))
+        return 8;
+    return (unsigned int)direction;
 }
 
 // 0x00524700
 unsigned int CWalkingNormal::Wander(unsigned int position, unsigned int arg)
 {
+    if (m_nKind == 3)
+        return WanderCatapult(position);
     const int edge = g_nMapSize;
     int x = (int)(position & 0xFFFF), y = (int)position >> 16;
     int here = y * edge + x;
@@ -297,13 +427,17 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
                     if ((g_pBlocking[next] & 1) == 0 && g_pMovingLayer[next] != 0) {
                         IEntity *entity = GetEntity(g_pMovingLayer[next]);
 
-                        if (entity != NULL && entity->m_nKind == 1) {
-                            const CWalkingNormal *other = static_cast<CSettler *>(entity)->m_pWalking;
+                        const CWalkingNormal *other = NULL;
 
-                            if (other != NULL && other->State() == 6 && other->NextTile() == position) {
-                                m_nState = 9;
-                                break;
-                            }
+                        // Port: the original reads +0x54 of any entity
+                        // there; the settlers' and wheelers' walking.
+                        if (entity != NULL && entity->m_nKind == 1)
+                            other = static_cast<CSettler *>(entity)->m_pWalking;
+                        else if (entity != NULL && entity->m_nKind == 4 && m_nKind == 3)
+                            other = VehicleWalking(entity);
+                        if (other != NULL && other->State() == 6 && other->NextTile() == position) {
+                            m_nState = 9;
+                            break;
                         }
                     }
                 }
@@ -373,9 +507,9 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
                 if (m_way.count != 0 && (m_way.count > 1 || m_way.overflow)) {
                     int here = TileOf((int)position);
                     int sector = Sector(here);
-                    unsigned int region = g_pTileLayer[0][here];
+                    unsigned int region = RegionId(here);
                     int tile = TileOf(m_nWaypoint);
-                    unsigned int regionWay = g_pTileLayer[0][tile];
+                    unsigned int regionWay = RegionId(tile);
 
                     while (Sector(tile) == sector) {
                         if (regionWay != region) {
@@ -401,7 +535,7 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
                         if (m_way.count < 1)
                             break;
                         tile = TileOf(m_nWaypoint);
-                        regionWay = g_pTileLayer[0][tile];
+                        regionWay = RegionId(tile);
                     }
                 }
                 if (!local)
@@ -409,7 +543,7 @@ unsigned int CWalkingNormal::Walk(unsigned int position)
             }
             int to = m_nWaypoint == m_nGoal ? m_nTarget : m_nWaypoint;
 
-            if (!LocalPath(m_nKind, (int)position, to, m_local)) {
+            if (!WalkLocalPath(m_nKind, (int)position, to, m_local)) {
                 if (plannedAgain) {
                     m_nState = 1;
                 } else {

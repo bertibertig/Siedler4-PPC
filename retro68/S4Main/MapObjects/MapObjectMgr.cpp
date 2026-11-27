@@ -14,6 +14,7 @@
 #include "MapObjects/Animal/AnimalMgr.h"
 #include "MapObjects/Settler/JobInfo.h"
 #include "Pathing/Walking.h"
+#include "Pathing/TilesAndLinks.h"
 #include "BB_Support/BBSupport.h"
 #include "s4_trace.h"
 #include "zlib.h"
@@ -415,12 +416,15 @@ int SpiralLimit(int word)
 
 namespace {
 
-// 0x004743D0: the tile's sector for walking. Port: the sectors of
-// Pathing/TilesAndLinks.cpp are not reconstructed; every walkable tile
-// counts as sector 1.
-int WalkSector(int x, int y)
+// 0x004743D0: the ground sector of the tile's region; 0x00474400 (layer
+// true, the wheelers) that of its tile-layer-1 region (0 above 0x7FFF).
+int WalkSector(int x, int y, bool layer1)
 {
-    return (g_pBlocking[y * g_nMapSize + x] & 1) == 0 ? 1 : 0;
+    unsigned int id = g_pTileLayer[layer1 ? 1 : 0][y * g_nMapSize + x];
+
+    if (layer1 && id > 0x7FFF)
+        id = 0;
+    return (int)RegionGround(g_pTileRegions[id]);
 }
 
 }  // namespace
@@ -431,8 +435,9 @@ int WalkSector(int x, int y)
 // tile of the spiral's first 100 entries in the same sector.
 int FormationPlaces(int x, int y, int count, unsigned int flags, unsigned int from, unsigned int *places)
 {
-    int sector = WalkSector(x, y);
-    int own = WalkSector((int)(from & 0xFFFF), (int)(from >> 16));
+    const bool layer1 = (flags & 2) != 0;
+    int sector = WalkSector(x, y, layer1);
+    int own = WalkSector((int)(from & 0xFFFF), (int)(from >> 16), layer1);
 
     places[0] = (unsigned int)(y << 16 | x);
     if (sector < 1 || sector != own) {
@@ -446,7 +451,7 @@ int FormationPlaces(int x, int y, int count, unsigned int flags, unsigned int fr
             nx = x + dx;
             ny = y + dy;
             if ((unsigned int)nx < (unsigned int)g_nMapSize && (unsigned int)ny < (unsigned int)g_nMapSize &&
-                WalkSector(nx, ny) == own)
+                WalkSector(nx, ny, layer1) == own)
                 break;
         }
         x = nx;
@@ -465,7 +470,7 @@ int FormationPlaces(int x, int y, int count, unsigned int flags, unsigned int fr
             break;
         int px = x + dx * 2, py = y + dy * 2;
         if ((unsigned int)px < (unsigned int)g_nMapSize && (unsigned int)py < (unsigned int)g_nMapSize &&
-            WalkSector(px, py) == sector)
+            WalkSector(px, py, layer1) == sector)
             places[found++] = (unsigned int)(py << 16 | px);
     }
     return found;
@@ -490,7 +495,7 @@ void SendSettlers(int count, const unsigned short *ids, int x, int y, unsigned i
     int found = 0;
     if ((flags & 8) == 0) {
         IEntity *leader = gEntities[ids[first]];
-        // flags 3 for kind 4 (not used by settlers)
+        // flags 3 for the wheelers: layer 1
         found = FormationPlaces(x, y, count, leader->m_nKind != 4 ? 1 : 3, leader->m_nPosition, places);
     }
     int place = 0;

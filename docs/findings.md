@@ -3011,6 +3011,56 @@ and CStateGame::Update (0x004C54A0).
   0x9A3, 0x9A0) it becomes a foundation cart (+0xD4), wants 8 pioneers, 2 carriers and the
   14 goods, deselected, state 0x1B (loading). 0x6D7 VILLAGE sends 0x1A5 -> message 5011.
 - Port (host, T6 `m5-play-t6.txt`): the hall at (157, 299) through its window and side bar
-  makes a cart, the cart's window, the morph: the tutorial at step 15 (TUT_06_011). Not
-  yet: the loading (0x00461BE0, 0x004623A0), driving (CWalkingCatapult), VILLAGE
-  (0x00461180), the donkey, the catapult at (153, 139), ships.
+  makes a cart, the cart's window, the morph: the tutorial at step 15 (TUT_06_011).
+
+## The foundation cart's loading, driving and VILLAGE (Tutorial 6, 2026-11-27)
+
+- Loading: a foundation cart idle (0x11) or loading (0x1B) calls every 16 ticks
+  (0x00460DF0) its pioneers (0x00461BE0 through 0x00455CD0; the counts still to call
+  shrink while the loop counts up, so 8 pioneers come as 4, 2, 1, 1) and carriers (the
+  sector's nearest free ones, event 0x18 {cart}) and asks the sector for each good not yet
+  promised (0x004623A0 -> 0x0049C5D0: a carrier brings it to the entity, event 0xB).
+  Settlers walk with the CHECKIN list (anim index 0) to its UnloadTile (0x0045FBD0: the
+  first tile of ring 2 behind it, spiral entry `(k%6+3)%6*2+8`), goal 0x18 ->
+  PassengerArrived (off the map, flag 0x8000, a carrier out of its sector's count);
+  carriers' goal 0x17 -> GoodArrived (0x004624E0 takes one more than wanted: "<=").
+- Selection: SelectAt (0x004AC6D0) selects an entity with flag 0x4000 as 0x400 instead of
+  0x200. A cart has 0x4000 from its ready flags; UpdateFlags (0x00462B60) clears 0x4000
+  only through ClearSelectFlags when 0x400 is set (0x00462C00), and only then may a loaded
+  foundation cart (0x2000) take an order: SendSelection (0x004AE010) deselects a
+  selection whose first entity has 0x4000. So the player must select the loaded cart once.
+- Driving: CVehicle +0x54 is a CWalkingNormal of the info's kind (3 for wheelers,
+  0x00524F00, base flags 0x200: FindPath on tile layer 1). Kind 3 differs in Allowed
+  (`layer1 - 1 < 0xBFFF`), Free (the tile and its six without a moving id on unblocked
+  ground), Sector/RegionId (layer 1, 0 above 0x7FFF; Walk state 9 uses RegionId), Wander
+  (0x00525170: only on or next to a building's ground, to the nearest tile of its sector
+  with none within 2), LocalPath (0x00525090: its own markers 1-6 cleared around the start;
+  CAStar64Catapult 0x00519E80: passable as Allowed, cost 0x10, or with n of the 7 tiles
+  holding moving ids 1-7 `n < 3 ? n*8+0x18 : 0x30`, +0x10 under 5 steps). FormationPlaces
+  (0x00474440) uses the real ground sectors (0x004743D0 layer 0; 0x00474400 layer 1 for
+  flags & 2, the wheelers).
+- Events and tasks: the vehicle's LogicUpdate (0x0046A1C0) runs its events (+0x38,
+  0x00470CD0) through HandleEvent (cart 0x004611C0 -> wheeler 0x0046E230 -> vehicle
+  0x0046A8F0: 0x11/0xD and 0xD set a target, 7 stops, 0x19 puts it down); SetTarget
+  (0x0046A520, flags 0) clears the task vector (+0x8C, 0x18 bytes each) and pushes a go-to
+  task (kind 7, the move job), +0x6C = 1 -> g_taken (0x00731EF4) -> NextTask. The cart's
+  NextTask (0x00460A30): kind 7 only when Loaded (state info +0x24 = 6, walking target),
+  else idle. Update (0x0046A950): Walk (state 6, end of task on 0x70) or Wander (0x11) ->
+  0x0046A310: Step (CWheeler 0x0046E400: tiles off, Allowed and Free at the new centre,
+  tiles on, Turn 0x0046A0E0 with the steps 0x005CA84C, progress 0xFF, block list), next
+  update after ticks per step + turning, or 1 tick when it stood. Animate (0x0046A020)
+  counts the progress down by `(ticks << 8) / ticks per step`. An idle cart that is no
+  foundation cart asks Wander every tick.
+- VILLAGE (net 5011 -> 0x00461180): a foundation cart where 0x004626F0 holds (more than
+  27 of the 37 tiles within 3 of its own ground sector, the player's or nobody's, not
+  blocked, no moving id; also the window's flag that shows the button 0x6D7) claims those
+  tiles (0x00462830, SetOwner), lets the loaded passengers out (0x00462140: event 0x19 onto
+  spiral entry 8 + (direction+3)%6, then 0x11/0xD there; the called ones event 9, a carrier
+  back into its sector's list or killed off any sector), drops the goods (0x004625E0: the
+  wanted count of every good that arrived, piles of at most 8 through 0x0041B6F0) and
+  becomes 5 boards (0x00461280, AddPile kind 3, KillVehicle).
+- Port (host, `m5-play-t6.txt`, regression `play-t6`): loaded 4/4, 8/8, 2/2, 10/10, the
+  cart selected and sent by a right click to (153, 173), arrives (TUT_06_012), VILLAGE by
+  the flag button (142, 570), the pioneers take the land: TUT_06_013 (step 20). Not yet:
+  ferries (0x0046C610, 0x00466840), the queued and attack tasks, CCart OnKilled
+  (0x00462970), trade, the donkey.

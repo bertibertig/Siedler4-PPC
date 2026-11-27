@@ -52,6 +52,9 @@ public:
     int NearestPile(int good, int x, int y) const;
     // 0x0049A960: the amounts of good's piles in the sector.
     int PileAmount(int good) const;
+    // 0x0049C5D0: a carrier brings one good from the nearest pile to the
+    // entity (a vehicle, event 0xB); the carrier's id or -1.
+    int TransportToEntity(unsigned short target, int good);
     // 0x0049B870: the nearest of type's list on the map (flag 0x1000).
     int NearestSettler(int type, int x, int y) const;
     // 0x0049A900: type's settlers without work in the sector.

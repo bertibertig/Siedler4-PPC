@@ -18,6 +18,7 @@
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Walking.h"
 #include "BB_Support/BBSupport.h"
+#include "Main/InputProcessor.h"
 
 namespace {
 
@@ -110,6 +111,45 @@ void SendSoldier(CBuilding *building, CSettler *soldier)
 }
 
 }  // namespace
+
+// 0x00455CD0: the nearest free settler (flag 0x2000) of type of the
+// vehicle's player in the ground sector of its tile is called into it
+// (event 0x18); its id or 0.
+int CallSettlerToVehicle(unsigned short vehicleId, int type)
+{
+    IEntity *vehicle = GetEntity(vehicleId);
+
+    if (vehicle == NULL || (vehicle->m_nKind != 2 && vehicle->m_nKind != 4))
+        return 0;
+    unsigned int sector = GroundSectorOf(vehicle->m_nPosition);
+    int player = static_cast<CVehicle *>(vehicle)->m_nOwner >> 4;
+    int x = (int)(vehicle->m_nPosition & 0xFFFF), y = (int)vehicle->m_nPosition >> 16;
+    unsigned int found = 0, best = 0xFFFFFFFFu;
+
+    for (unsigned int id = SoldierListHead(player, type); id != 0;) {
+        CSettler *settler = SettlerOf(id);
+
+        if ((settler->m_nFlags & 0x2000) != 0 && GroundSectorOf(settler->m_nPosition) == sector) {
+            unsigned int distance = (unsigned int)HexDistance(x - (int)(settler->m_nPosition & 0xFFFF),
+                                                              y - ((int)settler->m_nPosition >> 16));
+            if (distance < best) {
+                found = id;
+                best = distance;
+            }
+        }
+        id = settler->m_nSectorNext;
+    }
+    if (found == 0)
+        return 0;
+    CSettler *settler = SettlerOf(found);
+
+    settler->m_nFlags &= ~0x2000u;
+    if (player == g_nLocalPlayer)
+        InputDeselectEntity(found);
+    SEntityEvent event = {0x18, 0, {vehicleId, 0, 0}};
+    settler->SetEvent(event);
+    return (int)found;
+}
 
 // 0x004558E0: the nearest free soldier (flag 0x2000) of type of the
 // building's player within radius in the ground sector of its flag; its

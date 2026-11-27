@@ -8,6 +8,7 @@
 #include "MapObjects/Pile/Pile.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "s4_platform.h"
 #include "Pathing/TilesAndLinks.h"
 #include "Pathing/Tiling.h"
@@ -436,6 +437,28 @@ int CEcoSector::Distribution(int good, SSupply *out) const
             out[count++] = m_supply[i];
     }
     return count;
+}
+
+// 0x0049C5D0
+int CEcoSector::TransportToEntity(unsigned short target, int good)
+{
+    IEntity *entity = GetEntity(target);
+    int pile = NearestPile(good, (int)(entity->m_nPosition & 0xFFFF), (int)(entity->m_nPosition >> 16));
+
+    if (pile <= 0)
+        return -1;
+    CPile *source = static_cast<CPile *>(GetEntity((unsigned int)pile));
+    int carrier = NearestSettler(1, (int)(source->m_nPosition & 0xFFFF), (int)(source->m_nPosition >> 16));
+
+    if (carrier == 0)
+        return -1;
+    UnlistSettler(carrier);
+    source->Reserve((unsigned short)carrier, kRoleSlotPile);
+    if (entity->m_nKind == 2 || entity->m_nKind == 4)
+        static_cast<CVehicle *>(entity)->Link((unsigned short)carrier);
+    SEntityEvent event = {0xB, 0, {1, (unsigned int)pile, target}};
+    GetEntity((unsigned int)carrier)->SetEvent(event);
+    return carrier;
 }
 
 // 0x0049B780

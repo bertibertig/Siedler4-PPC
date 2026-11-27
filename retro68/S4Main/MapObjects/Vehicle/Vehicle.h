@@ -13,20 +13,22 @@
 //
 // Reconstructed so far: the manager's AddVehicle with its counters and
 // player lists, the static info (the exe's records and VehicleInfo.xml),
-// a cart made in the vehicle hall waiting for its goods, a finished cart
-// standing on the map with its picture.
+// a cart made in the vehicle hall, the foundation cart (0x00461350) with
+// its loading, the events, the tasks and the walking of the wheelers
+// (CWalkingCatapult, the player's order to go somewhere).
 //
-// Not yet: the ships and catapults (0x0046BDC0's other cases), the walking
-// (CWalkingCatapult 0x00524F00, the tasks +0x8C, the player's order), the
-// cart's donkey (BuildComplete 0x004629D0 waits for one), the foundation
-// cart (0x00461350) and its loading, VILLAGE (0x00461180), trade, damage,
-// the save game.
+// Not yet: the ships and catapults (0x0046BDC0's other cases), the
+// queued and attack tasks (0x0046A520 with flags 1, 4, 0x10), ferries,
+// the cart's donkey (BuildComplete 0x004629D0 waits for one), trade,
+// damage, the save game.
 #ifndef S4MAIN_MAPOBJECTS_VEHICLE_VEHICLE_H
 #define S4MAIN_MAPOBJECTS_VEHICLE_VEHICLE_H
 
+#include <deque>
 #include <vector>
 
 #include "MapObjects/MapObjectMgr.h"
+#include "Pathing/Walking.h"
 
 enum {
     kVehicleWarShip = 1, kVehicleFerry = 2, kVehicleTransportShip = 3, kVehicleWarMachine = 4, kVehicleCart = 5,
@@ -64,13 +66,27 @@ public:
     // 0x00468F60: direction -1 a random one (the logic's generator).
     CVehicle(int x, int y, int player, int id, int type, int direction, bool underConstruction);
     ~CVehicle();
-    // +0x64, 0x0046A1C0
+    // +0x64, 0x0046A1C0: the events, then the next task when one took a
+    // task, else Update.
     void LogicUpdate();
+    // +0x50, 0x00471130 (IMovingEntity, as the settlers')
+    void SetEvent(const SEntityEvent &event);
+    // +0x6C, 0x0046A8F0: event 0xD and the player's order 0x11/0xD set a
+    // target.
+    virtual void HandleEvent(const SEntityEvent &event);
+    // 0x0046A520: a task to go to (x, y); true when it is the first task
+    // (+0x6C was 0: NextTask follows). Flags 0 only: the others (queue 1,
+    // 2, attack 4, 0x10) are logged.
+    bool SetTarget(int x, int y, unsigned int flags);
+    // +0xD8 (CWheeler 0x0046E400): one step in direction result & 0xF;
+    // keeps the result (+0x64).
+    virtual void Step(unsigned int result) { m_nWalkResult = (unsigned char)result; }
     // +0x10, 0x00469C70: out of the block list, the tiles, the update and
     // the manager's list. Not yet: event 9 to the linked settlers, the
     // AI's event 0x17.
     void OnKilled();
-    // +0x90, 0x0046A950: no event was taken. Not yet: walking.
+    // +0x90, 0x0046A950: no event was taken: one step of walking (state
+    // 6) or of the idle walk (0x11).
     virtual void Update();
     // +0xA0, 0x00469AF0: under construction no more: the manager's counts
     // and list, its flags, the message for the local player. Not yet: the
@@ -81,12 +97,43 @@ public:
     // +0xC4 / +0xC8: the vehicle onto / off its tiles (CWheeler).
     virtual void OccupyTiles(unsigned int) {}
     virtual void FreeTiles(unsigned int) {}
+    // +0x8C, 0x004674B0: where passengers and goods go; 0 none.
+    virtual unsigned int UnloadTile() { return m_nPosition; }
+    // +0x78 / +0x84 / +0x88: a carrier took / brought / gave up n of good
+    // for it (empty in CVehicle).
+    virtual void GoodRequested(int, int) {}
+    virtual void GoodArrived(int, int) {}
+    virtual void GoodCancelled(int, int) {}
+    // +0x7C / +0x80: a called passenger gave up / is aboard (empty).
+    virtual void PassengerCancelled(unsigned short) {}
+    virtual void PassengerArrived(unsigned short) {}
+    // +0x40: the settler no longer works for it (0x0046AA40: Unlink).
+    virtual void Release(unsigned short id) { Unlink(id); }
+    // +0xA4, 0x0046AA20 -> 0x0047A0E0: the settler works for it (the
+    // list +0x98, the settler's home); 0x0047A140 the other way.
+    void Link(unsigned short id);
+    void Unlink(unsigned short id);
     // 0x00470C70 (IMovingEntity)
     void Schedule(int ticks);
     // 0x0046A250: the job from its first frame.
     void SetJob(unsigned int job);
-    // 0x0046A3B0(0): no task, idle.
-    void Idle();
+    // A task (CEntityTask, 0x18 bytes, vtable 0x005C3018): kind 7 go to
+    // (x, y), 6 attack there, 8 patrol, 10 attack an entity, 0x24 ...
+    struct STask {
+        unsigned char kind;            // +0x04: the state it gives
+        signed char direction;         // +0x06: -1 keep
+        short x, y;                    // +0x0A, +0x0C
+        unsigned short job;            // +0x0E
+        unsigned short id;             // +0x10
+        bool shown;                    // +0x14
+    };
+    // 0x0046A3B0: the task's state, direction and job; NULL idle (0x11)
+    // with the moving job.
+    void SetTask(const STask *task);
+    void Idle() { SetTask(NULL); }
+    // 0x0046A420: the next task (or the patrol's loop start), then NextTask.
+    void TaskDone();
+    CWalkingNormal *m_pWalking;        // +0x54
     // 0x00469A90: good (7 board, 0x14 ironbar) is still missing.
     bool NeedsGood(int good) const;
     // 0x00469AC0: the vehicle maker built in one good.
@@ -116,13 +163,26 @@ public:
     unsigned short m_nBuilt;           // +0x78: goods built in
     unsigned short m_nTotal;           // +0x7A: boards + ironbars
     unsigned short m_nBuildStep;       // +0x7C: 0xFFFE / total
+    std::vector<unsigned short> m_links;  // +0x98: the settlers working for it
+    std::deque<SEntityEvent> m_events;    // +0x38
+    std::vector<STask> m_tasks;        // +0x8C
+    unsigned char m_nTask;             // +0x6C: the current task + 1, 0 none
+    unsigned char m_nTaskLoop;         // +0x6D: the patrol's first task
 
 protected:
+    // 0x0046A310: after Walk (endTask) or Wander: the step, the task done
+    // or the next update, the moving job.
+    void Walked(unsigned int result, bool endTask);
+    // 0x0046A0E0: the turn to direction (the step table 0x005CA84C); the
+    // turning steps.
+    unsigned int Turn(int direction);
     // 0x004699F0: the goods it needs from the info.
     void StartConstruction();
-    // 0x0046A020: the picture's animation by the ticks since the last
-    // call. Not yet: walking's progress (0x00479FF0).
+    // 0x0046A020: the picture's animation and the step's progress by the
+    // ticks since the last call.
     void Animate();
+    // 0x00479FF0 (IMovingEntity, CSettler::ProgressDown)
+    void ProgressDown(unsigned int amount);
     // 0x0046A160: turn steps of the ticks; the ticks left.
     unsigned int TurnStep(unsigned int ticks);
 };
@@ -134,6 +194,11 @@ public:
     // 0x0046E530 / 0x0046E590
     void OccupyTiles(unsigned int position);
     void FreeTiles(unsigned int position);
+    // +0x6C, 0x0046E230: 7 stop, 0x19 put down at a tile; the order to a
+    // ferry (0x0046C610) not yet.
+    void HandleEvent(const SEntityEvent &event);
+    // +0xD8, 0x0046E400
+    void Step(unsigned int result);
 
 protected:
     unsigned int m_nBoardAt;           // +0xA4: the tile to board a ferry from
@@ -146,8 +211,11 @@ public:
     CCart(int x, int y, int player, int id, int type, int direction, bool underConstruction);
     // +0x14, 0x00460C30
     SGfxObjectInfo *GetGfxInfo();
-    // +0x90, 0x00460DF0. Not yet: the loading (state 0x1B), walking, trade.
+    // +0x90, 0x00460DF0. Not yet: trade (0x00461A80).
     void Update();
+    // +0x6C, 0x004611C0: the place of the player's order is kept. Not yet:
+    // trade (events 7 and 9 from its buildings).
+    void HandleEvent(const SEntityEvent &event);
     // +0xBC, 0x00460A30
     void NextTask();
     // +0xA0, 0x004629D0: the nearest free donkey of the player is called.
@@ -171,8 +239,38 @@ public:
     // cart and starts loading; false when not possible (texts 0x9A0,
     // 0x9A2, 0x9A3 for the local player).
     bool Morph();
+    // 0x00461180 (network message 5011): a loaded foundation cart where a
+    // village is possible claims the land around it, lets its passengers
+    // and goods out and is taken apart; false when not possible.
+    bool FoundVillage();
+    // 0x004626F0: more than 27 of the 37 tiles within 3 are free, of the
+    // cart's ground sector and the player's or nobody's.
+    bool VillagePossible() const;
+    // 0x0045FBD0: the first tile of the second ring behind the cart that is
+    // not one of its own; 0 off the map.
+    unsigned int UnloadTile();
+    // 0x00462480, 0x004624E0, 0x00462560
+    void GoodRequested(int good, int n);
+    void GoodArrived(int good, int n);
+    void GoodCancelled(int good, int n);
+    // 0x00462010, 0x00461DF0
+    void PassengerCancelled(unsigned short id);
+    void PassengerArrived(unsigned short id);
+    // 0x00461FF0
+    void Release(unsigned short id);
 
 private:
+    // 0x00461BE0: the pioneers and carriers it still wants are called.
+    void CallPassengers();
+    // 0x004623A0: carriers are sent for the goods not yet promised.
+    void RequestGoods();
+    // 0x00462830: the tiles of 0x004626F0 become the player's.
+    void ClaimLand();
+    // 0x00462140: the passengers aboard step out, the called ones are
+    // sent back.
+    void PassengersOut();
+    // 0x004625E0: the goods go onto piles at the cart.
+    void GoodsOut();
     // +0xB0, 0x00462C00
     void ClearSelectFlags();
     // +0xB8, 0x00460D70: the picture while turning.
@@ -200,7 +298,16 @@ private:
     unsigned char m_nGoods;            // +0xD6: aboard
     unsigned char m_nGoodsWanted;      // +0xD7
     bool m_bBusy[3];                   // +0x128-0x12A (trade)
+    unsigned int m_nOrderedAt;         // +0x12C: where it stood at the last order
+    unsigned char m_nLastState;        // +0x13C
 };
+
+// The walking of a vehicle (entity kind 2 or 4) for the walking's look at
+// the tile ahead.
+inline const CWalkingNormal *VehicleWalking(IEntity *entity)
+{
+    return static_cast<CVehicle *>(entity)->m_pWalking;
+}
 
 // The foundation cart's config (CStaticConfigVarInt, section
 // "FoundationCart"; no file of the game sets them, so their defaults).

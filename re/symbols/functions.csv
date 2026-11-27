@@ -1783,7 +1783,7 @@ S4_Main.exe,0x004558A0,PlayerSettlerRemoved,MapObjects/Settler/SettlerMgr.cpp,re
 S4_Main.exe,0x004558E0,CSettlerMgr::CallSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,"not the selection 0x004AF230, group bar 0x00472A30"
 S4_Main.exe,0x00455A90,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
 S4_Main.exe,0x00455B50,CSettlerMgr::CallDoorSoldier,MapObjects/Settler/SettlerMgr.cpp,partial,stand-in 0: the building +0x10 it reads is not identified
-S4_Main.exe,0x00455CD0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x00455CD0,CSettlerMgr::CallSettlerToVehicle,MapObjects/Settler/SettlerMgr.cpp,reconstructed,
 S4_Main.exe,0x00455E70,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
 S4_Main.exe,0x004563B0,,MapObjects/Settler/SettlerMgr.cpp,unknown,path
 S4_Main.exe,0x00456610,,?MapObjects/Settler/SettlerMgr.cpp..class:CDarkTempleRole,unknown,gap
@@ -1959,19 +1959,19 @@ S4_Main.exe,0x00460200,,Cart.cpp?,unknown,class=CCart range
 S4_Main.exe,0x00460900,,Cart.cpp?,unknown,class=CCart range
 S4_Main.exe,0x00460980,,Cart.cpp?,unknown,class=CCart range
 S4_Main.exe,0x004609F0,,Cart.cpp?,unknown,class=CCart range
-S4_Main.exe,0x00460A30,CCart::NextTask,MapObjects/Vehicle/Vehicle.cpp,partial,no tasks: idle only
+S4_Main.exe,0x00460A30,CCart::NextTask,MapObjects/Vehicle/Vehicle.cpp,reconstructed,go-to task drives only a loaded cart
 S4_Main.exe,0x00460AD0,,Cart.cpp?,unknown,class=CCart range
 S4_Main.exe,0x00460AF0,,Cart.cpp?,unknown,class=CCart range
 S4_Main.exe,0x00460B60,,Cart.cpp?,unknown,class=CCart range
-S4_Main.exe,0x00460DF0,CCart::Update,MapObjects/Vehicle/Vehicle.cpp,partial,no walking; trade; loading
+S4_Main.exe,0x00460DF0,CCart::Update,MapObjects/Vehicle/Vehicle.cpp,partial,trade (0x00461A80) not yet
 S4_Main.exe,0x00461090,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x00461180,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x00461180,CCart::FoundVillage,MapObjects/Vehicle/Vehicle.cpp,reconstructed,net 5011
 S4_Main.exe,0x00461220,,Cart.cpp?,unknown,class=CCart vtable
-S4_Main.exe,0x00461280,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x00461280,CCart::Recycle,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"inline in FoundVillage: 5 boards, KillVehicle"
 S4_Main.exe,0x004612D0,CCart::CanMorph,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x00461350,CCart::Morph,MapObjects/Vehicle/Vehicle.cpp,partial,no texts at the cart 0x004F5E80
 S4_Main.exe,0x004615C0,CCart::Loaded,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
-S4_Main.exe,0x00461600,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x00461600,CCart::Unload,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"inline in FoundVillage: PassengersOut, GoodsOut"
 S4_Main.exe,0x00461620,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x00461650,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x00461730,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -1989,16 +1989,16 @@ S4_Main.exe,0x00461B80,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x00461BB0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x00461BC0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x00461BD0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x00461BE0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x00461BE0,CCart::CallPassengers,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x00461F50,,?class:CEntityEvent..class:CCart,unknown,gap
 S4_Main.exe,0x00461FA0,,?class:CEntityEvent..class:CCart,unknown,gap
-S4_Main.exe,0x00461FF0,,Cart.cpp?,unknown,class=CCart vtable
+S4_Main.exe,0x00461FF0,CCart::Release,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x004620D0,,?class:CCart..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x00462140,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
-S4_Main.exe,0x004623A0,,Cart.cpp?,unknown,class=CCart calls
-S4_Main.exe,0x004625E0,,?class:CCart..class:CEntityEvent,unknown,gap
-S4_Main.exe,0x004626F0,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
-S4_Main.exe,0x00462830,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
+S4_Main.exe,0x00462140,CCart::PassengersOut,MapObjects/Vehicle/Vehicle.cpp,reconstructed,spiral entry 8 + (dir+3)%6
+S4_Main.exe,0x004623A0,CCart::RequestGoods,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x004625E0,CCart::GoodsOut,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"the wanted count, piles of 8"
+S4_Main.exe,0x004626F0,CCart::VillagePossible,MapObjects/Vehicle/Vehicle.cpp,reconstructed,> 27 of 37 tiles
+S4_Main.exe,0x00462830,CCart::ClaimLand,MapObjects/Vehicle/Vehicle.cpp,reconstructed,SetOwner within 3
 S4_Main.exe,0x00462940,,EntityEvent.cpp?,unknown,class=CEntityEvent calls
 S4_Main.exe,0x00462970,,Cart.cpp?,unknown,class=CCart vtable
 S4_Main.exe,0x004629D0,CCart::BuildComplete,MapObjects/Vehicle/Vehicle.cpp,partial,no donkey: finished at once
@@ -2175,19 +2175,19 @@ S4_Main.exe,0x00469D70,,?class:CEntityEvent..class:CEntityTask,unknown,gap
 S4_Main.exe,0x00469D90,,?class:CEntityEvent..class:CEntityTask,unknown,gap
 S4_Main.exe,0x00469E80,,?class:CEntityEvent..class:CEntityTask,unknown,gap
 S4_Main.exe,0x00469EA0,,?class:CEntityEvent..class:CEntityTask,unknown,gap
-S4_Main.exe,0x0046A020,CVehicle::Animate,MapObjects/Vehicle/Vehicle.cpp,partial,no walking progress
-S4_Main.exe,0x0046A0E0,,?class:CEntityEvent..class:CEntityTask,unknown,gap
+S4_Main.exe,0x0046A020,CVehicle::Animate,MapObjects/Vehicle/Vehicle.cpp,reconstructed,with ProgressDown
+S4_Main.exe,0x0046A0E0,CVehicle::Turn,MapObjects/Vehicle/Vehicle.cpp,reconstructed,turn steps 0x005CA84C
 S4_Main.exe,0x0046A160,CVehicle::TurnStep,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
-S4_Main.exe,0x0046A1C0,CVehicle::LogicUpdate,MapObjects/Vehicle/Vehicle.cpp,partial,no event processing yet
+S4_Main.exe,0x0046A1C0,CVehicle::LogicUpdate,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"events (0x00470CD0 inline), g_taken 0x00731EF4"
 S4_Main.exe,0x0046A250,CVehicle::SetJob,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x0046A280,,?class:CEntityEvent..class:CEntityTask,unknown,gap
-S4_Main.exe,0x0046A310,,?class:CEntityEvent..class:CEntityTask,unknown,gap
-S4_Main.exe,0x0046A3B0,CVehicle::StartTask,MapObjects/Vehicle/Vehicle.cpp,partial,idle part only (Idle)
-S4_Main.exe,0x0046A420,,?class:CEntityEvent..class:CEntityTask,unknown,gap
-S4_Main.exe,0x0046A520,,EntityTask.cpp?,unknown,class=CEntityTask ctor
+S4_Main.exe,0x0046A310,CVehicle::Walked,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"after Walk/Wander: step, task done, schedule, move job"
+S4_Main.exe,0x0046A3B0,CVehicle::SetTask,MapObjects/Vehicle/Vehicle.cpp,reconstructed,NULL: idle (Idle)
+S4_Main.exe,0x0046A420,CVehicle::TaskDone,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x0046A520,CVehicle::SetTarget,MapObjects/Vehicle/Vehicle.cpp,partial,"flags 0 path only (queue, patrol, attack logged)"
 S4_Main.exe,0x0046A8C0,,EntityTask.cpp?,unknown,class=CEntityTask calls
-S4_Main.exe,0x0046A8F0,,?class:CEntityTask..class:CCart,unknown,gap
-S4_Main.exe,0x0046A950,CVehicle::Update,MapObjects/Vehicle/Vehicle.cpp,partial,no walking
+S4_Main.exe,0x0046A8F0,CVehicle::HandleEvent,MapObjects/Vehicle/Vehicle.cpp,reconstructed,0xD and 0x11/0xD: SetTarget
+S4_Main.exe,0x0046A950,CVehicle::Update,MapObjects/Vehicle/Vehicle.cpp,reconstructed,Walk (state 6) / Wander (0x11)
 S4_Main.exe,0x0046A990,VehicleProgress,MapObjects/Building/Building.cpp,reconstructed,GUI percent of construction
 S4_Main.exe,0x0046AA00,,Cart.cpp?,unknown,class=CCart callers
 S4_Main.exe,0x0046AA40,,Cart.cpp?,unknown,class=CCart callers
@@ -2290,7 +2290,7 @@ S4_Main.exe,0x0046DF80,,Wheeler.cpp?,unknown,class=CWheeler range
 S4_Main.exe,0x0046E030,,Wheeler.cpp?,unknown,class=CWheeler vtable
 S4_Main.exe,0x0046E0D0,,Wheeler.cpp?,unknown,class=CWheeler vtable
 S4_Main.exe,0x0046E100,,Wheeler.cpp?,unknown,class=CWheeler range
-S4_Main.exe,0x0046E230,,Wheeler.cpp?,unknown,class=CWheeler vtable
+S4_Main.exe,0x0046E230,CWheeler::HandleEvent,MapObjects/Vehicle/Vehicle.cpp,partial,"ferries (0x0046C610, +0xE0, 0x00466E30) not yet"
 S4_Main.exe,0x0046E530,CWheeler::OccupyTiles,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
 S4_Main.exe,0x0046E5E0,,Wheeler.cpp?,unknown,class=CWheeler vtable
 S4_Main.exe,0x0046E6F0,,?class:CWheeler..class:CManakopter,unknown,gap
@@ -2418,9 +2418,9 @@ S4_Main.exe,0x00474360,,?class:CEntityTask..class:CGroupMgr,unknown,gap
 S4_Main.exe,0x00474370,,?class:CEntityTask..class:CGroupMgr,unknown,gap
 S4_Main.exe,0x004743A0,,?class:CEntityTask..class:CGroupMgr,unknown,gap
 S4_Main.exe,0x004743B0,,?class:CEntityTask..class:CGroupMgr,unknown,gap
-S4_Main.exe,0x004743D0,,?class:CEntityTask..class:CGroupMgr,unknown,gap
-S4_Main.exe,0x00474400,,?class:CEntityTask..class:CGroupMgr,unknown,gap
-S4_Main.exe,0x00474440,CMapObjectMgr::FormationPlaces,MapObjects/MapObjectMgr.cpp,partial,sectors are a stand-in (walkable = 1)
+S4_Main.exe,0x004743D0,CMapObjectMgr::GroundSector,MapObjects/MapObjectMgr.cpp,reconstructed,"WalkSector(x, y, false)"
+S4_Main.exe,0x00474400,CMapObjectMgr::GroundSectorLayer1,MapObjects/MapObjectMgr.cpp,reconstructed,"WalkSector(x, y, true)"
+S4_Main.exe,0x00474440,CMapObjectMgr::FormationPlaces,MapObjects/MapObjectMgr.cpp,reconstructed,real sectors; flags & 2 tile layer 1
 S4_Main.exe,0x004746B0,,GroupMgr.cpp?,unknown,class=CGroupMgr vtable
 S4_Main.exe,0x00474900,,GroupMgr.cpp?,unknown,class=CGroupMgr vtable
 S4_Main.exe,0x004749F0,,GroupMgr.cpp?,unknown,class=CGroupMgr range
@@ -2914,7 +2914,7 @@ S4_Main.exe,0x0049C2C0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049C310,CEcoSector::ChangeWorkerRequest,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049C370,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049C3F0,CEcoSector::UpdateWorkers,Economy/EcoSector.cpp,done,m5.4
-S4_Main.exe,0x0049C5D0,,EntityEvent.cpp?,unknown,class=CEntityEvent ctor
+S4_Main.exe,0x0049C5D0,CEcoSector::TransportToEntity,Economy/EcoSector.cpp,reconstructed,
 S4_Main.exe,0x0049C6E0,CEcoSector::RequestGood,Economy/EcoSector.cpp,reconstructed,a building id onto the good's request deque (+0x18C)
 S4_Main.exe,0x0049C8A0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049CC40,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -3400,7 +3400,7 @@ S4_Main.exe,0x004AC3D0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AC490,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AC550,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AC600,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,groups and flag 0x4000 not yet
+S4_Main.exe,0x004AC6D0,CInputProcessor::SelectAt,Main/InputProcessor.cpp,partial,flag 0x4000 selected as 0x400; groups not yet
 S4_Main.exe,0x004AC9C0,CInputProcessor::SelectBox,Main/InputProcessor.cpp,stand-in,settlers' tile points in the screen rectangle
 S4_Main.exe,0x004ACB20,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004ACD70,InputOnEvent 0x1C4,Main/InputProcessor.cpp,reconstructed,handler 0x3C: the tool bar
@@ -6104,10 +6104,10 @@ S4_Main.exe,0x00524E00,,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5
 S4_Main.exe,0x00524E50,,WalkingWorker.cpp?,unknown,class=CWalkingWorker vtable
 S4_Main.exe,0x00524E70,,,library,region
 S4_Main.exe,0x00524E80,CWalkingNormal::Allowed,Pathing/Walking.cpp,reconstructed,trace T1 967 ticks (m5.5)
-S4_Main.exe,0x00524F00,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult ctor
+S4_Main.exe,0x00524F00,CWalkingCatapult::CWalkingCatapult,Pathing/Walking.cpp,reconstructed,CWalkingNormal kind 3: base flags 0x200 (tile layer 1)
 S4_Main.exe,0x00524F50,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult vtable
 S4_Main.exe,0x00524F70,,,library,region
-S4_Main.exe,0x00525090,,WalkingCatapult.cpp?,unknown,class=CWalkingCatapult vtable
+S4_Main.exe,0x00525090,CWalkingCatapult::LocalPath,Pathing/Walking.cpp,reconstructed,WalkLocalPath: own markers 1-6 out around the start
 S4_Main.exe,0x005253C0,,WalkingShip.cpp?,unknown,class=CWalkingShip ctor
 S4_Main.exe,0x00525410,,WalkingShip.cpp?,unknown,class=CWalkingShip vtable
 S4_Main.exe,0x00525430,,,library,region
@@ -14706,3 +14706,20 @@ S4_Main.exe,0x0052ECC0,CartWindowCallback,Gui/GameGui.cpp,partial,no tooltips
 S4_Main.exe,0x004AD000,InputShowVehicleBar,Main/InputProcessor.cpp,reconstructed,case 0x1CB
 S4_Main.exe,0x004AE540,InputMorphCart,Main/InputProcessor.cpp,reconstructed,case 0x1A3
 S4_Main.exe,0x004AE710,InputFoundVillage,Main/InputProcessor.cpp,reconstructed,case 0x1A5
+S4_Main.exe,0x00524F80,CWalkingCatapult::Allowed,Pathing/Walking.cpp,reconstructed,layer1 - 1 < 0xBFFF
+S4_Main.exe,0x00524FA0,CWalkingCatapult::Free,Pathing/Walking.cpp,reconstructed,the tile and its six: no moving id on unblocked ground
+S4_Main.exe,0x00525040,CWalkingCatapult::Sector,Pathing/Walking.cpp,reconstructed,ground sector of the layer-1 region
+S4_Main.exe,0x00525070,CWalkingCatapult::RegionId,Pathing/Walking.cpp,reconstructed,"layer 1, 0 above 0x7FFF; CWalkingNormal::RegionId"
+S4_Main.exe,0x005239D0,CWalkingNormal::RegionId,Pathing/Walking.cpp,reconstructed,layer 0
+S4_Main.exe,0x00525170,CWalkingCatapult::Wander,Pathing/Walking.cpp,reconstructed,WanderCatapult: off building ground only
+S4_Main.exe,0x00519E80,CAStar64Catapult::Setup,Pathing/AStarTiling.cpp,reconstructed,LocalPath kind 3
+S4_Main.exe,0x00519EA0,CAStar64Catapult::Passable,Pathing/AStarTiling.cpp,reconstructed,LocalPassable kind 3
+S4_Main.exe,0x00519EC0,CAStar64Catapult::Cost,Pathing/AStarTiling.cpp,reconstructed,LocalCost kind 3: other wheelers markers 1-7
+S4_Main.exe,0x004611C0,CCart::HandleEvent,MapObjects/Vehicle/Vehicle.cpp,partial,trade events 7/9 not yet
+S4_Main.exe,0x0046E400,CWheeler::Step,MapObjects/Vehicle/Vehicle.cpp,partial,ferry at the end not yet
+S4_Main.exe,0x0045FBD0,CCart::UnloadTile,MapObjects/Vehicle/Vehicle.cpp,reconstructed,six turns
+S4_Main.exe,0x00462480,CCart::GoodRequested,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x004624E0,CCart::GoodArrived,MapObjects/Vehicle/Vehicle.cpp,reconstructed,"""<="" as in the exe"
+S4_Main.exe,0x00462560,CCart::GoodCancelled,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x00462010,CCart::PassengerCancelled,MapObjects/Vehicle/Vehicle.cpp,reconstructed,
+S4_Main.exe,0x00461DF0,CCart::PassengerArrived,MapObjects/Vehicle/Vehicle.cpp,reconstructed,

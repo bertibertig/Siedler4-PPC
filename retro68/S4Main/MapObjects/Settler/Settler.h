@@ -102,6 +102,9 @@ ISettlerRole *MakeSettlerRole(int tribe, int type);
 // of the spiral: no moving entity, a ground sector), with its type's job
 // list; false when there is none.
 bool PlaceSettlerNear(unsigned int id, int x, int y);
+// 0x00455CD0: the nearest free settler of type into the vehicle (event
+// 0x18); its id or 0.
+int CallSettlerToVehicle(unsigned short vehicleId, int type);
 // 0x00455570: a killed settler leaves the settler manager.
 void RemoveSettler(CSettler *settler);
 // The player's settlers per type (0x0072CDD8, the manager's +0x988):

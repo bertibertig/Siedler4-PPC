@@ -1,10 +1,15 @@
-# Phase 5: Tutorial 6 played in the port (work in progress, steps 1-7 so far):
-# the storage area placed on the marked spot (127, 256) by message 5025, F12
-# while it is built, selected with a map click: its window (dialog 0x17), the
-# side bar button (0x657), "Kohle" (0xC4 -> event 0x1D4 -> message 5044); the
-# carriers bring coal, GOODARRIVE at the storage, the text of step 7. Next:
-# the vehicle hall, the cart and the foundation cart, the second marketplace
-# and the donkeys' trade, five small towers. Not a trace comparison.
+# Phase 5: Tutorial 6 played in the port (work in progress, up to step 20,
+# TUT_06_013): the storage area placed on the marked spot (127, 256) by
+# message 5025, selected with a map click, "Kohle" stored (message 5044);
+# the vehicle hall (5040 orders a cart), the cart made a foundation cart
+# (5012) and loaded (8 pioneers, 2 carriers, 4 boards, 8 stones, 2 hammers),
+# selected (as 0x400 while flag 0x4000) and sent to (153, 173) by a right
+# click (5014, CWalkingCatapult on tile layer 1), VILLAGE (5011, the flag
+# button 142 570): the land around it, the pioneers out, the goods on piles,
+# the cart as 5 boards; the pioneers take the land (step 19). Next: the
+# pioneers made carriers (the settler production menu), the second
+# marketplace and the donkeys' trade, five small towers. Not a trace
+# comparison.
 timeout 6000
 trace
 wait 3000
@@ -76,5 +81,53 @@ tick 11160
 shot m5-play-t6-cart
 click 35 572
 tick 11180
+key F12
+tick 12080
+key F12
+tick 12980
+camera 163 304
+tick 12990
+tile 163 304
+tick 13000
+shot m5-play-t6-selected
+camera 153 173
+tick 13010
+tile 153 173 right
+tick 13020
+key F12
+tick 13920
+key F12
+tick 14820
+key F12
+tick 15720
+key F12
+tick 16620
+shot m5-play-t6-arrived
+click 142 570
+tick 16640
+key F12
+tick 17540
+key F12
+tick 18440
+key F12
+tick 19340
+key F12
+tick 20240
+key F12
+tick 21140
+key F12
+tick 22040
+key F12
+tick 22940
+key F12
+tick 23840
+key F12
+tick 24740
+key F12
+tick 25640
+key F12
+tick 26540
+key F12
+tick 27440
 shot m5-play-t6
 quit

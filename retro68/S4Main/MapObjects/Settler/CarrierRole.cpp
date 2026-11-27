@@ -7,6 +7,8 @@
 #include "MapObjects/Pile/Pile.h"
 #include "Economy/EcoSector.h"
 #include "Pathing/Walking.h"
+#include "Pathing/Tiling.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 
 namespace {
 
@@ -75,10 +77,25 @@ void CCarrierRole::LogicUpdate(CSettler &settler)
     settler.SetJob(GetJobList(settler.m_nOwner & 0xF, index), index);
 }
 
-// 0x004455F0. Not yet: state 0x14 (a worker's tool) and 0x17 (to a vehicle).
+// 0x004455F0. Not yet: state 0x14 (a worker's tool).
 void CCarrierRole::Update(CSettler &settler)
 {
     switch (m_nState) {
+    case 0x17: {
+        // the good into the vehicle (home)
+        if (m_nHome == 0) {
+            Abort(settler);
+            return;
+        }
+        CVehicle *vehicle = static_cast<CVehicle *>(GetEntity(m_nHome));
+
+        vehicle->GoodArrived(m_nCarried, 1);
+        vehicle->Release(settler.m_nId);
+        m_nCarried = 0;
+        Abort(settler);
+        GoBack(settler);
+        return;
+    }
     case 0x15: {
         // Half of the picture down, the good on the target, the other half up.
         if (m_nTarget == 0) {
@@ -143,7 +160,7 @@ void CCarrierRole::NextGoal(CSettler &settler)
     StartGoal(settler);
 }
 
-// 0x00445880. Not yet: the goals 0x14, 0x17, 0x26, a ship as the home (0x18).
+// 0x00445880. Not yet: the goals 0x14, 0x26.
 void CCarrierRole::StartGoal(CSettler &settler)
 {
     settler.m_nFlags &= 0xFFEFFFFF;
@@ -173,9 +190,15 @@ void CCarrierRole::StartGoal(CSettler &settler)
             CBuilding *building = static_cast<CBuilding *>(home);
 
             building->m_pRole->Enter(building, settler.m_nId);
+        } else if (home != NULL && home->m_nKind == 4) {
+            static_cast<CVehicle *>(home)->PassengerArrived(settler.m_nId);
         }
         return;
     }
+    case 0x17:
+        settler.m_nAction = 10;
+        settler.Schedule(m_nStepTicks);
+        return;
     case 0x13:
         // to the target with the good's walk
         if (m_nTarget == 0 || GetEntity(m_nTarget) == NULL) {
@@ -241,11 +264,67 @@ void CCarrierRole::StartGoal(CSettler &settler)
     }
 }
 
-// 0x00445FE0. Not yet: the events of the other transports (0x0B, 0x18,
-// 0x19, 0x1A) and the strike (0x1B).
+// 0x00445FE0. Not yet: the building sites' transport (0x1A) and the
+// strike (0x1B), the AI's events 0x12 and 0x15.
 void CCarrierRole::ConvertEventIntoGoal(CSettler &settler, const SEntityEvent &event)
 {
     switch (event.event) {
+    case 0xB: {
+        // a good from the pile data[1] to the entity data[2] (list 0x99)
+        CPile *pile = static_cast<CPile *>(GetEntity(event.data[1]));
+        CVehicle *target = static_cast<CVehicle *>(GetEntity(event.data[2]));
+        int good = pile->m_nGood;
+
+        if (m_nHome == 0) {
+            Abort(settler);
+            target->GoodCancelled(good, 1);
+            return;
+        }
+        if (m_nPile == 0) {
+            Abort(settler);
+            return;
+        }
+        unsigned int tile = target->UnloadTile();
+
+        if (tile == 0) {
+            Abort(settler);
+            target->GoodCancelled(good, 1);
+            return;
+        }
+        SetDestination(settler, tile);
+        settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x99), 0x99);
+        target->GoodRequested(good, 1);
+        return;
+    }
+    case 0x18:
+        // into the vehicle data[0] (the carrier stays out of its sector's
+        // list when it cannot, as in the original)
+        if (!IntoVehicle(settler, event.data[0])) {
+            settler.m_nFlags |= 0x2000;
+            settler.SetJob(GetJobList(settler.m_nOwner & 0xF, settler.m_nType), settler.m_nType);
+            return;
+        }
+        static_cast<CVehicle *>(GetEntity(event.data[0]))->Link(settler.m_nId);
+        settler.m_nFlags &= ~0x2200u;
+        return;
+    case 0x19: {
+        // out of the vehicle onto the tile data[1]
+        int x = (int)(event.data[1] & 0xFFFF), y = (int)event.data[1] >> 16;
+
+        PlaceSettlerNear(settler.m_nId, x, y);
+        BlockListAdd(&settler);
+        settler.m_nFlags = (settler.m_nFlags & 0xFFFF7FFF) | 0x100;
+        settler.AssignJob();
+        CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
+
+        if (sector != NULL && sector->m_nPlayer == settler.m_nOwner >> 4) {
+            sector->ListSettler(1, settler.m_nId);
+            sector->AddSettlerCount(1, 1);
+            if (g_pTiling->Owner(x, y) != settler.m_nOwner >> 4)
+                Abort(settler);
+        }
+        return;
+    }
     case 0xA:
         if (m_nPile == event.data[1] || m_nTarget == event.data[2]) {
             settler.SetJob(GetJobList(settler.m_nOwner & 0xF, 0x98), 0x98);
@@ -318,6 +397,16 @@ void CCarrierRole::ChangeToWorker(CSettler &settler, bool list)
 // tile marks, a carrier outside its land (0x00449C20).
 void CCarrierRole::Abort(CSettler &settler)
 {
+    // 0x00459470: a vehicle it works for lets it go (its +0x40). Port: a
+    // building as the home keeps it, as so far.
+    if (m_nHome != 0) {
+        IEntity *home = GetEntity(m_nHome);
+
+        if (home != NULL && (home->m_nKind == 2 || home->m_nKind == 4)) {
+            static_cast<CVehicle *>(home)->Release(settler.m_nId);
+            m_nHome = 0;
+        }
+    }
     CEcoSector *sector = EcoSectorAt(settler.m_nPosition);
 
     if (m_nCarried != 0) {

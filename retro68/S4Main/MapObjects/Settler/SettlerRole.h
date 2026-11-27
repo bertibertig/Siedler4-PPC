@@ -89,6 +89,10 @@ public:
     bool StartWalkGoal(CSettler &settler);
     // 0x00458FE0: from here to the tile position.
     void SetDestination(CSettler &settler, unsigned int position);
+    // 0x00451650 / 0x00445FE0 event 0x18: to the vehicle's unload tile with
+    // the type's CHECKIN list (flag 0x100000); false when the vehicle has
+    // none or is not on the map.
+    bool IntoVehicle(CSettler &settler, unsigned int vehicle);
     // +0x70 (0x00459870): the type a carrier will change to, 0 none.
     virtual int WorkerType() const { return 0; }
     // +0x74: the type a carrier will change to.

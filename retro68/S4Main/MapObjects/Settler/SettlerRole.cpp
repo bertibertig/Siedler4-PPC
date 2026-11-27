@@ -9,6 +9,7 @@
 #include "BB_Support/BBSupport.h"
 #include "MapObjects/Settler/Settler.h"
 #include "MapObjects/Settler/SettlerRole.h"
+#include "MapObjects/Vehicle/Vehicle.h"
 #include "MapObjects/Building/Building.h"
 #include "Economy/EcoSector.h"
 #include "Pathing/Tiling.h"
@@ -367,6 +368,23 @@ void ISettlerRole::SetDestination(CSettler &settler, unsigned int position)
 {
     m_nOrigin = settler.m_nPosition;
     m_nDestination = position;
+}
+
+bool ISettlerRole::IntoVehicle(CSettler &settler, unsigned int vehicle)
+{
+    IEntity *entity = GetEntity(vehicle);
+
+    if (entity == NULL || (entity->m_nKind != 2 && entity->m_nKind != 4))
+        return false;
+    unsigned int tile = static_cast<CVehicle *>(entity)->UnloadTile();
+
+    if (tile == 0 || (entity->m_nFlags & 0x3000000) == 0)
+        return false;
+    SetDestination(settler, tile);
+    settler.m_nFlags |= 0x100000;
+    int index = SettlerAnimList(settler.m_nOwner & 0xF, settler.m_nType, 0);
+    settler.SetJob(GetJobList(settler.m_nOwner & 0xF, index), index);
+    return true;
 }
 
 // 0x00458CE0

@@ -16,6 +16,7 @@ quick play-t2      m5-play-t2.txt                  900   log TUT_END
 quick play-t3      m5-play-t3.txt                  1200  log TUT_END
 quick play-t4      m5-play-t4.txt                  1500  log TUT_END
 quick t5-pioneers  m5-trace-t5-pioneers-f12.txt    900   ticks .s4ref-out/t5-pioneers-trace.txt --gaps
+quick play-t6      m5-play-t6.txt                  1500  log TUT_06_013_N
 full  t5-towers    m5-trace-t5-towers.txt          900   ticks .s4ref-out/t5-towers-trace.txt --gaps
 full  t5-eye       m5-trace-t5-eyecatchers.txt     1200  ticks .s4ref-out/t5-eye-trace.txt --gaps
 full  t5-17k       m5-trace-t5-17k.txt             3000  ticks .s4ref-out/t5-17k-trace.txt

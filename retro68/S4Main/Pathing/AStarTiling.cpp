@@ -231,19 +231,39 @@ bool LocalMayOpen(int key, unsigned int cost)
     return true;
 }
 
-// 0x00519CA0, 0x00519DB0
+// 0x00519CA0, 0x00519DB0, 0x00519EA0
 inline bool LocalPassable(int kind, int tile)
 {
     if (kind == 0)
         return (g_pBlocking[tile] & 1) == 0;
+    if (kind == 3)
+        return (unsigned int)g_pTileLayer[1][tile] - 1 < 0xBFFFu;
     unsigned int id = g_pTileLayer[0][tile];
 
     return id >= kFirstRegion && RegionEco(g_pTileRegions[id]) == gLocalEco;
 }
 
 // 0x00519CB0, 0x00519DE0: the ground, and while near a settler on the tile.
+// 0x00519EC0 (kind 3): only other wheelers' markers (moving ids 1-7) on the
+// tile and its six around.
 inline int LocalCost(int kind, int tile, int steps)
 {
+    if (kind == 3) {
+        if (steps >= 7)
+            return 0x10;
+        int n = 0;
+
+        // the near spiral's entries 0-6 (0x00681E58): the tile and its six
+        for (int i = -1; i < 6; ++i) {
+            unsigned int id = g_pMovingLayer[i < 0 ? tile : tile + DirectionIndexStep(i)];
+
+            if (id - 1 < 7)
+                ++n;
+        }
+        if (n == 0)
+            return 0x10;
+        return (n < 3 ? n * 8 + 0x18 : 0x30) + (steps < 5 ? 0x10 : 0);
+    }
     int ground = kind == 0 ? ((g_pWalkFlags[tile] & 5) | 2) : (g_pWalkFlags[tile] & 7);
     int cost = 8 + ground * 4;
 
@@ -415,7 +435,7 @@ bool LocalPath(int kind, int start, int target, SLocalWay &way)
     way.head = 0xF;
     if (!LocalWindow(start, target))
         return false;
-    if (kind != 0) {
+    if (kind == 1) {
         gLocalEco = RegionEco(g_pTileRegions[g_pTileLayer[0][LocalTile(gLocalStart)]]);
         if (gLocalEco == 0)
             return false;

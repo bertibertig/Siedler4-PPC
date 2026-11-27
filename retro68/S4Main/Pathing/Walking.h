@@ -2,8 +2,12 @@
 // file name inferred), a settler's way to its target (CSettler +0x54):
 // SetTarget, then one Walk per step gives the direction of the next tile.
 //
-// Port: the followers of a leader (+0xB4-+0xBC, 0x00523B20) and the kinds 3
-// and 4 (ships, vehicles) are not in yet.
+// The kinds: 0 CWalkingNormal (soldiers), 1 CWalkingEco (workers, vtable
+// 0x005F9414), 3 CWalkingCatapult (the wheelers, vtable 0x005F9460: tile
+// layer 1, the vehicle's seven tiles).
+//
+// Port: the followers of a leader (+0xB4-+0xBC, 0x00523B20) and kind 4
+// (ships) are not in yet.
 #ifndef S4MAIN_PATHING_WALKING_H
 #define S4MAIN_PATHING_WALKING_H
 
@@ -36,7 +40,7 @@ class CWalkingNormal {
 public:
     // 0x005257F0: kind 0 (vtable 0x005F93C8) for soldiers, it goes
     // anywhere; kind 1 (vtable 0x005F9414) for workers, within player's
-    // land.
+    // land; kind 3 (0x00524F00) for the wheelers, the player unused.
     CWalkingNormal(int kind, int player);
     // +0x08 (0x00523A20): the target tile (y << 16 | x, -1 none) and the
     // walk's flags.
@@ -46,12 +50,16 @@ public:
     unsigned int Walk(unsigned int position);
     // +0x2C
     int GetTarget() const { return m_nTarget; }
-    // +0x14 (0x00523940, 0x00524E80): the settler may go on tile.
+    // +0x14 (0x00523940, 0x00524E80, 0x00524F80): the settler may go on
+    // tile.
     bool Allowed(int tile) const;
-    // +0x18 (0x00523960): no settler on tile.
+    // +0x18 (0x00523960, 0x00524FA0): no settler on tile (kind 3: on the
+    // tile and its six around).
     bool Free(int tile) const;
-    // +0x10 (0x00524700): without a way: a neighbour to step to, or 8.
+    // +0x10 (0x00524700, 0x00525170): without a way: a neighbour to step
+    // to, or 8.
     unsigned int Wander(unsigned int position, unsigned int arg);
+    int Kind() const { return m_nKind; }
 
     // Walk's state: 6 walks to the next tile.
     int State() const { return m_nState; }
@@ -60,6 +68,11 @@ public:
 private:
     // +0x1C: the tile's sector for the walking's kind.
     int Sector(int tile) const;
+    // +0x40 (0x005239D0, 0x00525070): the tile's region id on the
+    // walking's layer.
+    unsigned int RegionId(int tile) const;
+    // +0x10 of kind 3 (0x00525170): off a building's ground only.
+    unsigned int WanderCatapult(unsigned int position);
     // 0x00523C90
     void GoalCheck(unsigned int position);
 
