@@ -25,7 +25,7 @@ int gPiles;                            // CPileMgr +0x18: at most 20000
 // 0x00419AD0
 CPile::CPile(int x, int y, int good, int count, int kind, int id)
     : IEntity(id), m_nGood((unsigned char)good), m_nCount((unsigned char)count), m_nReserved(0), m_nIncoming(0),
-      m_nBuilding(0), m_nFrame(0), m_nPileKind((unsigned char)kind), m_nReservations(0), m_bListable(false)
+      m_nBuilding(0), m_nFrame(0), m_nPileKind((unsigned char)kind), m_nReservations(0), m_bListable(false), m_nTradeState(0)
 {
     m_nKind = 0x10;
     m_nFlags = (m_nFlags & 0xDFFFFFFF) | 0x1100;
@@ -180,6 +180,18 @@ void CPile::PutGoods(int count)
                 g_pScriptManager->SendEvent(kScriptGoodArrive, building->m_nType, m_nGood, 1);
             static_cast<CBuilding *>(building)->m_pRole->GoodsArrived(static_cast<CBuilding *>(building), m_nGood);
         }
+    } else if (m_nPileKind == 4) {
+        // 0x0041C780: a storage's pile (state 2) tells the script; with it
+        // the good is to be had again. Not yet: states 1 and 3 (the
+        // marketplace's, through its building's 0x00420300).
+        IEntity *building = GetEntity(m_nBuilding);
+
+        if (m_nTradeState == 2 && building != NULL && building->m_nKind == 8 && g_pScriptManager != NULL &&
+            g_pScriptManager->Wants(kScriptGoodArrive))
+            g_pScriptManager->SendEvent(kScriptGoodArrive, building->m_nType, m_nGood, 1);
+        if (m_nTradeState == 1 || m_nTradeState == 3)
+            S4Log("unported: a good to the marketplace's pile %u in state %d (0x0041C780)", m_nId, m_nTradeState);
+        UpdateListed();
     } else {
         UpdateListed();
     }
@@ -233,6 +245,8 @@ void CPile::TakeGoods(int count)
     UpdateListed();
     if (m_nCount == 0) {
         m_nReserved = 0;
+        if (m_nPileKind == 4)
+            TradeEmptied();
         if (m_nPileKind == 3) {
             if (sector != NULL && (m_nFlags & 0x40) != 0)
                 sector->UnlistPile(m_nGood, m_nId);
@@ -262,6 +276,8 @@ void CPile::TakeReserved(unsigned short carrier)
     UpdateListed();
     if (m_nCount == 0) {
         m_nReserved = 0;
+        if (m_nPileKind == 4)
+            TradeEmptied();
         if (m_nPileKind == 3) {
             if (sector != NULL && (m_nFlags & 0x40) != 0)
                 sector->UnlistPile(m_nGood, m_nId);
@@ -310,8 +326,49 @@ void CPile::LogicUpdate()
             return;
         sector->RequestGood(m_nBuilding, m_nGood);
     }
+    // Kind 0, 0x0041C1D0: more than one good not promised; kind 3,
+    // 0x00419530 -> 0x0041AA00: on a player's land with a good not promised.
+    // Both go to a storage that takes them (0x0049D980).
+    if ((m_nPileKind == 0 && (int)m_nCount - (int)m_nReserved > 1) ||
+        (m_nPileKind == 3 && m_nReserved < m_nCount)) {
+        CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+        if (sector != NULL)
+            sector->OfferToStorage(m_nId);
+    }
     if (m_nPileKind == 3 || m_nPileKind == 0 || (m_nPileKind == 1 && !m_bListable))
         m_nUpdateSlot = RegisterForLogicUpdate(0x1F, m_nId);
+}
+
+// 0x0041CAC0. Port: a kind 4 pile is a source (the role's +0x50) in state 2
+// only; UpdateListed puts it into or out of its good's list.
+void CPile::SetTradeState(int state)
+{
+    m_nTradeState = state;
+    m_bListable = state == 2;
+    UpdateListed();
+}
+
+void CPile::TradeEmptied()
+{
+    if (m_nIncoming != 0)
+        return;
+    CEcoSector *sector = EcoSectorAt(m_nPosition);
+
+    if (sector != NULL && (m_nFlags & 0x40) != 0)
+        sector->UnlistPile(m_nGood, m_nId);
+    m_nTradeState = 0;
+    m_bListable = false;
+    m_nGood = 0;
+    IEntity *building = GetEntity(m_nBuilding);
+
+    // 0x004202D0, 0x0049AB10
+    if (building != NULL && building->m_nKind == 8 && building->m_nType == 0x22) {
+        CEcoSector *own = EcoSectorAt(static_cast<CBuilding *>(building)->m_nFlagPosition);
+
+        if (own != NULL)
+            own->AddFreeStoragePile(m_nBuilding, m_nId);
+    }
 }
 
 // 0x00471130

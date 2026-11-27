@@ -651,7 +651,7 @@ S4_Main.exe,0x0041A8C0,CPile::TakeReserved,MapObjects/Pile/Pile.cpp,done,m5.4
 S4_Main.exe,0x0041A910,CPile::Reserve,MapObjects/Pile/Pile.cpp,done,m5.4
 S4_Main.exe,0x0041A950,CPile::ReserveDelivery,MapObjects/Pile/Pile.cpp,reconstructed,inferred name; slot 1, delta +1, incoming +0x47
 S4_Main.exe,0x0041A980,CPile::SetSlot,MapObjects/Pile/Pile.cpp,partial,"slot 0: Link sets +0x52, LeaveBuilding clears it"
-S4_Main.exe,0x0041AA00,,AnyWherePileRole.cpp?,unknown,class=CAnyWherePileRole callers
+S4_Main.exe,0x0041AA00,CAnyWherePileRole::Offer,MapObjects/Pile/Pile.cpp,reconstructed,"offer to storages"
 S4_Main.exe,0x0041AA50,,?class:CAnyWherePileRole..class:CTradePileRole,unknown,gap
 S4_Main.exe,0x0041AA70,,TradePileRole.cpp?,unknown,class=CTradePileRole callers
 S4_Main.exe,0x0041AAE0,,?class:CTradePileRole..class:CUserLogoChunk,unknown,gap
@@ -715,7 +715,7 @@ S4_Main.exe,0x0041C0D0,,?class:CTradePileRole..class:CProductionPileRole,unknown
 S4_Main.exe,0x0041C0F0,,?class:CTradePileRole..class:CProductionPileRole,unknown,gap
 S4_Main.exe,0x0041C170,,ProductionPileRole.cpp?,unknown,class=CProductionPileRole vtable
 S4_Main.exe,0x0041C1A0,CPile::Init,MapObjects/Pile/Pile.cpp,reconstructed,kind 0 listed at once
-S4_Main.exe,0x0041C1D0,,ProductionPileRole.cpp?,unknown,class=CProductionPileRole vtable
+S4_Main.exe,0x0041C1D0,CProductionPileRole::Update,MapObjects/Pile/Pile.cpp,reconstructed,"offer to storages"
 S4_Main.exe,0x0041C240,,ProductionPileRole.cpp?,unknown,class=CProductionPileRole vtable
 S4_Main.exe,0x0041C2B0,,?class:CProductionPileRole..class:CStoragePileRole,unknown,gap
 S4_Main.exe,0x0041C2C0,,?class:CProductionPileRole..class:CStoragePileRole,unknown,gap
@@ -734,13 +734,13 @@ S4_Main.exe,0x0041C4D0,,PileRole.cpp?,unknown,class=IPileRole ctor
 S4_Main.exe,0x0041C4E0,,?class:IPileRole..class:CTradePileRole,unknown,gap
 S4_Main.exe,0x0041C5A0,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
 S4_Main.exe,0x0041C660,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
-S4_Main.exe,0x0041C780,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
+S4_Main.exe,0x0041C780,CTradePileRole::GoodsAdded,MapObjects/Pile/Pile.cpp,partial,"state 2 GOODARRIVE; states 1/3 logged"
 S4_Main.exe,0x0041C830,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
-S4_Main.exe,0x0041C8D0,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
+S4_Main.exe,0x0041C8D0,CTradePileRole::Emptied,MapObjects/Pile/Pile.cpp,reconstructed,"TradeEmptied"
 S4_Main.exe,0x0041C9B0,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
 S4_Main.exe,0x0041CA00,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
 S4_Main.exe,0x0041CA50,,TradePileRole.cpp?,unknown,class=CTradePileRole vtable
-S4_Main.exe,0x0041CAC0,,TradePileRole.cpp?,unknown,class=CTradePileRole range
+S4_Main.exe,0x0041CAC0,CTradePileRole::SetState,MapObjects/Pile/Pile.cpp,reconstructed,"SetTradeState"
 S4_Main.exe,0x0041CB60,,TradePileRole.cpp?,unknown,class=CTradePileRole range
 S4_Main.exe,0x0041CB70,,TradePileRole.cpp?,unknown,class=CTradePileRole range
 S4_Main.exe,0x0041CB80,,TradePileRole.cpp?,unknown,class=CTradePileRole range
@@ -1232,19 +1232,19 @@ S4_Main.exe,0x00439DE0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingR
 S4_Main.exe,0x00439E00,,BuildingRole.cpp?,unknown,class=IBuildingRole ctor
 S4_Main.exe,0x00439E90,,?class:IBuildingRole..class:CStorageBuildingRole,unknown,gap
 S4_Main.exe,0x0043A020,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
-S4_Main.exe,0x0043A150,CStorageRole::Init,MapObjects/Building/Building.cpp,partial,name inferred; piles
+S4_Main.exe,0x0043A150,CStorageBuildingRole::Init,MapObjects/Building/Building.cpp,reconstructed,"piles, then 0x0043AED0"
 S4_Main.exe,0x0043A2C0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
 S4_Main.exe,0x0043A310,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
 S4_Main.exe,0x0043A3D0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
-S4_Main.exe,0x0043A630,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole range
-S4_Main.exe,0x0043A6F0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole vtable
-S4_Main.exe,0x0043A7A0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
+S4_Main.exe,0x0043A630,CStorageBuildingRole::ShowBar,MapObjects/Building/Building.cpp,reconstructed,"kind 0xF"
+S4_Main.exe,0x0043A6F0,CStorageBuildingRole::InputPile,MapObjects/Building/Building.cpp,reconstructed,"+0x38"
+S4_Main.exe,0x0043A7A0,CStorageBuildingRole::SetStore,MapObjects/Building/Building.cpp,partial,"message 5044; no carrier events 0x0041A790"
 S4_Main.exe,0x0043A8D0,,TradePileRole.cpp?,unknown,class=CTradePileRole callers
 S4_Main.exe,0x0043AC20,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
-S4_Main.exe,0x0043AD30,,?class:CEntityEvent..class:CStorageBuildingRole,unknown,gap
-S4_Main.exe,0x0043ADA0,,?class:CEntityEvent..class:CStorageBuildingRole,unknown,gap
+S4_Main.exe,0x0043AD30,CStorageBuildingRole::AssignPile,MapObjects/Building/Building.cpp,reconstructed,"name inferred"
+S4_Main.exe,0x0043ADA0,CStorageBuildingRole::EmptyPile,MapObjects/Building/Building.cpp,reconstructed,"name inferred"
 S4_Main.exe,0x0043AE10,,?class:CEntityEvent..class:CStorageBuildingRole,unknown,gap
-S4_Main.exe,0x0043AED0,,StorageBuildingRole.cpp?,unknown,class=CStorageBuildingRole callers
+S4_Main.exe,0x0043AED0,CStorageBuildingRole::RegisterInSector,MapObjects/Building/Building.cpp,reconstructed,"in Init; name inferred"
 S4_Main.exe,0x0043AFD0,,TradePileRole.cpp?,unknown,class=CTradePileRole callers
 S4_Main.exe,0x0043B040,,?class:CTradePileRole..class:CEntityEvent,unknown,gap
 S4_Main.exe,0x0043B120,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
@@ -2891,13 +2891,13 @@ S4_Main.exe,0x0049A960,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049A9A0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049A9C0,CEcoSector::ListPile,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049AA20,CEcoSector::UnlistPile,Economy/EcoSector.cpp,done,m5.4
-S4_Main.exe,0x0049AB10,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049AD10,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049ADA0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049B010,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049B0D0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049B2D0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
-S4_Main.exe,0x0049B360,,EntityEvent.cpp?,unknown,class=CEntityEvent range
+S4_Main.exe,0x0049AB10,CEcoSector::AddFreeStoragePile,Economy/EcoSector.cpp,reconstructed,"+0x1AC"
+S4_Main.exe,0x0049AD10,CEcoSector::RemoveFreeStoragePile,Economy/EcoSector.cpp,reconstructed,"+0x1AC"
+S4_Main.exe,0x0049ADA0,CEcoSector::AddStoragePile,Economy/EcoSector.cpp,reconstructed,"+0x1BC"
+S4_Main.exe,0x0049B010,CEcoSector::RemoveStoragePile,Economy/EcoSector.cpp,reconstructed,"+0x1BC"
+S4_Main.exe,0x0049B0D0,CEcoSector::AddStorageGood,Economy/EcoSector.cpp,reconstructed,"+0x1CC"
+S4_Main.exe,0x0049B2D0,CEcoSector::RemoveStorageGood,Economy/EcoSector.cpp,reconstructed,"+0x1CC"
+S4_Main.exe,0x0049B360,CEcoSector::FindStorage,Economy/EcoSector.cpp,reconstructed,"in OfferToStorage"
 S4_Main.exe,0x0049B4E0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049B550,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049B5F0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
@@ -2922,7 +2922,7 @@ S4_Main.exe,0x0049CC90,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x0049CCB0,,EntityEvent.cpp?,unknown,class=CEntityEvent range
 S4_Main.exe,0x0049CCE0,,EntityEvent.cpp?,unknown,class=CEntityEvent callers
 S4_Main.exe,0x0049CD00,CEcoSector::UpdateTransports,Economy/EcoSector.cpp,reconstructed,the transport dispatcher: ranks by TransportPriority; coal twice; not yet storages
-S4_Main.exe,0x0049D980,,?class:CStateGame..class:CTiling,unknown,gap
+S4_Main.exe,0x0049D980,CEcoSector::OfferToStorage,Economy/EcoSector.cpp,reconstructed,"name inferred"
 S4_Main.exe,0x0049D9B0,,?class:CStateGame..class:CTiling,unknown,gap
 S4_Main.exe,0x0049DA10,CEcoSector::AddStock,Economy/EcoSector.cpp,done,m5.4
 S4_Main.exe,0x0049DA90,,?class:CStateGame..class:CTiling,unknown,gap
@@ -3381,7 +3381,7 @@ S4_Main.exe,0x004AB520,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unkno
 S4_Main.exe,0x004AB5A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB630,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB670,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
-S4_Main.exe,0x004AB730,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
+S4_Main.exe,0x004AB730,InputOnEvent 0x1D4,Main/InputProcessor.cpp,reconstructed,"handler 0x48: message 5044"
 S4_Main.exe,0x004AB7F0,InputOnEvent 0x1CF,Main/InputProcessor.cpp,unknown,"handler 0x46: message 5034, logged"
 S4_Main.exe,0x004AB8A0,,?class:IS4ChunkObject..class:CGoodDistributionInfo,unknown,gap
 S4_Main.exe,0x004AB950,InputOnEvent 0x1CE,Main/InputProcessor.cpp,reconstructed,handler 0x45: message 5033
@@ -6223,7 +6223,7 @@ S4_Main.exe,0x0052DFF0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unkn
 S4_Main.exe,0x0052E000,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052E030,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052E040,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
-S4_Main.exe,0x0052E060,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
+S4_Main.exe,0x0052E060,FillStorageWindow,Gui/GameGui.cpp,reconstructed,"name inferred"
 S4_Main.exe,0x0052E7E0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052E7F0,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
 S4_Main.exe,0x0052E820,,?class:IMovingEntity..class:CStateLobbyGameSettings,unknown,gap
@@ -6507,8 +6507,8 @@ S4_Main.exe,0x0054B190,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,un
 S4_Main.exe,0x0054B1A0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054B1D0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054B1E0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054B200,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
-S4_Main.exe,0x0054B260,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
+S4_Main.exe,0x0054B200,FillStorageBar,Gui/GameGui.cpp,reconstructed,"name inferred"
+S4_Main.exe,0x0054B260,StorageBarControls,Gui/GameGui.cpp,partial,"StorageBarControl; Vikings partly"
 S4_Main.exe,0x0054CD60,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054CD70,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
 S4_Main.exe,0x0054CDA0,,?class:CStateLobbyMapSettings..class:CGuiEventHandler,unknown,gap
@@ -14686,3 +14686,7 @@ S4_Main.exe,0x00430480,CWorkBuildingRole::MarkInputs,MapObjects/Building/Buildin
 S4_Main.exe,0x00437310,CWorkBuildingRole::MarkInputs,MapObjects/Building/Building.cpp,reconstructed,production +0x48
 S4_Main.exe,0x00444970,CWorkBuildingRole::MarkInputs,MapObjects/Building/Building.cpp,reconstructed,workup +0x48
 S4_Main.exe,0x00411E20,CPlant::GetGfxInfo,MapObjects/DecoObject.cpp,reconstructed,
+S4_Main.exe,0x0043A480,CStorageBuildingRole::ShowWindow,MapObjects/Building/Building.cpp,reconstructed,"+0x58, kind 6"
+S4_Main.exe,0x004ACEB0,InputOnEvent 0x1C9,Main/InputProcessor.cpp,reconstructed,"handler 0x40: the storage bar"
+S4_Main.exe,0x0052E300,StorageWindowCallback,Gui/GameGui.cpp,reconstructed,"dialog 0x17; name inferred"
+S4_Main.exe,0x0054B4E0,StorageBarCallback,Gui/GameGui.cpp,partial,"dialog 0x32; Vikings only 0xDB"

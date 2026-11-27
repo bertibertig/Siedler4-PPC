@@ -452,6 +452,130 @@ bool CEcoSector::Transport(int source, int target)
     return true;
 }
 
+namespace {
+
+int FindStorage(const std::vector<CEcoSector::SStoragePile> &list, unsigned short building, unsigned short pile,
+                int good)
+{
+    for (size_t i = 0; i < list.size(); ++i)
+        if (list[i].building == building && list[i].pile == pile && list[i].good == good)
+            return (int)i;
+    return -1;
+}
+
+void AddStorage(std::vector<CEcoSector::SStoragePile> &list, unsigned short building, unsigned short pile, int good)
+{
+    if (FindStorage(list, building, pile, good) != -1)
+        return;
+    CEcoSector::SStoragePile entry = {building, pile, good};
+
+    list.push_back(entry);
+}
+
+void RemoveStorage(std::vector<CEcoSector::SStoragePile> &list, unsigned short building, unsigned short pile,
+                   int good)
+{
+    int index = FindStorage(list, building, pile, good);
+
+    if (index == -1)
+        return;
+    list[index] = list.back();
+    list.pop_back();
+}
+
+CStorageRole *StorageRole(unsigned short building)
+{
+    IEntity *entity = GetEntity(building);
+
+    if (entity == NULL || entity->m_nKind != 8)
+        return NULL;
+    IBuildingRole *role = static_cast<CBuilding *>(entity)->m_pRole;
+
+    return role != NULL && role->Kind() == 0xC ? static_cast<CStorageRole *>(role) : NULL;
+}
+
+}  // namespace
+
+// 0x0049AB10
+void CEcoSector::AddFreeStoragePile(unsigned short building, unsigned short pile)
+{
+    AddStorage(m_freeStoragePiles, building, pile, 0);
+}
+
+// 0x0049AD10
+void CEcoSector::RemoveFreeStoragePile(unsigned short building, unsigned short pile)
+{
+    RemoveStorage(m_freeStoragePiles, building, pile, 0);
+}
+
+// 0x0049ADA0
+void CEcoSector::AddStoragePile(unsigned short building, unsigned short pile, int good)
+{
+    AddStorage(m_storagePiles, building, pile, good);
+}
+
+// 0x0049B010
+void CEcoSector::RemoveStoragePile(unsigned short building, unsigned short pile, int good)
+{
+    RemoveStorage(m_storagePiles, building, pile, good);
+}
+
+// 0x0049B0D0
+void CEcoSector::AddStorageGood(unsigned short building, int good)
+{
+    AddStorage(m_storageGoods, building, 0, good);
+}
+
+// 0x0049B2D0
+void CEcoSector::RemoveStorageGood(unsigned short building, int good)
+{
+    RemoveStorage(m_storageGoods, building, 0, good);
+}
+
+// 0x0049D980, 0x0049B360. The storages that take the good in list order;
+// a nearer one (HexDistance from the pile, strictly less) wins. A pile
+// that had no good leaves the free list for the list with goods (0x0049B4E0,
+// 0x0049AD10, 0x0049ADA0) and gets the good (0x0043AD30).
+void CEcoSector::OfferToStorage(unsigned short pile)
+{
+    CPile *source = static_cast<CPile *>(GetEntity(pile));
+    int good = source->m_nGood, best = 0xFFFF, target = 0;
+    unsigned short storage = 0;
+
+    for (size_t i = 0; i < m_storageGoods.size(); ++i) {
+        if (m_storageGoods[i].good != good)
+            continue;
+        CStorageRole *role = StorageRole(m_storageGoods[i].building);
+
+        if (role == NULL)
+            continue;
+        int candidate = role->InputPile(good);
+
+        if (candidate == 0)
+            candidate = role->EmptyPile();
+        if (candidate == 0)
+            continue;
+        const IEntity *to = GetEntity((unsigned int)candidate);
+        int distance = HexDistance((int)(to->m_nPosition & 0xFFFF) - (int)(source->m_nPosition & 0xFFFF),
+                                   (int)(to->m_nPosition >> 16) - (int)(source->m_nPosition >> 16));
+
+        if (distance < best) {
+            storage = m_storageGoods[i].building;
+            target = candidate;
+            best = distance;
+        }
+    }
+    if (target == 0)
+        return;
+    if (FindStorage(m_freeStoragePiles, storage, (unsigned short)target, 0) != -1) {
+        RemoveFreeStoragePile(storage, (unsigned short)target);
+        AddStoragePile(storage, (unsigned short)target, good);
+        StorageRole(storage)->AssignPile(good, (unsigned short)target);
+    }
+    Transport(pile, target);
+}
+
+
 // 0x0049CD00. The ranks run 1-0x2A, each the first good of that rank; coal
 // gets a second round with what its first left. Port: a building whose
 // role has no input pile for the good scores 0 (the original leaves the

@@ -362,6 +362,50 @@ private:
     std::vector<unsigned short> m_food;     // +0x19C (mine): the food piles in the order it eats
     std::vector<unsigned short> m_inputs;   // the piles of type 1 (workup +0x184, production +0x194, ...)
     std::vector<unsigned short> m_outputs;  // type 0 (workup and mine +0x17E, production +0x184)
+
+protected:
+    std::vector<unsigned short> m_tradePiles;  // type 4 (storage and trade +0x1B0)
+};
+
+// S4_Main.exe: CStorageBuildingRole (RTTI, vtable 0x005C6244, constructor
+// 0x00439D00; HOUSE_KIND_STORAGE, the storage area 0x22): eight piles of
+// kind 4 (CTradePileRole) and per good whether it is stored here (+0x180,
+// the player's choice in the window's side bar, network message 5044).
+// Its sector sends it the goods nobody asked for (CEcoSector's storage
+// lists). Port: drawn and initialised as the work buildings.
+//
+// Not yet: the sector's lists after a change of the land (+0x38 of the
+// piles, 0x0043A8D0), a pile leaving the building (0x0043B040), the work
+// switch (+0x20, 0x0043A310), the save game, the events to the carriers of
+// a good the player takes back (0x0041A790).
+class CStorageRole : public CWorkBuildingRole {
+public:
+    CStorageRole() : CWorkBuildingRole(0xC) { memset(m_store, 0, sizeof(m_store)); }
+    // 0x0043A150: the piles, then 0x0043AED0 (the piles and goods into its
+    // sector's lists)
+    void Init(CBuilding *building);
+    // +0x38, 0x0043A6F0: a pile of good with room for one more (count and
+    // those on their way below 8), 0.
+    int InputPile(int good);
+    // 0x0043ADA0: the first pile without a good (state 0), 0.
+    int EmptyPile() const;
+    // 0x0043AD30: pile takes good (state 2).
+    void AssignPile(int good, unsigned short pile);
+    // 0x0043A7A0 (network message 5044): good is stored here or not.
+    void SetStore(CBuilding *building, int good, bool on);
+    bool Stores(int good) const { return good > 0 && good < 0x2B && m_store[good] != 0; }
+    // +0x44 (0x0043A790): nothing.
+    void GoodsArrived(CBuilding *, int) {}
+    // +0x58, 0x0043A480: the window (kind 6, 0x0079459C): the type, its
+    // tribe, the work switch, the counts of sites and finished ones, per pile
+    // its good and count.
+    void ShowWindow(CBuilding *building, bool refresh);
+    // 0x00426970 -> 0x0043A630: the side bar (event 0x25F, refresh 0x25E).
+    void ShowBar(bool refresh);
+    const std::vector<unsigned short> &Piles() const { return m_tradePiles; }
+
+private:
+    unsigned char m_store[0x2B];       // +0x180
 };
 
 // The search table's offsets (0x00629228 +8, +0xC) from the tile a search
@@ -506,6 +550,34 @@ struct SResourceWindow {
     unsigned char finished;            // +0x10: and finished ones
     unsigned char inputs[kResourceWindowPiles][2];   // +0x14: good, count
     unsigned char outputs[kResourceWindowPiles][2];  // +0x1E
+};
+
+// 0x00794598 for a storage (the role's +0x58, 0x0043A480; the GUI
+// manager's event 0x25A kind 6, dialog 0x17): per pile its good and count
+// (0 for an empty one).
+enum { kStorageWindowKind = 6, kStorageWindowPiles = 10 };
+struct SStorageWindow {
+    int kind;                          // +0x04: 6
+    unsigned char type;                // +0x08
+    unsigned char tribe;               // +0x09
+    unsigned char unknown0A;           // +0x0A: 0
+    unsigned char stop;                // +0x0B: 1
+    bool working;                      // +0x0C: flag 0x1000
+    unsigned char unknown0D;           // +0x0D: 0
+    unsigned char unknown0E;           // +0x0E: not set
+    unsigned char sites;               // +0x0F
+    unsigned char finished;            // +0x10
+    unsigned char unknown11;           // +0x11: 0
+    unsigned char piles[kStorageWindowPiles][2];  // +0x14: good, count (8 used)
+};
+
+// 0x00794074: the storage's side bar (0x0043A630; the input state machine's
+// 0x1C9, 0x004ACEB0; the GUI manager's 0x25F kind 0xF, dialog 0x32): per
+// good its number and whether the storage takes it.
+enum { kStorageBarKind = 0xF };
+struct SStorageBar {
+    int kind;                          // +0x04: 0xF
+    unsigned char goods[0x2B][2];      // +0x08: good, stored
 };
 
 // 0x00794A10: the toolsmith's bar (the input state machine's 0x1C4,

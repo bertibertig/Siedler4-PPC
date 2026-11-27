@@ -1001,6 +1001,8 @@ void CWorkBuildingRole::Init(CBuilding *building)
                 m_inputs.push_back((unsigned short)id);
             else if (pile.type == 0)
                 m_outputs.push_back((unsigned short)id);
+            else if (pile.type == 4)
+                m_tradePiles.push_back((unsigned short)id);
             // 0x00436370: what a production building can make
             if (pile.type == 0 && m_nHouseKind == 4)
                 m_produce.push_back((unsigned char)pile.good);
@@ -2334,6 +2336,8 @@ IBuildingRole *MakeBuildingRole(const SBuildingInfo *info, int type, bool site)
         return new CCastleRole();
     if (info->kind == kLookoutTower)
         return new CLookoutTowerRole();
+    if (info->kind == 0xC)
+        return new CStorageRole();
     if (HasPiles(info->kind) || HasUpdate(info->kind))
         return new CWorkBuildingRole(info->kind);
     // Port: the roles not reconstructed yet draw as the eye catcher (the
@@ -3474,4 +3478,154 @@ void CBuilding::Finish()
     m_nFlags |= 0x10000;
     if (m_nBuildingType == 0x22 && player == g_nLocalPlayer)
         S4Log("unported: the message 0x1FD for a finished building type 0x22 (0x0041F3D0)");
+}
+
+// CStorageRole
+
+namespace {
+
+CPile *PileOf(unsigned short id)
+{
+    IEntity *entity = id != 0 ? GetEntity(id) : NULL;
+
+    return entity != NULL && entity->m_nKind == 0x10 ? static_cast<CPile *>(entity) : NULL;
+}
+
+}  // namespace
+
+// 0x0043A150. Not yet: the window shown again when the building is the
+// selection (+0x58 with flag 0x200).
+void CStorageRole::Init(CBuilding *building)
+{
+    CWorkBuildingRole::Init(building);
+    // 0x004202D0, 0x0043AED0
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    if (sector == NULL)
+        return;
+    for (size_t i = 0; i < m_tradePiles.size(); ++i) {
+        const CPile *pile = PileOf(m_tradePiles[i]);
+
+        if (pile == NULL)
+            continue;
+        if (pile->TradeState() == 0)
+            sector->AddFreeStoragePile(building->m_nId, m_tradePiles[i]);
+        else if (pile->TradeState() == 1 || pile->TradeState() == 2)
+            sector->AddStoragePile(building->m_nId, m_tradePiles[i], pile->m_nGood);
+    }
+    for (int good = 1; good < 0x2B; ++good)
+        if (m_store[good] != 0)
+            sector->AddStorageGood(building->m_nId, good);
+}
+
+// 0x0043A6F0
+int CStorageRole::InputPile(int good)
+{
+    if (good < 0 || good >= 0x2B)
+        return 0;
+    for (size_t i = 0; i < m_tradePiles.size(); ++i) {
+        const CPile *pile = PileOf(m_tradePiles[i]);
+
+        if (pile != NULL && pile->m_nGood == good && pile->m_nCount < 8 && (int)pile->m_nIncoming < 8 - pile->m_nCount)
+            return m_tradePiles[i];
+    }
+    return 0;
+}
+
+// 0x0043ADA0
+int CStorageRole::EmptyPile() const
+{
+    for (size_t i = 0; i < m_tradePiles.size(); ++i) {
+        const CPile *pile = PileOf(m_tradePiles[i]);
+
+        if (pile != NULL && pile->TradeState() == 0)
+            return m_tradePiles[i];
+    }
+    return 0;
+}
+
+// 0x0043AD30
+void CStorageRole::AssignPile(int good, unsigned short id)
+{
+    CPile *pile = PileOf(id);
+
+    if (pile == NULL)
+        return;
+    pile->SetTradeState(2);
+    pile->m_nGood = (unsigned char)good;
+}
+
+// 0x0043A7A0. Off: out of the sector's list, and the piles of the good that
+// are empty (0x0043AC20, 0x0043B120) have no good again; on: into the list
+// when the building works (flag 0x1000). Not yet: the events to the
+// carriers on their way (0x0041A790).
+void CStorageRole::SetStore(CBuilding *building, int good, bool on)
+{
+    if (good <= 0 || good >= 0x2B)
+        return;
+    CEcoSector *sector = EcoSectorAt(building->m_nFlagPosition);
+
+    if (!on) {
+        if (sector != NULL)
+            sector->RemoveStorageGood(building->m_nId, good);
+        for (size_t i = 0; i < m_tradePiles.size(); ++i) {
+            CPile *pile = PileOf(m_tradePiles[i]);
+
+            if (pile == NULL || pile->m_nGood != good)
+                continue;
+            if (pile->m_nIncoming != 0 || pile->m_nReserved != 0)
+                S4Log("unported: the carriers of storage pile %u when its good is taken back (0x0041A790)",
+                      m_tradePiles[i]);
+            if (pile->m_nCount == 0) {
+                if (sector != NULL) {
+                    sector->RemoveStoragePile(building->m_nId, m_tradePiles[i], good);
+                    sector->AddFreeStoragePile(building->m_nId, m_tradePiles[i]);
+                }
+                pile->m_nGood = 0;
+                pile->SetTradeState(0);
+            }
+        }
+    } else if ((building->m_nFlags & 0x1000) != 0 && sector != NULL) {
+        sector->AddStorageGood(building->m_nId, good);
+    }
+    m_store[good] = on ? 1 : 0;
+    if ((int)(building->m_nOwner >> 4) == g_nLocalPlayer && (building->m_nFlags & 0x200) != 0)
+        ShowBar(true);
+}
+
+// 0x0043A630
+void CStorageRole::ShowBar(bool refresh)
+{
+    static SStorageBar bar;            // 0x00794074
+
+    bar.kind = kStorageBarKind;
+    for (int good = 0; good < 0x2B; ++good) {
+        bar.goods[good][0] = (unsigned char)good;
+        bar.goods[good][1] = m_store[good];
+    }
+    SendWindow(refresh ? 0x25E : 0x25F, &bar);
+}
+
+// 0x0043A480
+void CStorageRole::ShowWindow(CBuilding *building, bool refresh)
+{
+    static SStorageWindow window;      // 0x00794598
+
+    window.kind = kStorageWindowKind;
+    window.tribe = building->m_nOwner & 0xF;
+    window.type = (unsigned char)building->m_nType;
+    window.stop = 1;
+    window.working = (building->m_nFlags >> 12) & 1;
+    window.unknown0D = 0;
+    window.sites = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 0);
+    window.finished = (unsigned char)BuildingAmount(building->m_nOwner >> 4, building->m_nType, 1);
+    window.unknown0A = 0;
+    window.unknown11 = 0;
+    for (size_t i = 0; i < m_tradePiles.size() && i < kStorageWindowPiles; ++i) {
+        const CPile *pile = PileOf(m_tradePiles[i]);
+
+        window.piles[i][0] = pile != NULL && pile->m_nCount != 0 ? pile->m_nGood : 0;
+        window.piles[i][1] = pile != NULL ? pile->m_nCount : 0;
+    }
+    SendWindow(refresh ? 0x25C : 0x25A, &window);
 }

@@ -8,8 +8,10 @@
 // its job), the transports from the piles of the sector to the buildings'
 // input piles (0x0049CD00). The sectors are the tiling's (TilesAndLinks.h).
 //
-// Not yet: the goods offered by the buildings' output piles and the storages
-// (0x0049D980, 0x0049B360, the storage list +0x1CC), the specialists'
+// So far also: the goods of the output piles and the map's piles offered to
+// the storages (0x0049D980, 0x0049B360, the storage lists +0x1AC-+0x1CC).
+//
+// Not yet: the specialists'
 // way back to carriers (0x0049BF80's negative requests), the settlers' strike (0x004A1190), the
 // player's changes to the priorities and the distribution, saving and
 // loading (0x00498070).
@@ -21,6 +23,10 @@
 
 class CEcoSector {
 public:
+    struct SStoragePile {
+        unsigned short building, pile;
+        int good;
+    };
     explicit CEcoSector(int player);
     int Player() const { return m_nPlayer; }
     int Stock(int good) const { return m_stock[good]; }
@@ -88,6 +94,23 @@ public:
     // pile target; false without a carrier.
     bool Transport(int source, int target);
 
+    // The storages (CStorageBuildingRole): their piles without a good
+    // (+0x1AC, {building, pile}: 0x0049AB10 adds once, 0x0049AD10 takes out),
+    // their piles with one (+0x1BC, {building, pile, good}: 0x0049ADA0,
+    // 0x0049B010) and the goods each storage takes (+0x1CC, {building,
+    // good}: 0x0049B0D0, 0x0049B2D0). Out of a list the last entry takes the
+    // place of the one that goes.
+    void AddFreeStoragePile(unsigned short building, unsigned short pile);
+    void RemoveFreeStoragePile(unsigned short building, unsigned short pile);
+    void AddStoragePile(unsigned short building, unsigned short pile, int good);
+    void RemoveStoragePile(unsigned short building, unsigned short pile, int good);
+    void AddStorageGood(unsigned short building, int good);
+    void RemoveStorageGood(unsigned short building, int good);
+    // 0x0049D980 -> 0x0049B360: the nearest storage that takes the good of
+    // pile (one of its piles with that good and room, else an empty one,
+    // which gets the good) gets one of it by a carrier.
+    void OfferToStorage(unsigned short pile);
+
     // 0x00436860: what a tool smith (type 0x15) or weapon smith (0x16)
     // with the goods it can make (its output piles) makes next: the next
     // good the player ordered after the last one (100: always), else for the
@@ -121,6 +144,10 @@ private:
     };
     // 0x004887F0: good's {building type, percent} in building order.
     int Distribution(int good, SSupply *out) const;
+
+    std::vector<SStoragePile> m_freeStoragePiles;   // +0x1AC
+    std::vector<SStoragePile> m_storagePiles;       // +0x1BC
+    std::vector<SStoragePile> m_storageGoods;       // +0x1CC (pile 0)
 
     unsigned short m_nKeepDiggers;            // +0x18
     unsigned short m_nKeepBuilders;           // +0x1A

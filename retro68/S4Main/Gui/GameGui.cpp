@@ -659,24 +659,25 @@ const short kInputPileControls[kResourceWindowPiles][2] = {
 const short kOutputPileControls[kResourceWindowPiles][2] = {
     {0x45F, 0x454}, {0x460, 0x455}, {0x450, 0x44F}, {0x461, 0x456}, {0x462, 0x457}};
 
-void ShowPileEntries(const unsigned char (*entries)[2], const short (*controls)[2])
+void ShowPileEntries(const unsigned char (*entries)[2], const short (*controls)[2], int count = kResourceWindowPiles,
+                     int dialog = kResourceDialog)
 {
     char text[52];
 
-    for (int i = 0; i < kResourceWindowPiles; ++i) {
+    for (int i = 0; i < count; ++i) {
         int good = (signed char)entries[i][0], count = (signed char)entries[i][1];
         bool shown = good > 0;
 
         if (shown) {
             sprintf(text, "%u", (unsigned int)(count < 0 ? -count : count));
-            g_pGuiEngine->SetText(kResourceDialog, controls[i][0], text);
-            g_pGuiEngine->SetImages(kResourceDialog, controls[i][1], GoodGui(good, 0), 0);
-            g_pGuiEngine->SetTooltipID(kResourceDialog, controls[i][1], GoodGui(good, 3), GoodGui(good, 4));
+            g_pGuiEngine->SetText(dialog, controls[i][0], text);
+            g_pGuiEngine->SetImages(dialog, controls[i][1], GoodGui(good, 0), 0);
+            g_pGuiEngine->SetTooltipID(dialog, controls[i][1], GoodGui(good, 3), GoodGui(good, 4));
         }
-        g_pGuiEngine->SetControlVisibility(kResourceDialog, controls[i][0], shown);
-        g_pGuiEngine->SetControlVisibility(kResourceDialog, controls[i][1], shown);
+        g_pGuiEngine->SetControlVisibility(dialog, controls[i][0], shown);
+        g_pGuiEngine->SetControlVisibility(dialog, controls[i][1], shown);
         if (shown)
-            g_pGuiEngine->SetFontTemplate(kResourceDialog, controls[i][0], count >= 0 ? 1 : 2);
+            g_pGuiEngine->SetFontTemplate(dialog, controls[i][0], count >= 0 ? 1 : 2);
     }
 }
 
@@ -750,6 +751,163 @@ bool ResourceWindowCallback(int event, int control, int)
             break;
         }
         PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+// A storage's window (dialog 0x17, 0x0052E060 / 0x0052E300) and its side
+// bar (dialog 0x32, 0x0054B260 / 0x0054B200 / 0x0054B4E0).
+enum { kStorageDialog = 0x17, kStorageBarDialog = 0x32 };
+const SStorageWindow *gStorageWindow;
+bool gStorageFilling;                  // 0x00A09508
+// 0x005FC368: per pile entry its count text and its picture.
+const short kStoragePileControls[kStorageWindowPiles][2] = {
+    {0x653, 0x64F}, {0x654, 0x650}, {0x64C, 0x64B}, {0x655, 0x651}, {0x656, 0x652},
+    {0x65D, 0x658}, {0x65E, 0x659}, {0x65F, 0x65A}, {0x660, 0x65B}, {0x661, 0x65C}};
+
+// 0x0052E060. Not yet: the side bar button pressed again (0x00A0950B).
+void FillStorageWindow()
+{
+    const SStorageWindow *window = gStorageWindow;
+    char text[52];
+
+    if (g_pGuiEngine == NULL || window == NULL)
+        return;
+    gStorageFilling = true;
+    g_pGuiEngine->SetImages(kStorageDialog, 0x64E, BuildingPicture(window->tribe, window->type), 0);
+    g_pGuiEngine->SetText(kStorageDialog, 0x648, BuildingName(window->type));
+    sprintf(text, "%u", (unsigned int)window->finished);
+    g_pGuiEngine->SetText(kStorageDialog, 0x649, text);
+    if ((signed char)window->sites > 0) {
+        sprintf(text, "+%u", (unsigned int)window->sites);
+        g_pGuiEngine->SetText(kStorageDialog, 0x64A, text);
+    }
+    g_pGuiEngine->SetControlVisibility(kStorageDialog, 0x64A, (signed char)window->sites > 0);
+    g_pGuiEngine->SelectControl(kStorageDialog, 0x647, !window->working);
+    g_pGuiEngine->SetControlVisibility(kStorageDialog, 0x647, window->stop != 0);
+    ShowPileEntries(window->piles, kStoragePileControls, kStorageWindowPiles, kStorageDialog);
+    gStorageFilling = false;
+}
+
+// 0x0052E300: the next building (0x645, event 0x198), the bomb (0x646,
+// 0x194), work on/off (0x647, 0x196), the side bar (0x657: 0x1C9; let go
+// 0x1CC and 0x260). Not yet: the tooltips (8, 9).
+bool StorageWindowCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gStorageFilling = false;
+        FillStorageWindow();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        int id = control & 0xFFFF;
+        bool pressed = ((control >> 16) & 1) != 0;
+
+        if (id == 0x645) {
+            Send(0x198, 0, 0);
+        } else if (id == 0x646) {
+            Send(0x194, 0, 0);
+        } else if (id == 0x647) {
+            if (gStorageFilling)
+                return true;
+            Send(0x196, 0, pressed ? 0 : 1);
+        } else if (id == 0x657) {
+            if (pressed) {
+                Send(0x1C9, 0, 0);
+            } else {
+                Send(0x1CC, 0, 0);
+                Send(0x260, 0, 0);
+            }
+        } else {
+            break;
+        }
+        PlayGuiSound(2);
+        break;
+    }
+    }
+    return true;
+}
+
+const SStorageBar *gStorageBar;
+bool gStorageBarFilling;               // 0x00A17AA4
+int gStorageBarTribe;                  // 0x00A17AA0
+
+// 0x0054B260 / 0x0054B4E0: the side bar's button of good for the tribe,
+// -1 none.
+int StorageBarControl(int good, int tribe)
+{
+    static const short kCommon[][2] = {
+        {0x16, 0xBD}, {7, 0xBE}, {0x20, 0xBF}, {0x15, 0xC0}, {0x14, 0xC1}, {0xF, 0xC2}, {0xE, 0xC3},
+        {10, 0xC4}, {4, 0xC5}, {0x12, 0xC6}, {0x19, 0xC7}, {0x1B, 0xC8}, {0x1D, 0xC9}, {0x1F, 0xCA},
+        {0x1C, 0xCB}, {0x22, 0xCC}, {8, 0xCD}, {3, 0xCE}, {0x21, 0xCF}, {9, 0xD1}, {0xB, 0xD2},
+        {0x18, 0xD3}, {0xC, 0xD4}, {0x10, 0xD5}, {0x24, 0xD6}};
+    // Romans (and the default), Mayans (2), Trojans (4); the Vikings' (1)
+    // only 0xDB (good 5) so far.
+    static const short kTribe0[][2] = {{2, 0xD0}, {0x25, 0xDA}};
+    static const short kTribe1[][2] = {{5, 0xDB}};
+    static const short kTribe2[][2] = {{6, 0xDB}, {0x11, 0xD0}, {0x23, 0xDA}, {1, 0xDC}};
+    static const short kTribe4[][2] = {{0x26, 0xDB}, {0x28, 0xD0}, {0x29, 0xDA}, {0x2A, 0xDC}};
+
+    for (size_t i = 0; i < sizeof(kCommon) / sizeof(kCommon[0]); ++i)
+        if (kCommon[i][0] == good)
+            return kCommon[i][1];
+    const short (*list)[2] = tribe == 1 ? kTribe1 : tribe == 2 ? kTribe2 : tribe == 4 ? kTribe4 : kTribe0;
+    size_t count = tribe == 1 ? 1 : tribe == 2 || tribe == 4 ? 4 : 2;
+
+    for (size_t i = 0; i < count; ++i)
+        if (list[i][0] == good)
+            return list[i][1];
+    return -1;
+}
+
+// 0x0054B200
+void FillStorageBar()
+{
+    if (g_pGuiEngine == NULL || gStorageBar == NULL)
+        return;
+    gStorageBarFilling = true;
+    for (int i = 0; i < 0x2B; ++i) {
+        int id = StorageBarControl((signed char)gStorageBar->goods[i][0], gStorageBarTribe);
+
+        if (id >= 0)
+            g_pGuiEngine->SelectControl(kStorageBarDialog, id, gStorageBar->goods[i][1] != 0);
+    }
+    gStorageBarFilling = false;
+}
+
+// 0x0054B4E0 (dialog 0x32): a good's button sends event 0x1D4 with the good
+// and its state. Not yet: the tooltips (8, 9).
+bool StorageBarCallback(int event, int control, int)
+{
+    if (g_pEventEngine == NULL)
+        return false;
+    switch (event) {
+    case 0:
+        gStorageBarFilling = false;
+        gStorageBarTribe = PlayerTribe(g_nLocalPlayer);
+        FillStorageBar();
+        break;
+    case 1:
+        PlayGuiSound((control >> 16) & 1);
+        break;
+    case 3: {
+        if (gStorageBarFilling)
+            return true;
+        int id = control & 0xFFFF;
+
+        for (int good = 1; good < 0x2B; ++good)
+            if (StorageBarControl(good, gStorageBarTribe) == id) {
+                Send(0x1D4, (unsigned int)good, (control >> 16) & 1);
+                PlayGuiSound(2);
+                break;
+            }
         break;
     }
     }
@@ -1231,7 +1389,7 @@ bool GameGuiOnEvent(CEvn_Event &event)
             return true;
         if (page->kind != kBuildPageKind && page->kind != kMilitaryWindowKind &&
             page->kind != kDemolishQuestionKind && page->kind != kResourceWindowKind &&
-            page->kind != kSpecialistMenuKind) {
+            page->kind != kSpecialistMenuKind && page->kind != kStorageWindowKind) {
             S4Log("unported: GUI manager event 0x25A kind %d (0x00560D90)", page->kind);
             return true;
         }
@@ -1251,6 +1409,11 @@ bool GameGuiOnEvent(CEvn_Event &event)
             CloseBuildMenu();
             gBuildDialog = kResourceDialog;
             g_pGuiEngine->OpenDialog(kResourceDialog, ResourceWindowCallback);
+        } else if (page->kind == kStorageWindowKind) {
+            gStorageWindow = (const SStorageWindow *)event.m_event.position;
+            CloseBuildMenu();
+            gBuildDialog = kStorageDialog;
+            g_pGuiEngine->OpenDialog(kStorageDialog, StorageWindowCallback);
         } else if (page->kind == kSpecialistMenuKind) {
             gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
             gBuildDialog = kSpecialistDialog;
@@ -1282,6 +1445,9 @@ bool GameGuiOnEvent(CEvn_Event &event)
         } else if (page->kind == kResourceWindowKind) {
             gResourceWindow = (const SResourceWindow *)event.m_event.position;
             FillResourceWindow();
+        } else if (page->kind == kStorageWindowKind) {
+            gStorageWindow = (const SStorageWindow *)event.m_event.position;
+            FillStorageWindow();
         } else if (page->kind == kSpecialistMenuKind) {
             if (gBuildDialog == kSpecialistDialog) {
                 gSpecialistMenu = (const SSpecialistMenu *)event.m_event.position;
@@ -1305,6 +1471,9 @@ bool GameGuiOnEvent(CEvn_Event &event)
         } else if (gSideDialog == kWeaponDialog && event.m_event.position != 0) {
             gWeaponBar = (const SWeaponBar *)event.m_event.position;
             UpdateWeaponOrders();
+        } else if (gSideDialog == kStorageBarDialog && event.m_event.position != 0) {
+            gStorageBar = (const SStorageBar *)event.m_event.position;
+            FillStorageBar();
         }
         return gSideDialog != -1;
     case 0x25F: {
@@ -1324,6 +1493,12 @@ bool GameGuiOnEvent(CEvn_Event &event)
             gToolBar = (const SToolBar *)event.m_event.position;
             gSideDialog = kToolDialog;
             g_pGuiEngine->OpenDialog(kToolDialog, ToolBarCallback);
+            return true;
+        }
+        if (bar->kind == kStorageBarKind) {
+            gStorageBar = (const SStorageBar *)event.m_event.position;
+            gSideDialog = kStorageBarDialog;
+            g_pGuiEngine->OpenDialog(kStorageBarDialog, StorageBarCallback);
             return true;
         }
         if (bar->kind == kWeaponBarKind) {

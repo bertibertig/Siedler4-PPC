@@ -7,10 +7,16 @@
 // ticks once the building's worker is in (0x004199B0), the goods on their
 // way to it (+0x47) and their delivery.
 //
-// Not yet: the roles of the other kinds (+0x58: who may take it), offering
-// the goods of the output piles to the transports (0x0041AA00, 0x0049D980),
-// events to the carriers when a pile goes (0x0041BB60, 0x0041A790), the
-// script's GOODARRIVE of the pile role kind 2 (0x0041C780 -> 0x0041C7F8).
+// So far also: the goods of the output piles (kind 0) and the map's piles
+// (kind 3) offered to the storages (0x0041C1D0, 0x0041AA00 -> 0x0049D980),
+// and the storage's and marketplace's piles (kind 4, CTradePileRole, vtable
+// 0x005C4098): their state, the script's GOODARRIVE when a good comes in.
+//
+// Not yet: the roles of the other kinds (+0x58: who may take it), events to
+// the carriers when a pile goes (0x0041BB60, 0x0041A790), the marketplace's
+// states 1, 3 and 4 of kind 4 (0x0041C660's 0x0049C6E0, 0x0041C830's
+// 0x0043C490), kind 2 (CStoragePileRole, vtable 0x005C3BCC; no building
+// type uses it).
 #ifndef S4MAIN_MAPOBJECTS_PILE_PILE_H
 #define S4MAIN_MAPOBJECTS_PILE_PILE_H
 
@@ -55,6 +61,11 @@ public:
     unsigned short m_nBuilding;        // +0x52: the building it belongs to (0x0041A400)
     unsigned char m_nFrame;            // +0x4A
     unsigned char m_nPileKind;         // +0x54: 2, or 3 for the map's (0xFE)
+    // Kind 4 (CTradePileRole +0x08): 0 without a good, 2 a storage's pile
+    // that takes its good, 1 and 3 the marketplace's, 4.
+    int TradeState() const { return m_nTradeState; }
+    // 0x0041CAC0: the state; 2 makes the pile a source of its good.
+    void SetTradeState(int state);
 
     void UpdateListed();               // the role's +0x08, +0x0C, +0x14, +0x18
     // 0x0041AB70, 0x0041ABD0, 0x0041AC00 (0x0041AAE0): the tile changes its eco
@@ -75,6 +86,10 @@ private:
     SReservation m_reservations[8];    // +0x4C
     unsigned char m_nReservations;     // (+0x20 of the same object)
     bool m_bListable;                  // the role's +0x50: 1 for kind 3
+    int m_nTradeState;                 // kind 4: the role's +0x08
+    // 0x0041C8D0 (kind 4's +0x10): empty and nothing on its way, the pile has
+    // no good again; a storage's goes back to its sector's free piles.
+    void TradeEmptied();
 };
 
 // 0x0041B1D0: a new pile; its id or 0.

@@ -30,7 +30,7 @@ enum { kMaxSelected = 100 };
 std::vector<unsigned short> gSelection;  // 0x00794C0C
 
 enum {
-    kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSmithOrder = 0x13A9,
+    kNetDemolish = 0x138A, kNetSendSettlers = 0x1396, kNetBuild = 0x13A1, kNetSmithOrder = 0x13A9, kNetStore = 0x13B4,
     kNetSpecialists = 0x13AF
 };
 
@@ -808,6 +808,19 @@ void InputOnEvent(CEvn_Event &event)
             ToStateNone();
         }
         break;
+    case 0x1C9:
+        // 0x004ACEB0 (handler 0x40, state 1): the selected storage's side
+        // bar (0x00426970); in state 3 handler 1. Not yet: the panel
+        // 0x00A32A28 keeps it for its refresh.
+        if (gState == 1) {
+            CBuilding *building = SelectedBuilding();
+
+            if (building != NULL && building->m_pRole != NULL && building->m_pRole->Kind() == 0xC)
+                static_cast<CStorageRole *>(building->m_pRole)->ShowBar(false);
+        } else if (gState == 3) {
+            ToStateNone();
+        }
+        break;
     case 0x1CE:
         // 0x004AB950 (handler 0x45, state 1): a smith's order, network
         // message 5033 with the selected building << 16 | the good
@@ -828,6 +841,14 @@ void InputOnEvent(CEvn_Event &event)
         // refresh (port: after the local player's orders, message 5039).
         if (gState == 0)
             ShowSpecialistMenu(false);
+        break;
+    case 0x1D4:
+        // 0x004AB730 (handler 0x48): the storage's side bar, network
+        // message 5044 with the selected building << 16 | the good (wParam)
+        // and on/off (lParam).
+        if (!gSelection.empty())
+            InputSendNetMessage(kNetStore, (unsigned int)gSelection[0] << 16 | (event.m_event.flags & 0xFFFF),
+                                event.m_event.position);
         break;
     case 0x1E1: {
         // 0x004ABAD0 (handler 0x4B): the settler menu's order, network
@@ -881,7 +902,7 @@ std::vector<SNetMessage> gNetMessages;
 // 0x004B7BB0, so far messages 5002 (demolish, 0x0041FA60), 5014 (the
 // selection's order), 5025
 // (0x00427610(x, y, player, type, 1)), 5033 (a smith's order, 0x0049DD80,
-// 0x0049DC50) and 5039 (specialists, 0x0049BF00).
+// 0x0049DC50), 5039 (specialists, 0x0049BF00) and 5044 (a storage's good, 0x0043A7A0).
 void ProcessNetMessage(const SNetMessage &message)
 {
     S4TRACE("CNetInputProcessor::Process(): msg %u, owner %u, wparam 0x%08x, lparam 0x%08x",
@@ -910,6 +931,16 @@ void ProcessNetMessage(const SNetMessage &message)
             if ((int)message.owner == g_nLocalPlayer)
                 ShowSpecialistMenu(true);
         }
+        break;
+    }
+    case kNetStore: {
+        // wParam: the building << 16 | the good; lParam: on/off. A storage
+        // of the owner (CStorageBuildingRole, 0x0043A7A0).
+        CBuilding *building = BuildingOfPlayer(message.wParam >> 16, message.owner);
+
+        if (building != NULL && building->m_pRole != NULL && building->m_pRole->Kind() == 0xC)
+            static_cast<CStorageRole *>(building->m_pRole)
+                ->SetStore(building, (int)(message.wParam & 0xFFFF), message.lParam != 0);
         break;
     }
     case kNetSmithOrder: {

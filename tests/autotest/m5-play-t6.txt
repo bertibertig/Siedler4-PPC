@@ -1,0 +1,43 @@
+# Phase 5: Tutorial 6 played in the port (work in progress, steps 1-7 so far):
+# the storage area placed on the marked spot (127, 256) by message 5025, F12
+# while it is built, selected with a map click: its window (dialog 0x17), the
+# side bar button (0x657), "Kohle" (0xC4 -> event 0x1D4 -> message 5044); the
+# carriers bring coal, GOODARRIVE at the storage, the text of step 7. Next:
+# the vehicle hall, the cart and the foundation cart, the second marketplace
+# and the donkeys' trade, five small towers. Not a trace comparison.
+timeout 6000
+trace
+wait 3000
+click 630 149
+wait 2000
+click 615 281
+tick 45
+click 500 300
+tick 50
+key Space
+tick 90
+key Space
+tick 130
+net 5025 0x22 0x0100007f
+tick 170
+key F12
+tick 1070
+key F12
+tick 1970
+key F12
+tick 2870
+camera 127 256
+tick 2880
+tile 127 256
+tick 2900
+click 176 352
+tick 2910
+shot t6-bar
+click 333 316
+tick 2940
+key F12
+tick 3840
+key F12
+tick 4740
+shot m5-play-t6
+quit

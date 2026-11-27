@@ -164,6 +164,20 @@ Next, in this order:
    `Statistic.SpellsCast`, T8 `Buildings.GetInhabitantAmount`, `Settlers.SetHealthInArea`,
    T10 `Goods.GetAmountInArea`, T11 `AI.SetPlayerVar`, T12 `Game.IsAreaGreen`. Deviations
    found while playing (for later, block "Tutorial play-through" under 3. Polish).
+   **Tutorial 6** (2026-11-27, `m5-play-t6.txt`, host): steps 1-7 play: the storage area
+   (CStorageBuildingRole, the trade piles, the sector's storage lists, message 5044, the
+   window dialog 0x17 and the side bar dialog 0x32; findings "The storage area"). Next, in
+   the script's order: the vehicle hall (type 0x17, a workshop) making a cart (the
+   ADDVEHICLEBAR side bar, `Vehicles.Amount`), the vehicles themselves (CVehicle/CCart,
+   45 CCart functions in functions.csv; the map's vehicle at (153, 139) is skipped,
+   0x0046BD00), the cart turned into a foundation cart (MORPH2FOUNDATIONCART, event
+   CREATE_FOUNDATION_CART 20), driven to (153, 173) and unloaded (VILLAGE: pioneers, then
+   the land), `Vehicles.AmountInArea/IsSelected`, the free carriers' menu (diggers and
+   builders, SETTLER_CHANGE_TYPE 18), the second marketplace (HOUSE_KIND_TRADE: its target
+   PORTCONTEXT_CMD_TARGET, `Buildings.GetTarget`, the goods out bar, the donkeys, the trade
+   piles' states 1/3/4), five small towers. The extracted Lua scripts of T6-T12 lie in the
+   scratchpad only (never in the repository); `tools/x86oracle/unpack.py` unpacks map chunk
+   0x10 (`uv run --with unicorn --with pefile`).
 1. **Tutorial 5 after the pioneers** (equal to 13990 with the orders by message): the
    pioneers' GUI: the figures tab 0x25F (dialog 4, callback 0x0056E9E0), 0x2E9 -> event 0x1AF
    -> FSM handler 0x2E (the page's data 0x00794108, fill 0x00457620) and 0x25A kind 0x1E ->

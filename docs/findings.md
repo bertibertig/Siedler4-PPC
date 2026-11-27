@@ -2930,3 +2930,46 @@ and CStateGame::Update (0x004C54A0).
   win scene at 40 shows every sprite enlarged, pixel by pixel). The port draws sprites
   1:1 only, so zooming the landscape alone would look worse than not zooming: deferred
   to the polish phase. The tutorials call 17 (no change) except T3 (15) and T5's end (40).
+
+## The storage area (Tutorial 6, 2026-11-27)
+
+- CStorageBuildingRole (vtable 0x005C6244, constructor 0x00439D00; HOUSE_KIND_STORAGE, type
+  0x22): its eight piles are of kind 4 (buildingInfo.xml `<type>4</type>`), i.e.
+  CTradePileRole (vtable 0x005C4098, constructor 0x0041C480), the same role as the
+  marketplace's piles. Pile kinds by 0x0041B2D0: 0 production (0x005C3C20), 1 delivery
+  (0x005C3958), 2 CStoragePileRole (0x005C3BCC; no building uses it), 3 any-where
+  (0x005C36B4), 4 trade (0x0041C480), 5 building site (0x005C3830).
+- CTradePileRole +0x08 is its state: 0 without a good (the pile is no source, +0x50 = 0),
+  2 a storage's pile that takes its good (a source of it), 1 and 3 the marketplace's, 4.
+  +0x08 of the vtable (goods in, 0x0041C780): states 1/3 through the building's 0x00420300,
+  state 2 the script's GOODARRIVE (0x11: building type, good, 1) directly. So Tutorial 6's
+  step 6 (`OnStorageAreaGetGood`, building type 34) advances when the first good reaches a
+  storage pile. +0x10 (empty, 0x0041C8D0): nothing reserved or on its way -> state 0, good 0,
+  a storage's pile back into its sector's free list.
+- The sector's storage lists: +0x1AC {building, pile} the piles without a good (0x0049AB10
+  adds once, 0x0049AD10 out), +0x1BC {building, pile, good} (0x0049ADA0, 0x0049B010),
+  +0x1CC {building, good} the goods a storage takes (0x0049B0D0, 0x0049B2D0); out of a list
+  the last entry takes the leaving one's place.
+- Offering (0x0049D980 -> 0x0049B360): a production pile with more than one good not
+  promised (0x0041C1D0) and a map pile on owned land with one (0x0041AA00, from 0x00419530)
+  go, every 31 ticks, to the nearest storage that takes their good: per entry of +0x1CC with
+  the good the storage's pile with that good and room (+0x38, 0x0043A6F0: count < 8 and
+  incoming < 8 - count) or else its first pile without a good (0x0043ADA0), HexDistance from
+  the pile, strictly nearer wins. A pile without a good moves from +0x1AC to +0x1BC and
+  gets the good (0x0043AD30: state 2, +0x44). Then the carrier transport 0x0049B780.
+- The player's choice: the window (role +0x58, 0x0043A480: data 0x00794598 kind 6 with the
+  type, tribe, work switch, sites, finished and per pile {good, count}; GUI manager 0x25A
+  kind 6 -> dialog 0x17, callback 0x0052E300, fill 0x0052E060: 0x645 next building, 0x646
+  bomb, 0x647 work switch, 0x657 the side bar (pressed 0x1C9, let go 0x1CC + 0x260); pile
+  controls table 0x005FC368). Event 0x1C9 (input handler 0x40, 0x004ACEB0) -> 0x00426970 ->
+  0x0043A630: data 0x00794074 kind 0xF, per good {good, stored}, event 0x25F -> dialog 0x32
+  (callback 0x0054B4E0, button table 0x0054B260 by tribe, fill 0x0054B200). A button sends
+  0x1D4 (good, on) -> handler 0x48 (0x004AB730) -> network message 5044 (0x13B4: building
+  << 16 | good, on/off) -> 0x004B7BB0 -> 0x0043A7A0: off takes the good out of +0x1CC and
+  frees the storage's empty piles of it (0x0043AC20, 0x0043B120); on adds it when the
+  building works (flag 0x1000); the flag at +0x180 + good; the local player's selected
+  storage gets its side bar again.
+- Port (host, T6 `m5-play-t6.txt`): the storage built on (127, 256), "Kohle" (good 10,
+  button 0xC4) by message 5044: the carriers bring the coal mine's coal, GOODARRIVE at type
+  34, the tutorial at step 7. Not yet: the lists after a change of the land (0x0043A8D0),
+  a pile leaving (0x0043B040), the work switch (0x0043A310), the marketplace's states.
