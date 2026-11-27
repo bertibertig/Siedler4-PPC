@@ -1,0 +1,22 @@
+# The automatic regression suite (tools/regress.sh, docs/playtest.md "Automatic tests").
+# One case per line:  <tier> <name> <script in tests/autotest/> <timeout s> <check> [args]
+#   tier   quick (every commit, ~20 min on the host) or full (before a milestone/release)
+#   check  log <regex>             the run's log (stderr) has a line matching it
+#          ticks <ref> [args]      tools/compare_ticks.py: no seed difference and every
+#                                  tick line-equal (args e.g. --ticks N, --gaps)
+#          trace <ref> <regex> [args]  tools/compare_trace.py's output matches the regex
+# References (<ref>) live in .s4ref-out/ on this machine (git-ignored, recorded with
+# tools/ref_trace.sh); a case whose reference is missing is reported as "skip".
+# Bug reports become cases here: their replayed input (tests/autotest/bugs/issue-N.txt)
+# with a check that fails while the bug is there.
+
+quick t1-trace     m5-long-t1.txt                  400   trace .s4ref-out/t1-trace.txt agree:.967 --ticks 967 --ignore PostAIEvent
+quick play-t1      m5-play-t1.txt                  900   log TUT_END
+quick play-t2      m5-play-t2.txt                  900   log TUT_END
+quick play-t3      m5-play-t3.txt                  1200  log TUT_END
+quick play-t4      m5-play-t4.txt                  1500  log TUT_END
+quick t5-pioneers  m5-trace-t5-pioneers-f12.txt    900   ticks .s4ref-out/t5-pioneers-trace.txt --gaps
+full  t5-towers    m5-trace-t5-towers.txt          900   ticks .s4ref-out/t5-towers-trace.txt --gaps
+full  t5-eye       m5-trace-t5-eyecatchers.txt     1200  ticks .s4ref-out/t5-eye-trace.txt --gaps
+full  t5-17k       m5-trace-t5-17k.txt             3000  ticks .s4ref-out/t5-17k-trace.txt
+full  t5-tower-21k m5-trace-t5-tower-21k.txt       3600  ticks .s4ref-out/t5-tower-long-trace.txt

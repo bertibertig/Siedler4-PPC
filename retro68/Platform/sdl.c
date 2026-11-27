@@ -73,6 +73,7 @@ static CGrafPtr gScreenPort;        /* DIRECT_COPYBITS destination */
 
 /* options.cfg test settings. */
 static char gAutotestScript[32];
+static int gRecordInput; /* options.cfg record_input=1 */
 static unsigned long gProfileFrames;
 static char gProfileLabel[32] = "run";
 /* Set once the autotest or profiler wants to quit; the game gets WM_CLOSE,
@@ -261,6 +262,7 @@ static void MouseButton(const SDL_MouseButtonEvent *button, int down)
     } else if (!right) {
         return;
     }
+    S4RecordButton(down, (int)gMouseX, (int)gMouseY, right);
     if (right)
         S4PostInput(down ? WM_RBUTTONDOWN : WM_RBUTTONUP, MouseKeys(), MouseLParam());
     else
@@ -391,6 +393,9 @@ static void Key(const SDL_KeyboardEvent *event, int down)
             PostMessageA(S4MainWindow(), WM_CLOSE, 0, 0);
         return;
     }
+    /* Recording is off while a script plays, so these are the player's. */
+    if (down && !event->repeat)
+        S4RecordKey((int)event->keysym.sym);
     if (!VirtualKey(event->keysym.sym, &virtualKey, &scanCode, &extended)) {
         S4Log("shell: no Windows key for SDL key %d", (int)event->keysym.sym);
         return;
@@ -547,6 +552,8 @@ static void LoadOptions(void)
             *--end = 0;
         if (strcmp(line, "autotest") == 0)
             snprintf(gAutotestScript, sizeof(gAutotestScript), "%s", value);
+        else if (strcmp(line, "record_input") == 0)
+            gRecordInput = strcmp(value, "1") == 0;
         else if (strcmp(line, "profile_frames") == 0)
             gProfileFrames = strtoul(value, NULL, 10);
         else if (strcmp(line, "profile_label") == 0)
@@ -1253,6 +1260,8 @@ int S4PlatformInitialize(void)
     LogProcesses();
 #endif
     S4AutotestInit(gAutotestScript);
+    if (gRecordInput)
+        S4RecordInit();
     return 1;
 }
 

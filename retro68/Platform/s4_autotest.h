@@ -23,6 +23,12 @@ int S4AutotestWantsPointer(void);
 void S4AutotestShutdown(void);
 int S4AutotestActive(void);
 int S4AutotestShouldQuit(void);
+/* Playtests (options.cfg record_input=1): the player's input to
+   S4INPUT.txt as an autotest script; after S4AutotestInit, does nothing
+   while a script plays. Positions in game picture coordinates. */
+void S4RecordInit(void);
+void S4RecordButton(int down, int x, int y, int right);
+void S4RecordKey(int key);
 
 
 #ifdef __cplusplus

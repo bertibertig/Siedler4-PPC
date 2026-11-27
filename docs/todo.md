@@ -92,8 +92,14 @@ Where it stands (last published: m5.12, tag and release m5.12):
   event 0x17, and the animals' AwayFromEnemy fix; findings "The eye catchers and the end of
   Tutorial 5". Not yet: the zoom (Tutorial.SetZoom 40), the main menu's mode 3 after a
   tutorial (the port goes to the main menu), the end dialog of other games (0x261).
-- **Next**: play all tutorials through in order (below, 1., "Tutorials 1-12 through");
-  the pioneers' GUI (below, 1.).
+- Tutorials 1-4 on the PowerBook (2026-11-27, m5.13): `m5-play-t1..t4.txt` all to `TUT_END`,
+  result=pass (153/157/298/410 s with F12). Playtests and the regression suite:
+  docs/playtest.md, `tools/playtest.sh`, `tools/regress.sh`.
+- **Next** (owner's playtest 2026-11-27, the tutorials are not playable by hand without
+  it): the red arrow `Tutorial.SetWorldCursor` (0x004BC880) and the GUI marker
+  `Tutorial.SetMarker` (0x00486C10) with ClearMarker/DeleteWorldCursor; then the zoom
+  (Tutorial.SetZoom) and the minimap click. After that the rest of "Tutorials 1-12
+  through" (below, 0.).
 
 ```bash
 # Host build and the two scenarios (T5 to 896 ticks: m5-trace-t5-896.txt, timeout 600) (S4TRACE.txt lands in the working directory, git-ignored;
@@ -486,6 +492,21 @@ takes (menus -> game start -> playing -> saving).
       for 8-12 minutes. `machw.py` now runs `LaunchAPPL` itself.
 - [ ] Module map: refine gaps and engine DLL source files as functions
       get reconstructed.
+- [x] Playtests and bug reports (2026-11-27, docs/playtest.md): `tools/playtest.sh`
+      (newest build into its own QEMU image, window, `shot`, session in `.playtest/`),
+      the input recorder (`record_input=1` -> `S4INPUT.txt`), `report` -> GitHub issue
+      (label `playtest`), the issue template; the regression suite `tools/regress.sh` with
+      `tests/regress.txt` (quick/full, host). Tested: a headless session in QEMU (boot to
+      the main menu, click recorded in game coordinates, log collected).
+- [ ] Playtest issues: check `gh issue list --label playtest` at the start of a session;
+      each one becomes `tests/autotest/bugs/issue-N.txt` + a case in `tests/regress.txt`.
+- [ ] The recorder writes `wait <ms>` outside a game (menus): replays on a faster or
+      slower machine can click before a screen is there. A "wait for screen/state"
+      autotest command (JA2's `waitfor`) would make menu replays robust; mouse motion
+      while a button is held (box selection) is only replayed as down/up positions.
+- [ ] The host shell's script subset (host.c) knows fewer key names than the Mac
+      autotest (letters, F-keys besides F12): replays of recorded keys may log
+      "unknown"; widen it when a report needs it.
 
 ## 2. Performance (main focus)
 

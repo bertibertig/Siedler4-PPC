@@ -35,6 +35,14 @@
  *   timeout <s>          watchdog, quits with result=timeout (default 600)
  *   quit                 end the test and quit the game
  *
+ * Recording (options.cfg record_input=1, playtests): the player's own
+ * input is written to S4INPUT.txt in this format, so that a playtest can
+ * be run again as a script (docs/playtest.md): "tick <n>" when the logic
+ * tick moved since the last input, else "wait <ms>", then "down"/"up"
+ * with the game picture position and "key <name>". A "# t=<ms>" comment
+ * before each input gives the time since the start (screenshots taken by
+ * tools/playtest.sh shot carry the same clock).
+ *
  * Screen checks (expect/waitfor in JA2) follow once the game's screens are
  * reconstructed. The end of the script behaves like "quit". */
 
@@ -54,7 +62,7 @@
 const unsigned short *S4DDrawPrimary(unsigned int *width, unsigned int *height, unsigned int *pitch);
 int S4DDrawIsRGB555(void);
 
-#define AUTOTEST_MAX_LINES 1024
+#define AUTOTEST_MAX_LINES 8192
 #define AUTOTEST_LINE_LENGTH 96
 #define AUTOTEST_LOG_NAME "S4AUTOTEST.log"
 #define AUTOTEST_KEY_HOLD_MS 150
@@ -475,8 +483,70 @@ void S4AutotestStep(void)
     Finish("done");
 }
 
+/* ------------------------------------------------------------------ */
+/* Recording the player's input (record_input=1)                        */
+
+#define RECORD_NAME "S4INPUT.txt"
+
+static FILE *gRecord;
+static Uint32 gRecordStart;
+static Uint32 gRecordLast;
+static unsigned int gRecordTick;
+
+void S4RecordInit(void)
+{
+    if (gActive)
+        return; /* a script plays: its own input is not the player's */
+    gRecord = fopen(RECORD_NAME, "w");
+    if (gRecord == NULL)
+        return;
+    gRecordStart = gRecordLast = SDL_GetTicks();
+    fprintf(gRecord, "# S4 PPC playtest input (record_input=1); replay: autotest=" RECORD_NAME "\n"
+                     "timeout 36000\n");
+    fflush(gRecord);
+}
+
+static void RecordTime(void)
+{
+    Uint32 now = SDL_GetTicks();
+
+    fprintf(gRecord, "# t=%lu\n", (unsigned long)(now - gRecordStart));
+    if (g_nS4LogicTick != gRecordTick && g_nS4LogicTick != 0) {
+        gRecordTick = g_nS4LogicTick;
+        fprintf(gRecord, "tick %u\n", gRecordTick);
+    } else if (now - gRecordLast >= 20) {
+        fprintf(gRecord, "wait %lu\n", (unsigned long)(now - gRecordLast));
+    }
+    gRecordLast = now;
+}
+
+void S4RecordButton(int down, int x, int y, int right)
+{
+    if (gRecord == NULL)
+        return;
+    RecordTime();
+    fprintf(gRecord, "%s %d %d%s\n", down ? "down" : "up", x, y, right ? " right" : "");
+    fflush(gRecord); /* the game may crash: keep what came before */
+}
+
+void S4RecordKey(int key)
+{
+    /* Modifiers alone are no input of their own (Ctrl-click is recorded
+       as the right button it becomes). */
+    if (gRecord == NULL || (key >= SDLK_LCTRL && key <= SDLK_RGUI) || key == SDLK_CAPSLOCK)
+        return;
+    RecordTime();
+    fprintf(gRecord, "key %s\n", SDL_GetKeyName((SDL_Keycode)key));
+    fflush(gRecord);
+}
+
 void S4AutotestShutdown(void)
 {
+    if (gRecord != NULL) {
+        fprintf(gRecord, "# t=%lu end\nquit\n", (unsigned long)(SDL_GetTicks() - gRecordStart));
+        fclose(gRecord);
+        gRecord = NULL;
+    }
     if (gActive)
         Finish("interrupted");
     free(gLines);

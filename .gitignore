@@ -41,3 +41,6 @@ S4TRACE.txt
 /tut-*
 # Host autotest shots without a .bmp path: game screenshots
 /m5-*
+/.playtest/
+/.playtest.build.log
+/.regress/

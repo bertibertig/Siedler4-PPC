@@ -7,7 +7,11 @@ set -euo pipefail
 # boot. After the run, debug log and profiler CSV are copied back out.
 # Emulator results never replace the real-hardware test (mac-hw-test skill).
 #
-#   tools/os9-emu.sh [prepare|deploy|run|collect|all|reset|install|gui]
+#   tools/os9-emu.sh [prepare|deploy|run|collect|all|reset|install|gui|play]
+#
+# play boots the working copy in a window for a person to play (the
+# playtest, tools/playtest.sh); EMU_KEEP_SAVES=1 keeps the guest's Save
+# folder on deploy and collect copies it and S4INPUT.txt out.
 #
 # Engines (EMU_ENGINE):
 #   qemu    QEMU mac99 (New World), Mac OS 9.2.2, mirrors the PowerBook G3
@@ -157,7 +161,7 @@ deploy() {
     # stdout.txt/stderr.txt: the Retro68 console files of the last run
     # (the SDL fork writes to stderr); the Finder would open them at boot.
     hfs hdel "$folder:S4PPC" "$folder:S4PPC-Debug.log" "$folder:S4PROF.csv" "$folder:S4TRACE.txt" \
-        "$folder:S4AUTOTEST.log" "$folder:options.cfg" "$folder:stdout.txt" \
+        "$folder:S4AUTOTEST.log" "$folder:S4INPUT.txt" "$folder:options.cfg" "$folder:stdout.txt" \
         "$folder:stderr.txt" 2>/dev/null || true
     for file in $(guest_shots "$folder"); do
         hfs hdel "$folder:$file" 2>/dev/null || true
@@ -178,6 +182,11 @@ deploy() {
     if [[ ! -f "$DATA_STAMP" || "$bundle/.bundle-complete" -nt "$DATA_STAMP" ]]; then
         printf 'copying the game data into the image (once per data change)\n'
         for file in $S4_DATA_ITEMS; do
+            # Playtests keep the player's saves across new data.
+            if [[ "$file" == Save && "${EMU_KEEP_SAVES:-0}" == 1 &&
+                  -n "$(hfs hls -d "$folder:Save" 2>/dev/null)" ]]; then
+                continue
+            fi
             hfs hdel -r "$folder:$file" 2>/dev/null || true
             if [[ -d "$bundle/$file" ]]; then
                 copy_tree "$bundle/$file" "$folder:$file"
@@ -290,6 +299,29 @@ gui() {
     fi
 }
 
+# Interactive play of the deployed working copy (tools/playtest.sh): the
+# window stays until the guest shuts down or the window is closed; the
+# monitor socket takes screendumps (tools/playtest.sh shot).
+play() {
+    local monitor="$RUN_DIR/qemu-monitor.sock" display=gtk,grab-on-hover=on
+    [[ -f "$WORK_IMAGE" ]] || die "run '$0 prepare' and '$0 deploy' first"
+    if [[ "$ENGINE" == dingus ]]; then
+        [[ -x "$DINGUS_BIN" ]] || die "DingusPPC not found: $DINGUS_BIN (set DINGUS_ROOT in local.env)"
+        mkdir -p "$DINGUS_STATE"
+        "$DINGUS_BIN" -r -b "$DINGUS_BOOTROM" "${DINGUS_MACHINE[@]}" \
+            --workingdir "$DINGUS_STATE" --hdd_img "$WORK_IMAGE"
+        return
+    fi
+    command -v "$QEMU_BIN" >/dev/null || die "$QEMU_BIN not installed (pacman -S qemu-system-ppc)"
+    [[ -f /usr/lib/qemu/ui-sdl.so ]] && display=sdl
+    rm -f "$monitor"
+    "$QEMU_BIN" "${QEMU_MACHINE[@]}" -boot c \
+        -drive "file=$WORK_IMAGE,format=raw,media=disk" \
+        -display "${QEMU_DISPLAY:-$display}" -name "S4 PPC playtest" \
+        -monitor "unix:$monitor,server,nowait"
+    rm -f "$monitor"
+}
+
 # The guest only has a relative USB mouse, so QEMU must lock the pointer.
 # Under KDE Wayland the GTK UI loses the pointer (natively and via XWayland);
 # the SDL UI (qemu-ui-sdl) locks it properly, so prefer it when installed.
@@ -310,7 +342,7 @@ collect() {
     mount_work
     trap unmount_work EXIT
     folder=$(startup_folder)
-    for file in S4PPC-Debug.log S4PROF.csv S4AUTOTEST.log S4TRACE.txt; do
+    for file in S4PPC-Debug.log S4PROF.csv S4AUTOTEST.log S4TRACE.txt S4INPUT.txt; do
         if hfs hcopy -r "$folder:$file" "$OUT_DIR/$file" 2>/dev/null; then
             printf 'collected %s\n' "$OUT_DIR/$file"
         fi
@@ -320,6 +352,12 @@ collect() {
             ffmpeg -loglevel error -y -i "$OUT_DIR/$file" "$OUT_DIR/${file%.*}.png" &&
             rm -f "$OUT_DIR/$file" && printf 'collected %s\n' "$OUT_DIR/${file%.*}.png"
     done
+    if [[ "${EMU_KEEP_SAVES:-0}" == 1 ]]; then
+        mkdir -p "$OUT_DIR/Save"
+        for file in $(hfs hls -1 "$folder:Save" 2>/dev/null); do
+            hfs hcopy -r "$folder:Save:$file" "$OUT_DIR/Save/$file" 2>/dev/null || true
+        done
+    fi
     unmount_work
     trap - EXIT
     [[ -f "$OUT_DIR/S4PPC-Debug.log" ]] || \
@@ -338,5 +376,6 @@ case "${1:-all}" in
     reset) rm -f "$WORK_IMAGE" "$DATA_STAMP"; rm -rf "$DINGUS_STATE"; prepare ;;
     install) install_os ;;
     gui) gui ;;
-    *) die "usage: $0 [prepare|deploy|run|collect|all|reset|install|gui]" ;;
+    play) play ;;
+    *) die "usage: $0 [prepare|deploy|run|collect|all|reset|install|gui|play]" ;;
 esac
