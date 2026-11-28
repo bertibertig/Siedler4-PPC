@@ -201,4 +201,4 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] `tools/playtest.sh shot <name>` während des Spiels legt ein PNG in `shots/` (`48a21ce`)
 - [ ] `tools/playtest.sh report --dry-run` zeigt die ausgefüllte Vorlage (`48a21ce`)
 - [ ] Ein Spielstand aus einem Playtest ist beim nächsten Playtest noch da (`48a21ce`)
-- [ ] Hardware-Tests über macdbg (machw.py autotest auf MacDbgAgent): ein Smoke-Skript (z. B. `tests/autotest/m2-main-menu.txt`) auf dem PowerBook laufen lassen, Ergebnis `result=pass` und PNGs in `.hw-out/` — 40ec69b
+- [ ] Hardware-Tests über macdbg (machw.py autotest auf MacDbgAgent): ein Smoke-Skript (z. B. `tests/autotest/m2-main-menu.txt`) auf dem PowerBook laufen lassen, Ergebnis `result=pass` und PNGs in `.hw-out/` — be7ee5c
