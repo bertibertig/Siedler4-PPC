@@ -274,8 +274,8 @@ Same three levels as Mana PPC, plus simulation determinism:
 3. **Simulation level:** the same map, seed and input script give the same
    trace, line by line (the original's own trace ring is the reference:
    `tools/ref_trace.sh`, autotest `trace`, `tools/compare_trace.py`).
-4. **Hardware acceptance:** PowerBook G3 via the `classic-mac-hardware`
-   MCP (`mac-hw-test`, `machw.py autotest`, Cam Link capture), in software
+4. **Hardware acceptance:** PowerBook G3 via macdbg
+   (MacDbgAgent, `mac-hw-test`, `machw.py autotest`, Cam Link capture), in software
    and hardware rendering mode. QEMU/DingusPPC (`os9-emu`) only when the
    Mac is off, and 8.6 before releases; emulators always run the software
    renderer.

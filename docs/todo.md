@@ -127,7 +127,7 @@ tools/compare_entities.py .s4ref-out/t1-entities.txt m5-long.txt
 # Mac builds (run cmake on the folder first after adding a source file):
 cmake --build retro68/build-german-debug -j8
 cmake --build retro68/build-profile-nolog -j8
-# PowerBook (machine powerbook-g3-s4; the same trace comparisons on OUT/S4TRACE.txt):
+# PowerBook (macdbg project s4, target powerbook-g3-s4; the same trace comparisons on OUT/S4TRACE.txt):
 python3 tools/machw.py autotest tests/autotest/m5-trace-t5-8k.txt --build retro68/build-german-debug --out OUT  # ~11 min, keep hands off the PowerBook
 python3 tools/machw.py autotest tests/autotest/m5-long-t1.txt --build retro68/build-german-debug --out OUT
 python3 tools/machw.py autotest tests/autotest/m5-soldiers-perf.txt --build retro68/build-profile-nolog --out OUT

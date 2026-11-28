@@ -26,10 +26,10 @@ and `docs/playtest.md`; this page is only the short version.
 
 ## Testing
 
-- **The PowerBook is connected again** (2026-11-27). The classic-mac-hardware MCP's GitHub
-  repository is gone; `tools/machw.py` and `.mcp.json` run the copy in
-  `~/.local/share/classic-mac-hardware-mcp` (override with `MACHW_MCP_FROM`). If that
-  folder is lost, the uv cache (`~/.cache/uv/git-v2/checkouts/*/4a5c9a2`) may still hold it.
+- **The PowerBook runs through macdbg** (2026-11-28): MacDbgAgent in its Startup Items,
+  macdbg project `s4` (`.mcp.json`, `tools/machw.py`, `tools/upload_bundle.py`; setup in
+  `MAC_HARDWARE.md`, workflow in the `mac-hw-test` skill). RumpusFTP and LaunchAPPLServer
+  are no longer used.
 - Host first: `tools/host_run.sh --build-only`, then from an output folder
   `S4_HOST_SCRIPT=$PWD/../../tests/autotest/<script> ../../tools/host_run.sh`.
 - Reading a tutorial's Lua (stays outside the repository):

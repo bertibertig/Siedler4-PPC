@@ -1,165 +1,130 @@
 # Real PowerBook G3 Test Workflow
 
-This repository is wired to
-[classic-mac-hardware-mcp](https://github.com/matthewdeaves/classic-mac-hardware-mcp).
-The MCP server runs on the modern development machine. It talks to a real
-Classic Mac over TCP/IP using:
+Real-hardware tests go through
+[macdbg](https://github.com/bertibertig/macppc-debug-interface) (local
+checkout `~/Coding/macppc-debug-interface`; its `README.en.md` lists every
+tool):
 
-- RumpusFTP for file transfer and downloading `PT_Log`.
-- Retro68 `LaunchAPPLServer` for transferring and launching a MacBinary `.bin`.
+- **MacDbgAgent** runs on the Mac as a Startup Item. It is the FTP server
+  (port 2121, passive ports 2122-2129) and a LaunchAPPL-compatible listener
+  (port 1984), and it launches, watches and quits apps, takes screenshots and
+  sends clicks and keys.
+- **macdbg** runs on the Linux build machine as an MCP server (`.mcp.json`)
+  and as a CLI (`python3 -m macdbg <cmd>`, same commands as the MCP tools).
 
-This is a remote deploy, run, and log workflow. It is not a source-level
-debugger: the MCP server cannot set breakpoints, inspect PPC registers, or
-attach to a running process. Use the debug window and `S4PPC-Debug.log` for
-the diagnostics currently implemented by this port. MacsBug or another
-classic debugger is a separate optional tool if breakpoint debugging is
-required.
+No RumpusFTP and no LaunchAPPLServer are needed on the Mac. Runs have no time
+limit and no port lock. The skill `.claude/skills/mac-hw-test` has the
+day-to-day workflow; this file is the setup.
 
-## Modern Machine
+macdbg is not a source-level debugger: no breakpoints or PPC registers. Use
+`S4PPC-Debug.log`, the debug window and the autotest outputs; MacsBug or
+another classic debugger is a separate optional tool.
 
-Install or verify the following on the build machine:
+## Build machine (Linux)
 
-- A working Retro68 `powerpc-apple-macos` toolchain, including the host
-  `LaunchAPPL` executable and the PPC `LaunchAPPLServer` build.
-- CMake, GNU Make, Python 3, and FFmpeg. The last three are used by the
-  existing Retro68 build; FFmpeg is needed when intro video conversion is
-  enabled.
-- `uv` (recommended) or Python 3.10+ with the MCP project's dependencies.
-- An MCP-compatible client. The checked-in `.mcp.json` is suitable for Claude
-  Code and other clients that support project MCP configuration.
-- A legally owned Die Siedler IV Gold installation (paths in `local.env`).
-- A wired or wireless network path shared with the PowerBook. Prefer a
-  private, trusted LAN or an isolated network segment.
+- Retro68 `powerpc-apple-macos` toolchain (`RETRO68_TOOLCHAIN` in `local.env`),
+  CMake, Ninja, Python 3, FFmpeg.
+- A legally owned Die Siedler IV Gold installation (`S4_INSTALL_DIR` in
+  `local.env`).
+- The macdbg checkout at `~/Coding/macppc-debug-interface` (elsewhere: set
+  `MACDBG_HOME` for `tools/machw.py`/`tools/upload_bundle.py` and adjust
+  `PYTHONPATH` in `.mcp.json`).
+- The checked-in `.mcp.json` starts `python3 -m macdbg mcp` with
+  `PYTHONPATH=${HOME}/Coding/macppc-debug-interface`. After a macdbg update,
+  restart the MCP server (or use `framework_update`).
 
-The MCP server uses plain FTP and an unauthenticated LaunchAPPL TCP service.
-Do not expose either port to the Internet. The server's FTP implementation
-uses passive mode, so configure the LAN/firewall to permit the FTP data
-connections as well as TCP port 21.
+### Target and project
 
-### Configure the MCP machine entry
+Targets live in `~/.config/macdbg/targets.json`, outside the repository
+(example: `examples/targets.example.json` in the macdbg checkout). The
+PowerBook is target `powerbook-g3-s4` (fixed LAN address, agent port 2121).
+An agent password goes in as `${VAR}` from the environment; never commit it.
 
-Copy the example to the MCP configuration directory and edit it. The example
-is intentionally not a live credential file:
+The port is registered as macdbg project `s4`:
 
 ```sh
-mkdir -p "$HOME/.config/classic-mac-hardware"
-cp machines.classic-mac.example.json \
-  "$HOME/.config/classic-mac-hardware/machines.json"
-export CLASSIC_MAC_FTP_PASSWORD='the-password-used-by-rumpus'
+cd ~/Coding/macppc-debug-interface
+python3 -m macdbg project_add --name s4 --target powerbook-g3-s4 \
+  --mac-dir "/Powerbook G3 OS922/Coding/MacSiedler" --app S4PPC \
+  --repo ~/Coding/Siedler4-PPC --build retro68/build-german-debug/S4PPC.bin \
+  --logs S4PPC-Debug.log S4AUTOTEST.log
+python3 -m macdbg projects          # check
 ```
 
-Set `host` to the PowerBook's fixed/reserved IP address. The MCP project
-expands `${CLASSIC_MAC_FTP_PASSWORD}` when it loads the JSON. Do not commit
-`machines.json` or put a real password in this repository.
-
-The `.mcp.json` starts the current upstream server through `uvx`:
-
-```text
-uvx --from git+https://github.com/matthewdeaves/classic-mac-hardware-mcp classic-mac-hardware-mcp
-```
-
-The first start downloads the server and its Python dependencies. For an
-offline or reproducible setup, clone that MCP repository, run `uv sync`, and
-replace the `.mcp.json` command/arguments with the local `uv run` command.
+Inside this repository the project `s4` is chosen automatically.
 
 ## PowerBook G3
 
-The G3 does not run Python, MCP, or the build tools. It needs Mac OS 9 with
-TCP/IP and two classic Mac applications.
+Mac OS 9.2.2 (German system), Open Transport TCP/IP with a stable address
+(DHCP reservation or manual).
 
-### 1. Establish TCP/IP
-
-1. Install/boot a supported Mac OS 9 installation, preferably 9.2.2.
-2. Enable Open Transport TCP/IP in the TCP/IP control panel. MacTCP is also
-   supported by LaunchAPPLServer, but Open Transport is the recommended G3
-   configuration.
-3. Give the PowerBook a stable address, either with a DHCP reservation or a
-   manual address, and record it in `machines.json`.
-4. From the modern machine, verify that the address is reachable before
-   troubleshooting either application.
-
-### 2. Install and run RumpusFTP
-
-Obtain a System 9-compatible RumpusFTP installer from its vendor or an
-authorized archive. This project does not redistribute RumpusFTP.
-
-1. Install RumpusFTP on the G3 and configure it to listen on TCP port 21.
-2. Create an FTP account matching the `ftp.username` and password in the
-   machine configuration.
-3. Give that account access to the folder containing the S4 PPC application and
-   its `Data` folder. The account must also be able to create/replace the
-   uploaded application and read `PT_Log`.
-4. Enable passive FTP and configure its passive port range if Rumpus exposes
-   that setting. Permit that range between the two machines.
-5. Start the RumpusFTP server and leave it running while testing.
-
-### 3. Install and run LaunchAPPLServer
-
-Build or obtain the PPC `LaunchAPPLServer` from Retro68. A local Retro68
-build normally produces:
-
-```text
-$RETRO68_BUILD/build-target-ppc/LaunchAPPL/Server/LaunchAPPLServer.bin
-```
-
-Transfer that MacBinary file to the G3 using an HFS/resource-fork-preserving
-method, or use a disk image. Do not treat the raw `.APPL` data fork as a safe
-standalone transfer. Copy `LaunchAPPLServer.bin` into a suitable folder on the
-G3, open it, select the TCP/IP connection mode, and leave it running. Its
-default TCP service is port 1984, which must match `launchappl.port`.
-
-The LaunchAPPL service is deliberately unsecured and executes applications
-received over the network. Run it only on a trusted/isolated LAN and stop it
-when the test session ends.
+1. Get `MacDbgAgent` onto the Mac once (macdbg README: `agent_deploy`, or
+   floppy/CD and StuffIt Expander), start it and put it into the Startup
+   Items folder of the System Folder ("Startobjekte"). From then on macdbg
+   keeps it up to date by itself.
+2. Optional: set a password in `MacDbgAgent Prefs` (System Folder/Preferences)
+   and in the target entry.
+3. Quit LaunchAPPLServer and remove it from Startup Items if it is still
+   there (both want port 1984).
+4. Upload the game data into the project folder once (and after data
+   changes): `python3 tools/upload_bundle.py` (resumes; uses the project's
+   target unless `--target` is given).
 
 ## Build and Run
 
-Build the debug application on the modern machine:
-
 ```sh
-S4_DATA_DIR="/path/to/legally-owned/Jagged Alliance 2" \
-RETRO68_TOOLCHAIN_FILE="/path/to/Retro68-build/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake" \
-./tools/build-german-debug.sh all
+. tools/local-env.sh
+TC=$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
+cmake -S retro68 -B retro68/build-german-debug -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=$TC -DS4_INSTALL_DIR="$S4_INSTALL_DIR" \
+  -DS4_LANGUAGE=german -DS4_DEBUG_BUILD=ON
+cmake --build retro68/build-german-debug
 ```
 
-The artifact to execute is:
+The app is `retro68/build-german-debug/S4PPC.bin` (details: `s4-build` skill).
 
-```text
-retro68/build-german-debug/S4PPC.bin
-```
+Then:
 
-In the MCP client, perform these checks in order:
-
-1. Call `list_machines` and confirm the G3 is listed as PPC/Open Transport.
-2. Call `test_connection` with `test_launchappl=true`.
-3. Call `execute_binary` with `machine="powerbook-g3-s4"`, `platform="ppc"`,
-   and the absolute local path to `S4PPC.bin`.
-4. Call the `mac://powerbook-g3-s4/logs/latest` resource, or use
-   `download_file` for `PT_Log` and `S4PPC-Debug.log`.
-
-`execute_binary` transfers the `.bin` and launches it in one operation. Use
-`upload_file` when you need to transfer a complete `S4PPC Bundle` or other
-files first. The bundle contains the application and the game data folders;
-the G3 must have enough free disk space and RAM for the selected data set.
+1. `python3 -m macdbg status` (or the MCP tool `status`): the agent answers.
+2. Scripted test (preferred):
+   `python3 tools/machw.py autotest tests/autotest/<script>.txt --build retro68/build-german-debug`
+   uploads the script, options and build, runs until the app quits and puts
+   `S4AUTOTEST.log`, `S4PPC-Debug.log`, screenshots (PNG) etc. into `.hw-out/`.
+   Exit code 0 means `result=pass`. MCP equivalent: `project_autotest`
+   + `job_wait`.
+3. Unscripted run: `project_run` (upload, launch, wait, collect logs into a
+   run record; `project_logs`).
+4. Files: `ls`, `get`, `put`, `rm`, `tail --path` with absolute agent paths
+   (`/Powerbook G3 OS922/Coding/MacSiedler/...`); `screenshot`, `click`,
+   `key`, `type_text`, `app_quit`, `ps`; `run_mark` + `commit` record the
+   result with a Tested-on trailer.
 
 ## Troubleshooting
 
-- FTP connects but uploads fail: check Rumpus permissions, passive FTP, and
-  the account's free disk space.
-- LaunchAPPL port is closed: make sure `LaunchAPPLServer.bin` is running in
-  TCP/IP mode and that TCP 1984 is not blocked.
-- The app launches but data is missing: run from the bundle folder (game data beside the app)
-  and `Data/`, and preserve the archive names and case expected by the port.
-- The app exits or hangs: retrieve `PT_Log` and `S4PPC-Debug.log`; remember
-  that the MCP timeout does not necessarily terminate an application already
-  running on the G3.
-- A breakpoint or register inspection is needed: install/use MacsBug or a
-  compatible classic debugger separately; this MCP integration only provides
-  remote execution and file/log operations.
+- `status` does not answer: PowerBook off or asleep, agent not in Startup
+  Items, wrong address in `targets.json`, or Open Transport not up. If the
+  agent does not start at boot, the Finder may be waiting for a server-volume
+  password: move the aliases out of `Systemordner/Server` (macdbg README).
+- Port 1984 busy: an old LaunchAPPLServer is still running; quit it
+  (`python3 -m macdbg site --command "PREF launchappl_takeover 1"` lets the
+  agent do it).
+- The app launches but data is missing: the game data must be in the project
+  folder beside the app (`upload_bundle.py`), with names over 31 characters
+  shortened (`tools/hfs_name.py`).
+- The app hangs: `app_quit --who S4PPC`; only a frozen Mac needs the user
+  (Cmd-Opt-Esc or restart). Then `get` `S4PPC-Debug.log`.
+- MCP tools behave like old code after a macdbg update: restart the MCP
+  server.
+
+## Security
+
+The agent gives full file system access and starts programs, without a
+password to anyone on the network. Use it only on a trusted LAN, set a
+password if the network is shared, and never expose ports 2121-2129 or 1984
+to the Internet.
 
 ## References
 
-- MCP server: <https://github.com/matthewdeaves/classic-mac-hardware-mcp>
-- Retro68 LaunchAPPL TCP requirements:
-  `Retro68/LaunchAPPL/LaunchAPPL.cfg.example`
-- Repository build instructions: `README.md` and `retro68/README.md`
+- macdbg: `~/Coding/macppc-debug-interface/README.en.md`
+- Real-hardware workflow: `.claude/skills/mac-hw-test/SKILL.md`
+- Build: `.claude/skills/s4-build/SKILL.md`, `README.md`, `retro68/README.md`

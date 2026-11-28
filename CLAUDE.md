@@ -16,7 +16,8 @@ test tool from scratch.
 - Skills in `.claude/skills/`: `s4-re` (Ghidra/REA reconstruction),
   `s4-build`, `s4ref` (original under Proton), `mac-hw-test`, `os9-emu`,
   `s4-profile`.
-- MCPs: `classic-mac-hardware` (`.mcp.json`, PowerBook G3 deploy) and REA
+- MCPs: `macdbg` (`.mcp.json`, PowerBook G3 deploy through MacDbgAgent,
+  project `s4`; setup in `MAC_HARDWARE.md`) and REA
   (`mcp__rea__*`, user-level) for reverse engineering.
 - Machine-specific paths (toolchain, game data, Proton, emulator images)
   live only in the git-ignored `local.env` (template `local.env.example`).

@@ -31,11 +31,10 @@ follows behind `S4_LANGUAGE`. Never trade German correctness for English.
 ## Toolchain and target platform
 
 Same as JA2 PPC and Mana PPC: Retro68 (`powerpc-apple-macos`, GCC 16.1) is
-the only compiler for the PPC target; `LaunchAPPL` over TCP through
-`tools/machw.py` is the only deployment path to real hardware, with the
-`classic-mac-hardware` MCP for the files (owner's decision 2026-11-04: the
-MCP's `execute_binary` drops the connection after 45 s and closes the Mac's
-port for minutes).
+the only compiler for the PPC target; macdbg (MacDbgAgent on the
+PowerBook, project `s4`) through `tools/machw.py` / the `macdbg` MCP is the
+only deployment path to real hardware (since 2026-11-28; setup in
+`MAC_HARDWARE.md`).
 Supported OS range Mac OS 8.6 through 9.2.2 (version-gated APIs must be
 exercised on 8.6 as well). Minimum hardware (to be confirmed by measurement,
 docs/plan.md): PowerPC G3 ~300 MHz, 128 MB RAM, 800x600 thousands of

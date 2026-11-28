@@ -68,9 +68,8 @@ renderer from these pairs.
    old outputs, runs the app connected until it quits and fetches the CSV:
    `python3 tools/machw.py autotest tests/autotest/m4-game-perf.txt --build
    retro68/build-profile --out .hw-out/<scene> --set profile_label=<scene>`
-   (scripts in tests/autotest/, e.g. m5-soldiers-perf.txt). Not the MCP's
-   `execute_binary`: it drops the connection after 45 s and the Mac's port
-   closes for minutes. With `profile_frames` set the app exits by itself.
+   (scripts in tests/autotest/, e.g. m5-soldiers-perf.txt). macdbg has no time
+   limit, so long scenes are fine. With `profile_frames` set the app exits by itself.
 3. The CSV is `<out>/S4PROF.csv`.
 4. `python3 tools/s4prof_report.py <csv> --budget-ms 33` or
    `python3 tools/s4prof_report.py <baseline.csv> <new.csv>`.

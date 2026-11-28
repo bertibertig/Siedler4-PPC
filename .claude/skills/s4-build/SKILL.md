@@ -49,7 +49,7 @@ stderr): `tools/host_run.sh [--gdb] [--build-only]` (Phase 1, from Mana).
 
 ## Outputs
 
-- `S4PPC.bin` — MacBinary for LaunchAPPL / `execute_binary`.
+- `S4PPC.bin` — MacBinary for macdbg (`machw.py autotest`, `project_run`).
 - `S4PPC.dsk` — HFS image for emulators.
 - `S4PPC Bundle/` — app + the game data tree + `options.cfg`. Built from
   local data; never committed.
