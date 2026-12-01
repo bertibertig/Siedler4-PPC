@@ -1,0 +1,31 @@
+# S4 PPC: game data needed for playtesting (German build)
+# Edit when the port starts needing more data: add it here (with the reason) in the same commit.
+# Format (macdbg project_playtest): one pattern per line, relative to the data root
+# (build bundle over the original game folder), case-insensitive; "Dir/" = whole folder;
+# "!" excludes; "#" comments. Every include line must match at least one file, otherwise
+# the playtest start reports the game data as incomplete.
+
+# Port data files (S4Main/ExeData.cpp:30, Platform/gdi_text.c:71, Platform/cursor.c:49) and options (sdl.c:540)
+S4ExeData.dat
+S4Fonts.dat
+S4Cursors.dat
+options.cfg
+# Archives overlaying the data tree (S4Main/Main/GameStateHandler.cpp:21-22)
+game.lib
+gfx.lib
+# Game data
+Config/
+Gfx/
+Snd/
+Map/
+Logo/
+# Main menu "Handbuch"/"Tipps": only what Config/MiscData1.cfg names (ShowHtml.cpp:19-20)
+Manual/Die Siedler IV Gold Handbuch.pdf
+Manual/tipps.html
+Manual/tfiles/
+
+# Only read with MP3UserFolder, which is unported (SoundManager.cpp:371-372)
+!Snd/User/
+# Videos: no Bink decoder yet (S4Main/Unported.cpp:59-61, docs/todo.md) - add Video/ once there is one
+!Video/
+# Not needed: other manual PDFs, S4.exe, bbinst.dll, goggame-*, directplay.cmd, ReadMe*.txt (not included above)
