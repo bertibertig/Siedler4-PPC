@@ -589,7 +589,8 @@ gets measured when it lands (memory "performance first").
       G4 400 recommended (busy 32-36 ms); software renderer default,
       RAVE no faster on the Rage LT Pro or the Rage 128.
 - [ ] 32-bit screens: `display_mode=native` on a desktop in millions
-      (or a driver without 16-bit modes, as on the iBook) costs present
+      (or a driver without 16-bit modes, as on the iBook before its driver
+      fix) costs present
       47 ms (PowerBook 1024x768), 78 ms (iBook), 167 ms (G4 1280x960)
       per picture, G4 4.5 instead of 28 fps. Scale and convert 16 -> 32
       bit in one pass with lookup tables and 8-byte stores, only the
@@ -597,9 +598,15 @@ gets measured when it lands (memory "performance first").
       800x600 picture on the PowerBook, ~+5 ms on the G4), the rest goes.
       Shared with RA2 PPC (same sdl.c shell): ~1-2 days for the first
       port, a few hours for the second.
-- [ ] Recheck the iBook once it has the ATI drivers of its own Mac OS 9
-      restore CD (16-bit modes, RAVE engine); the 2001 Mac OS 9.2.2 ATI
-      extensions do not know its chip (owner).
+- [x] iBook G3 ATI driver: "ATI Driver Update" 2.0.7 (from a Mac OS 9.2.2
+      CD of Dec 2001) knows its Mobility Radeon M6 (`ATY,Fall`); 16-bit
+      modes and the RAVE engine "ATI 3DRage" (id 6) are there. Rerun
+      2026-12-07: 800x600 14 fps (was 7), busy 57-59 ms
+      (`docs/benchmarks/2026-12-07-ibook-ati.json`, requirements.md).
+- [ ] iBook sound: `miles: SndNewChannel failed` repeated in every run
+      (also with the ATI driver); RA2 PPC shows the same. Check why
+      SndNewChannel fails there (channels left open, VM, Sound Manager
+      set-up).
 
 ## 3. Polish (last phase; owner 2026-11-03: small deviations go here)
 

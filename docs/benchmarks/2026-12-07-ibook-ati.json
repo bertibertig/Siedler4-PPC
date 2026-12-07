@@ -1,0 +1,469 @@
+{
+ "date": "2026-12-07",
+ "macs": {
+  "ibook": "iBook G3 (PowerBook4,3) 750FX 700 MHz, 640 MB, ATI Mobility Radeon M6 (ATY,Fall) with ATI Driver Update 2.0.7 (16-bit modes, ATI RAVE engine id 6); desktop 1024x768 32 bit"
+ },
+ "build": "main 5e9344d (profile build)",
+ "note": "rerun of the iBook after the ATI driver fix, same scripts as 2026-12-07.json; means per segment; screenshot frames over 150 ms left out except for the native (scaled) runs; see docs/requirements.md",
+ "runs": [
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-soldiers-hw-800",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "46192",
+   "frames_total": "849",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 121,
+     "dropped": 0,
+     "frame_ms": 70.95,
+     "fps": 14.1,
+     "p95_ms": 74.6,
+     "busy_ms": 56.99,
+     "zones": {
+      "compose": 25.43,
+      "blit": 14.03,
+      "idle": 13.96,
+      "objects": 11.35,
+      "present": 9.46,
+      "render": 9.41,
+      "logic": 1.99,
+      "events": 0.56
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 271,
+     "dropped": 4,
+     "frame_ms": 71.09,
+     "fps": 14.1,
+     "p95_ms": 73.8,
+     "busy_ms": 56.69,
+     "zones": {
+      "compose": 25.23,
+      "idle": 14.4,
+      "blit": 14.02,
+      "objects": 11.17,
+      "present": 9.47,
+      "render": 9.41,
+      "logic": 1.91,
+      "events": 0.48
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 277,
+     "dropped": 0,
+     "frame_ms": 72.76,
+     "fps": 13.7,
+     "p95_ms": 87.6,
+     "busy_ms": 59.11,
+     "zones": {
+      "compose": 24.96,
+      "blit": 14.04,
+      "idle": 13.65,
+      "objects": 10.88,
+      "present": 9.47,
+      "render": 9.42,
+      "logic": 1.74,
+      "landscape": 1.61
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-soldiers-hw-native",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "44656",
+   "frames_total": "445",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 58,
+     "dropped": 2,
+     "frame_ms": 141.41,
+     "fps": 7.1,
+     "p95_ms": 144.7,
+     "busy_ms": 137.18,
+     "zones": {
+      "present": 70.98,
+      "render": 40.57,
+      "compose": 25.36,
+      "blit": 14.08,
+      "objects": 11.24,
+      "idle": 4.23,
+      "logic": 3.65,
+      "events": 0.62
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 138,
+     "dropped": 6,
+     "frame_ms": 141.59,
+     "fps": 7.1,
+     "p95_ms": 146.7,
+     "busy_ms": 137.37,
+     "zones": {
+      "present": 71.06,
+      "render": 40.61,
+      "compose": 24.93,
+      "blit": 13.94,
+      "objects": 10.95,
+      "idle": 4.22,
+      "logic": 3.78,
+      "events": 0.65
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 128,
+     "dropped": 12,
+     "frame_ms": 141.44,
+     "fps": 7.1,
+     "p95_ms": 144.1,
+     "busy_ms": 131.95,
+     "zones": {
+      "present": 71.08,
+      "render": 40.65,
+      "compose": 24.87,
+      "blit": 14.04,
+      "objects": 10.79,
+      "idle": 9.49,
+      "logic": 2.79,
+      "events": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-soldiers-sw-800",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "39855",
+   "frames_total": "847",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 121,
+     "dropped": 0,
+     "frame_ms": 70.92,
+     "fps": 14.1,
+     "p95_ms": 73.9,
+     "busy_ms": 57.48,
+     "zones": {
+      "compose": 25.44,
+      "blit": 14.09,
+      "idle": 13.44,
+      "objects": 11.31,
+      "present": 9.45,
+      "render": 9.4,
+      "logic": 2.01,
+      "events": 0.59
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 272,
+     "dropped": 4,
+     "frame_ms": 70.64,
+     "fps": 14.2,
+     "p95_ms": 74.2,
+     "busy_ms": 58.69,
+     "zones": {
+      "compose": 25.17,
+      "blit": 14.04,
+      "idle": 11.95,
+      "objects": 11.09,
+      "present": 9.46,
+      "render": 9.4,
+      "logic": 2.18,
+      "events": 0.51
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 278,
+     "dropped": 0,
+     "frame_ms": 72.5,
+     "fps": 13.8,
+     "p95_ms": 78.0,
+     "busy_ms": 58.36,
+     "zones": {
+      "compose": 24.99,
+      "idle": 14.14,
+      "blit": 14.08,
+      "objects": 10.86,
+      "present": 9.46,
+      "render": 9.4,
+      "logic": 1.84,
+      "landscape": 1.07
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-soldiers-sw-native",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "38320",
+   "frames_total": "436",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 59,
+     "dropped": 2,
+     "frame_ms": 141.6,
+     "fps": 7.1,
+     "p95_ms": 147.2,
+     "busy_ms": 139.57,
+     "zones": {
+      "present": 71.67,
+      "render": 41.18,
+      "compose": 25.54,
+      "blit": 14.2,
+      "objects": 11.3,
+      "logic": 3.66,
+      "idle": 2.03,
+      "events": 0.83
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 119,
+     "dropped": 21,
+     "frame_ms": 142.04,
+     "fps": 7.0,
+     "p95_ms": 148.1,
+     "busy_ms": 142.04,
+     "zones": {
+      "present": 71.6,
+      "render": 41.23,
+      "compose": 25.17,
+      "blit": 14.12,
+      "objects": 11.0,
+      "logic": 3.73,
+      "events": 0.66
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 114,
+     "dropped": 22,
+     "frame_ms": 142.01,
+     "fps": 7.0,
+     "p95_ms": 146.1,
+     "busy_ms": 138.53,
+     "zones": {
+      "present": 71.61,
+      "render": 41.19,
+      "compose": 25.09,
+      "blit": 14.21,
+      "objects": 10.84,
+      "idle": 3.48,
+      "logic": 3.32,
+      "events": 0.63
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-t1-hw-800",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "69387",
+   "frames_total": "307",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 134,
+     "dropped": 0,
+     "frame_ms": 74.68,
+     "fps": 13.4,
+     "p95_ms": 116.2,
+     "busy_ms": 57.65,
+     "zones": {
+      "compose": 23.6,
+      "idle": 17.03,
+      "blit": 14.13,
+      "present": 9.44,
+      "objects": 9.42,
+      "render": 9.38,
+      "landscape": 4.31,
+      "readback": 3.37
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 73,
+     "dropped": 0,
+     "frame_ms": 70.98,
+     "fps": 14.1,
+     "p95_ms": 78.4,
+     "busy_ms": 55.31,
+     "zones": {
+      "compose": 24.26,
+      "idle": 15.67,
+      "blit": 14.15,
+      "objects": 10.06,
+      "present": 9.44,
+      "render": 9.38,
+      "landscape": 1.62,
+      "events": 1.09
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-t1-hw-native",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "67853",
+   "frames_total": "165",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 62,
+     "dropped": 6,
+     "frame_ms": 142.03,
+     "fps": 7.0,
+     "p95_ms": 143.4,
+     "busy_ms": 133.68,
+     "zones": {
+      "present": 71.07,
+      "render": 40.66,
+      "compose": 23.2,
+      "blit": 13.92,
+      "objects": 9.23,
+      "idle": 8.35,
+      "logic": 1.99,
+      "events": 0.76
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 31,
+     "dropped": 6,
+     "frame_ms": 138.71,
+     "fps": 7.2,
+     "p95_ms": 144.0,
+     "busy_ms": 133.64,
+     "zones": {
+      "present": 71.16,
+      "render": 40.62,
+      "compose": 23.94,
+      "blit": 13.94,
+      "objects": 9.96,
+      "idle": 5.07,
+      "logic": 1.69,
+      "events": 0.84
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-t1-sw-800",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "63052",
+   "frames_total": "301",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 134,
+     "dropped": 0,
+     "frame_ms": 74.68,
+     "fps": 13.4,
+     "p95_ms": 115.9,
+     "busy_ms": 57.82,
+     "zones": {
+      "compose": 23.2,
+      "idle": 16.86,
+      "blit": 13.8,
+      "present": 9.46,
+      "render": 9.4,
+      "objects": 9.35,
+      "landscape": 4.36,
+      "logic": 1.12
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 75,
+     "dropped": 0,
+     "frame_ms": 70.97,
+     "fps": 14.1,
+     "p95_ms": 79.4,
+     "busy_ms": 55.3,
+     "zones": {
+      "compose": 23.84,
+      "idle": 15.67,
+      "blit": 13.83,
+      "objects": 9.97,
+      "present": 9.45,
+      "render": 9.39,
+      "landscape": 1.67,
+      "events": 1.04
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-ibook-t1-sw-native",
+   "result": "pass",
+   "end": "exited",
+   "min_free_kb": "61518",
+   "frames_total": "167",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 61,
+     "dropped": 6,
+     "frame_ms": 141.93,
+     "fps": 7.0,
+     "p95_ms": 144.1,
+     "busy_ms": 133.31,
+     "zones": {
+      "present": 71.76,
+      "render": 41.33,
+      "compose": 23.57,
+      "blit": 14.17,
+      "objects": 9.36,
+      "idle": 8.62,
+      "logic": 2.17,
+      "events": 0.76
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 31,
+     "dropped": 7,
+     "frame_ms": 138.25,
+     "fps": 7.2,
+     "p95_ms": 143.7,
+     "busy_ms": 133.62,
+     "zones": {
+      "present": 71.81,
+      "render": 41.29,
+      "compose": 24.19,
+      "blit": 14.18,
+      "objects": 9.96,
+      "idle": 4.63,
+      "logic": 1.87,
+      "events": 0.82
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -37,31 +37,35 @@ project folder; iBook and G4: `project_playtest` folders). Scenes:
 | Mac | CPU | RAM | Graphics | Screen | RAVE engine |
 |---|---|---|---|---|---|
 | PowerBook G3 "Lombard" | 750 333 MHz | 384 MB, VM on | ATI Rage LT Pro 8 MB | 1024x768 LCD, 16 bit | ATI 3DRage (id 4) |
-| iBook G3 | 750FX 700 MHz | 640 MB, VM on | ATI (not recognised) | 1024x768 LCD, 32 bit only | Apple Software only |
+| iBook G3 (PowerBook4,3) | 750FX 700 MHz | 640 MB, VM on | ATI Mobility Radeon M6 (`ATY,Fall`), ATI Driver Update 2.0.7 | 1024x768 LCD, 8/16/32 bit (32-bit desktop) | ATI 3DRage (id 6) |
 | Power Mac G4 "Sawtooth" | 7400 400 MHz | 1.5 GB, VM off | ATI Rage 128 | 1280x960, 32 bit desktop | ATI 3DRage (id 5, Rage 128) |
 
 | Scene | PowerBook G3 333 | iBook G3 700* | Power Mac G4 400 |
 |---|---|---|---|
-| T5 soldiers walking, software, 800x600 | 14.0 fps / 71 ms (p95 82) | 7.0 fps / 143 ms (p95 149) | 27.7 fps / 36 ms (p95 50) |
-| T5 soldiers walking, RAVE, 800x600 | 14.1 fps / 71 ms (p95 81) | 7.1 fps / 142 ms (p95 148) | 28.1 fps / 36 ms (p95 49) |
-| T1 idle, software, 800x600 | 14.1 fps / 71 ms (p95 77) | 7.1 fps / 140 ms (p95 147) | 25.6 fps / 39 ms (p95 49) |
-| T1 scrolling, software, 800x600 | 13.9 fps / 72 ms (p95 101) | 7.4 fps / 136 ms (p95 142) | 26.7 fps / 37 ms (p95 59) |
-| T1 scrolling, RAVE, 800x600 | 13.9 fps / 72 ms (p95 98) | 7.3 fps / 136 ms (p95 143) | 26.9 fps / 37 ms (p95 50) |
-| T5 walking, software, scaled to the desktop | 8.8 fps / 114 ms (p95 126) | 6.4 fps / 155 ms (p95 191) | 4.5 fps / 223 ms (p95 308) |
-| T5 walking, RAVE, scaled to the desktop | 8.8 fps / 114 ms (p95 130) | 6.3 fps / 158 ms (p95 195) | 4.5 fps / 221 ms (p95 227) |
+| T5 soldiers walking, software, 800x600 | 14.0 fps / 71 ms (p95 82) | 14.2 fps / 71 ms (p95 74) | 27.7 fps / 36 ms (p95 50) |
+| T5 soldiers walking, RAVE, 800x600 | 14.1 fps / 71 ms (p95 81) | 14.1 fps / 71 ms (p95 74) | 28.1 fps / 36 ms (p95 49) |
+| T1 idle, software, 800x600 | 14.1 fps / 71 ms (p95 77) | 13.4 fps / 75 ms (p95 116) | 25.6 fps / 39 ms (p95 49) |
+| T1 scrolling, software, 800x600 | 13.9 fps / 72 ms (p95 101) | 14.1 fps / 71 ms (p95 79) | 26.7 fps / 37 ms (p95 59) |
+| T1 scrolling, RAVE, 800x600 | 13.9 fps / 72 ms (p95 98) | 14.1 fps / 71 ms (p95 78) | 26.9 fps / 37 ms (p95 50) |
+| T5 walking, software, scaled to the desktop | 8.8 fps / 114 ms (p95 126) | 7.0 fps / 142 ms (p95 148) | 4.5 fps / 223 ms (p95 308) |
+| T5 walking, RAVE, scaled to the desktop | 8.8 fps / 114 ms (p95 130) | 7.1 fps / 142 ms (p95 147) | 4.5 fps / 221 ms (p95 227) |
 
-\* The iBook could not switch to 800x600 thousands (its driver has no 16-bit
-modes, below), so even its "800x600" runs are scaled into its 32-bit
-1024x768 screen.
+\* iBook rerun the same day after its ATI driver was fixed (below;
+`docs/benchmarks/2026-12-07-ibook-ati.json`). Without the driver it could
+not switch to 800x600 thousands, so even its "800x600" runs were scaled
+into its 32-bit 1024x768 screen: 7.0-7.4 fps, busy 155 ms with present
+78 ms (`2026-12-07.json`). Its "scaled to the desktop" runs still go to
+its 32-bit desktop, like the G4's.
 
 The frame rates snap to the 71 ms logic tick (one picture per tick on the
-PowerBook, two on the G4, one per two ticks on the iBook); the busy time
+PowerBook, two on the G4, one per two ticks on the iBook before its driver fix, one per tick
+since); the busy time
 per picture says more:
 
 | Busy ms per picture (T5 walking, software) | PowerBook | iBook | G4 |
 |---|---|---|---|
-| 800x600 switch | 71 (compose 40, blit 21, objects 19, present 14) | 155 (present 78, render 41, compose 25) | 35 (compose 22, objects 13, blit 9, present 5) |
-| scaled to the desktop | 109 (present 47) | 153 (present 78) | 219 (present 167, render 70) |
+| 800x600 switch | 71 (compose 40, blit 21, objects 19, present 14) | 59 (compose 25, blit 14, objects 11, present 9, render 9) | 35 (compose 22, objects 13, blit 9, present 5) |
+| scaled to the desktop | 109 (present 47) | 142 (present 72, render 41) | 219 (present 167, render 70) |
 
 Reading:
 - **G3 333 MHz is the minimum, at the limit**: 65-71 ms busy per
@@ -83,20 +87,25 @@ Reading:
   78 ms (iBook), 167 ms (G4, 1280x960). On the G4 that is 4.5 instead of
   28 fps with the same game work. Use `display_mode=switch` (default)
   until the present path is fixed (docs/todo.md).
-- **iBook driver.** Its display driver offers exactly one mode, 1024x768 in
-  32 bit (Display Manager probe; PowerBook and G4 list 8/16/32 bit for
-  every mode), and RAVE only has Apple's software engine. Its ATI
-  extensions are the 2001 ones of Mac OS 9.2.2 (the same files as on the
-  PowerBook), which do not know the iBook's ATI chip: the Mac runs on the
-  ROM's framebuffer driver. Not a setting (the Monitors control panel only
-  offers what the driver lists); fix: the ATI drivers of that iBook's own
-  Mac OS 9 restore CD or ATI's later Mac OS 9 driver update. The iBook's
-  game work alone (compose 25 ms vs. 40 on the PowerBook) is 1.6x the
-  PowerBook's; it is on AC power.
+- **iBook driver (fixed 2026-12-07).** The iBook G3 (PowerBook4,3, ATI
+  Mobility Radeon M6, Open Firmware nodes `ATY,Fall_A/B`) offered exactly
+  one mode, 1024x768 in 32 bit (Display Manager probe), and RAVE only had
+  Apple's software engine: the "ATI Driver Update" 2.0.4 (2001-11-14) of
+  retail Mac OS 9.2.2 has no driver for `ATY,Fall`, so the Mac ran on
+  Open Firmware's framebuffer driver (`.Display_Video_Apple_COFB`). Fix:
+  "ATI Driver Update" **2.0.7** (2001-12-20, Mac OS CPU Software 4.5;
+  e.g. from a later Mac OS 9.2.2 install CD such as the iMac CD) brings
+  `.Display_DualHead` for `ATY,Fall`: 640x480 to 1024x768 at 8/16/32 bit
+  and the RAVE engine "ATI 3DRage QD3D Rave Engine" (id 6). With it the
+  iBook runs 800x600 at 14 fps like the PowerBook (busy 57-59 ms, one
+  picture per tick); RAVE again gives nothing measurable. Its game work
+  (compose 25 ms vs. 40 on the PowerBook) is 1.6x as fast as the
+  PowerBook's; it is on AC power. Not a setting: the Monitors control
+  panel only offers what the driver lists.
 - **Game picture 800x600 only.** No 1024x768 game picture in the port
   yet, so no maximum-resolution numbers for S4.
 
 ## Status
 
 2026-10-30: planned values (docs/plan.md). 2026-12-07: first measurement
-on PowerBook G3, iBook G3 and Power Mac G4 (above).
+on PowerBook G3, iBook G3 and Power Mac G4 (above). Same day: iBook rerun after its ATI driver fix (16-bit modes, ATI RAVE).
