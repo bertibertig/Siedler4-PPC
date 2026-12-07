@@ -603,10 +603,20 @@ gets measured when it lands (memory "performance first").
       modes and the RAVE engine "ATI 3DRage" (id 6) are there. Rerun
       2026-12-07: 800x600 14 fps (was 7), busy 57-59 ms
       (`docs/benchmarks/2026-12-07-ibook-ati.json`, requirements.md).
-- [ ] iBook sound: `miles: SndNewChannel failed` repeated in every run
-      (also with the ATI driver); RA2 PPC shows the same. Check why
-      SndNewChannel fails there (channels left open, VM, Sound Manager
-      set-up).
+- [x] iBook sound: `SndNewChannel failed` (-201, no `sdev` component):
+      the Apple Audio Extension 1.5.1 of retail Mac OS 9.2.2 lacks the
+      SnapperPlugin for the iBook's sound chip; Apple Audio Extension
+      2.0.2/2.1.2 fixes it. Final run with Mac OS ROM 9.2.1 (backlight)
+      2026-12-07: 800x600 20-24 fps, busy 41 ms
+      (`docs/benchmarks/2026-12-07-ibook-final.json`, requirements.md).
+- [ ] Screen left-overs after quitting: when the shell switches the
+      screen back to the desktop mode (sdl.c, restoring the display mode
+      after DMSetDisplayMode), the desktop is not fully redrawn: parts of
+      the last game picture or a white window stay until something
+      covers them (seen on the iBook G3 after every benchmark run, RA2
+      PPC too). Force a full redraw after the restore (e.g. invalidate
+      all windows and the desktop, or PaintOne/DrawMenuBar after the mode
+      switch). Same shell in RA2 PPC.
 
 ## 3. Polish (last phase; owner 2026-11-03: small deviations go here)
 
