@@ -195,6 +195,8 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Tutorial 6: alle Pioniere auswählen und in die Mitte des neuen Landes schicken, im Siedlermenü bei den Pionieren zweimal den Doppelpfeil nach unten: alle 8 werden Träger, ihre Schaufeln liegen auf Stapeln; Text „Rekrutieren Sie je zwei Planierer und Bauarbeiter!“; im Trägermenü (Figurenleiste) Planierer zweimal „+1“, Bauarbeiter anklicken, zweimal „+1“: Text „Bauen Sie einen Marktplatz auf die markierte Stelle!“ (e39a429; PowerBook geprüft 2026-11-28)
 - [ ] Im Tutorial: Tiere laufen, fliehen vor Soldaten; Holzfäller fällt, Förster pflanzt, Bauern säen/ernten (m5.3, m5.10)
 
+- [ ] Farbmodus-Warnung beim Start (noch nicht committet): Bildschirm im Kontrollfeld Monitore auf „Millionen“, `display_mode=native` in options.cfg, S4 starten → Hinweis „Der Bildschirm steht auf Millionen Farben“ mit „Umschalten“ (Spiel in Tausenden, danach wieder Millionen), „Weiter“ (ohne Umschalten) und „Beenden“ (Programm endet); mit `display_mode=switch` (Standard) und einem Treiber mit Tausenden keine Frage; `color_check=no_thousands` zeigt die Frage für Treiber ohne Tausende („Weiter“/„Beenden“), `color_check=0` schaltet ab (G4: Beenden geprüft)
+
 ### Playtest-Werkzeuge
 
 - [ ] `tools/playtest.sh` baut, bootet die VM, das Spiel startet von selbst; nach „Ausschalten“ liegt die Session mit Log, `S4INPUT.txt` und Saves in `.playtest/` (`48a21ce`)

@@ -40,6 +40,7 @@
 #include "win32.h"
 #include "ddraw.h"
 #include "s4_autotest.h"
+#include "colorcheck.h"
 #include "s4_platform.h"
 #include "s4_prof.h"
 
@@ -55,6 +56,9 @@ static unsigned short *gColumnMap, *gRowMap;
 
 /* options.cfg display_mode=switch (see the top). */
 static int gSwitchDisplay;
+/* options.cfg color_check=0: no start-up question about millions of colors;
+   no_thousands: the question for a driver without thousands (colorcheck.h). */
+static int gColorCheck = 1;
 
 /* Direct presentation (Mac): when the display shows the game's mode
    unscaled in the game's pixel format, the changed rectangles of the front
@@ -562,6 +566,8 @@ static void LoadOptions(void)
             S4SetCommandLine(value);
         else if (strcmp(line, "display_mode") == 0)
             gSwitchDisplay = strcmp(value, "switch") == 0;
+        else if (strcmp(line, "color_check") == 0)
+            gColorCheck = strcmp(value, "0") == 0 ? 0 : strcmp(value, "no_thousands") == 0 ? 2 : 1;
 #ifdef macintosh
         else if (strcmp(line, "yield_ticks") == 0)
             Mac_YieldTicks = strtoul(value, NULL, 10);
@@ -1205,6 +1211,18 @@ int S4PlatformInitialize(void)
     Mac_YieldTicks = 600;
 #endif
     LoadOptions();
+    /* Millions of colors make every picture slow: ask the player first
+       (switch, go on or quit). Not in scripted runs. The front end and the
+       game run at 800x600. */
+    if (gColorCheck && gAutotestScript[0] == 0 &&
+        !ColorCheck(800, 600, gSwitchDisplay,
+#if defined(S4_LANGUAGE_GERMAN)
+                    1,
+#else
+                    0,
+#endif
+                    gColorCheck == 2, SwitchDisplay, S4Log))
+        return 0;
     if (gSwitchDisplay)
         SwitchDisplay((unsigned long)gGameWidth, (unsigned long)gGameHeight);
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {

@@ -185,7 +185,7 @@ set(S4_INCLUDE_OPTIONS
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/Platform/win32-include"
     # lapi.h (the script manager compares Lua objects)
     "-idirafter;${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua-3.2.1/src")
-set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/rave_mac.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
+set_source_files_properties(${S4_PLATFORM_SOURCES} Platform/sdl.c Platform/colorcheck.c Platform/rave_mac.c Platform/s4_autotest.c Platform/s4_prof.c PROPERTIES
     COMPILE_OPTIONS "${S4_INCLUDE_OPTIONS};-std=gnu99;-Wall;-Wextra;-Wno-unused-parameter")
 # The COM interfaces of DirectDraw and DirectSound are C++.
 set_source_files_properties(Platform/ddraw.cpp Platform/dsound.cpp PROPERTIES
@@ -208,6 +208,7 @@ set_source_files_properties(${S4_GAME_SOURCES} PROPERTIES
 add_application(S4PPC
     ${S4_PLATFORM_SOURCES}
     Platform/sdl.c
+    Platform/colorcheck.c
     Platform/rave_mac.c
     Platform/s4_autotest.c
     Platform/s4_prof.c
@@ -225,7 +226,7 @@ set_target_properties(S4PPC PROPERTIES
 target_link_sdl2_classic(S4PPC)
 # HideMenuBar/ShowMenuBar (MenusLib, Mac OS 8.5 and later); the Display
 # Manager for display_mode=switch (DisplayLib).
-target_link_libraries(S4PPC MenusLib DisplayLib)
+target_link_libraries(S4PPC MenusLib DisplayLib AppearanceLib)
 # QuickDraw 3D RAVE for the hardware landscape (Platform/rave_mac.c),
 # imported weakly: the universal import library's member renamed to
 # "<library>__weak.o", which MakePEF turns into a weak import, so Macs
