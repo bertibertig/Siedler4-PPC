@@ -1,0 +1,1366 @@
+{
+ "date": "2026-12-07",
+ "macs": {
+  "pb": "PowerBook G3 Lombard 333 MHz, 384 MB, Rage LT Pro",
+  "ibook": "iBook G3 750FX 700 MHz, 640 MB, ROM framebuffer driver (32 bit only)",
+  "g4": "Power Mac G4 Sawtooth 7400 400 MHz, 1.5 GB, Rage 128"
+ },
+ "note": "means per segment; screenshot frames over 150 ms left out except for the native (scaled) runs; see docs/requirements.md",
+ "runs": [
+  {
+   "mac": "g4",
+   "label": "g4-soldiers-hw-800",
+   "result": "pass",
+   "min_free_kb": "46166",
+   "frames_total": "1672",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 240,
+     "dropped": 0,
+     "frame_ms": 35.66,
+     "fps": 28.0,
+     "p95_ms": 46.9,
+     "busy_ms": 31.79,
+     "zones": {
+      "compose": 21.84,
+      "objects": 12.87,
+      "blit": 8.93,
+      "present": 5.33,
+      "render": 5.28,
+      "idle": 3.87,
+      "logic": 1.18,
+      "events": 0.46
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 557,
+     "dropped": 3,
+     "frame_ms": 35.53,
+     "fps": 28.1,
+     "p95_ms": 48.6,
+     "busy_ms": 31.9,
+     "zones": {
+      "compose": 21.63,
+      "objects": 12.68,
+      "blit": 8.91,
+      "present": 5.35,
+      "render": 5.31,
+      "idle": 3.63,
+      "logic": 1.28,
+      "events": 0.33
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 554,
+     "dropped": 0,
+     "frame_ms": 36.35,
+     "fps": 27.5,
+     "p95_ms": 50.2,
+     "busy_ms": 32.61,
+     "zones": {
+      "compose": 21.36,
+      "objects": 12.41,
+      "blit": 8.91,
+      "present": 5.35,
+      "render": 5.3,
+      "idle": 3.74,
+      "logic": 1.09,
+      "landscape": 0.49
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-soldiers-hw-native",
+   "result": "pass",
+   "min_free_kb": "42903",
+   "frames_total": "305",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 41,
+     "dropped": 0,
+     "frame_ms": 214.3,
+     "fps": 4.7,
+     "p95_ms": 223.6,
+     "busy_ms": 208.31,
+     "zones": {
+      "present": 167.4,
+      "render": 70.53,
+      "compose": 21.81,
+      "objects": 12.87,
+      "blit": 8.91,
+      "logic": 6.48,
+      "idle": 5.99,
+      "events": 1.92
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 97,
+     "dropped": 0,
+     "frame_ms": 221.45,
+     "fps": 4.5,
+     "p95_ms": 227.1,
+     "busy_ms": 217.63,
+     "zones": {
+      "present": 167.35,
+      "render": 70.48,
+      "compose": 21.63,
+      "objects": 12.76,
+      "blit": 8.83,
+      "logic": 7.15,
+      "idle": 3.82,
+      "events": 3.38
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 94,
+     "dropped": 0,
+     "frame_ms": 215.6,
+     "fps": 4.6,
+     "p95_ms": 231.5,
+     "busy_ms": 212.86,
+     "zones": {
+      "present": 167.36,
+      "render": 70.47,
+      "compose": 21.44,
+      "objects": 12.51,
+      "blit": 8.89,
+      "logic": 5.55,
+      "idle": 2.74,
+      "landscape": 1.71
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-soldiers-sw-800",
+   "result": "pass",
+   "min_free_kb": "39831",
+   "frames_total": "1646",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 240,
+     "dropped": 0,
+     "frame_ms": 35.76,
+     "fps": 28.0,
+     "p95_ms": 48.8,
+     "busy_ms": 32.46,
+     "zones": {
+      "compose": 21.86,
+      "objects": 12.85,
+      "blit": 8.98,
+      "present": 5.37,
+      "render": 5.32,
+      "idle": 3.3,
+      "logic": 1.2,
+      "events": 0.43
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 547,
+     "dropped": 3,
+     "frame_ms": 36.05,
+     "fps": 27.7,
+     "p95_ms": 49.6,
+     "busy_ms": 32.58,
+     "zones": {
+      "compose": 21.64,
+      "objects": 12.69,
+      "blit": 8.91,
+      "present": 5.35,
+      "render": 5.31,
+      "idle": 3.47,
+      "logic": 1.24,
+      "landscape": 0.34
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 545,
+     "dropped": 1,
+     "frame_ms": 36.72,
+     "fps": 27.2,
+     "p95_ms": 50.5,
+     "busy_ms": 33.17,
+     "zones": {
+      "compose": 21.48,
+      "objects": 12.51,
+      "blit": 8.93,
+      "present": 5.35,
+      "render": 5.31,
+      "idle": 3.55,
+      "logic": 1.1,
+      "landscape": 1.02
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-soldiers-sw-native",
+   "result": "pass",
+   "min_free_kb": "36566",
+   "frames_total": "303",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 41,
+     "dropped": 0,
+     "frame_ms": 213.7,
+     "fps": 4.7,
+     "p95_ms": 227.5,
+     "busy_ms": 208.68,
+     "zones": {
+      "present": 167.35,
+      "render": 70.48,
+      "compose": 21.86,
+      "objects": 12.85,
+      "blit": 8.97,
+      "logic": 6.61,
+      "idle": 5.02,
+      "events": 2.03
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 97,
+     "dropped": 0,
+     "frame_ms": 222.63,
+     "fps": 4.5,
+     "p95_ms": 308.5,
+     "busy_ms": 218.91,
+     "zones": {
+      "present": 167.38,
+      "render": 70.47,
+      "compose": 21.46,
+      "objects": 12.6,
+      "blit": 8.82,
+      "logic": 6.31,
+      "idle": 3.72,
+      "events": 3.32
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 93,
+     "dropped": 0,
+     "frame_ms": 219.55,
+     "fps": 4.6,
+     "p95_ms": 307.2,
+     "busy_ms": 218.13,
+     "zones": {
+      "present": 167.41,
+      "render": 70.49,
+      "compose": 21.48,
+      "objects": 12.52,
+      "blit": 8.93,
+      "landscape": 6.98,
+      "logic": 5.26,
+      "idle": 1.42
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-t1-hw-800",
+   "result": "pass",
+   "min_free_kb": "69395",
+   "frames_total": "569",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 264,
+     "dropped": 0,
+     "frame_ms": 38.1,
+     "fps": 26.2,
+     "p95_ms": 49.3,
+     "busy_ms": 32.54,
+     "zones": {
+      "compose": 20.94,
+      "objects": 11.91,
+      "blit": 9.0,
+      "idle": 5.56,
+      "present": 5.35,
+      "render": 5.3,
+      "landscape": 2.66,
+      "readback": 1.81
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 142,
+     "dropped": 0,
+     "frame_ms": 37.21,
+     "fps": 26.9,
+     "p95_ms": 50.5,
+     "busy_ms": 32.66,
+     "zones": {
+      "compose": 22.16,
+      "objects": 13.11,
+      "blit": 9.02,
+      "present": 5.36,
+      "render": 5.31,
+      "idle": 4.55,
+      "events": 1.08,
+      "landscape": 0.8
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-t1-hw-native",
+   "result": "pass",
+   "min_free_kb": "66131",
+   "frames_total": "123",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 46,
+     "dropped": 0,
+     "frame_ms": 217.54,
+     "fps": 4.6,
+     "p95_ms": 259.1,
+     "busy_ms": 208.26,
+     "zones": {
+      "present": 167.25,
+      "render": 70.46,
+      "compose": 20.95,
+      "objects": 11.96,
+      "idle": 9.28,
+      "blit": 8.95,
+      "landscape": 5.9,
+      "readback": 4.03
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 29,
+     "dropped": 0,
+     "frame_ms": 215.58,
+     "fps": 4.6,
+     "p95_ms": 246.0,
+     "busy_ms": 211.38,
+     "zones": {
+      "present": 167.28,
+      "render": 70.43,
+      "compose": 22.28,
+      "objects": 13.19,
+      "blit": 9.06,
+      "events": 4.78,
+      "idle": 4.2,
+      "landscape": 3.89
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-t1-sw-800",
+   "result": "pass",
+   "min_free_kb": "63059",
+   "frames_total": "545",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 257,
+     "dropped": 0,
+     "frame_ms": 39.11,
+     "fps": 25.6,
+     "p95_ms": 49.4,
+     "busy_ms": 33.51,
+     "zones": {
+      "compose": 20.88,
+      "objects": 11.88,
+      "blit": 8.96,
+      "idle": 5.6,
+      "present": 5.34,
+      "render": 5.29,
+      "landscape": 3.62,
+      "logic": 0.6
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 141,
+     "dropped": 0,
+     "frame_ms": 37.46,
+     "fps": 26.7,
+     "p95_ms": 59.3,
+     "busy_ms": 33.05,
+     "zones": {
+      "compose": 22.13,
+      "objects": 13.06,
+      "blit": 9.03,
+      "present": 5.34,
+      "render": 5.29,
+      "idle": 4.41,
+      "landscape": 1.21,
+      "events": 1.09
+     }
+    }
+   ]
+  },
+  {
+   "mac": "g4",
+   "label": "g4-t1-sw-native",
+   "result": "pass",
+   "min_free_kb": "59796",
+   "frames_total": "122",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 46,
+     "dropped": 0,
+     "frame_ms": 220.81,
+     "fps": 4.5,
+     "p95_ms": 307.6,
+     "busy_ms": 211.6,
+     "zones": {
+      "present": 167.26,
+      "render": 70.4,
+      "compose": 20.92,
+      "objects": 11.97,
+      "idle": 9.21,
+      "landscape": 8.96,
+      "blit": 8.92,
+      "logic": 2.85
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 30,
+     "dropped": 0,
+     "frame_ms": 215.2,
+     "fps": 4.6,
+     "p95_ms": 255.2,
+     "busy_ms": 212.93,
+     "zones": {
+      "present": 167.33,
+      "render": 70.45,
+      "compose": 22.23,
+      "objects": 13.15,
+      "blit": 9.04,
+      "landscape": 5.67,
+      "events": 4.67,
+      "idle": 2.27
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-soldiers-hw-800",
+   "result": "pass",
+   "min_free_kb": "38390",
+   "frames_total": "428",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 49,
+     "dropped": 9,
+     "frame_ms": 142.39,
+     "fps": 7.0,
+     "p95_ms": 148.4,
+     "busy_ms": 142.39,
+     "zones": {
+      "present": 77.36,
+      "render": 41.03,
+      "compose": 25.19,
+      "blit": 13.99,
+      "objects": 11.16,
+      "logic": 3.54,
+      "events": 0.81
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 110,
+     "dropped": 28,
+     "frame_ms": 141.52,
+     "fps": 7.1,
+     "p95_ms": 148.3,
+     "busy_ms": 140.72,
+     "zones": {
+      "present": 77.36,
+      "render": 41.0,
+      "compose": 24.75,
+      "blit": 13.82,
+      "objects": 10.89,
+      "logic": 3.52,
+      "idle": 0.8,
+      "events": 0.65
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 119,
+     "dropped": 18,
+     "frame_ms": 142.06,
+     "fps": 7.0,
+     "p95_ms": 148.0,
+     "busy_ms": 138.39,
+     "zones": {
+      "present": 77.37,
+      "render": 41.03,
+      "compose": 24.73,
+      "blit": 13.93,
+      "objects": 10.75,
+      "idle": 3.67,
+      "logic": 2.92,
+      "events": 0.59
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-soldiers-hw-native",
+   "result": "pass",
+   "min_free_kb": "38390",
+   "frames_total": "426",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 59,
+     "dropped": 0,
+     "frame_ms": 145.69,
+     "fps": 6.9,
+     "p95_ms": 151.3,
+     "busy_ms": 144.06,
+     "zones": {
+      "present": 77.4,
+      "render": 41.05,
+      "compose": 25.21,
+      "blit": 13.74,
+      "objects": 11.42,
+      "logic": 3.89,
+      "idle": 1.63,
+      "events": 1.11
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 134,
+     "dropped": 0,
+     "frame_ms": 157.79,
+     "fps": 6.3,
+     "p95_ms": 194.6,
+     "busy_ms": 155.11,
+     "zones": {
+      "present": 77.42,
+      "render": 41.05,
+      "compose": 25.0,
+      "blit": 13.71,
+      "objects": 11.25,
+      "logic": 4.57,
+      "events": 2.81,
+      "idle": 2.68
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 136,
+     "dropped": 0,
+     "frame_ms": 148.73,
+     "fps": 6.7,
+     "p95_ms": 191.8,
+     "busy_ms": 147.22,
+     "zones": {
+      "present": 77.41,
+      "render": 41.05,
+      "compose": 24.77,
+      "blit": 13.74,
+      "objects": 10.98,
+      "logic": 3.59,
+      "landscape": 2.6,
+      "idle": 1.51
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-soldiers-sw-800",
+   "result": "pass",
+   "min_free_kb": "38390",
+   "frames_total": "427",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 48,
+     "dropped": 10,
+     "frame_ms": 143.01,
+     "fps": 7.0,
+     "p95_ms": 147.3,
+     "busy_ms": 142.52,
+     "zones": {
+      "present": 77.5,
+      "render": 41.11,
+      "compose": 25.62,
+      "blit": 14.25,
+      "objects": 11.33,
+      "logic": 3.58,
+      "events": 0.76,
+      "idle": 0.49
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 98,
+     "dropped": 37,
+     "frame_ms": 143.2,
+     "fps": 7.0,
+     "p95_ms": 149.4,
+     "busy_ms": 142.77,
+     "zones": {
+      "present": 77.54,
+      "render": 41.13,
+      "compose": 25.14,
+      "blit": 14.05,
+      "objects": 11.05,
+      "logic": 3.7,
+      "events": 0.65,
+      "idle": 0.43
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 115,
+     "dropped": 22,
+     "frame_ms": 142.04,
+     "fps": 7.0,
+     "p95_ms": 148.6,
+     "busy_ms": 138.49,
+     "zones": {
+      "present": 77.5,
+      "render": 41.15,
+      "compose": 25.16,
+      "blit": 14.2,
+      "objects": 10.92,
+      "idle": 3.55,
+      "logic": 2.84,
+      "events": 0.6
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-soldiers-sw-native",
+   "result": "pass",
+   "min_free_kb": "38390",
+   "frames_total": "430",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 59,
+     "dropped": 0,
+     "frame_ms": 145.53,
+     "fps": 6.9,
+     "p95_ms": 165.6,
+     "busy_ms": 143.89,
+     "zones": {
+      "present": 77.5,
+      "render": 41.14,
+      "compose": 25.59,
+      "blit": 14.13,
+      "objects": 11.41,
+      "logic": 3.94,
+      "idle": 1.64,
+      "events": 1.03
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 137,
+     "dropped": 0,
+     "frame_ms": 155.44,
+     "fps": 6.4,
+     "p95_ms": 190.9,
+     "busy_ms": 153.14,
+     "zones": {
+      "present": 77.51,
+      "render": 41.18,
+      "compose": 25.34,
+      "blit": 14.1,
+      "objects": 11.2,
+      "logic": 4.46,
+      "idle": 2.3,
+      "events": 2.14
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 136,
+     "dropped": 0,
+     "frame_ms": 149.25,
+     "fps": 6.7,
+     "p95_ms": 197.5,
+     "busy_ms": 147.96,
+     "zones": {
+      "present": 77.55,
+      "render": 41.19,
+      "compose": 25.12,
+      "blit": 14.11,
+      "objects": 10.97,
+      "logic": 3.59,
+      "landscape": 2.63,
+      "events": 1.3
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-t1-hw-800",
+   "result": "pass",
+   "min_free_kb": "61588",
+   "frames_total": "167",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 60,
+     "dropped": 8,
+     "frame_ms": 141.06,
+     "fps": 7.1,
+     "p95_ms": 143.7,
+     "busy_ms": 135.98,
+     "zones": {
+      "present": 77.46,
+      "render": 41.15,
+      "compose": 23.78,
+      "blit": 14.37,
+      "objects": 9.36,
+      "idle": 5.08,
+      "logic": 1.92,
+      "events": 0.75
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 29,
+     "dropped": 8,
+     "frame_ms": 136.29,
+     "fps": 7.3,
+     "p95_ms": 143.4,
+     "busy_ms": 135.67,
+     "zones": {
+      "present": 77.63,
+      "render": 41.28,
+      "compose": 24.46,
+      "blit": 14.34,
+      "objects": 10.07,
+      "logic": 1.64,
+      "events": 0.81,
+      "idle": 0.62
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-t1-hw-native",
+   "result": "pass",
+   "min_free_kb": "61588",
+   "frames_total": "164",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 68,
+     "dropped": 0,
+     "frame_ms": 148.22,
+     "fps": 6.7,
+     "p95_ms": 215.1,
+     "busy_ms": 143.7,
+     "zones": {
+      "present": 77.55,
+      "render": 41.12,
+      "compose": 23.47,
+      "blit": 14.01,
+      "objects": 9.41,
+      "landscape": 5.7,
+      "idle": 4.52,
+      "logic": 2.04
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 37,
+     "dropped": 0,
+     "frame_ms": 141.96,
+     "fps": 7.0,
+     "p95_ms": 165.9,
+     "busy_ms": 141.59,
+     "zones": {
+      "present": 77.5,
+      "render": 41.09,
+      "compose": 24.18,
+      "blit": 14.04,
+      "objects": 10.1,
+      "landscape": 3.37,
+      "events": 1.86,
+      "logic": 1.76
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-t1-sw-800",
+   "result": "pass",
+   "min_free_kb": "61587",
+   "frames_total": "163",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 53,
+     "dropped": 14,
+     "frame_ms": 140.0,
+     "fps": 7.1,
+     "p95_ms": 147.3,
+     "busy_ms": 138.05,
+     "zones": {
+      "present": 77.46,
+      "render": 41.12,
+      "compose": 23.6,
+      "blit": 14.25,
+      "objects": 9.31,
+      "idle": 1.95,
+      "logic": 1.92,
+      "events": 0.77
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 26,
+     "dropped": 11,
+     "frame_ms": 135.51,
+     "fps": 7.4,
+     "p95_ms": 142.2,
+     "busy_ms": 134.6,
+     "zones": {
+      "present": 77.52,
+      "render": 41.17,
+      "compose": 24.24,
+      "blit": 14.12,
+      "objects": 10.07,
+      "logic": 1.56,
+      "idle": 0.91,
+      "events": 0.57
+     }
+    }
+   ]
+  },
+  {
+   "mac": "ibook",
+   "label": "ibook-t1-sw-native",
+   "result": "pass",
+   "min_free_kb": "61587",
+   "frames_total": "164",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 67,
+     "dropped": 0,
+     "frame_ms": 149.39,
+     "fps": 6.7,
+     "p95_ms": 214.2,
+     "busy_ms": 145.62,
+     "zones": {
+      "present": 77.44,
+      "render": 41.12,
+      "compose": 23.68,
+      "blit": 14.19,
+      "objects": 9.44,
+      "landscape": 5.8,
+      "idle": 3.77,
+      "logic": 2.0
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 36,
+     "dropped": 0,
+     "frame_ms": 144.03,
+     "fps": 6.9,
+     "p95_ms": 171.6,
+     "busy_ms": 142.47,
+     "zones": {
+      "present": 77.41,
+      "render": 41.08,
+      "compose": 24.31,
+      "blit": 14.19,
+      "objects": 10.08,
+      "landscape": 3.45,
+      "events": 1.89,
+      "logic": 1.7
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-soldiers-hw-800",
+   "result": "pass",
+   "min_free_kb": "46181",
+   "frames_total": "794",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 121,
+     "dropped": 0,
+     "frame_ms": 70.85,
+     "fps": 14.1,
+     "p95_ms": 79.7,
+     "busy_ms": 63.9,
+     "zones": {
+      "compose": 39.95,
+      "blit": 20.85,
+      "objects": 19.03,
+      "present": 13.77,
+      "render": 13.7,
+      "idle": 6.95,
+      "logic": 3.3,
+      "events": 0.87
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 281,
+     "dropped": 4,
+     "frame_ms": 70.69,
+     "fps": 14.1,
+     "p95_ms": 81.4,
+     "busy_ms": 64.94,
+     "zones": {
+      "compose": 39.58,
+      "blit": 20.89,
+      "objects": 18.63,
+      "present": 13.73,
+      "render": 13.65,
+      "idle": 5.75,
+      "logic": 3.56,
+      "events": 0.67
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 258,
+     "dropped": 11,
+     "frame_ms": 70.6,
+     "fps": 14.2,
+     "p95_ms": 83.2,
+     "busy_ms": 65.98,
+     "zones": {
+      "compose": 39.21,
+      "blit": 20.89,
+      "objects": 18.25,
+      "present": 13.78,
+      "render": 13.7,
+      "idle": 4.62,
+      "logic": 3.13,
+      "events": 0.81
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-soldiers-hw-native",
+   "result": "pass",
+   "min_free_kb": "46183",
+   "frames_total": "531",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 80,
+     "dropped": 0,
+     "frame_ms": 107.01,
+     "fps": 9.3,
+     "p95_ms": 122.2,
+     "busy_ms": 101.38,
+     "zones": {
+      "present": 46.94,
+      "compose": 39.86,
+      "render": 24.4,
+      "blit": 20.94,
+      "objects": 18.86,
+      "idle": 5.63,
+      "logic": 4.97,
+      "events": 1.23
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 189,
+     "dropped": 0,
+     "frame_ms": 114.15,
+     "fps": 8.8,
+     "p95_ms": 129.8,
+     "busy_ms": 108.92,
+     "zones": {
+      "present": 46.89,
+      "compose": 39.5,
+      "render": 24.35,
+      "blit": 20.96,
+      "objects": 18.48,
+      "logic": 5.29,
+      "idle": 5.23,
+      "events": 2.36
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 173,
+     "dropped": 0,
+     "frame_ms": 116.36,
+     "fps": 8.6,
+     "p95_ms": 202.2,
+     "busy_ms": 112.08,
+     "zones": {
+      "present": 47.03,
+      "compose": 39.08,
+      "render": 24.37,
+      "blit": 20.95,
+      "objects": 18.07,
+      "landscape": 5.42,
+      "logic": 4.76,
+      "idle": 4.28
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-soldiers-sw-800",
+   "result": "pass",
+   "min_free_kb": "39838",
+   "frames_total": "776",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 121,
+     "dropped": 0,
+     "frame_ms": 70.92,
+     "fps": 14.1,
+     "p95_ms": 84.2,
+     "busy_ms": 66.54,
+     "zones": {
+      "compose": 40.14,
+      "blit": 21.05,
+      "objects": 19.02,
+      "present": 13.73,
+      "render": 13.66,
+      "idle": 4.38,
+      "logic": 3.19,
+      "events": 0.9
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 278,
+     "dropped": 4,
+     "frame_ms": 71.33,
+     "fps": 14.0,
+     "p95_ms": 82.4,
+     "busy_ms": 66.35,
+     "zones": {
+      "compose": 39.77,
+      "blit": 20.99,
+      "objects": 18.71,
+      "present": 13.77,
+      "render": 13.69,
+      "idle": 4.98,
+      "logic": 3.29,
+      "events": 0.64
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 248,
+     "dropped": 12,
+     "frame_ms": 71.24,
+     "fps": 14.0,
+     "p95_ms": 83.0,
+     "busy_ms": 66.39,
+     "zones": {
+      "compose": 39.44,
+      "blit": 21.03,
+      "objects": 18.34,
+      "present": 13.74,
+      "render": 13.66,
+      "idle": 4.85,
+      "logic": 3.18,
+      "events": 0.86
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-soldiers-sw-native",
+   "result": "pass",
+   "min_free_kb": "39840",
+   "frames_total": "524",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 80,
+     "dropped": 0,
+     "frame_ms": 107.4,
+     "fps": 9.3,
+     "p95_ms": 125.4,
+     "busy_ms": 101.24,
+     "zones": {
+      "present": 46.89,
+      "compose": 39.99,
+      "render": 24.4,
+      "blit": 20.87,
+      "objects": 19.05,
+      "idle": 6.16,
+      "logic": 4.85,
+      "events": 1.22
+     }
+    },
+    {
+     "segment": "soldiers_walk",
+     "frames": 189,
+     "dropped": 0,
+     "frame_ms": 113.83,
+     "fps": 8.8,
+     "p95_ms": 125.7,
+     "busy_ms": 109.43,
+     "zones": {
+      "present": 46.93,
+      "compose": 39.43,
+      "render": 24.38,
+      "blit": 20.87,
+      "objects": 18.49,
+      "logic": 5.18,
+      "idle": 4.4,
+      "events": 2.44
+     }
+    },
+    {
+     "segment": "soldiers_back",
+     "frames": 170,
+     "dropped": 0,
+     "frame_ms": 118.88,
+     "fps": 8.4,
+     "p95_ms": 230.5,
+     "busy_ms": 114.81,
+     "zones": {
+      "present": 46.94,
+      "compose": 39.38,
+      "render": 24.28,
+      "blit": 21.04,
+      "objects": 18.27,
+      "landscape": 7.81,
+      "logic": 4.57,
+      "idle": 4.07
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-t1-hw-800",
+   "result": "pass",
+   "min_free_kb": "69413",
+   "frames_total": "267",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 126,
+     "dropped": 7,
+     "frame_ms": 70.78,
+     "fps": 14.1,
+     "p95_ms": 77.3,
+     "busy_ms": 59.38,
+     "zones": {
+      "compose": 37.79,
+      "blit": 21.05,
+      "objects": 16.68,
+      "present": 13.72,
+      "render": 13.64,
+      "idle": 11.4,
+      "logic": 1.59,
+      "events": 0.65
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 73,
+     "dropped": 0,
+     "frame_ms": 71.87,
+     "fps": 13.9,
+     "p95_ms": 98.2,
+     "busy_ms": 64.62,
+     "zones": {
+      "compose": 39.31,
+      "blit": 21.11,
+      "objects": 18.14,
+      "present": 13.73,
+      "render": 13.65,
+      "idle": 7.25,
+      "landscape": 2.56,
+      "events": 1.71
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-t1-hw-native",
+   "result": "pass",
+   "min_free_kb": "69414",
+   "frames_total": "189",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 89,
+     "dropped": 0,
+     "frame_ms": 112.93,
+     "fps": 8.9,
+     "p95_ms": 198.6,
+     "busy_ms": 102.62,
+     "zones": {
+      "present": 46.96,
+      "compose": 37.64,
+      "render": 24.44,
+      "blit": 20.93,
+      "objects": 16.62,
+      "idle": 10.31,
+      "landscape": 6.71,
+      "readback": 4.58
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 50,
+     "dropped": 0,
+     "frame_ms": 110.96,
+     "fps": 9.0,
+     "p95_ms": 142.7,
+     "busy_ms": 103.24,
+     "zones": {
+      "present": 47.0,
+      "compose": 39.03,
+      "render": 24.33,
+      "blit": 20.88,
+      "objects": 18.09,
+      "idle": 7.72,
+      "landscape": 3.8,
+      "events": 2.42
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-t1-sw-800",
+   "result": "pass",
+   "min_free_kb": "63077",
+   "frames_total": "257",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 124,
+     "dropped": 6,
+     "frame_ms": 70.91,
+     "fps": 14.1,
+     "p95_ms": 77.1,
+     "busy_ms": 59.46,
+     "zones": {
+      "compose": 37.73,
+      "blit": 20.97,
+      "objects": 16.71,
+      "present": 13.78,
+      "render": 13.69,
+      "idle": 11.45,
+      "logic": 1.71,
+      "events": 0.65
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 77,
+     "dropped": 0,
+     "frame_ms": 71.97,
+     "fps": 13.9,
+     "p95_ms": 101.3,
+     "busy_ms": 65.02,
+     "zones": {
+      "compose": 39.31,
+      "blit": 21.01,
+      "objects": 18.24,
+      "present": 13.7,
+      "render": 13.62,
+      "idle": 6.95,
+      "landscape": 3.01,
+      "events": 1.65
+     }
+    }
+   ]
+  },
+  {
+   "mac": "pb",
+   "label": "pb-t1-sw-native",
+   "result": "pass",
+   "min_free_kb": "63079",
+   "frames_total": "178",
+   "segments": [
+    {
+     "segment": "game_idle",
+     "frames": 86,
+     "dropped": 0,
+     "frame_ms": 115.84,
+     "fps": 8.6,
+     "p95_ms": 232.8,
+     "busy_ms": 105.48,
+     "zones": {
+      "present": 46.98,
+      "compose": 37.57,
+      "render": 24.36,
+      "blit": 20.94,
+      "objects": 16.57,
+      "idle": 10.36,
+      "landscape": 9.3,
+      "logic": 2.59
+     }
+    },
+    {
+     "segment": "game_scroll",
+     "frames": 48,
+     "dropped": 0,
+     "frame_ms": 112.39,
+     "fps": 8.9,
+     "p95_ms": 139.2,
+     "busy_ms": 104.12,
+     "zones": {
+      "present": 46.91,
+      "compose": 38.96,
+      "render": 24.25,
+      "blit": 20.99,
+      "objects": 17.9,
+      "idle": 8.27,
+      "landscape": 4.86,
+      "events": 2.71
+     }
+    }
+   ]
+  }
+ ]
+}

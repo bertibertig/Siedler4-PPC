@@ -583,7 +583,23 @@ gets measured when it lands (memory "performance first").
       kinder to other programs. Check the front end (menus) with 600
       ticks too.
 - [ ] Decide the minimum Mac and the default renderer; DingusPPC 8.6 check
-      (software) (plan Phase 8 exit).
+      (software) (plan Phase 8 exit). Preliminary (2026-12-07,
+      docs/requirements.md, PowerBook G3 333 / iBook G3 700 / G4 400):
+      minimum G3 333 at the limit (busy 65-71 ms vs. the 71 ms tick),
+      G4 400 recommended (busy 32-36 ms); software renderer default,
+      RAVE no faster on the Rage LT Pro or the Rage 128.
+- [ ] 32-bit screens: `display_mode=native` on a desktop in millions
+      (or a driver without 16-bit modes, as on the iBook) costs present
+      47 ms (PowerBook 1024x768), 78 ms (iBook), 167 ms (G4 1280x960)
+      per picture, G4 4.5 instead of 28 fps. Scale and convert 16 -> 32
+      bit in one pass with lookup tables and 8-byte stores, only the
+      changed rows. Twice the bytes to VRAM stay (+~13 ms per full
+      800x600 picture on the PowerBook, ~+5 ms on the G4), the rest goes.
+      Shared with RA2 PPC (same sdl.c shell): ~1-2 days for the first
+      port, a few hours for the second.
+- [ ] Recheck the iBook once it has the ATI drivers of its own Mac OS 9
+      restore CD (16-bit modes, RAVE engine); the 2001 Mac OS 9.2.2 ATI
+      extensions do not know its chip (owner).
 
 ## 3. Polish (last phase; owner 2026-11-03: small deviations go here)
 
