@@ -217,8 +217,16 @@ add_application(S4PPC
     ${S4_PNG_SOURCES}
     ${S4_GAME_SOURCES}
     Platform/s4_mac.r
+    Platform/s4_icon.r
     CREATOR SIED
 )
+# The Finder icon (Platform/s4_icon.r, the program icon of S4_Main.exe) only
+# shows when the file's hasBundle flag is set; Retro68's Rez writes 0.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_custom_command(TARGET S4PPC_APPL POST_BUILD
+    COMMAND "${Python3_EXECUTABLE}" -I "${CMAKE_CURRENT_SOURCE_DIR}/../tools/set_bundle_bit.py"
+            "${CMAKE_CURRENT_BINARY_DIR}/S4PPC.bin"
+    VERBATIM)
 set_target_properties(S4PPC PROPERTIES
     COMPILE_OPTIONS "-O2;-ffunction-sections"
     LINK_FLAGS "-Wl,-gc-sections"

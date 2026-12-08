@@ -17,10 +17,13 @@ follows behind `S4_LANGUAGE`. Never trade German correctness for English.
 
 - `game_files/` (installed game) and anything derived from it (videos,
   music, screenshots of the game, Ghidra/REA databases, decompiler output,
-  extracted graphics or texts) **never enter the repository**. One
-  exception by the owner's decision (2026-10-30, private repository):
-  the milestone screenshots in `docs/milestones/` (README per milestone);
-  they must be removed before the repository is ever made public. `.gitignore`
+  extracted graphics or texts) **never enter the repository**. Two
+  exceptions by the owner's decision (private repository): the milestone
+  screenshots in `docs/milestones/` (README per milestone, 2026-10-30),
+  which must be removed before the repository is ever made public, and the
+  program icon of S4_Main.exe as Finder icon resources in
+  `retro68/Platform/s4_icon.r` (2026-12-08, made by `tools/make_icon.py`;
+  no other game data). `.gitignore`
   excludes them and `tools/hooks/pre-commit` refuses them; enable the hook
   in every clone: `git config core.hooksPath tools/hooks`.
 - Reconstructed code is hand-written C++ that reproduces the behavior;

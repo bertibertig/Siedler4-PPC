@@ -196,6 +196,7 @@ nicht: Issue. Rückwirkend aus Git-Verlauf und Milestones angelegt am 2026-11-27
 - [ ] Im Tutorial: Tiere laufen, fliehen vor Soldaten; Holzfäller fällt, Förster pflanzt, Bauern säen/ernten (m5.3, m5.10)
 
 - [ ] Farbmodus-Warnung beim Start (1c0f072): Bildschirm im Kontrollfeld Monitore auf „Millionen“, `display_mode=native` in options.cfg, S4 starten → Hinweis „Der Bildschirm steht auf Millionen Farben“ mit „Umschalten“ (Spiel in Tausenden, danach wieder Millionen), „Weiter“ (ohne Umschalten) und „Beenden“ (Programm endet); mit `display_mode=switch` (Standard) und einem Treiber mit Tausenden keine Frage; `color_check=no_thousands` zeigt die Frage für Treiber ohne Tausende („Weiter“/„Beenden“), `color_check=0` schaltet ab (G4: Beenden geprüft)
+- [ ] Programmsymbol (noch nicht committet): S4PPC.bin frisch auf den Mac kopieren, im Finder zeigt das Programm das Windows-Desktopsymbol (Siedler mit Helm und Schild auf blauem Grund) statt des Standardsymbols, in Groß- und Kleinsymbolansicht und im Programm-Menü oben rechts; bei altem Standardsymbol Schreibtisch neu anlegen (Befehl+Wahl beim Start)
 
 ### Playtest-Werkzeuge
 
